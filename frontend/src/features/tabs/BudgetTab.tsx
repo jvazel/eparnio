@@ -1,6 +1,9 @@
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { lazy, type ComponentProps } from 'react';
 import type { TabId } from '../../components/layout/BottomNav';
+import { updateBudget } from '../../services/budget.service';
 import type {
+  AllocationTarget,
   BudgetPeriod,
   BudgetPeriodSummary,
   EnvelopeItem,
@@ -31,7 +34,7 @@ export interface BudgetTabProps {
   budgetSubView: 'synthese' | 'calendrier' | 'patrimoine';
   onChangeSubView: (view: 'synthese' | 'calendrier' | 'patrimoine') => void;
   budgetViewMode: 'essential' | 'advanced';
-  activeBudget: { id: string; name: string } | null;
+  activeBudget: { id: string; name: string; allocationTarget?: AllocationTarget } | null;
   activePeriod: BudgetPeriod | null;
   summary: BudgetPeriodSummary;
   resolvedAnalytics: MonthlyInsightsProps['analytics'];
@@ -110,6 +113,20 @@ export function BudgetTab({
   onNavigateToTab,
   onSelectTag
 }: BudgetTabProps) {
+  const queryClient = useQueryClient();
+  const updateAllocationTargetMutation = useMutation({
+    mutationFn: async (target: AllocationTarget) => {
+      if (!activeBudget) return;
+      await updateBudget(activeBudget.id, { allocationTarget: target });
+    },
+    onSuccess: async () => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['budgets'] }),
+        queryClient.invalidateQueries({ queryKey: ['analytics'] })
+      ]);
+    }
+  });
+
   return (
     <div className="space-y-4">
       <div className="bg-slate-200/70 dark:bg-slate-800 p-1 rounded-2xl flex items-center gap-1">
@@ -192,9 +209,20 @@ export function BudgetTab({
             onAutoBalanceToGoal={onAutoBalanceToGoal}
             onNavigateToTab={onNavigateToTab}
             budgetViewMode={budgetViewMode}
+            allocationTarget={activeBudget?.allocationTarget}
+            onUpdateAllocationTarget={
+              activeBudget
+                ? async (target) => {
+                    await updateAllocationTargetMutation.mutateAsync(target);
+                  }
+                : undefined
+            }
+            isSavingAllocationTarget={updateAllocationTargetMutation.isPending}
           />
           <TagAnalyticsCard tags={tags} onSelectTag={onSelectTag} />
-          {milestones ? <HabitMilestonesCard milestones={milestones} /> : null}
+          {milestones && budgetViewMode === 'advanced' ? (
+            <HabitMilestonesCard milestones={milestones} />
+          ) : null}
           {activeBudget && activePeriod && budgetViewMode === 'advanced' && (
             <CheckingAccountCard
               budgetId={activeBudget.id}

@@ -33,7 +33,7 @@
 }
 
 dialog.eparnio-sheet {
-  margin: auto auto 0 auto;
+  margin: auto auto 0 auto !important;
   padding: 0;
   border: none;
   width: 100%;

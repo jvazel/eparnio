@@ -38,6 +38,14 @@ export interface UserProfile {
 export type BudgetType = 'personal' | 'shared';
 export type ContributionMode = 'equal_50_50' | 'income_prorata' | 'custom';
 export type BudgetMemberRole = 'owner' | 'editor' | 'viewer';
+export type AllocationTargetPreset = 'classic' | 'tight' | 'saver' | 'custom';
+
+export interface AllocationTarget {
+  preset: AllocationTargetPreset;
+  fixedPct: number;
+  variablePct: number;
+  savingsPct: number;
+}
 
 export interface QuickTemplateItem {
   id: string;
@@ -91,6 +99,7 @@ export interface BudgetSpace {
   inviteCode?: string;
   inviteExpiresAt?: string;
   budgetStartDay: number;
+  allocationTarget?: AllocationTarget;
   quickTemplates?: QuickTemplateItem[];
   createdAt?: string;
   updatedAt?: string;
@@ -299,6 +308,51 @@ export interface EnvelopeComparisonItem {
   percentVsAverage3m: number | null;
 }
 
+export type SerenityLevelKey = 'serein' | 'solide' | 'en_construction' | 'nouveau_depart';
+
+export interface SerenityPillarItem {
+  key: 'zero_based' | 'envelopes' | 'allocation' | 'savings' | 'runway';
+  label: string;
+  score: number;
+  maxScore: number;
+  detail: string;
+}
+
+export interface SerenityTipItem {
+  pillarKey: SerenityPillarItem['key'];
+  message: string;
+  potentialGain: number;
+  actionTab?: 'envelopes' | 'savings' | 'expenses' | 'budget';
+}
+
+export interface SerenityHistoryPoint {
+  periodId: string;
+  month: number;
+  year: number;
+  label: string;
+  score: number;
+}
+
+export interface SerenityScoreAnalytics {
+  status: 'ready' | 'insufficient_data';
+  score: number | null;
+  level: SerenityLevelKey | null;
+  levelLabel: string;
+  levelDescription: string;
+  deltaFromPreviousMonth: number | null;
+  pillars: SerenityPillarItem[];
+  tips: SerenityTipItem[];
+  allocationComparison: {
+    target: AllocationTarget;
+    actual: {
+      fixedPct: number;
+      variablePct: number;
+      savingsPct: number;
+    };
+  };
+  history: SerenityHistoryPoint[];
+}
+
 export interface PeriodAnalytics {
   periodId: string;
   budgetId: string;
@@ -308,6 +362,7 @@ export interface PeriodAnalytics {
   allocation: AllocationAnalytics;
   zeroBased: ZeroBasedAnalytics;
   memberBreakdown: MemberBreakdownItem[];
+  serenityScore?: SerenityScoreAnalytics;
   ageOfMoney?: AgeOfMoneyAnalytics;
   envelopeComparisons?: EnvelopeComparisonItem[];
 }

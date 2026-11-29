@@ -1818,3 +1818,59 @@
   * Animation CSS `.animate-eparnio-fade-in` (`150ms ease-out`, respectant `prefers-reduced-motion: reduce`) sur `<main key={activeTab}>` et les sous-vues `BudgetTab`.
 - [x] **4. Tests (Nouveaux tests & Non-régression) & Documentation :**
   * Tests Frontend (`frontend/src/__tests__/nativeFeelUx.test.tsx`), `npm run typecheck && npm run build` (0 erreur, 0 warning, 0 modification Android) et mise à jour de `ROADMAP.md`, `README.md`, `ARCHITECTURE.md` et `USER_GUIDE.md`.
+
+
+---
+
+## Étape 87 : Indice de Sérénité Budgétaire (`0–100`) & Répartition Cible Personnalisable (`50/30/20` & Profils Types) *(Analyse Financière Bienveillante — 100 % Web/Backend)*
+
+> **Objectif :** Fédérer les signaux clés d'Eparnio (équilibre Base Zéro, respect des enveloppes, répartition personnalisée, régularité d'épargne, matelas de sécurité & Âge de l'argent déjà présents dans `SavingsHealthCard`) en un **Indice de Sérénité Budgétaire (0–100)** ultra-lisible, transparent et non punitif, couplé à un **repère de répartition Fixes / Variables / Épargne 100 % personnalisable** (3 profils types + saisie libre enregistrée par budget).
+
+- [x] **1. Backend — Modèle de Répartition Cible par Budget (`Budget.model.ts`, `budget.controller.ts`, `budget.service.ts`) :**
+  * Ajouter un sous-document optionnel `allocationTarget` sur `BudgetModel` (spécifique à chaque espace budgétaire afin qu'un *Budget Perso* et un *Budget Commun* puissent avoir des cibles distinctes) :
+    * `preset`: `'classic' | 'tight' | 'saver' | 'custom'` (défaut `'classic'`),
+    * `fixedPct`: entier `0..100` (défaut `50`),
+    * `variablePct`: entier `0..100` (défaut `30`),
+    * `savingsPct`: entier `0..100` (défaut `20`).
+  * Valider côté Zod (`PATCH /api/budgets/:budgetId`) que `fixedPct + variablePct + savingsPct === 100` et que chaque valeur est un entier compris entre `0` et `100` (rejet clair HTTP `400` sinon).
+  * Retourner `allocationTarget` (avec fallback par défaut `{ preset: 'classic', fixedPct: 50, variablePct: 30, savingsPct: 20 }`) dans `GET /api/budgets` et `PATCH /api/budgets/:budgetId`, et l'inclure dans l'export/import JSON (`export.controller.ts` / `jsonImport.service.ts`, rétrocompatible).
+- [x] **2. Backend — Moteur de Calcul de l'Indice de Sérénité (`backend/src/services/serenityScore.service.ts`, `analytics.controller.ts`) :**
+  * Créer une fonction pure et déterministe `computeSerenityScore(...)` calculant un score sur **100 points** réparti sur **5 piliers transparents de 20 points** :
+    1. **Équilibre Base Zéro (`20 pts`) :** `20` si `remainingToAllocate === 0`, `12` si écart `< 5 %` des revenus, `5` si budget entamé, `0` sinon.
+    2. **Maîtrise des enveloppes (`20 pts`) :** proportion d'enveloppes variables actives respectées (`spent <= allocated`).
+    3. **Répartition vs Ma Cible (`20 pts`) :** comparaison de la répartition réelle (`Fixes / Variables / Épargne`) à la cible enregistrée `budget.allocationTarget`, avec une **zone de tolérance douce (±5 pts)** pour ne jamais être punitif.
+    4. **Effort d'épargne (`20 pts`) :** progression par rapport à `allocationTarget.savingsPct` (et valorisation dès `savings > 0 €`).
+    5. **Matelas & Âge de l'argent (`20 pts`) :** `10 pts` sur le matelas de sécurité (`≥ 3 mois` de charges fixes, proratisé en dessous) + `10 pts` sur l'Âge de l'argent FIFO (`≥ 30 jours`, proratisé en dessous).
+  * **Gestion bienveillante des cas limites :**
+    * Si `plannedIncome === 0` : retourner `status: 'insufficient_data'` (état neutre invitant à saisir les revenus, jamais `0/100`).
+    * Si `ageOfMoney` n'a pas encore assez d'échantillons (`sampleSize < minSamples`) : neutraliser temporairement ces `10 pts` et re-pondérer les autres piliers sur `100` pour ne pas pénaliser un nouvel utilisateur.
+  * Calculer les **4 paliers bienveillants** (`Serein` 80–100, `Solide` 60–79, `En construction` 40–59, `Nouveau départ` 0–39 — jamais de rouge punitif), le **delta vs mois précédent**, l'historique sur les **6 derniers mois** et **1 à 2 conseils chiffrés actionnables** triés par potentiel de points à gagner (ex. *« Répartissez les 120 € restants pour atteindre 0 € (+8 pts) »*).
+  * Exposer le résultat dans `GET /api/budgets/:budgetId/periods/:periodId/serenity-score` (ou intégré au payload analytique existant), protégé par JWT et `assertBudgetAccess`.
+- [x] **3. Frontend — Tiroir de Configuration de la Répartition Cible (`AllocationTargetSheet.tsx`) :**
+  * Créer un `BottomSheet` Mobile-First permettant de configurer et sauvegarder `allocationTarget` :
+    * **4 profils en grille `2×2` (sélection en 1 tap) :**
+      * ⚖️ **Classique** (`50 / 30 / 20`),
+      * 🏙️ **Loyer élevé / Étudiant** (`65 / 25 / 10`),
+      * 🚀 **Épargne forte** (`50 / 20 / 30`),
+      * 🎛️ **Personnalisé** (activé automatiquement dès qu'un réglage manuel est modifié).
+    * **Barre empilée visuelle en direct** (3 segments colorés alignés avec `AllocationDonut` : Violet Fixes, Bleu Variables, Vert Épargne).
+    * **3 lignes de réglage tactile** : pourcentage, **équivalent en euros estimé** sur les revenus du mois en cours (`data-sensitive-amount="true"` pour le Mode Discret), slider + boutons `-5 %` / `+5 %` avec **auto-équilibrage intelligent maintenant toujours `Total = 100 %`** (et option de verrouillage 🔒 sur une ligne).
+    * **Bouton pleine largeur bleu `#1D7DFA`** : `Enregistrer ma cible` avec feedback de confirmation et invalidation des caches TanStack Query (`['budgets']`, `['analytics']`).
+  * Rendre `AllocationTargetSheet` accessible depuis :
+    * un bouton discret **`Cible 50/30/20 ✎`** sur `AllocationDonut.tsx`,
+    * `BudgetSettingsSheet.tsx`,
+    * et `SerenityDetailSheet.tsx`.
+- [x] **4. Frontend — Carte & Tiroir de l'Indice de Sérénité (`SerenityScoreCard.tsx`, `SerenityDetailSheet.tsx`, `AllocationDonut.tsx`) :**
+  * **`AllocationDonut.tsx` :** afficher en gris discret la cible enregistrée à côté de chaque pourcentage réel (ex. `• Fixe 54 % (cible 50 %)`), accompagné du bouton d'édition rapide ouvrant `AllocationTargetSheet`.
+  * **`SerenityScoreCard.tsx` :** carte compacte intégrée dans l'onglet **Budget** (mode Détaillé / Avancé) affichant la jauge circulaire `RingGauge` (`score / 100`), le badge de palier bienveillant, le delta vs mois précédent (`+6 pts vs mois dernier`) et le conseil n°1 en 1 ligne.
+  * **`SerenityDetailSheet.tsx` :** tiroir détaillé au tap sur la carte présentant les **5 piliers** (mini-barres `X/20`), la **courbe d'évolution sur 6 mois**, le bloc **Réel vs Ma Cible** (avec accès direct à `AllocationTargetSheet`) et les **2 prochaines étapes actionnables**.
+  * Supporter intégralement les **modes clair et sombre**, le **Mode Discret (`privacy-mode`)** et l'accessibilité (`aria-label`, `tabular-nums`, cibles tactiles ≥ `44px`).
+- [x] **5. Tests (Nouveaux tests & Non-régression) & Documentation :**
+  * **Nouveaux tests Backend (`backend/src/__tests__/serenityScore.test.ts`) :**
+    * Validation Zod de `allocationTarget` (somme `=== 100`, rejet `400` si somme ≠ 100 ou hors `0..100`, persistance via `PATCH /api/budgets/:budgetId`).
+    * Tests unitaires sur `computeSerenityScore` (calcul des 5 piliers, tolérance ±5 pts, re-pondération si `ageOfMoney` indisponible, état neutre si revenus = `0 €`, génération des conseils triés par gain de points, delta mois précédent).
+    * Test API Supertest sur l'endpoint de sérénité (JWT `401`, contrôle d'accès `403`, réponse `200`).
+  * **Nouveaux tests Frontend (`frontend/src/__tests__/serenityAndAllocationTarget.test.tsx`) :**
+    * Tests sur `AllocationTargetSheet` (sélection des 3 profils types, bascule en `custom`, maintien strict du total `100 %`, affichage de l'équivalent en euros, sauvegarde).
+    * Tests sur `SerenityScoreCard`, `SerenityDetailSheet` et `AllocationDonut` (affichage des cibles personnalisées, état `insufficient_data`, modes clair/sombre et Mode Discret).
+  * **Non-régression & Documentation :** Exécuter `npm run typecheck && npm run test:coverage && npm run build` (0 erreur, 0 régression) et mettre à jour `ROADMAP.md`, `README.md`, `ARCHITECTURE.md` et `USER_GUIDE.md`.

@@ -1,15 +1,22 @@
+import { SlidersHorizontal } from 'lucide-react';
 import { Card } from '../../components/ui/Card';
-import type { AllocationAnalytics } from '../../types/budget.types';
+import type { AllocationAnalytics, AllocationTarget } from '../../types/budget.types';
 
 export interface AllocationDonutProps {
   allocation: AllocationAnalytics;
+  allocationTarget?: AllocationTarget;
+  onEditTarget?: () => void;
 }
 
 /**
  * Carte 3 de l'onglet « Budget » (« Part des dépenses par rapport aux revenus ») :
  * Donut 3 couleurs (Fixe violet, Variable bleu, Épargne vert) et légende en pourcentages.
  */
-export function AllocationDonutCard({ allocation }: AllocationDonutProps) {
+export function AllocationDonutCard({
+  allocation,
+  allocationTarget,
+  onEditTarget
+}: AllocationDonutProps) {
   const size = 112;
   const strokeWidth = 28;
   const radius = (size - strokeWidth) / 2;
@@ -19,11 +26,35 @@ export function AllocationDonutCard({ allocation }: AllocationDonutProps) {
   const segmentsTotal = positiveItems.reduce((acc, item) => acc + item.amount, 0);
   let cumulativeOffset = 0;
 
+  const targetByKey: Record<'fixed' | 'variable' | 'savings', number> | null = allocationTarget
+    ? {
+        fixed: allocationTarget.fixedPct,
+        variable: allocationTarget.variablePct,
+        savings: allocationTarget.savingsPct
+      }
+    : null;
+
   return (
     <Card>
-      <h2 className="mb-3 text-sm font-bold text-slate-900 dark:text-slate-50">
-        Part des dépenses par rapport aux revenus
-      </h2>
+      <div className="mb-3 flex items-center justify-between gap-2">
+        <h2 className="text-sm font-bold text-slate-900 dark:text-slate-50">
+          Part des dépenses par rapport aux revenus
+        </h2>
+        {onEditTarget && allocationTarget ? (
+          <button
+            type="button"
+            onClick={onEditTarget}
+            aria-label="Modifier ma répartition cible"
+            className="inline-flex shrink-0 items-center gap-1 rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-semibold tabular-nums text-slate-600 transition hover:bg-violet-50 hover:text-violet-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-violet-950/50 dark:hover:text-violet-300"
+          >
+            <SlidersHorizontal className="h-3 w-3" aria-hidden="true" />
+            <span>
+              Cible {allocationTarget.fixedPct}/{allocationTarget.variablePct}/
+              {allocationTarget.savingsPct}
+            </span>
+          </button>
+        ) : null}
+      </div>
       <div className="flex items-center gap-4">
         <svg
           width={size}
@@ -82,8 +113,13 @@ export function AllocationDonutCard({ allocation }: AllocationDonutProps) {
                 />
                 <span className="truncate font-medium">{item.label}</span>
               </span>
-              <span className="shrink-0 font-bold tabular-nums text-slate-900">
+              <span className="shrink-0 font-bold tabular-nums text-slate-900 dark:text-slate-50">
                 {item.percentage.toFixed(1)}%
+                {targetByKey ? (
+                  <span className="ml-1 text-[11px] font-normal text-slate-400">
+                    (cible {targetByKey[item.key]}%)
+                  </span>
+                ) : null}
               </span>
             </li>
           ))}

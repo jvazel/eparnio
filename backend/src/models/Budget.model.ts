@@ -3,6 +3,21 @@ import mongoose, { type Document, Schema, type Types } from 'mongoose';
 export type BudgetType = 'personal' | 'shared';
 export type ContributionMode = 'equal_50_50' | 'income_prorata' | 'custom';
 export type BudgetMemberRole = 'owner' | 'editor' | 'viewer';
+export type AllocationTargetPreset = 'classic' | 'tight' | 'saver' | 'custom';
+
+export interface IAllocationTarget {
+  preset: AllocationTargetPreset;
+  fixedPct: number;
+  variablePct: number;
+  savingsPct: number;
+}
+
+export const DEFAULT_ALLOCATION_TARGET: IAllocationTarget = {
+  preset: 'classic',
+  fixedPct: 50,
+  variablePct: 30,
+  savingsPct: 20
+};
 
 export interface IBudgetMember {
   userId: Types.ObjectId;
@@ -29,6 +44,7 @@ export interface IBudget extends Document {
   inviteCode?: string;
   inviteExpiresAt?: Date;
   budgetStartDay: number;
+  allocationTarget?: IAllocationTarget;
   quickTemplates: IQuickTemplate[];
   createdAt: Date;
   updatedAt: Date;
@@ -61,6 +77,7 @@ export interface BudgetResponse {
   inviteCode?: string;
   inviteExpiresAt?: string;
   budgetStartDay: number;
+  allocationTarget: IAllocationTarget;
   quickTemplates: Array<{
     id: string;
     label: string;
@@ -152,6 +169,22 @@ const budgetSchema = new Schema<IBudget>(
       min: 1,
       max: 31,
       default: 1
+    },
+    allocationTarget: {
+      type: new Schema<IAllocationTarget>(
+        {
+          preset: {
+            type: String,
+            enum: ['classic', 'tight', 'saver', 'custom'],
+            default: 'classic'
+          },
+          fixedPct: { type: Number, min: 0, max: 100, default: 50 },
+          variablePct: { type: Number, min: 0, max: 100, default: 30 },
+          savingsPct: { type: Number, min: 0, max: 100, default: 20 }
+        },
+        { _id: false }
+      ),
+      default: () => ({ ...DEFAULT_ALLOCATION_TARGET })
     }
   },
   {
@@ -192,6 +225,14 @@ export function toBudgetResponse(
     ...(budget.inviteCode ? { inviteCode: budget.inviteCode } : {}),
     ...(budget.inviteExpiresAt ? { inviteExpiresAt: budget.inviteExpiresAt.toISOString() } : {}),
     budgetStartDay: budget.budgetStartDay,
+    allocationTarget: budget.allocationTarget
+      ? {
+          preset: budget.allocationTarget.preset ?? 'classic',
+          fixedPct: budget.allocationTarget.fixedPct ?? 50,
+          variablePct: budget.allocationTarget.variablePct ?? 30,
+          savingsPct: budget.allocationTarget.savingsPct ?? 20
+        }
+      : { ...DEFAULT_ALLOCATION_TARGET },
     quickTemplates: (budget.quickTemplates ?? []).map((tpl) => ({
       id: tpl._id.toString(),
       label: tpl.label,

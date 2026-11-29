@@ -4,7 +4,13 @@ import type { TabId } from '../../components/layout/BottomNav';
 import { Button } from '../../components/ui/Button';
 import { Card } from '../../components/ui/Card';
 import type { BudgetTrendItem } from '../../services/analytics.service';
-import type { EnvelopeItem, PeriodAnalytics, SavingsGoalItem, BudgetViewMode } from '../../types/budget.types';
+import type {
+  AllocationTarget,
+  BudgetViewMode,
+  EnvelopeItem,
+  PeriodAnalytics,
+  SavingsGoalItem
+} from '../../types/budget.types';
 import { formatFullDate } from '../../utils/format';
 import { computeActiveAccountBalance } from '../../utils/activeBalance';
 import { ExportActionsCard } from '../budget/ExportActionsCard';
@@ -12,6 +18,7 @@ import { ZeroBasedBanner, type ZeroBasedQuickActions } from '../budget/ZeroBased
 import type { DetectedAnomalyItem } from '../../services/transaction.service';
 import { AnomalousExpensesCard } from './AnomalousExpensesCard';
 import { AllocationDonutCard } from './AllocationDonut';
+import { AllocationTargetSheet } from './AllocationTargetSheet';
 import { CashFlowSummaryCard } from './CashFlowSummaryCard';
 import { DailyBudgetCard } from './DailyBudgetCard';
 import { EnvelopeBreakdownCard } from './EnvelopeBreakdownCard';
@@ -21,6 +28,8 @@ import { MemberBreakdownCard } from './MemberBreakdownCard';
 import { MonthVsEnvelopesCard } from './MonthVsEnvelopesCard';
 import { PaceProjectionCard } from './PaceProjectionCard';
 import { SavingsHealthCard } from './SavingsHealthCard';
+import { SerenityDetailSheet } from './SerenityDetailSheet';
+import { SerenityScoreCard } from './SerenityScoreCard';
 import { SharedActivityCard } from './SharedActivityCard';
 import { TrendsCard } from './TrendsCard';
 
@@ -83,6 +92,9 @@ export interface MonthlyInsightsProps
   onDismissAnomaly?: (transactionId: string) => void;
   budgetViewMode?: BudgetViewMode;
   onChangeBudgetViewMode?: (mode: BudgetViewMode) => void;
+  allocationTarget?: AllocationTarget;
+  onUpdateAllocationTarget?: (target: AllocationTarget) => Promise<void> | void;
+  isSavingAllocationTarget?: boolean;
 }
 
 /**
@@ -110,6 +122,9 @@ export function MonthlyInsights({
   anomalies = [],
   onDismissAnomaly,
   budgetViewMode = 'essential',
+  allocationTarget,
+  onUpdateAllocationTarget,
+  isSavingAllocationTarget = false,
   goals = [],
   isAutoBalancing = false,
   onAutoBalanceToEnvelope,
@@ -121,7 +136,12 @@ export function MonthlyInsights({
   const [activeSubTab, setActiveSubTab] = useState<BudgetSubTab>(() =>
     readStoredBudgetSubTab(isSharedBudget)
   );
+  const [isSerenityDetailOpen, setIsSerenityDetailOpen] = useState(false);
+  const [isAllocationTargetOpen, setIsAllocationTargetOpen] = useState(false);
   const tabRefs = useRef<Partial<Record<BudgetSubTab, HTMLButtonElement | null>>>({});
+
+  const effectiveAllocationTarget =
+    allocationTarget ?? analytics.serenityScore?.allocationComparison.target;
 
   const subTabs = useMemo<readonly { id: BudgetSubTab; label: string }[]>(
     () =>
@@ -215,7 +235,8 @@ export function MonthlyInsights({
   };
 
   return (
-    <div className="space-y-4">
+    <>
+      <div className="space-y-4">
       {budgetViewMode === 'essential' ? (
         <div className="space-y-4">
           <CashFlowSummaryCard
@@ -232,7 +253,20 @@ export function MonthlyInsights({
             {...zeroBasedProps}
           />
 
-          <AllocationDonutCard allocation={analytics.allocation} />
+          <AllocationDonutCard
+            allocation={analytics.allocation}
+            allocationTarget={effectiveAllocationTarget}
+            onEditTarget={
+              onUpdateAllocationTarget ? () => setIsAllocationTargetOpen(true) : undefined
+            }
+          />
+
+          {analytics.serenityScore ? (
+            <SerenityScoreCard
+              serenityScore={analytics.serenityScore}
+              onOpenDetail={() => setIsSerenityDetailOpen(true)}
+            />
+          ) : null}
 
           {isSharedBudget && (
             <div className="space-y-3">
@@ -355,7 +389,20 @@ export function MonthlyInsights({
               {...zeroBasedProps}
             />
 
-            <AllocationDonutCard allocation={analytics.allocation} />
+            <AllocationDonutCard
+              allocation={analytics.allocation}
+              allocationTarget={effectiveAllocationTarget}
+              onEditTarget={
+                onUpdateAllocationTarget ? () => setIsAllocationTargetOpen(true) : undefined
+              }
+            />
+
+            {analytics.serenityScore ? (
+              <SerenityScoreCard
+                serenityScore={analytics.serenityScore}
+                onOpenDetail={() => setIsSerenityDetailOpen(true)}
+              />
+            ) : null}
 
             {anomalies.length > 0 && onDismissAnomaly && (
               <AnomalousExpensesCard anomalies={anomalies} onDismiss={onDismissAnomaly} />
@@ -511,6 +558,29 @@ export function MonthlyInsights({
       </div>
         </>
       )}
-    </div>
+      </div>
+
+      {analytics.serenityScore ? (
+        <SerenityDetailSheet
+          isOpen={isSerenityDetailOpen}
+          onClose={() => setIsSerenityDetailOpen(false)}
+          serenityScore={analytics.serenityScore}
+          onEditAllocationTarget={
+            onUpdateAllocationTarget ? () => setIsAllocationTargetOpen(true) : undefined
+          }
+        />
+      ) : null}
+
+      {onUpdateAllocationTarget ? (
+        <AllocationTargetSheet
+          isOpen={isAllocationTargetOpen}
+          onClose={() => setIsAllocationTargetOpen(false)}
+          initialTarget={effectiveAllocationTarget}
+          plannedIncome={analytics.cashFlow.plannedIncome}
+          isSaving={isSavingAllocationTarget}
+          onSave={onUpdateAllocationTarget}
+        />
+      ) : null}
+    </>
   );
 }

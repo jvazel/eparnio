@@ -7,7 +7,12 @@ import type {
   MessageResponsePayload,
   RemoveMemberResponse
 } from '../types/api.types';
-import type { BudgetSpace, BudgetType, ContributionMode } from '../types/budget.types';
+import type {
+  AllocationTarget,
+  BudgetSpace,
+  BudgetType,
+  ContributionMode
+} from '../types/budget.types';
 import { apiClient } from './api';
 
 export interface CreateBudgetPayload {
@@ -21,6 +26,7 @@ export interface UpdateBudgetPayload {
   name?: string;
   budgetStartDay?: number;
   contributionMode?: ContributionMode;
+  allocationTarget?: AllocationTarget;
 }
 
 export interface UpdateContributionSplitPayload {

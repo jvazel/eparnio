@@ -48,10 +48,23 @@ export const createBudgetSchema = z.object({
   contributionMode: z.enum(['equal_50_50', 'income_prorata', 'custom']).default('equal_50_50')
 });
 
+export const allocationTargetSchema = z
+  .object({
+    preset: z.enum(['classic', 'tight', 'saver', 'custom']),
+    fixedPct: z.coerce.number().int().min(0).max(100),
+    variablePct: z.coerce.number().int().min(0).max(100),
+    savingsPct: z.coerce.number().int().min(0).max(100)
+  })
+  .refine(
+    (data) => data.fixedPct + data.variablePct + data.savingsPct === 100,
+    'La somme des pourcentages (Fixes + Variables + Épargne) doit être égale à 100 %'
+  );
+
 export const updateBudgetSchema = z.object({
   name: z.string().trim().min(1, 'Le nom ne peut pas être vide').max(60).optional(),
   budgetStartDay: z.coerce.number().int().min(1).max(31).optional(),
-  contributionMode: z.enum(['equal_50_50', 'income_prorata', 'custom']).optional()
+  contributionMode: z.enum(['equal_50_50', 'income_prorata', 'custom']).optional(),
+  allocationTarget: allocationTargetSchema.optional()
 });
 
 export const contributionSplitBodySchema = z.object({
@@ -151,6 +164,9 @@ export async function updateBudget(req: Request, res: Response, next: NextFuncti
     }
     if (payload.contributionMode !== undefined) {
       budget.contributionMode = payload.contributionMode;
+    }
+    if (payload.allocationTarget !== undefined) {
+      budget.allocationTarget = payload.allocationTarget;
     }
 
     await budget.save();
