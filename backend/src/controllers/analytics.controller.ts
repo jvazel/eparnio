@@ -7,7 +7,10 @@ import { TransactionModel, type ITransaction } from '../models/Transaction.model
 import { UserModel } from '../models/User.model';
 import { assertPeriodAccess } from '../services/budgetAccess.service';
 import { computeBudgetAgeOfMoney } from '../services/ageOfMoney.service';
-import { computeBudgetEnvelopeComparisons } from '../services/envelopeComparison.service';
+import {
+  computeBudgetEnvelopeComparisons,
+  computeEnvelopeRecalibrationSuggestions
+} from '../services/envelopeComparison.service';
 import { computeBudgetSerenityScore } from '../services/serenityScore.service';
 import { recalculatePeriodSummary } from '../services/remainingToLive.service';
 import { roundCurrency } from '../services/zeroBasedBudget.service';
@@ -298,6 +301,16 @@ export async function getPeriodAnalytics(
 
     const ageOfMoney = await computeBudgetAgeOfMoney(budget._id.toString());
     const serenityScore = await computeBudgetSerenityScore(budget, period, envelopes, ageOfMoney);
+    const variableEnvelopes = envelopes.filter((item) => item.pillar === 'variable_envelope');
+    const envelopeComparisons = await computeBudgetEnvelopeComparisons(
+      budget._id,
+      period,
+      variableEnvelopes
+    );
+    const recalibrationSuggestions = computeEnvelopeRecalibrationSuggestions(
+      envelopeComparisons,
+      variableEnvelopes
+    );
 
     res.status(200).json({
       status: 'ok',
@@ -326,11 +339,8 @@ export async function getPeriodAnalytics(
         memberBreakdown,
         ageOfMoney,
         serenityScore,
-        envelopeComparisons: await computeBudgetEnvelopeComparisons(
-          budget._id,
-          period,
-          envelopes.filter((item) => item.pillar === 'variable_envelope')
-        ),
+        envelopeComparisons,
+        recalibrationSuggestions,
         fixedChargesVarianceSummary: await (async () => {
           const { computePeriodEnvelopesVariance } = await import(
             '../services/fixedChargeVariance.service'

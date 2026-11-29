@@ -353,6 +353,20 @@ export interface SerenityScoreAnalytics {
   history: SerenityHistoryPoint[];
 }
 
+export interface EnvelopeRecalibrationSuggestion {
+  envelopeId: string;
+  name: string;
+  icon: string;
+  color: string;
+  currentAllocated: number;
+  average3mSpent: number;
+  suggestedAllocated: number;
+  deltaAmount: number;
+  deltaPercent: number;
+  direction: 'underestimated' | 'overestimated';
+  historyMonthsCount: number;
+}
+
 export interface PeriodAnalytics {
   periodId: string;
   budgetId: string;
@@ -363,6 +377,7 @@ export interface PeriodAnalytics {
   zeroBased: ZeroBasedAnalytics;
   memberBreakdown: MemberBreakdownItem[];
   serenityScore?: SerenityScoreAnalytics;
+  recalibrationSuggestions?: EnvelopeRecalibrationSuggestion[];
   ageOfMoney?: AgeOfMoneyAnalytics;
   envelopeComparisons?: EnvelopeComparisonItem[];
 }

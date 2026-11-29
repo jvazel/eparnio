@@ -117,6 +117,9 @@ Toutes les commandes suivantes s'exécutent depuis la racine `Eparnio/` :
 - **Optimisation Performance Frontend & Backend (Étape 83)** : `React.lazy()` sur 6 tiroirs lourds (`QuickAddExpenseSheet`, `CreationFormModal`, `AddExpenseSheet`, `ActivityFeedSheet`, `WeeklyDigestSheet`, `CoverOverspendSheet`), requêtes `anomalies` et `weeklyHabit` conditionnées à l’onglet `budget`, `.lean()` Mongoose et compression HTTP Gzip asynchrone (`zlib.gzip`).
 - **Fiabilité & Hygiène Réseau (Étape 84)** : helper centralisé `invalidateBudgetCaches`, utilitaire monétaire unique `roundCurrency`/`sumCurrency`, logging structuré dans `server.ts` et annulation `AbortSignal` sur le fil d’activité.
 - **Finitions UX « App Native » (Étape 86)** : Mode Discret 100 % homogène sur `RingGauge` & `DonutChart`, indicateur de chargement subtil sur `PeriodSelector` (`aria-busy`) et micro-transitions `fade-in` 150 ms (respectant `prefers-reduced-motion`).
+- **Indice de Sérénité Budgétaire & Répartition Cible Personnalisable (Étape 87)** : score bienveillant sur 100 (`5 piliers × 20 pts`, delta mensuel, historique 6 mois et 1–2 conseils chiffrés) affiché dès le mode Essentiel, couplé à une cible `Fixes / Variables / Épargne` enregistrée par budget (3 profils types `50/30/20`, `65/25/10`, `50/20/30` + saisie personnalisée auto-équilibrée à `100 %` dans `AllocationTargetSheet`).
+- **Recalibrage Intelligent des Enveloppes (Étape 88)** : comparaison automatique des plafonds variables face à la moyenne réelle des 3 derniers mois (`≥ 2 mois`, écart `≥ 15 %` et `≥ 15 €`) avec application en 1 tap depuis `EnvelopeRecalibrationCard` (onglet `Budget > Pilotage`).
+- **Projection & Simulateur d'Objectifs d'Épargne (Étape 89)** : bouton `Simuler` sur chaque carte d'objectif ouvrant `GoalForecastSheet` (curseur tactile `-10 € / +10 €`, date d'atteinte recalculée en direct, badge de mois gagnés et raccourci de versement).
 
 ## Crons de Production (`cron-job.org` + Render Free Tier)
 

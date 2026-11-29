@@ -1874,3 +1874,51 @@
     * Tests sur `AllocationTargetSheet` (sélection des 3 profils types, bascule en `custom`, maintien strict du total `100 %`, affichage de l'équivalent en euros, sauvegarde).
     * Tests sur `SerenityScoreCard`, `SerenityDetailSheet` et `AllocationDonut` (affichage des cibles personnalisées, état `insufficient_data`, modes clair/sombre et Mode Discret).
   * **Non-régression & Documentation :** Exécuter `npm run typecheck && npm run test:coverage && npm run build` (0 erreur, 0 régression) et mettre à jour `ROADMAP.md`, `README.md`, `ARCHITECTURE.md` et `USER_GUIDE.md`.
+
+
+---
+
+## Étape 88 : Recalibrage Intelligent des Enveloppes *(Prévu vs Réel sur 3 Mois — Quick Win Analyse & Base Zéro)*
+
+> **Objectif :** Aider l'utilisateur à ajuster automatiquement ses plafonds d'enveloppes variables en comparant son budget prévu à sa moyenne réelle des 3 derniers mois (`average3mSpent`), avec application en 1 tap pour garder un Budget Base Zéro réaliste.
+
+- [x] **1. Backend — Suggestions de Recalibrage (`envelopeComparison.service.ts`, `analytics.controller.ts`) :**
+  * Étendre le service existant `envelopeComparison.service.ts` (qui calcule déjà `average3mSpent`) avec une fonction pure `computeEnvelopeRecalibrationSuggestions(comparisons, envelopes)` :
+    * Ne proposer une suggestion que si au moins **2 mois d'historique** sont disponibles et si l'écart entre `allocatedAmount` et `average3mSpent` est significatif (`≥ 15 %` **et** `≥ 15 €`).
+    * Arrondir le plafond suggéré à la dizaine ou au multiple de `5 €` le plus proche pour des montants naturels.
+    * Classer chaque suggestion en `underestimated` (dépassement récurrent → augmenter le plafond) ou `overestimated` (budget dormant → libérer vers l'épargne / Base Zéro), triées par écart décroissant (maximum 3 suggestions prioritaires).
+  * Exposer `recalibrationSuggestions` directement dans la réponse de `GET /api/periods/:periodId/analytics` (zéro appel réseau supplémentaire).
+- [x] **2. Frontend — Carte `EnvelopeRecalibrationCard.tsx` (`frontend/src/features/analytics/`, `MonthlyInsights.tsx`) :**
+  * Créer `EnvelopeRecalibrationCard.tsx` affichée dans le sous-onglet **Pilotage** de l'onglet **Budget** (mode Détaillé) lorsque des suggestions existent :
+    * Pour chaque enveloppe : icône + nom, comparaison `Plafond actuel → Moyenne 3 mois` (`tabular-nums`, `data-sensitive-amount="true"` pour le Mode Discret), et bouton tactile **`Appliquer`** en 1 tap.
+    * L'action `Appliquer` appelle `PATCH /api/envelopes/:id` avec le nouveau `allocatedAmount`, invalide les caches TanStack Query (`['period']`, `['envelopes']`, `['analytics']`) et affiche un feedback clair.
+  * Supporter intégralement les **modes clair et sombre** et le **Mode Discret**.
+- [x] **3. Tests & Documentation :**
+  * **Nouveaux tests Backend (`backend/src/__tests__/envelopeRecalibration.test.ts`) :** seuils `≥ 15 %` / `≥ 15 €`, historique insuffisant, arrondi, tri et limite à 3 suggestions.
+  * **Nouveaux tests Frontend (`frontend/src/__tests__/envelopeRecalibration.test.tsx`) :** rendu de la carte, clic sur `Appliquer`, modes clair/sombre et Mode Discret.
+  * **Non-régression & Documentation :** Exécuter `npm run typecheck && npm run test:coverage && npm run build` et mettre à jour `ROADMAP.md`, `README.md`, `ARCHITECTURE.md` et `USER_GUIDE.md`.
+
+
+---
+
+## Étape 89 : Projection des Objectifs d'Épargne & Simulateur de Date d'Atteinte *(Curseur Interactif — Quick Win Prévisions)*
+
+> **Objectif :** Rendre les objectifs d'épargne immédiatement motivants en affichant leur **date estimée d'atteinte** au rythme actuel et un **simulateur interactif par curseur** (*« Si j'ajoute +50 €/mois, j'atteins mon objectif 3 mois plus tôt »*).
+
+- [x] **1. Moteur de Projection Pur (`frontend/src/utils/goalForecast.ts`) :**
+  * Créer une fonction pure `computeGoalForecast(goal, monthlyContributions, simulatedMonthlyAmount?)` calculant :
+    * le **rythme mensuel moyen** (sur les 3 derniers mois, ou le versement du mois en cours si l'objectif est récent),
+    * le **nombre de mois restants** (`Math.ceil((targetAmount - currentAmount) / effectiveMonthly)`) et la **date estimée d'atteinte** formatée en français (ex. `sept. 2027`),
+    * si une échéance (`deadline`) est définie : l'**effort mensuel requis** pour tenir la date et le statut (`ahead` / `on_track` / `behind`),
+    * en mode simulation : le **gain de temps en mois** par rapport au rythme actuel (ex. `3 mois gagnés`).
+  * Gérer proprement les cas limites : objectif déjà atteint (`100 %`), rythme moyen à `0 €` (message invitant à simuler un premier versement mensuel), et montant cible nul.
+- [x] **2. Frontend — Micro-Projection sur `SavingsGoalCard.tsx` & Tiroir `GoalForecastSheet.tsx` :**
+  * **`SavingsGoalCard.tsx` :** ajouter une micro-ligne discrète sous la barre de progression indiquant la date estimée d'atteinte (`⏱️ Estimé en sept. 2027`) + un bouton tactile **`Simuler`** ouvrant `GoalForecastSheet`.
+  * **`GoalForecastSheet.tsx` (`BottomSheet` ancré par le bas) :**
+    * **Garde-fou UX Popin :** utiliser `BottomSheet` (`dialog.eparnio-sheet`), monté **hors de tout conteneur `space-y-*`** pour garantir un affichage par le bas identique à la popin d'ajout d'une dépense, avec un **espace respirant en bas (`pb-6`)**.
+    * Afficher le rappel de l'objectif (`currentAmount / targetAmount`), un **curseur tactile** + boutons `-10 €` / `+10 €` pour ajuster le versement mensuel simulé, la **nouvelle date d'atteinte en direct** et le badge de **mois gagnés**.
+    * Bouton d'action optionnel **`Verser ce montant ce mois-ci`** (pré-remplit le tiroir de versement existant sur l'objectif).
+  * Supporter intégralement les **modes clair et sombre**, le **Mode Discret (`data-sensitive-amount="true"`)** et les cibles tactiles ≥ `44px`.
+- [x] **3. Tests & Documentation :**
+  * **Nouveaux tests Frontend (`frontend/src/__tests__/goalForecast.test.tsx`) :** tests unitaires sur `computeGoalForecast` (rythme normal, simulation avec gain de mois, objectif déjà atteint, rythme nul, échéance en avance/retard) + tests UI sur `SavingsGoalCard` et `GoalForecastSheet` (interaction curseur, modes clair/sombre et Mode Discret).
+  * **Non-régression & Documentation :** Exécuter `npm run typecheck && npm run test:coverage && npm run build` et mettre à jour `ROADMAP.md`, `README.md`, `ARCHITECTURE.md` et `USER_GUIDE.md`.

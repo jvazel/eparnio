@@ -10,9 +10,24 @@ export interface EnvelopeComparisonItem {
   currentSpent: number;
   previousMonthSpent: number | null;
   average3mSpent: number | null;
+  historyMonthsCount?: number;
   deltaVsPrevious: number | null;
   deltaVsAverage3m: number | null;
   percentVsAverage3m: number | null;
+}
+
+export interface EnvelopeRecalibrationSuggestion {
+  envelopeId: string;
+  name: string;
+  icon: string;
+  color: string;
+  currentAllocated: number;
+  average3mSpent: number;
+  suggestedAllocated: number;
+  deltaAmount: number;
+  deltaPercent: number;
+  direction: 'underestimated' | 'overestimated';
+  historyMonthsCount: number;
 }
 
 function round2(value: number): number {
@@ -57,10 +72,73 @@ export function computeEnvelopeComparisonItem(params: {
     currentSpent: round2(currentSpent),
     previousMonthSpent: previousMonthSpent !== null ? round2(previousMonthSpent) : null,
     average3mSpent,
+    historyMonthsCount: historySpents.length,
     deltaVsPrevious,
     deltaVsAverage3m,
     percentVsAverage3m
   };
+}
+
+/**
+ * Calcule jusqu'à 3 suggestions de recalibrage de plafond d'enveloppes variables
+ * en comparant le plafond actuel à la moyenne réelle des 3 derniers mois (≥ 2 mois d'historique,
+ * écart ≥ 15 % et ≥ 15 €, arrondi au multiple de 5 € le plus proche).
+ */
+export function computeEnvelopeRecalibrationSuggestions(
+  comparisons: EnvelopeComparisonItem[],
+  envelopes: Array<{ _id: Types.ObjectId | string; allocatedAmount: number }>
+): EnvelopeRecalibrationSuggestion[] {
+  const allocatedById = new Map(
+    envelopes.map((env) => [env._id.toString(), Math.max(0, env.allocatedAmount)])
+  );
+
+  const suggestions: EnvelopeRecalibrationSuggestion[] = [];
+
+  for (const item of comparisons) {
+    const monthsCount = item.historyMonthsCount ?? 0;
+    if (monthsCount < 2 || item.average3mSpent === null) {
+      continue;
+    }
+
+    const currentAllocated = allocatedById.get(item.envelopeId);
+    if (currentAllocated === undefined || currentAllocated <= 0) {
+      continue;
+    }
+
+    const diff = item.average3mSpent - currentAllocated;
+    const absDiff = Math.abs(diff);
+    const absPercent = (absDiff / currentAllocated) * 100;
+
+    if (absDiff < 15 || absPercent < 15) {
+      continue;
+    }
+
+    const suggestedAllocated = Math.max(5, Math.round(item.average3mSpent / 5) * 5);
+    if (suggestedAllocated === currentAllocated) {
+      continue;
+    }
+
+    const deltaAmount = round2(suggestedAllocated - currentAllocated);
+    const deltaPercent = Math.round((deltaAmount / currentAllocated) * 100);
+
+    suggestions.push({
+      envelopeId: item.envelopeId,
+      name: item.name,
+      icon: item.icon,
+      color: item.color,
+      currentAllocated: round2(currentAllocated),
+      average3mSpent: round2(item.average3mSpent),
+      suggestedAllocated,
+      deltaAmount,
+      deltaPercent,
+      direction: deltaAmount > 0 ? 'underestimated' : 'overestimated',
+      historyMonthsCount: monthsCount
+    });
+  }
+
+  return suggestions
+    .sort((a, b) => Math.abs(b.deltaAmount) - Math.abs(a.deltaAmount))
+    .slice(0, 3);
 }
 
 /**

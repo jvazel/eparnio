@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { useId, useMemo, useState } from 'react';
 import { Button } from '../../components/ui/Button';
+import { GoalForecastSheet } from './GoalForecastSheet';
 import { computeSinkingFundInfo } from './sinkingFund';
 import { Card } from '../../components/ui/Card';
 import { DonutSummaryCard, type DonutSegmentItem } from '../../components/ui/DonutChart';
@@ -43,6 +44,7 @@ export interface SavingsGoalCardProps {
   onAddWithdrawal?: (goal: SavingsGoalItem) => void;
   onEditWithdrawal?: (goal: SavingsGoalItem, withdrawal: SavingsWithdrawalItem) => void;
   onDeleteWithdrawal?: (goalId: string, withdrawalId: string) => Promise<void> | void;
+  onOpenForecast?: (goal: SavingsGoalItem, monthlySaved: number) => void;
 }
 
 /**
@@ -63,7 +65,8 @@ export function SavingsGoalCard({
   onDeleteContribution,
   onAddWithdrawal,
   onEditWithdrawal,
-  onDeleteWithdrawal
+  onDeleteWithdrawal,
+  onOpenForecast
 }: SavingsGoalCardProps) {
   const [isExpanded, setIsExpanded] = useState(false);
   const [isMenuOpen, setIsMenuOpen] = useState(false);
@@ -279,20 +282,44 @@ export function SavingsGoalCard({
         className="h-2"
       />
 
-      {goal.currentAmount < goal.targetAmount &&
-        goal.projection &&
-        goal.projection.averageMonthlyContribution3m > 0 &&
-        goal.projection.estimatedCompletionDate && (
-          <p className="text-[11px] font-medium text-slate-600 dark:text-slate-300">
-            À ton rythme actuel ({formatCurrency(goal.projection.averageMonthlyContribution3m)}
-            /mois) : objectif atteint en{' '}
-            <span className="font-semibold text-violet-700 dark:text-violet-300">
-              {new Intl.DateTimeFormat('fr-FR', { month: 'long', year: 'numeric' }).format(
-                new Date(goal.projection.estimatedCompletionDate)
-              )}
-            </span>
-          </p>
-        )}
+      {goal.currentAmount < goal.targetAmount && (
+        <div className="flex items-center justify-between gap-2">
+          {goal.projection &&
+          goal.projection.averageMonthlyContribution3m > 0 &&
+          goal.projection.estimatedCompletionDate ? (
+            <p className="text-[11px] font-medium text-slate-600 dark:text-slate-300">
+              À ton rythme actuel ({formatCurrency(goal.projection.averageMonthlyContribution3m)}
+              /mois) : objectif atteint en{' '}
+              <span className="font-semibold text-violet-700 dark:text-violet-300">
+                {new Intl.DateTimeFormat('fr-FR', { month: 'long', year: 'numeric' }).format(
+                  new Date(goal.projection.estimatedCompletionDate)
+                )}
+              </span>
+            </p>
+          ) : (
+            <p className="text-[11px] text-slate-400">
+              Estimez la date d&apos;atteinte de votre objectif
+            </p>
+          )}
+          {onOpenForecast ? (
+            <button
+              type="button"
+              onClick={() =>
+                onOpenForecast(
+                  goal,
+                  goal.projection?.averageMonthlyContribution3m &&
+                    goal.projection.averageMonthlyContribution3m > 0
+                    ? goal.projection.averageMonthlyContribution3m
+                    : monthlyTotal
+                )
+              }
+              className="shrink-0 rounded-full bg-violet-50 px-2.5 py-1 text-[11px] font-semibold text-violet-700 transition hover:bg-violet-100 dark:bg-violet-950/50 dark:text-violet-300"
+            >
+              Simuler
+            </button>
+          ) : null}
+        </div>
+      )}
 
       <div className="flex items-center justify-between gap-3 pt-1">
         <button
@@ -642,6 +669,11 @@ export function SavingsGoalsList({
     return segments;
   }, [goals, contributionsByGoal, savingsEnvelopes]);
 
+  const [forecastTarget, setForecastTarget] = useState<{
+    goal: SavingsGoalItem;
+    monthlySaved: number;
+  } | null>(null);
+
   const budgetIdForNetWorth = goals[0]?.budgetId;
   const { data: netWorth } = useQuery({
     queryKey: ['net-worth', budgetIdForNetWorth],
@@ -658,7 +690,8 @@ export function SavingsGoalsList({
   }, [netWorth]);
 
   return (
-    <div className="space-y-4">
+    <>
+      <div className="space-y-4">
       <DonutSummaryCard
         title="Total"
         total={summary.plannedSavings}
@@ -723,11 +756,23 @@ export function SavingsGoalsList({
                 onAddWithdrawal={onAddWithdrawal}
                 onEditWithdrawal={onEditWithdrawal}
                 onDeleteWithdrawal={onDeleteWithdrawal}
+                onOpenForecast={(selectedGoal, savedPace) =>
+                  setForecastTarget({ goal: selectedGoal, monthlySaved: savedPace })
+                }
               />
             ))}
           </div>
         )}
       </section>
-    </div>
+      </div>
+
+      <GoalForecastSheet
+        isOpen={Boolean(forecastTarget)}
+        onClose={() => setForecastTarget(null)}
+        goal={forecastTarget?.goal ?? null}
+        monthlySaved={forecastTarget?.monthlySaved ?? 0}
+        onApplyContribution={onAddContribution}
+      />
+    </>
   );
 }

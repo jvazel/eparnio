@@ -2,6 +2,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { lazy, type ComponentProps } from 'react';
 import type { TabId } from '../../components/layout/BottomNav';
 import { updateBudget } from '../../services/budget.service';
+import { updateEnvelope } from '../../services/envelope.service';
 import type {
   AllocationTarget,
   BudgetPeriod,
@@ -127,6 +128,28 @@ export function BudgetTab({
     }
   });
 
+  const applyRecalibrationMutation = useMutation({
+    mutationFn: async ({
+      envelopeId,
+      suggestedAllocated
+    }: {
+      envelopeId: string;
+      suggestedAllocated: number;
+    }) => {
+      if (!activePeriod) return;
+      await updateEnvelope(activePeriod.id, envelopeId, {
+        allocatedAmount: suggestedAllocated
+      });
+    },
+    onSuccess: async () => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['period'] }),
+        queryClient.invalidateQueries({ queryKey: ['envelopes'] }),
+        queryClient.invalidateQueries({ queryKey: ['analytics'] })
+      ]);
+    }
+  });
+
   return (
     <div className="space-y-4">
       <div className="bg-slate-200/70 dark:bg-slate-800 p-1 rounded-2xl flex items-center gap-1">
@@ -218,6 +241,9 @@ export function BudgetTab({
                 : undefined
             }
             isSavingAllocationTarget={updateAllocationTargetMutation.isPending}
+            onApplyRecalibration={async (envelopeId, suggestedAllocated) => {
+              await applyRecalibrationMutation.mutateAsync({ envelopeId, suggestedAllocated });
+            }}
           />
           <TagAnalyticsCard tags={tags} onSelectTag={onSelectTag} />
           {milestones && budgetViewMode === 'advanced' ? (

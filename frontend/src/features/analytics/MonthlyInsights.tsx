@@ -24,6 +24,7 @@ import { DailyBudgetCard } from './DailyBudgetCard';
 import { EnvelopeBreakdownCard } from './EnvelopeBreakdownCard';
 import { EnvelopesAtRiskCard } from './EnvelopesAtRiskCard';
 import { EnvelopeComparisonCard } from './EnvelopeComparisonCard';
+import { EnvelopeRecalibrationCard } from './EnvelopeRecalibrationCard';
 import { MemberBreakdownCard } from './MemberBreakdownCard';
 import { MonthVsEnvelopesCard } from './MonthVsEnvelopesCard';
 import { PaceProjectionCard } from './PaceProjectionCard';
@@ -95,6 +96,7 @@ export interface MonthlyInsightsProps
   allocationTarget?: AllocationTarget;
   onUpdateAllocationTarget?: (target: AllocationTarget) => Promise<void> | void;
   isSavingAllocationTarget?: boolean;
+  onApplyRecalibration?: (envelopeId: string, suggestedAllocated: number) => Promise<void> | void;
 }
 
 /**
@@ -125,6 +127,7 @@ export function MonthlyInsights({
   allocationTarget,
   onUpdateAllocationTarget,
   isSavingAllocationTarget = false,
+  onApplyRecalibration,
   goals = [],
   isAutoBalancing = false,
   onAutoBalanceToEnvelope,
@@ -508,6 +511,15 @@ export function MonthlyInsights({
             {analytics.envelopeComparisons && analytics.envelopeComparisons.length > 0 && (
               <EnvelopeComparisonCard comparisons={analytics.envelopeComparisons} />
             )}
+
+            {analytics.recalibrationSuggestions &&
+              analytics.recalibrationSuggestions.length > 0 &&
+              onApplyRecalibration && (
+                <EnvelopeRecalibrationCard
+                  suggestions={analytics.recalibrationSuggestions}
+                  onApplySuggestion={onApplyRecalibration}
+                />
+              )}
 
             <SavingsHealthCard
               plannedIncome={analytics.cashFlow.plannedIncome}
