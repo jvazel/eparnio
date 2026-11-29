@@ -101,13 +101,13 @@ export function useBudgetQueries({
   const anomaliesQuery = useQuery({
     queryKey: ['period-anomalies', activePeriod?.id],
     queryFn: () => getPeriodAnomalies(activePeriod!.id),
-    enabled: Boolean(canLoadApp && activePeriod?.id)
+    enabled: Boolean(canLoadApp && activePeriod?.id && activeTab === 'budget')
   });
 
   const weeklyHabitQuery = useQuery({
     queryKey: ['weekly-habit', activeBudget?.id],
     queryFn: () => fetchBudgetWeeklyHabit(activeBudget!.id),
-    enabled: Boolean(canLoadApp && activeBudget?.id)
+    enabled: Boolean(canLoadApp && activeBudget?.id && activeTab === 'budget')
   });
 
   const envelopes = periodQuery.data?.envelopes ?? [];

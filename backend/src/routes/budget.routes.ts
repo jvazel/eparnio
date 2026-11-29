@@ -38,8 +38,10 @@ import {
   deleteBudget,
   deleteQuickTemplate,
   generateInvite,
+  getBudgetActivity,
   inviteCodeParamsSchema,
   joinBudget,
+  listBudgetActivityQuerySchema,
   listBudgets,
   quickTemplateParamsSchema,
   removeMember,
@@ -89,6 +91,11 @@ budgetRouter.post(
   inviteJoinRateLimiter,
   validate({ params: inviteCodeParamsSchema }),
   joinBudget
+);
+budgetRouter.get(
+  '/:id/activity',
+  validate({ params: budgetIdParamsSchema, query: listBudgetActivityQuerySchema }),
+  getBudgetActivity
 );
 budgetRouter.post(
   '/:id/invite',

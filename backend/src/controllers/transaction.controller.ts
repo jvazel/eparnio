@@ -2,7 +2,6 @@ import type { NextFunction, Request, Response } from 'express';
 import { Types } from 'mongoose';
 import { z } from 'zod';
 import { AppError } from '../middlewares/error.middleware';
-import type { IBudget } from '../models/Budget.model';
 import { toBudgetPeriodResponse } from '../models/BudgetPeriod.model';
 import { EnvelopeModel, toEnvelopeResponse } from '../models/Envelope.model';
 import { toSavingsGoalResponse } from '../models/SavingsGoal.model';
@@ -10,6 +9,10 @@ import { toTransactionResponse, TransactionModel } from '../models/Transaction.m
 import { assertPeriodAccess } from '../services/budgetAccess.service';
 import { computeBalanceReconciliation, importTransactionsBatch } from '../services/csvImport.service';
 import { recalculateEnvelopeAndPeriod } from '../services/remainingToLive.service';
+import {
+  findPeriodTransactions,
+  resolveValidPaidByMemberId
+} from '../services/transaction.service';
 import { roundCurrency } from '../services/zeroBasedBudget.service';
 
 const objectIdSchema = z
@@ -70,19 +73,6 @@ export const updateTransactionBodySchema = z.object({
   tags: z.array(z.string().trim().max(32)).max(5).optional()
 });
 
-function resolveValidPaidByMemberId(
-  budget: IBudget,
-  requestedUserId: string | undefined,
-  fallbackUserId: string
-): Types.ObjectId {
-  const candidateId = requestedUserId ?? fallbackUserId;
-  const isMember = budget.members.some((member) => member.userId.toString() === candidateId);
-  if (!isMember) {
-    throw new AppError('Le membre payeur n’appartient pas à cet espace budgétaire', 400);
-  }
-  return new Types.ObjectId(candidateId);
-}
-
 /**
  * Liste les transactions d'une période budgétaire avec filtrage optionnel par enveloppe, type ou membre.
  */
@@ -97,13 +87,13 @@ export async function listTransactions(
 
     const { period } = await assertPeriodAccess(periodId, req.user?.id);
 
-    const filter: Record<string, unknown> = { budgetPeriodId: period._id };
-    if (query.envelopeId) filter.envelopeId = new Types.ObjectId(query.envelopeId);
-    if (query.type) filter.type = query.type;
-    if (query.authorId) filter.authorId = new Types.ObjectId(query.authorId);
-    if (query.paidByUserId) filter.paidByUserId = new Types.ObjectId(query.paidByUserId);
-
-    const transactions = await TransactionModel.find(filter).sort({ date: -1, createdAt: -1 });
+    const transactions = await findPeriodTransactions({
+      budgetPeriodId: period._id,
+      envelopeId: query.envelopeId,
+      type: query.type,
+      authorId: query.authorId,
+      paidByUserId: query.paidByUserId
+    });
 
     res.status(200).json({
       status: 'ok',

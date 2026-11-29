@@ -1,0 +1,16 @@
+import { EnvelopesList } from '../budget/EnvelopesList';
+import type { ZeroBasedQuickActions } from '../budget/ZeroBasedBanner';
+import type { BudgetPeriodSummary, EnvelopeItem } from '../../types/budget.types';
+
+export interface EnvelopesTabProps {
+  items: EnvelopeItem[];
+  summary: BudgetPeriodSummary;
+  onAddEnvelope: () => void;
+  onSelectEnvelope: (envelope: EnvelopeItem) => void;
+  onCoverOverspend?: (envelope: EnvelopeItem) => void;
+  zeroBasedActions?: ZeroBasedQuickActions;
+}
+
+export function EnvelopesTab(props: EnvelopesTabProps) {
+  return <EnvelopesList {...props} />;
+}

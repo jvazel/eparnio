@@ -1,5 +1,6 @@
 import type { NextFunction, Request, Response } from 'express';
 import { ZodError } from 'zod';
+import { logger } from '../utils/logger';
 
 /**
  * Erreur métier ou HTTP applicative transportant un statut HTTP et des détails optionnels.
@@ -29,7 +30,7 @@ export function notFoundHandler(req: Request, _res: Response, next: NextFunction
  */
 export function errorHandler(
   err: Error,
-  _req: Request,
+  req: Request,
   res: Response,
   _next: NextFunction
 ): void {
@@ -54,7 +55,13 @@ export function errorHandler(
     return;
   }
 
-  console.error('Erreur serveur non gérée :', err);
+  logger.error('Erreur serveur non gérée', {
+    requestId: req.requestId,
+    method: req.method,
+    path: req.originalUrl,
+    errorName: err.name,
+    errorMessage: err.message
+  });
   res.status(500).json({
     status: 'error',
     message: 'Erreur interne du serveur'

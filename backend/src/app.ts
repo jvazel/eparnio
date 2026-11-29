@@ -2,8 +2,10 @@ import cors from 'cors';
 import express, { type Express } from 'express';
 import helmet from 'helmet';
 import { env } from './config/env';
+import { compressionMiddleware } from './middlewares/compression.middleware';
 import { errorHandler, notFoundHandler } from './middlewares/error.middleware';
 import { apiRateLimiter } from './middlewares/rateLimit.middleware';
+import { requestLoggerMiddleware } from './middlewares/requestLogger.middleware';
 import { apiRouter } from './routes';
 
 /**
@@ -14,6 +16,8 @@ export function createApp(): Express {
 
   app.set('trust proxy', 1);
   app.disable('x-powered-by');
+  app.use(requestLoggerMiddleware);
+  app.use(compressionMiddleware);
   app.use(
     helmet({
       referrerPolicy: { policy: 'strict-origin-when-cross-origin' }

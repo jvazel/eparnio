@@ -1,4 +1,4 @@
-import { CreditCard, Search } from 'lucide-react';
+import { Bell, CreditCard, Eye, EyeOff, Search } from 'lucide-react';
 
 export interface TopHeaderProps {
   firstName: string;
@@ -6,6 +6,10 @@ export interface TopHeaderProps {
   activeBudgetName?: string;
   onProfileClick?: () => void;
   onSearchClick?: () => void;
+  isPrivacyMode?: boolean;
+  onTogglePrivacyMode?: () => void;
+  onActivityClick?: () => void;
+  hasUnreadActivity?: boolean;
   onBudgetSwitcherClick?: () => void;
 }
 
@@ -18,43 +22,84 @@ export function TopHeader({
   activeBudgetName,
   onProfileClick,
   onSearchClick,
+  isPrivacyMode = false,
+  onTogglePrivacyMode,
+  onActivityClick,
+  hasUnreadActivity = false,
   onBudgetSwitcherClick
 }: TopHeaderProps) {
   return (
-    <header className="flex items-center justify-between px-4 pt-4 pb-2">
+    <header className="flex items-center justify-between gap-2 px-4 pt-4 pb-2">
       <button
         type="button"
         onClick={onProfileClick}
         aria-label={`Profil de ${firstName}`}
-        className="flex min-h-11 items-center gap-3 rounded-full pr-2 text-left transition-opacity hover:opacity-90"
+        className="flex min-h-11 min-w-0 flex-1 items-center gap-2.5 rounded-full pr-1 text-left transition-opacity hover:opacity-90 sm:gap-3"
       >
         <span
-          className="flex h-10 w-10 items-center justify-center rounded-full bg-[#8B3DFF] text-xl shadow-sm"
+          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#8B3DFF] text-xl shadow-sm"
           aria-hidden="true"
         >
           {avatarEmoji}
         </span>
-        <div className="flex flex-col">
-          <span className="text-base font-medium text-slate-900 dark:text-slate-100">
+        <div className="flex min-w-0 flex-col">
+          <span className="truncate text-sm font-medium text-slate-900 dark:text-slate-100 sm:text-base">
             Bonjour {firstName}
           </span>
           {activeBudgetName ? (
-            <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
+            <span className="truncate text-[11px] font-medium text-slate-500 dark:text-slate-400">
               {activeBudgetName}
             </span>
           ) : null}
         </div>
       </button>
 
-      <div className="flex items-center gap-2">
+      <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
         {onSearchClick ? (
           <button
             type="button"
             onClick={onSearchClick}
             aria-label="Rechercher dans le budget"
-            className="inline-flex h-11 w-11 items-center justify-center rounded-full bg-white text-slate-900 shadow-card transition-transform active:scale-95 dark:border dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+            className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-white text-slate-900 shadow-card transition-transform active:scale-95 dark:border dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 sm:h-11 sm:w-11"
           >
-            <Search className="h-5 w-5" />
+            <Search className="h-4 w-4 sm:h-5 sm:w-5" />
+          </button>
+        ) : null}
+
+        {onTogglePrivacyMode ? (
+          <button
+            type="button"
+            onClick={onTogglePrivacyMode}
+            aria-pressed={isPrivacyMode}
+            aria-label={isPrivacyMode ? 'Afficher les montants' : 'Masquer les montants'}
+            className={`inline-flex h-10 w-10 items-center justify-center rounded-full shadow-card transition-transform active:scale-95 sm:h-11 sm:w-11 ${
+              isPrivacyMode
+                ? 'border border-violet-300 bg-violet-50 text-violet-700 dark:border-violet-500/60 dark:bg-violet-950/60 dark:text-violet-300'
+                : 'bg-white text-slate-900 dark:border dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100'
+            }`}
+          >
+            {isPrivacyMode ? (
+              <EyeOff className="h-4 w-4 sm:h-5 sm:w-5" />
+            ) : (
+              <Eye className="h-4 w-4 sm:h-5 sm:w-5" />
+            )}
+          </button>
+        ) : null}
+
+        {onActivityClick ? (
+          <button
+            type="button"
+            onClick={onActivityClick}
+            aria-label="Activité du budget commun"
+            className="relative inline-flex h-10 w-10 items-center justify-center rounded-full bg-white text-slate-900 shadow-card transition-transform active:scale-95 dark:border dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 sm:h-11 sm:w-11"
+          >
+            <Bell className="h-4 w-4 sm:h-5 sm:w-5" />
+            {hasUnreadActivity && (
+              <span
+                aria-label="Nouvelle activité non lue"
+                className="absolute right-2 top-2 h-2.5 w-2.5 rounded-full bg-rose-500 ring-2 ring-white dark:ring-slate-800 sm:right-2.5 sm:top-2.5"
+              />
+            )}
           </button>
         ) : null}
 
@@ -62,9 +107,9 @@ export function TopHeader({
           type="button"
           onClick={onBudgetSwitcherClick}
           aria-label="Changer d'espace budget"
-          className="inline-flex h-11 w-11 items-center justify-center rounded-full bg-white text-slate-900 shadow-card transition-transform active:scale-95 dark:border dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+          className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-white text-slate-900 shadow-card transition-transform active:scale-95 dark:border dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 sm:h-11 sm:w-11"
         >
-          <CreditCard className="h-5 w-5" />
+          <CreditCard className="h-4 w-4 sm:h-5 sm:w-5" />
         </button>
       </div>
     </header>

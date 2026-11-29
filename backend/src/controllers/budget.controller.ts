@@ -361,3 +361,37 @@ export async function deleteQuickTemplate(
     next(err);
   }
 }
+
+export const listBudgetActivityQuerySchema = z.object({
+  limit: z.coerce.number().int().min(1).max(50).optional(),
+  before: z.string().datetime().optional()
+});
+
+/**
+ * Retourne le fil d'activité récente d'un budget commun (pagination par curseur `before`).
+ */
+export async function getBudgetActivity(
+  req: Request,
+  res: Response,
+  next: NextFunction
+): Promise<void> {
+  try {
+    const { id } = req.params as z.infer<typeof budgetIdParamsSchema>;
+    const { limit, before } = req.query as z.infer<typeof listBudgetActivityQuerySchema>;
+    const { listBudgetActivity } = await import('../services/activity.service');
+
+    const result = await listBudgetActivity({
+      budgetId: id,
+      userId: req.user?.id,
+      limit,
+      before
+    });
+
+    res.status(200).json({
+      status: 'ok',
+      ...result
+    });
+  } catch (err) {
+    next(err);
+  }
+}

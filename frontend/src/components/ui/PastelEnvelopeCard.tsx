@@ -43,13 +43,18 @@ export function resolvePastelTheme(color: string): PastelTheme {
 export interface PastelEnvelopeCardProps {
   envelope: EnvelopeItem;
   onSelect: (envelope: EnvelopeItem) => void;
+  onCoverOverspend?: (envelope: EnvelopeItem) => void;
 }
 
 /**
  * Tuile pastel 2 colonnes d'une enveloppe variable (calibrée sur Finzee)
  * avec mini anneau de progression SVG autour de l'emoji et lignes Montant / Restant.
  */
-export function PastelEnvelopeCard({ envelope, onSelect }: PastelEnvelopeCardProps) {
+export function PastelEnvelopeCard({
+  envelope,
+  onSelect,
+  onCoverOverspend
+}: PastelEnvelopeCardProps) {
   const theme = resolvePastelTheme(envelope.color);
   const rollover = envelope.rolloverAmount ?? 0;
   const available = Math.round((envelope.allocatedAmount + rollover) * 100) / 100;
@@ -76,13 +81,16 @@ export function PastelEnvelopeCard({ envelope, onSelect }: PastelEnvelopeCardPro
   const dashOffset = circumference * (1 - clampedProgress);
 
   return (
-    <button
-      type="button"
-      onClick={() => onSelect(envelope)}
-      aria-label={`Ouvrir l’enveloppe ${envelope.name}`}
+    <div
       style={{ backgroundColor: theme.background }}
-      className="flex min-h-11 w-full flex-col justify-between gap-3 rounded-2xl p-3.5 text-left shadow-card transition-transform active:scale-[0.98]"
+      className="flex min-h-11 w-full flex-col justify-between gap-2.5 rounded-2xl p-3.5 text-left shadow-card transition-transform"
     >
+      <button
+        type="button"
+        onClick={() => onSelect(envelope)}
+        aria-label={`Ouvrir l’enveloppe ${envelope.name}`}
+        className="flex w-full flex-col justify-between gap-3 text-left active:scale-[0.98]"
+      >
       <div className="flex items-center gap-2.5">
         <div
           className="relative flex shrink-0 items-center justify-center"
@@ -169,6 +177,17 @@ export function PastelEnvelopeCard({ envelope, onSelect }: PastelEnvelopeCardPro
           </span>
         </div>
       </div>
-    </button>
+      </button>
+
+      {isOverBudget && onCoverOverspend && (
+        <button
+          type="button"
+          onClick={() => onCoverOverspend(envelope)}
+          className="w-full rounded-xl bg-rose-600 px-2.5 py-1.5 text-center text-[11px] font-bold text-white shadow-xs transition active:scale-95"
+        >
+          Combler
+        </button>
+      )}
+    </div>
   );
 }

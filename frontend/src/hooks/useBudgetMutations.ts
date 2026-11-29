@@ -10,16 +10,7 @@ import {
   updateEnvelope,
   type UpdateEnvelopePayload
 } from '../services/envelope.service';
-import {
-  createGoal,
-  type CreateGoalPayload,
-  type CreateGoalWithdrawalPayload,
-  createGoalWithdrawal,
-  deleteGoal,
-  deleteGoalWithdrawal,
-  updateGoal,
-  updateGoalWithdrawal
-} from '../services/goal.service';
+import { useGoalMutations } from './mutations/useGoalMutations';
 import { closePeriod, type ClosePeriodPayload } from '../services/period.service';
 import {
   createTransaction,
@@ -230,93 +221,14 @@ export function useBudgetMutations({
     }
   });
 
-  const createGoalMutation = useMutation({
-    mutationFn: ({ budgetId, payload }: { budgetId: string; payload: CreateGoalPayload }) =>
-      createGoal(budgetId, payload),
-    onSuccess: (response) => {
-      syncGoalCache(response.goal);
-    }
-  });
-
-  const updateGoalMutation = useMutation({
-    mutationFn: ({
-      budgetId,
-      goalId,
-      payload
-    }: {
-      budgetId: string;
-      goalId: string;
-      payload: CreateGoalPayload;
-    }) => updateGoal(budgetId, goalId, payload),
-    onSuccess: (response) => {
-      syncGoalCache(response.goal);
-    }
-  });
-
-  const deleteGoalMutation = useMutation({
-    mutationFn: ({ budgetId, goalId }: { budgetId: string; goalId: string }) =>
-      deleteGoal(budgetId, goalId),
-    onSuccess: (response) => {
-      queryClient.setQueryData<GoalsListResponse>(goalsQueryKey, (current) => {
-        if (!current) return current;
-        return {
-          status: 'ok',
-          goals: current.goals.filter((item) => item.id !== response.deletedId)
-        };
-      });
-      void queryClient.invalidateQueries({ queryKey: ['period'] });
-      void queryClient.invalidateQueries({ queryKey: ['analytics'] });
-      void queryClient.invalidateQueries({ queryKey: ['net-worth'] });
-      void queryClient.invalidateQueries({ queryKey: ['weekly-habit'] });
-    }
-  });
-
-  const createGoalWithdrawalMutation = useMutation({
-    mutationFn: ({
-      budgetId,
-      goalId,
-      payload
-    }: {
-      budgetId: string;
-      goalId: string;
-      payload: CreateGoalWithdrawalPayload;
-    }) => createGoalWithdrawal(budgetId, goalId, payload),
-    onSuccess: (response) => {
-      syncGoalCache(response.goal);
-    }
-  });
-
-  const updateGoalWithdrawalMutation = useMutation({
-    mutationFn: ({
-      budgetId,
-      goalId,
-      withdrawalId,
-      payload
-    }: {
-      budgetId: string;
-      goalId: string;
-      withdrawalId: string;
-      payload: CreateGoalWithdrawalPayload;
-    }) => updateGoalWithdrawal(budgetId, goalId, withdrawalId, payload),
-    onSuccess: (response) => {
-      syncGoalCache(response.goal);
-    }
-  });
-
-  const deleteGoalWithdrawalMutation = useMutation({
-    mutationFn: ({
-      budgetId,
-      goalId,
-      withdrawalId
-    }: {
-      budgetId: string;
-      goalId: string;
-      withdrawalId: string;
-    }) => deleteGoalWithdrawal(budgetId, goalId, withdrawalId),
-    onSuccess: (response) => {
-      syncGoalCache(response.goal);
-    }
-  });
+  const {
+    createGoalMutation,
+    updateGoalMutation,
+    deleteGoalMutation,
+    createGoalWithdrawalMutation,
+    updateGoalWithdrawalMutation,
+    deleteGoalWithdrawalMutation
+  } = useGoalMutations({ goalsQueryKey, syncGoalCache });
 
   // Optimistic UI : ajout de dépense variable instantané dans l'enveloppe + rollback
   const createTransactionMutation = useMutation({

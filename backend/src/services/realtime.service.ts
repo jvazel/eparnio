@@ -1,4 +1,5 @@
 import type { Response } from 'express';
+import { mapEventTypeToActivityAction, recordBudgetActivity } from './activity.service';
 import { BudgetModel } from '../models/Budget.model';
 import { UserModel } from '../models/User.model';
 import { sendPushToUser } from './pushNotification.service';
@@ -253,6 +254,14 @@ export function emitBudgetActivity(params: {
     url: params.url
   }).catch(() => {
     // Fire-and-forget : ne jamais impacter la requête API principale
+  });
+
+  void recordBudgetActivity({
+    budgetId: params.budgetId,
+    actorUserId: params.actorUserId,
+    actorName: params.actorName,
+    actionType: mapEventTypeToActivityAction(params.type),
+    summary: params.summary
   });
 }
 

@@ -15,30 +15,17 @@ import { AppError } from '../middlewares/error.middleware';
 import { BudgetModel, toBudgetResponse } from '../models/Budget.model';
 import { toUserResponse, UserModel } from '../models/User.model';
 import { deleteUserAccountCascade } from '../services/accountDeletion.service';
+import {
+  buildRecoveryKeyHint,
+  generateRecoveryKey,
+  isValidRegistrationInviteCode,
+  normalizeRecoveryKey
+} from '../services/auth.service';
 import { sendPasswordResetCodeEmail } from '../services/email.service';
 
+export { buildRecoveryKeyHint, generateRecoveryKey, normalizeRecoveryKey };
+
 const SALT_ROUNDS = env.BCRYPT_SALT_ROUNDS;
-const RECOVERY_KEY_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-
-/**
- * Génère une clé de récupération personnelle au format `EPAR-XXXX-XXXX`.
- */
-export function generateRecoveryKey(): string {
-  const bytes = crypto.randomBytes(8);
-  let raw = '';
-  for (let i = 0; i < 8; i += 1) {
-    raw += RECOVERY_KEY_ALPHABET[bytes[i] % RECOVERY_KEY_ALPHABET.length];
-  }
-  return `EPAR-${raw.slice(0, 4)}-${raw.slice(4, 8)}`;
-}
-
-export function normalizeRecoveryKey(rawKey: string): string {
-  return rawKey.trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
-}
-
-export function buildRecoveryKeyHint(key: string): string {
-  return `EPAR-••••-${key.slice(-4)}`;
-}
 
 export const strongPasswordSchema = z
   .string()
@@ -93,23 +80,6 @@ export const updatePasswordSchema = z.object({
   emailCode: z.string().trim().regex(/^\d{6}$/, 'Le code e-mail doit contenir 6 chiffres').optional(),
   newPassword: strongPasswordSchema
 });
-
-function isValidRegistrationInviteCode(providedCode: string | undefined): boolean {
-  const expected = env.REGISTRATION_INVITE_CODE;
-  if (!expected) {
-    return true;
-  }
-  const actual = (providedCode ?? '').trim();
-  if (!actual) {
-    return false;
-  }
-  const expectedBuf = Buffer.from(expected, 'utf8');
-  const actualBuf = Buffer.from(actual, 'utf8');
-  if (expectedBuf.length !== actualBuf.length) {
-    return false;
-  }
-  return crypto.timingSafeEqual(expectedBuf, actualBuf);
-}
 
 /**
  * Retourne la configuration publique d'authentification (ex. si un code d'accès est requis à l'inscription).

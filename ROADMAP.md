@@ -1518,3 +1518,303 @@
 - [x] **Tests & Non-Régression :**
   * Tests unitaires Backend (`backend/src/__tests__/envelopeComparison.test.ts`) sur `computeEnvelopeComparisonItem` (hausse, économie, historique vide et division par 0 protégée).
   * Validation `npm run typecheck && npm run build` (0 modification Android) et mise à jour de `ROADMAP.md`.
+
+
+---
+
+## Étape 78 : Refactorisation Modulaire, Performance Réseau, Observabilité & Résilience UX *(100 % Web/Backend — Zéro Recompilation Android)*
+
+> **Objectif :** Renforcer durablement la maintenabilité, les performances réseau en 4G, l'observabilité en production et la tolérance aux erreurs côté client, sans aucune modification native Android (déploiement transparent via Vercel + Render).
+
+- [x] **1. Découpage Modulaire Frontend (`App.tsx` & `useBudgetMutations.ts`) :**
+  * **Extraction des 5 vues d'onglets depuis `frontend/src/App.tsx` (1 450 lignes) vers `frontend/src/features/tabs/` :**
+    * `RevenuesTab.tsx` : synthèse Donut (`€ | %`) + historique des revenus + mode gestion `⚙️`.
+    * `FixedChargesTab.tsx` : jauge circulaire `Reste à dépenser` + pointage groupé + historique des dépenses fixes.
+    * `EnvelopesTab.tsx` : jauge globale `Reste dans les enveloppes` + grille pastel 2 colonnes + accès détail.
+    * `SavingsTab.tsx` : synthèse Donut d'épargne + liste des objectifs et versements.
+    * `BudgetTab.tsx` : sous-vues `Synthèse` (Essentiel / Détaillé), `Calendrier` et `Patrimoine` + modules budget commun.
+  * **Extraction de l'orchestrateur de modales (`frontend/src/components/layout/AppModals.tsx`) :**
+    * Centraliser le rendu de l'ensemble des `BottomSheet` et modales lazy-loadées (`Suspense`) afin de ramener `App.tsx` à un orchestrateur concis (< 350 lignes) dédié au cycle de vie global, au thème, au `MobileShell` et à la navigation.
+  * **Scission de `frontend/src/hooks/useBudgetMutations.ts` (668 lignes) par domaine dans `frontend/src/hooks/mutations/` :**
+    * `useEnvelopeMutations.ts` (création, édition, suppression, réordonnancement, pointage et pointage groupé d'enveloppes/revenus/charges fixes).
+    * `useTransactionMutations.ts` (ajout, édition, suppression, remboursement et fractionnement de transactions avec Optimistic UI).
+    * `useGoalMutations.ts` (création, édition, suppression, versements et retraits d'objectifs d'épargne).
+    * Conserver `useBudgetMutations.ts` comme façade d'agrégation rétrocompatible afin de ne casser aucun import existant.
+- [x] **2. Allègement des Contrôleurs Backend (`transaction.controller.ts` & `auth.controller.ts`) :**
+  * **Extraction vers `backend/src/services/transaction.service.ts` :**
+    * Déplacer la logique métier de `transaction.controller.ts` (652 lignes) : création simple et fractionnée (`splitGroupId`), mise à jour, suppression, recalcul des montants dépensés sur l'enveloppe/période, émission des événements SSE temps réel (`realtime.service.ts`) et synchronisation des alertes Web Push.
+    * Garder `transaction.controller.ts` strictement concentré sur l'extraction HTTP (`req.params`, `req.body`, `req.user`), la validation et le formatage des réponses HTTP.
+  * **Extraction vers `backend/src/services/auth.service.ts` :**
+    * Déplacer la logique métier de `auth.controller.ts` (621 lignes) : inscription (vérification code d'invitation prod, hashage mot de passe, création du budget personnel initial), connexion, génération/renouvellement JWT, mise à jour des préférences utilisateur (`theme`, `budgetViewMode`, `budgetStartDay`, `onboardingCompletedAt`) et réinitialisation de mot de passe.
+    * Garantir la stricte rétrocompatibilité de tous les contrats API (`/api/auth/*`, `/api/transactions/*`) et codes d'erreur HTTP.
+- [x] **3. Performance Réseau & Observabilité Backend (`app.ts`, `logger.ts`) :**
+  * **Compression HTTP (`compression`) dans `backend/src/app.ts` :**
+    * Installer `compression` (et `@types/compression`) et l'activer sur les réponses JSON/texte avec filtre excluant explicitement les flux SSE (`Content-Type: text/event-stream` ou en-tête `x-no-compression`) afin de ne jamais bufferiser la synchronisation temps réel.
+  * **Logging structuré avec `requestId` (`backend/src/utils/logger.ts`, `app.ts`, `error.middleware.ts`) :**
+    * Mettre en place un logger structuré JSON en production (`pino` + `pino-http`, format lisible en développement, silencieux en `NODE_ENV=test`) attachant un identifiant unique `X-Request-Id` à chaque requête.
+    * Masquer systématiquement les champs sensibles (`redact`: `req.headers.authorization`, `req.headers.cookie`, `password`, `token`, `refreshToken`) et inclure `requestId` dans les logs d'erreur de `error.middleware.ts`.
+- [x] **4. Résilience UI : `ErrorBoundary` React & Toast d'Annulation (« Undo ») :**
+  * **Composant `frontend/src/components/ui/ErrorBoundary.tsx` :**
+    * Envelopper l'application (et les vues lazy-loadées) dans un `ErrorBoundary` React élégant, compatible **modes clair et sombre**, affichant un message rassurant (*« Une erreur inattendue est survenue »*) et un bouton tactile **`Recharger l'application`** (sans jamais exposer de stacktrace brute à l'utilisateur final).
+  * **Système de Toast avec action `Annuler` (`frontend/src/components/ui/ActionToast.tsx` & `useUndoableAction.ts`) :**
+    * Remplacer le toast texte simple de `App.tsx` par un `ActionToast` accessible (`role="status"`, `aria-live="polite"`, positionné au-dessus de la `BottomNav`, compatible **modes clair et sombre**) supportant une action **`Annuler`** pendant **5 secondes** avec barre de progression visuelle.
+    * Brancher le mécanisme **Undo (5s)** sur :
+      1. **Suppression d'une transaction variable** (masquage optimiste immédiat + annulation avant appel `DELETE` définitif, ou restauration si annulé).
+      2. **Bascule de pointage (`Payée` / `À venir`) d'une charge fixe ou d'un revenu** (retour à l'état précédent en 1 tap en cas de faux tap sur mobile).
+- [x] **5. Tests (Nouveaux tests & Non-régression) & Documentation :**
+  * **Nouveaux tests Backend :**
+    * Tests unitaires sur `transaction.service.ts` et `auth.service.ts`.
+    * Tests d'intégration sur `app.ts` vérifiant l'en-tête `X-Request-Id`, la compression `gzip` sur les routes JSON et la non-compression des routes SSE (`text/event-stream`).
+  * **Nouveaux tests Frontend :**
+    * Tests sur `ErrorBoundary.tsx` (capture d'erreur d'un composant enfant, affichage du fallback clair/sombre et action de récupération).
+    * Tests sur `ActionToast.tsx` et le flux **Undo** (affichage du bouton `Annuler`, annulation dans les 5s empêchant/annulant la mutation, exécution effective à l'expiration du délai).
+  * **Non-régression & Documentation :**
+    * Exécuter `npm run typecheck && npm run test:coverage && npm run build` (zéro régression, zéro modification Android).
+    * Mettre à jour `ROADMAP.md` et `ARCHITECTURE.md` (nouvelle arborescence modulaire `features/tabs/`, `hooks/mutations/`, services Backend).
+
+
+---
+
+## Étape 79 : Rééquilibrage d'Enveloppe en 1 Tap (« Combler un Dépassement » — *Roll with the Punches*) *(100 % Web/Backend — Zéro Recompilation Android)*
+
+> **Objectif :** Appliquer le pilier clé de la méthode **Budget Base Zéro** (*« Roll with the Punches »*) : lorsqu'une enveloppe variable passe en dépassement (solde restant négatif), permettre à l'utilisateur de **combler exactement le déficit en 1 tap** depuis une ou plusieurs enveloppes excédentaires (prioritairement *Imprévus* ou celles ayant le plus de marge), tout en maintenant l'équilibre global à `0 €`.
+
+- [x] **Backend — Endpoint Atomique de Transfert de Plafond (`envelope.controller.ts`, `envelope.routes.ts`, `envelopeRebalance.service.ts`) :**
+  * Créer `POST /api/periods/:periodId/envelopes/transfer` (protégé par `requireAuth` et `assertBudgetAccess` avec rôle `owner` ou `editor`).
+  * Validation Zod stricte (`transferEnvelopeBudgetBodySchema`) :
+    * `targetEnvelopeId` (ObjectId valide, enveloppe cible en dépassement ou à renforcer),
+    * `transfers`: tableau non vide de `{ sourceEnvelopeId: string; amount: number }` (montants strictement positifs, arrondis à 2 décimales, `sourceEnvelopeId !== targetEnvelopeId`, sans doublons de source).
+  * **Garde-fous métier (`envelopeRebalance.service.ts`) :**
+    * Vérifier que toutes les enveloppes (sources et cible) appartiennent bien à la même `periodId` et au pilier `variable_envelope`.
+    * Vérifier que chaque enveloppe source dispose d'un excédent suffisant (`source.allocatedAmount - source.spentOrPaidAmount >= amount`) pour ne jamais créer un nouveau dépassement involontaire (retour HTTP `400` clair sinon).
+    * Décrémenter `allocatedAmount` sur chaque source et incrémenter `allocatedAmount` sur la cible de la somme totale transférée (garantissant un **delta net nul** sur le total alloué de la période).
+    * Recalculer la synthèse de la période (`recalculatePeriodSummary`) afin de préserver la cohérence mathématique (`remainingToAllocate` et `remainingToLive` inchangés).
+    * Émettre un événement SSE temps réel (`realtime.service.ts`) pour synchroniser instantanément les membres en budget commun.
+  * Retourner `{ targetEnvelope, sourceEnvelopes, totalTransferred, periodSummary }`.
+- [x] **Frontend — Algorithme de Suggestion & Tiroir « Combler le dépassement » (`rebalanceSuggestions.ts`, `CoverOverspendSheet.tsx`, `envelope.service.ts`) :**
+  * **Moteur de suggestion intelligent (`frontend/src/utils/rebalanceSuggestions.ts`) :**
+    * Calculer le déficit exact de l'enveloppe cible : `deficit = Math.max(0, spentOrPaidAmount - allocatedAmount)`.
+    * Filtrer les autres enveloppes variables de la période ayant un solde disponible strictement positif (`available = allocatedAmount - spentOrPaidAmount > 0`).
+    * Classer les sources suggérées par pertinence :
+      1. En priorité absolue, toute enveloppe dont le nom correspond à un fonds tampon (*Imprévus*, *Divers*, *Tampon*, *Sécurité* — comparaison insensible à la casse/accents) si son solde est `> 0`.
+      2. Ensuite les enveloppes pouvant couvrir **100 % du déficit à elles seules**, triées par excédent disponible décroissant.
+      3. Si aucune enveloppe unique ne suffit, proposer un **plan combiné automatique** (répartition multi-enveloppes jusqu'à couvrir le déficit, ou au maximum disponible si l'excédent global est inférieur au déficit).
+  * **Points d'entrée UI (Modes Essentiel & Détaillé, Clair & Sombre) :**
+    * Dans **`EnvelopeDetailPage.tsx`** : dès que `remaining < 0`, afficher un bandeau d'alerte bienveillant rouge doux avec le bouton tactile **`Combler le dépassement (+X,XX €)`**.
+    * Dans **`EnvelopesList.tsx` / `PastelEnvelopeCard.tsx`** : afficher un badge/raccourci discret **`Combler`** sur les cartes en dépassement (ou accès direct au tap).
+    * Dans **`EnvelopesAtRiskCard.tsx`** (onglet Budget) : bouton rapide **`Combler`** à côté de chaque enveloppe dépassée.
+  * **Tiroir `CoverOverspendSheet.tsx` (`BottomSheet` Mobile-First) :**
+    * En-tête synthétique : emoji + nom de l'enveloppe en dépassement, déficit exact en rouge (`-X,XX €`) et aperçu du nouveau solde après transfert (`0,00 €` en vert).
+    * **Action 1 tap recommandée :** bouton principal pré-calculé (*« Prendre X,XX € depuis 🛡️ Imprévus (reste Y,XX €) »* ou plan multi-enveloppes) validable immédiatement en 1 clic.
+    * **Mode personnalisé (optionnel) :** liste des autres enveloppes excédentaires permettant de choisir manuellement une autre source ou d'ajuster le montant à transférer.
+    * **Feedback & Synchronisation :** retour haptique (`triggerHaptic`), invalidation des caches TanStack Query (`['envelopes']`, `['period']`, `['analytics']`) et toast de confirmation (*« Dépassement comblé : +X,XX € transférés vers 🛒 Courses »*).
+- [x] **Tests (Nouveaux tests & Non-régression) & Documentation :**
+  * **Nouveaux tests Backend (`backend/src/__tests__/envelopeRebalance.test.ts`) :**
+    * Transfert simple (1 source → 1 cible) et multi-sources (2 sources → 1 cible), vérification de la conservation du total alloué et de `remainingToAllocate`.
+    * Rejets `400` (excédent insuffisant sur la source, source === cible, montant `<= 0`, enveloppe d'une autre période ou d'un autre pilier `fixed_charge`/`income`), `403` pour rôle `viewer` et `401` sans JWT.
+  * **Nouveaux tests Frontend :**
+    * Tests unitaires sur `rebalanceSuggestions.ts` (priorité *Imprévus*, source unique suffisante, plan multi-enveloppes, cas sans excédent disponible).
+    * Tests UI sur `CoverOverspendSheet.tsx` (affichage du déficit, transfert en 1 tap, sélection manuelle d'une autre source, modes clair et sombre).
+  * **Non-régression & Documentation :**
+    * Exécuter `npm run typecheck && npm run test:coverage && npm run build` (zéro régression, zéro modification Android).
+    * Mettre à jour `ROADMAP.md`, `README.md`, `ARCHITECTURE.md` et `USER_GUIDE.md`.
+
+
+---
+
+## Étape 80 : Fil d'Activité Récente en Budget Commun *(Timeline Persistée & Badge Non-Lu — 100 % Web/Backend — Zéro Recompilation Android)*
+
+> **Objectif :** Compléter les notifications temps réel SSE (qui ne s'affichent que si l'application est ouverte à l'instant T) par un **fil d'activité persistant** en Budget Commun, permettant à chaque membre de voir en un coup d'œil ce qui a changé depuis sa dernière visite (*« Marie a ajouté 38,50 € dans 🛒 Courses · il y a 2h »*, *« Paul a pointé 🏠 Loyer »*).
+
+- [x] **Backend — Modèle `BudgetActivity`, Journalisation & API (`BudgetActivity.model.ts`, `activity.service.ts`, `budget.controller.ts`, `budget.routes.ts`) :**
+  * **Modèle Mongoose `BudgetActivityModel` :**
+    * Champs : `budgetId` (ref `Budget`, indexé), `actorUserId` (ref `User`), `actorName` (snapshot prénom pour éviter des `populate` coûteux), `actionType` (`'transaction_added' | 'transaction_updated' | 'transaction_deleted' | 'envelope_created' | 'envelope_paid_toggled' | 'envelope_rebalanced' | 'goal_contributed' | 'member_joined'`), `metadata` (`{ amount?: number; label?: string; envelopeName?: string; envelopeEmoji?: string; targetEnvelopeName?: string; isPaid?: boolean }`), `createdAt`.
+    * **Index MongoDB :** `{ budgetId: 1, createdAt: -1 }` pour des lectures instantanées + **index TTL** (`expireAfterSeconds: 90 * 24 * 3600`, soit 90 jours) afin que l'historique reste léger et ne surcharge jamais la base.
+  * **Service `activity.service.ts` :**
+    * `recordBudgetActivity(...)` : fonction non-bloquante (ne fait jamais échouer la mutation principale en cas d'erreur) déclenchée uniquement lorsque `budget.type === 'shared'`, branchée sur les points d'émission déjà couverts par `realtime.service.ts` (transactions, pointage charges fixes/revenus, rééquilibrage d'enveloppes, versements d'épargne, arrivée d'un membre).
+    * Inclure le nettoyage de `BudgetActivityModel` dans `accountDeletion.service.ts` et lors de la suppression d'un budget.
+  * **Endpoint `GET /api/budgets/:id/activity` (protégé par `requireAuth` et `assertBudgetAccess`) :**
+    * Paramètres de requête validés par Zod : `limit` (défaut `25`, max `50`), `before` (curseur date ISO optionnel pour la pagination *« Voir plus »*).
+    * Retourne `{ items: BudgetActivityItem[], hasMore: boolean, nextCursor: string | null }`.
+- [x] **Frontend — Cloche d'Activité, Badge Non-Lu & Tiroir Timeline (`ActivityFeedSheet.tsx`, `TopHeader.tsx`, `activity.service.ts`) :**
+  * **Point d'entrée discret (uniquement si `activeBudget.type === 'shared'`) :**
+    * Ajouter une **icône cloche (`🔔`)** dans `TopHeader.tsx` (et un raccourci dans la section Budget Commun de l'onglet **Budget**) affichant une **pastille violette/rouge** lorsqu'au moins une action d'un **autre membre** est plus récente que le dernier horodatage consulté (`localStorage` par `budgetId`).
+    * Mettre à jour automatiquement le compteur/cache TanStack Query (`['budget-activity', activeBudgetId]`) à la réception d'un événement SSE dans `useBudgetRealtimeSync.ts`.
+  * **Tiroir `ActivityFeedSheet.tsx` (`BottomSheet` Mobile-First, Modes Clair & Sombre) :**
+    * Liste chronologique groupée par période (*Aujourd'hui*, *Hier*, *Cette semaine*, *Plus ancien*).
+    * Chaque ligne affiche : pastille/initiale colorée du membre auteur, phrase naturelle lisible en français (*« Marie a ajouté 38,50 € dans 🛒 Courses »*, *« Paul a pointé 🏠 Loyer comme payée »*, *« Alex a transféré 25,00 € vers 🛒 Courses »*), horodatage relatif (*« il y a 12 min »*, *« il y a 2h »*) et montant formaté (`tabular-nums`).
+    * Bouton **`Charger plus`** si `hasMore === true` et état vide bienveillant (*« Aucune activité récente sur ce budget commun »*).
+    * Marquage automatique comme « lu » dès l'ouverture du tiroir.
+- [x] **Tests (Nouveaux tests & Non-régression) & Documentation :**
+  * **Nouveaux tests Backend (`backend/src/__tests__/budgetActivity.test.ts`) :**
+    * Enregistrement automatique d'une activité sur un budget `shared` lors de la création d'une transaction, du pointage d'une charge fixe et d'un versement d'épargne ; vérification qu'aucune activité n'est créée sur un budget `personal`.
+    * Pagination par curseur `before` + `limit`, contrôle d'accès `403` (non-membre) et `401` (sans JWT).
+  * **Nouveaux tests Frontend (`frontend/src/__tests__/activityFeed.test.tsx`) :**
+    * Rendu de `ActivityFeedSheet` (groupement temporel, formatage des différents types d'actions, état vide, modes clair et sombre) et affichage/disparition du badge non-lu sur la cloche.
+  * **Non-régression & Documentation :**
+    * Exécuter `npm run typecheck && npm run test:coverage && npm run build` (zéro régression, zéro modification Android).
+    * Mettre à jour `ROADMAP.md`, `README.md`, `ARCHITECTURE.md` et `USER_GUIDE.md`.
+
+
+---
+
+## Étape 81 : Mode Discret / Confidentialité (`👁️` dans le Header — Floutage Instantané des Montants) *(100 % Frontend — Zéro Recompilation Android)*
+
+> **Objectif :** Permettre à l'utilisateur de consulter Eparnio ou de saisir une dépense dans les transports ou en public en toute sérénité : un bouton **œil (`👁️` / `🙈`)** dans `TopHeader` floute instantanément tous les montants affichés sur l'ensemble de l'application, avec persistance locale et zéro décalage de mise en page (`CLS = 0`).
+
+- [x] **État Global & Persistance Locale (`usePrivacyMode.ts`, `index.css`) :**
+  * Créer un hook/store léger `frontend/src/hooks/usePrivacyMode.ts` gérant `isPrivacyMode: boolean`, `togglePrivacyMode()`, `setPrivacyMode(value)` persisté dans `localStorage` (`eparnio_privacy_mode`).
+  * Appliquer/retirer dynamiquement la classe globale `privacy-mode` sur `document.documentElement` (`<html>`) dès le montage pour un rendu instantané sans flash au rechargement.
+  * **Style CSS global (`frontend/src/index.css`) :**
+    * En mode `.privacy-mode`, flouter proprement tous les montants (`tabular-nums` et éléments marqués `[data-sensitive-amount="true"]`) via `filter: blur(6px); user-select: none; transition: filter 150ms ease;` afin de couvrir **100 % des onglets, cartes, jauges, graphiques et historiques** sans aucun saut de mise en page.
+    * **Exception de saisie active :** ne jamais flouter les champs de saisie actifs (`input`, `textarea`, pavé numérique `NumericKeypad` marqué `data-privacy-exempt="true"`) afin que l'utilisateur puisse toujours saisir une dépense normalement même en mode discret.
+- [x] **Bouton Tactile dans `TopHeader.tsx` & Raccourci Clavier (`TopHeader.tsx`, `MobileShell.tsx`, `App.tsx`) :**
+  * Ajouter un bouton rond tactile (`44px × 44px`, icône `Eye` / `EyeOff` de `lucide-react`) dans `TopHeader.tsx` avec :
+    * `aria-pressed={isPrivacyMode}`, `aria-label` dynamique (*« Masquer les montants »* / *« Afficher les montants »*),
+    * état actif visuellement distinct (fond violet doux / bordure violette en modes clair et sombre),
+    * retour haptique (`triggerHaptic('light')`) au tap.
+  * Ajouter un raccourci clavier optionnel (`Alt + H`, ignoré lorsque le focus est dans un champ texte) pour activer/désactiver rapidement le mode discret sur ordinateur/tablette.
+  * *(Optionnel)* Exposer aussi le basculement dans `ProfileSheet.tsx` (section *Confidentialité*).
+- [x] **Tests (Nouveaux tests & Non-régression) & Documentation :**
+  * **Nouveaux tests Frontend (`frontend/src/__tests__/privacyMode.test.tsx`) :**
+    * Bascule du bouton `Eye` / `EyeOff` dans `TopHeader`, vérification de `aria-pressed`, ajout/retrait de la classe `privacy-mode` sur `document.documentElement`, persistance dans `localStorage` et raccourci clavier `Alt + H`.
+  * **Non-régression & Documentation :**
+    * Exécuter `npm run typecheck && npm run test:coverage && npm run build` (zéro régression, zéro modification Android).
+    * Mettre à jour `ROADMAP.md`, `README.md`, `ARCHITECTURE.md` et `USER_GUIDE.md`.
+
+
+---
+
+## Étape 82 : Polish UI/UX Mobile-First (`TopHeader` Petits Écrans, Skeletons, Raccourcis « Combler » & Accessibilité `BottomSheet`) *(100 % Frontend — Zéro Recompilation Android)*
+
+> **Objectif :** Peaufiner l'ergonomie Mobile-First sur petits écrans (360–375 px), fluidifier les transitions de chargement avec des skeletons animés, rendre le rééquilibrage d'enveloppe accessible en 1 tap depuis la grille *Enveloppes* et les alertes *Budget*, et renforcer l'accessibilité clavier/focus de tous les `BottomSheet`.
+
+- [x] **1. Densité & Responsive de `TopHeader.tsx` sur Petits Écrans (360–375 px) :**
+  * Ajouter `min-w-0 flex-1` et `truncate` sur le bloc `Bonjour Prénom` + nom du budget actif afin qu'un prénom long ou les 4 boutons d'action en Budget Commun (`Recherche`, `Mode Discret`, `Cloche`, `Budget Switcher`) ne provoquent jamais de débordement horizontal ni de retour à la ligne disgracieux.
+  * Adapter l'espacement et la taille des boutons d'action (`gap-1.5 sm:gap-2`, `h-10 w-10 sm:h-11 sm:w-11` tout en conservant une zone tactile confortable et accessible) en modes clair et sombre.
+- [x] **2. États de Chargement par Skeletons Animés (`Skeleton.tsx`, `ActivityFeedSheet.tsx`, `BudgetCalendarView.tsx`, `EnvelopeDetailPage.tsx`) :**
+  * Créer un composant réutilisable léger `frontend/src/components/ui/Skeleton.tsx` (`animate-pulse`, compatible **modes clair et sombre**).
+  * Remplacer les textes bruts *« Chargement… »* par des skeletons structurés (lignes de timeline dans `ActivityFeedSheet`, grille de jours dans `BudgetCalendarView`, liste de transactions dans `EnvelopeDetailPage`) pour une perception de fluidité accrue sur mobile 4G.
+- [x] **3. Accès Direct au Bouton « Combler » depuis la Grille Enveloppes & les Alertes Budget (`PastelEnvelopeCard.tsx`, `EnvelopesList.tsx`, `EnvelopesAtRiskCard.tsx`, `App.tsx`) :**
+  * Sur **`PastelEnvelopeCard.tsx` / `EnvelopesList.tsx`** : lorsqu'une enveloppe variable est en dépassement (`remaining < 0`), afficher un petit bouton/pillule cliquable **`Combler`** (stoppant la propagation du clic sur la carte) ouvrant directement `CoverOverspendSheet` sans avoir à entrer dans le détail de l'enveloppe.
+  * Sur **`EnvelopesAtRiskCard.tsx`** (onglet *Budget*) : ajouter un bouton rapide **`Combler`** à côté de chaque enveloppe dépassée ouvrant également `CoverOverspendSheet`.
+- [x] **4. Accessibilité Clavier & Focus des `BottomSheet` (`BottomSheet.tsx`) :**
+  * Vérifier et harmoniser dans `frontend/src/components/ui/BottomSheet.tsx` :
+    * fermeture fiable via la touche `Escape`,
+    * sauvegarde et **restauration automatique du focus** vers l'élément déclencheur à la fermeture du tiroir,
+    * attributs ARIA cohérents (`aria-modal="true"`, `aria-labelledby` relié au titre du tiroir).
+- [x] **5. Tests (Nouveaux tests & Non-régression) & Documentation :**
+  * **Nouveaux tests Frontend (`frontend/src/__tests__/uiUxPolish.test.tsx`) :**
+    * Vérification du rendu responsive de `TopHeader` (4 boutons + troncature prénom long).
+    * Rendu des `Skeleton` dans `ActivityFeedSheet` (`isLoading={true}`).
+    * Clic sur le badge **`Combler`** dans `PastelEnvelopeCard` / `EnvelopesList` (appel du callback sans ouvrir le détail).
+    * Fermeture sur `Escape` et restauration du focus dans `BottomSheet`.
+  * **Non-régression & Documentation :**
+    * Exécuter `npm run typecheck && npm run test:coverage && npm run build` (zéro régression, zéro modification Android).
+    * Mettre à jour `ROADMAP.md`, `README.md`, `ARCHITECTURE.md` et `USER_GUIDE.md`.
+
+
+---
+
+## Étape 83 : Optimisation Performance Frontend & Backend (`React.lazy`, Requêtes Conditionnelles, `.lean()` Mongoose & Compression Async) *(100 % Web/Backend — Zéro Recompilation Android)*
+
+> **Objectif :** Réduire significativement le poids du bundle initial PWA, éliminer les appels API inutiles au démarrage sur l'onglet par défaut, diminuer l'empreinte RAM/CPU sur Render Free Tier via `.lean()` et rendre la compression Gzip non-bloquante, tout en garantissant **zéro régression fonctionnelle**.
+
+- [x] **1. Code-Splitting Complémentaire des Modales Lourdes (`frontend/src/App.tsx`) :**
+  * Passer en `React.lazy()` (encapsulés dans un `<Suspense fallback={null}>` dédié) les tiroirs lourds non nécessaires au premier rendu :
+    * `QuickAddExpenseSheet` (755 lignes), `CreationFormModal` (646 lignes), `AddExpenseSheet` (614 lignes), `ActivityFeedSheet`, `WeeklyDigestSheet`, `CoverOverspendSheet`.
+  * **Garde-fou non-régression :** ne rendre chaque modale lazy que lorsque son état `isOpen` est vrai (ou conserver son montage propre avec `Suspense`) afin d'éviter tout flash visuel et de ne jamais déclencher le téléchargement du chunk avant l'ouverture réelle.
+  * Vérifier avant/après dans la sortie `vite build` la réduction effective du chunk principal `dist/assets/index-*.js` (et zéro warning de taille de chunk).
+- [x] **2. Déclenchement Conditionnel des Requêtes Analytiques (`frontend/src/hooks/useBudgetQueries.ts`, `App.tsx`) :**
+  * Transmettre `activeTab` à `useBudgetQueries` afin de n'activer les requêtes analytiques lourdes (`trendsQuery`, `netWorthQuery`, `tagsSummaryQuery`, `anomaliesQuery`) **que lorsque `activeTab === 'budget'`** (ou lorsqu'une modale dépendante est ouverte).
+  * **Garde-fou non-régression :** conserver actives dès le chargement les requêtes indispensables à tous les onglets (`budgetsQuery`, `periodQuery`, `goalsQuery` pour le calcul de l'épargne/Base Zéro, `suggestionsQuery` uniquement si Quick-Add/AddExpense ouvert), et vérifier qu'aucune carte de *Revenus*, *Dépenses*, *Enveloppes*, *Épargne* ni du widget Android (`useAndroidWidgetSync`) ne manque de données.
+- [x] **3. Optimisation des Lectures Mongoose en `.lean()` (`backend/src/services/`, `backend/src/controllers/`) :**
+  * Auditer et passer en `.lean()` uniquement les requêtes **100 % lecture seule** (sans appel ultérieur à `.save()` ni aux méthodes d'instance Mongoose) dans les services les plus sollicités : `analytics.controller.ts`, `calendar.service.ts`, `search.service.ts`, `envelopeComparison.service.ts`, `annualWrapped.service.ts`, `export.controller.ts`.
+  * **Garde-fou non-régression :** vérifier que les mappeurs (`toEnvelopeResponse`, `toTransactionResponse`, etc.) acceptent proprement les objets plats retournés par `.lean()` (notamment `_id.toString()` et les dates `Date`) et ne jamais appliquer `.lean()` sur une requête suivie d'une mutation `.save()`.
+- [x] **4. Compression HTTP Gzip Asynchrone (`backend/src/middlewares/compression.middleware.ts`) :**
+  * Remplacer `zlib.gzipSync` par `zlib.gzip` (asynchrone) dans `compressionMiddleware` afin de ne jamais bloquer la boucle d'événements Node.js sur les gros exports JSON (`1–5 Mo`) en production sur Render.
+  * **Garde-fou non-régression :** conserver strictement le seuil `>= 1024 octets`, l'en-tête `Vary: Accept-Encoding`, la gestion propre des erreurs de compression (fallback non compressé) et l'**exclusion absolue** des flux SSE (`text/event-stream`) et `x-no-compression`.
+- [x] **5. Tests de Non-Régression Exhaustifs, Mesures Avant/Après & Documentation :**
+  * **Tests Backend :** exécuter l'intégralité de la suite Backend (`npm run test --prefix backend`) pour valider chaque service passé en `.lean()` + `appObservability.test.ts` sur la compression asynchrone.
+  * **Tests Frontend :** exécuter l'intégralité de la suite Frontend (`npm run test --prefix frontend`) pour valider le rendu des modales lazy-loadées et le changement d'onglet vers `Budget` sans donnée manquante.
+  * **Validation Complète & Documentation :**
+    * Exécuter `npm run typecheck && npm run test:coverage && npm run build` (0 erreur, 0 régression, 0 modification Android) et relever les gains de taille de bundle.
+    * Mettre à jour `ROADMAP.md`, `README.md` et `ARCHITECTURE.md`.
+
+
+---
+
+## Étape 84 : Fiabilité, Cohérence Technique & Hygiène Réseau (Invalidations Centralisées, Arrondi Monétaire Unifié, Logging Uniforme & `AbortSignal`) *(100 % Web/Backend — Zéro Recompilation Android)*
+
+> **Objectif :** Éliminer les sources subtiles de bugs (caches désynchronisés, écarts d'arrondi flottant, réponses réseau obsolètes qui écrasent l'état courant, logs non structurés), tout en garantissant **zéro régression** sur l'ensemble des parcours existants.
+
+- [x] **1. Centralisation des Invalidations TanStack Query (`frontend/src/utils/queryInvalidation.ts`) :**
+  * Créer un helper typé `invalidateBudgetCaches(queryClient, scope)` regroupant les clés de cache cohérentes par domaine :
+    * `'period'` (`['period']`, `['envelopes']`, `['transactions']`, `['analytics']`, `['period-anomalies']`, `['weekly-habit']`),
+    * `'goals'` (`['goals']`, `['period']`, `['analytics']`, `['net-worth']`),
+    * `'budget'` (toutes les clés ci-dessus + `['budgets']`, `['trends']`, `['budget-activity']`).
+  * Remplacer progressivement les appels redondants `queryClient.invalidateQueries(...)` dans `App.tsx`, `useBudgetMutations.ts` et les modales par `invalidateBudgetCaches`.
+  * **Garde-fou non-régression :** conserver strictement les mêmes préfixes de `queryKey` existants (ne renommer aucune clé TanStack Query) afin de préserver l'Optimistic UI et les mises à jour SSE (`useBudgetRealtimeSync.ts`).
+- [x] **2. Utilitaire d'Arrondi Monétaire Unifié côté Frontend (`frontend/src/utils/currency.ts`) :**
+  * Créer `roundCurrency(value: number): number` (`Math.round((value + Number.EPSILON) * 100) / 100`, protégé contre `NaN` / `Infinity`) ainsi que `sumCurrency(values: number[]): number`.
+  * Remplacer les arrondis ad hoc (`Number(...toFixed(2))`, `Math.round(x * 100) / 100` dupliqués) dans `rebalanceSuggestions.ts`, `EnvelopeDetailPage.tsx`, `App.tsx`, `whatIfSimulator.ts` et `activeBalance.ts`.
+  * **Garde-fou non-régression :** vérifier que tous les tests financiers existants (`whatIfSimulator`, `coverOverspend`, `activeBalance`, `sinkingFund`) restent strictement identiques au centime près.
+- [x] **3. Uniformisation du Logging Backend (`backend/src/server.ts`, `backend/src/services/email.service.ts`) :**
+  * Remplacer les derniers appels `console.log` / `console.error` / `console.info` dans `server.ts` et `email.service.ts` par `logger.info` / `logger.warn` / `logger.error` (`backend/src/utils/logger.ts`) afin que 100 % des logs de production Render soient structurés en JSON et exempts de données sensibles.
+  * **Garde-fou non-régression :** conserver le comportement silencieux en `NODE_ENV=test` pour ne pas polluer la sortie Vitest.
+- [x] **4. Annulation de Requêtes Concurrentes (`AbortSignal` TanStack Query → Axios) :**
+  * Transmettre le `signal?: AbortSignal` fourni par TanStack Query aux appels Axios les plus sujets aux changements rapides (`searchBudgetItems` dans `GlobalSearchModal`, `getOrCreatePeriod` lors de clics rapides `<` / `>` sur `PeriodSelector`, `listBudgetActivity`).
+  * **Garde-fou non-régression :** vérifier qu'une annulation (`CanceledError` / `ERR_CANCELED`) est silencieusement ignorée par l'UI sans jamais afficher de faux bandeau d'erreur rouge à l'utilisateur.
+- [x] **5. Tests (Nouveaux tests & Non-régression) & Documentation :**
+  * **Nouveaux tests Frontend (`frontend/src/__tests__/technicalReliability.test.tsx`) :**
+    * Tests unitaires sur `roundCurrency` / `sumCurrency` (cas limites flottants `0.1 + 0.2`, `1.005`, négatifs, `NaN`).
+    * Tests sur `invalidateBudgetCaches` vérifiant exactement les clés invalidées pour chaque scope (`'period'`, `'goals'`, `'budget'`).
+  * **Non-régression & Documentation :**
+    * Exécuter `npm run typecheck && npm run test:coverage && npm run build` (0 erreur, 0 régression, 0 modification Android).
+    * Mettre à jour `ROADMAP.md`, `README.md` et `ARCHITECTURE.md`.
+
+
+---
+
+## Étape 85 : Maintenabilité & Découpage Modulaire des Fichiers Volumineux (`AppModals.tsx`, `ProfileSheet`, `useBudgetMutations` & Contrôleurs Backend) *(100 % Web/Backend — Zéro Recompilation Android)*
+
+> **Objectif :** Ramener les fichiers les plus volumineux (> 600 lignes) à des modules courts, lisibles et spécialisés afin d'accélérer les futures évolutions et limiter le risque de régression lors des modifications, tout en préservant **100 % des contrats d'API et des props existantes**.
+
+- [x] **1. Extraction de l'Orchestrateur de Modales (`frontend/src/components/layout/AppModals.tsx`) :**
+  * Extraire depuis `frontend/src/App.tsx` (1 460 lignes) l'ensemble du rendu des tiroirs et modales (`CreationFormModal`, `AddExpenseSheet`, `QuickAddExpenseSheet`, `ProfileSheet`, `BudgetSettingsSheet`, `BudgetSwitcherOverlay`, `GlobalSearchModal`, `MonthClosingWizard`, `CsvImportSheet`, `BalanceReconcileSheet`, `InvitePartnerSheet`, `ContributionCalculatorSheet`, `WeeklyDigestSheet`, `ActivityFeedSheet`, `TagDetailModal`) vers `AppModals.tsx`.
+  * **Garde-fou non-régression :** conserver exactement les mêmes états et callbacks gérés par `useAppModals` et `App.tsx`, afin de ramener `App.tsx` sous les ~450 lignes sans modifier aucun comportement utilisateur.
+- [x] **2. Découpage de `ProfileSheet.tsx` (880 lignes) en Sous-Sections (`frontend/src/features/auth/profile/`) :**
+  * Extraire 3 sous-composants autonomes et lisibles :
+    * `ProfilePreferencesSection.tsx` (identité, avatar emoji, thème clair/sombre, onglet par défaut, mode Essentiel/Détaillé, jour de cycle `budgetStartDay`),
+    * `ProfileSecuritySection.tsx` (mot de passe, clé de récupération `EPAR-XXXX-XXXX`, Passkeys WebAuthn),
+    * `ProfileDangerZone.tsx` (export JSON/CSV souveraineté des données + suppression de compte RGPD avec confirmation).
+  * **Garde-fou non-régression :** préserver les labels, `aria-label` et flux de confirmation afin que tous les tests existants sur `ProfileSheet` passent sans modification.
+- [x] **3. Scission de `useBudgetMutations.ts` (668 lignes) par Domaine (`frontend/src/hooks/mutations/`) :**
+  * Extraire 3 hooks spécialisés :
+    * `useEnvelopeMutations.ts` (création, mise à jour, suppression, réordonnancement, pointage et pointage groupé),
+    * `useTransactionMutations.ts` (ajout, édition, suppression, fractionnement avec Optimistic UI),
+    * `useGoalMutations.ts` (objectifs d'épargne, versements et retraits).
+  * Conserver `frontend/src/hooks/useBudgetMutations.ts` comme façade d'agrégation rétrocompatible ré-exposant exactement le même objet de retour.
+- [x] **4. Poursuite de l'Allègement des Contrôleurs Backend (`transaction.controller.ts` & `auth.controller.ts`) :**
+  * Déplacer les blocs métier restants de `transaction.controller.ts` (création simple/fractionnée, mise à jour, suppression + recalcul période + émission SSE) dans `backend/src/services/transaction.service.ts`.
+  * Déplacer les blocs métier restants de `auth.controller.ts` (inscription + création du `Budget Perso` initial, connexion, mise à jour profil/préférences) dans `backend/src/services/auth.service.ts`.
+  * **Garde-fou non-régression :** conserver 100 % des schémas Zod, codes HTTP (`200`, `201`, `400`, `401`, `403`, `404`, `409`) et payloads JSON de réponse inchangés.
+- [x] **5. Non-Régression Complète & Documentation :**
+  * Exécuter l'intégralité des suites de tests Backend et Frontend (`npm run typecheck && npm run test:coverage && npm run build`) et vérifier zéro régression et zéro baisse de couverture (0 modification Android).
+  * Mettre à jour `ROADMAP.md` et `ARCHITECTURE.md` (nouvelle arborescence `components/layout/AppModals.tsx`, `features/auth/profile/`, `hooks/mutations/`).
+
+
+---
+
+## Étape 86 : Finitions UX « App Native » (Mode Discret sur Jauges/Donuts SVG, Feedback `PeriodSelector` & Micro-Transitions `fade-in`) *(100 % Frontend — Zéro Recompilation Android)*
+
+> **Objectif :** Peaufiner les derniers détails visuels et sensoriels de l'application pour un ressenti encore plus fluide et homogène sur mobile (Mode Discret complet sur les graphiques SVG, feedback immédiat au changement de mois sur 4G et micro-transitions douces entre onglets).
+
+- [x] **1. Couverture 100 % du Mode Discret (`privacy-mode`) sur les Jauges & Donuts SVG (`RingGauge.tsx`, `DonutChart.tsx`) :**
+  * Ajouter `data-sensitive-amount="true"` sur les montants centraux et légendes chiffrées de `RingGauge.tsx` et `DonutChart.tsx` (`DonutSummaryCard`).
+- [x] **2. Indicateur de Chargement Subtil sur `PeriodSelector` (`PeriodSelector.tsx`, `MobileShell.tsx`, `App.tsx`) :**
+  * Prop `isLoading` (`periodQuery.isFetching`) avec opacité douce (`opacity-60`), mini spinner `Loader2` et `aria-busy="true"`.
+- [x] **3. Micro-Transitions Fluides (`fade-in` 150 ms) entre Onglets & Sous-Vues (`index.css`, `MobileShell.tsx`, `BudgetTab.tsx`) :**
+  * Animation CSS `.animate-eparnio-fade-in` (`150ms ease-out`, respectant `prefers-reduced-motion: reduce`) sur `<main key={activeTab}>` et les sous-vues `BudgetTab`.
+- [x] **4. Tests (Nouveaux tests & Non-régression) & Documentation :**
+  * Tests Frontend (`frontend/src/__tests__/nativeFeelUx.test.tsx`), `npm run typecheck && npm run build` (0 erreur, 0 warning, 0 modification Android) et mise à jour de `ROADMAP.md`, `README.md`, `ARCHITECTURE.md` et `USER_GUIDE.md`.

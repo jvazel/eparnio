@@ -1,6 +1,8 @@
-import { useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import { useAppModals } from './hooks/useAppModals';
+import { usePrivacyMode } from './hooks/usePrivacyMode';
+import { useUndoableAction } from './hooks/useUndoableAction';
 import { useBudgetMutations } from './hooks/useBudgetMutations';
 import { useBudgetQueries } from './hooks/useBudgetQueries';
 import type { TabId } from './components/layout/BottomNav';
@@ -8,57 +10,68 @@ import { BudgetSwitcherOverlay } from './components/layout/BudgetSwitcher';
 import { OfflineBanner } from './components/pwa/OfflineBanner';
 import { PwaInstallBanner } from './components/pwa/PwaInstallBanner';
 import { MobileShell } from './components/layout/MobileShell';
+import { ActionToast } from './components/ui/ActionToast';
 import { BottomSheet } from './components/ui/BottomSheet';
 import { Button } from './components/ui/Button';
 import { Card } from './components/ui/Card';
-import { MonthlyInsights } from './features/analytics/MonthlyInsights';
-import { CheckingAccountCard } from './features/budget/CheckingAccountCard';
 import { computeEmergencyFundAmount } from './features/analytics/SavingsHealthCard';
 import { useAndroidWidgetSync } from './hooks/useAndroidWidgetSync';
 import { useQuickAddDeepLink } from './hooks/useQuickAddDeepLink';
 import { fetchBudgetNetWorth } from './services/netWorth.service';
-import { WeeklyDigestCard } from './features/analytics/WeeklyDigestCard';
-import { WeeklyDigestSheet } from './features/analytics/WeeklyDigestSheet';
-import { HabitMilestonesCard } from './features/analytics/HabitMilestonesCard';
-import { TagAnalyticsCard } from './features/analytics/TagAnalyticsCard';
-import { QuickAddExpenseSheet } from './features/transactions/QuickAddExpenseSheet';
 import { createQuickTemplate, deleteQuickTemplate } from './services/budget.service';
 import {
   dismissTransactionAnomaly,
   splitTransaction
 } from './services/transaction.service';
 import { AuthScreen } from './features/auth/AuthScreen';
-import { CreationFormModal } from './features/budget/CreationFormModal';
 import type { GlobalSearchItem } from './services/search.service';
-import { EnvelopesList } from './features/budget/EnvelopesList';
-import { FixedChargesList } from './features/budget/FixedChargesList';
-import { IncomeList } from './features/budget/IncomeList';
 import type { ZeroBasedQuickActions } from './features/budget/ZeroBasedBanner';
-import { AddExpenseSheet, type AddExpensePayload } from './features/transactions/AddExpenseSheet';
+import type { AddExpensePayload } from './features/transactions/AddExpenseSheet';
+import {
+  BudgetTab,
+  EnvelopesTab,
+  FixedChargesTab,
+  RevenuesTab,
+  SavingsTab
+} from './features/tabs';
 import { EnvelopeDetailPage } from './features/transactions/EnvelopeDetailPage';
 import {
   GoalContributionSheet,
   GoalFormSheet,
   GoalWithdrawalSheet
 } from './features/savings/GoalDetailSheet';
-import { SavingsGoalsList } from './features/savings/SavingsGoalsList';
 
-const BudgetCalendarView = lazy(() =>
-  import('./features/budget/BudgetCalendarView').then((m) => ({ default: m.BudgetCalendarView }))
-);
-const BudgetPatrimoineView = lazy(() =>
-  import('./features/budget/BudgetPatrimoineView').then((m) => ({
-    default: m.BudgetPatrimoineView
+const QuickAddExpenseSheet = lazy(() =>
+  import('./features/transactions/QuickAddExpenseSheet').then((m) => ({
+    default: m.QuickAddExpenseSheet
   }))
 );
-const WhatIfSimulatorSheet = lazy(() =>
-  import('./features/budget/WhatIfSimulatorSheet').then((m) => ({
-    default: m.WhatIfSimulatorSheet
+const CreationFormModal = lazy(() =>
+  import('./features/budget/CreationFormModal').then((m) => ({
+    default: m.CreationFormModal
   }))
 );
-const WrappedModal = lazy(() =>
-  import('./features/budget/WrappedModal').then((m) => ({ default: m.WrappedModal }))
+const AddExpenseSheet = lazy(() =>
+  import('./features/transactions/AddExpenseSheet').then((m) => ({
+    default: m.AddExpenseSheet
+  }))
 );
+const ActivityFeedSheet = lazy(() =>
+  import('./features/shared-budget/ActivityFeedSheet').then((m) => ({
+    default: m.ActivityFeedSheet
+  }))
+);
+const WeeklyDigestSheet = lazy(() =>
+  import('./features/analytics/WeeklyDigestSheet').then((m) => ({
+    default: m.WeeklyDigestSheet
+  }))
+);
+const CoverOverspendSheet = lazy(() =>
+  import('./features/budget/CoverOverspendSheet').then((m) => ({
+    default: m.CoverOverspendSheet
+  }))
+);
+
 const TagDetailModal = lazy(() =>
   import('./features/analytics/TagDetailModal').then((m) => ({ default: m.TagDetailModal }))
 );
@@ -98,12 +111,14 @@ const InvitePartnerSheet = lazy(() =>
 import {
   buildClientPeriodAnalytics
 } from './services/analytics.service';
+import { listBudgetActivity, type BudgetActivityItem } from './services/activity.service';
 import {
   extractInviteCodeFromInput,
   generateBudgetInvite
 } from './services/budget.service';
 import {
   type CreateEnvelopePayload,
+  transferEnvelopeBudget,
   updateEnvelope
 } from './services/envelope.service';
 import {
@@ -123,7 +138,8 @@ import type {
   BudgetPeriod,
   BudgetPeriodSummary,
   EnvelopeItem,
-  SavingsGoalItem
+  SavingsGoalItem,
+  TransactionItem
 } from './types/budget.types';
 import {
   downloadBudgetCsv,
@@ -200,13 +216,21 @@ export function App() {
   }, [activeTheme]);
 
   const [budgetSubView, setBudgetSubView] = useState<'synthese' | 'calendrier' | 'patrimoine'>('synthese');
-  const [toastMessage, setToastMessage] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (!toastMessage) return;
-    const timer = window.setTimeout(() => setToastMessage(null), 3000);
-    return () => window.clearTimeout(timer);
-  }, [toastMessage]);
+  const [coverTargetEnvelope, setCoverTargetEnvelope] = useState<EnvelopeItem | null>(null);
+  const { isPrivacyMode, togglePrivacyMode } = usePrivacyMode();
+  const [isActivityOpen, setIsActivityOpen] = useState(false);
+  const [extraActivityItems, setExtraActivityItems] = useState<BudgetActivityItem[]>([]);
+  const [activityCursor, setActivityCursor] = useState<string | null>(null);
+  const [activityHasMore, setActivityHasMore] = useState(false);
+  const [isLoadingMoreActivity, setIsLoadingMoreActivity] = useState(false);
+  const [activitySeenTick, setActivitySeenTick] = useState(0);
+  const {
+    toast: actionToast,
+    showMessage: showToastMessage,
+    triggerUndoable,
+    handleUndo: handleToastUndo,
+    dismiss: dismissToast
+  } = useUndoableAction();
   const [activeTab, setActiveTab] = useState<TabId>(
     () => user?.preferences?.defaultTab ?? 'depenses'
   );
@@ -385,6 +409,65 @@ export function App() {
     setReferenceDate
   });
 
+  const isSharedBudgetActive = Boolean(canLoadApp && activeBudget?.type === 'shared');
+  const activityQuery = useQuery({
+    queryKey: ['budget-activity', activeBudget?.id],
+    queryFn: ({ signal }) => listBudgetActivity(activeBudget!.id, { limit: 25 }, signal),
+    enabled: isSharedBudgetActive,
+    staleTime: 30_000
+  });
+
+  const combinedActivityItems = useMemo(() => {
+    const base = activityQuery.data?.items ?? [];
+    if (extraActivityItems.length === 0) return base;
+    const seen = new Set(base.map((item) => item.id));
+    return [...base, ...extraActivityItems.filter((item) => !seen.has(item.id))];
+  }, [activityQuery.data?.items, extraActivityItems]);
+
+  const effectiveActivityHasMore =
+    extraActivityItems.length > 0 ? activityHasMore : Boolean(activityQuery.data?.hasMore);
+  const effectiveActivityCursor =
+    extraActivityItems.length > 0 ? activityCursor : (activityQuery.data?.nextCursor ?? null);
+
+  const hasUnreadActivity = useMemo(() => {
+    void activitySeenTick;
+    if (!isSharedBudgetActive || !activeBudget || !user) return false;
+    const seenKey = `eparnio_activity_seen_${activeBudget.id}`;
+    const lastSeenRaw = localStorage.getItem(seenKey);
+    const lastSeenTs = lastSeenRaw ? new Date(lastSeenRaw).getTime() : 0;
+    return combinedActivityItems.some(
+      (item) =>
+        item.actorUserId !== user.id && new Date(item.createdAt).getTime() > lastSeenTs
+    );
+  }, [isSharedBudgetActive, activeBudget, user, combinedActivityItems, activitySeenTick]);
+
+  const handleOpenActivity = () => {
+    if (activeBudget) {
+      localStorage.setItem(`eparnio_activity_seen_${activeBudget.id}`, new Date().toISOString());
+      setActivitySeenTick((t) => t + 1);
+    }
+    setExtraActivityItems([]);
+    setActivityCursor(null);
+    setIsActivityOpen(true);
+    void activityQuery.refetch();
+  };
+
+  const handleLoadMoreActivity = async () => {
+    if (!activeBudget || !effectiveActivityCursor || isLoadingMoreActivity) return;
+    setIsLoadingMoreActivity(true);
+    try {
+      const next = await listBudgetActivity(activeBudget.id, {
+        limit: 25,
+        before: effectiveActivityCursor
+      });
+      setExtraActivityItems((prev) => [...prev, ...next.items]);
+      setActivityHasMore(next.hasMore);
+      setActivityCursor(next.nextCursor);
+    } finally {
+      setIsLoadingMoreActivity(false);
+    }
+  };
+
   const periodLabel = useMemo(() => formatMonthLabel(referenceDate), [referenceDate]);
   const defaultEntryDate = useMemo(() => {
     const now = new Date();
@@ -543,8 +626,30 @@ export function App() {
 
   const handleDeleteExpense = async (transactionId: string) => {
     if (!activePeriod) return;
+    const periodId = activePeriod.id;
+    const queryKey = ['transactions', periodId];
+    const previousTransactions = queryClient.getQueryData<TransactionItem[]>(queryKey);
+    const targetTx = previousTransactions?.find((tx) => tx.id === transactionId);
+
+    if (previousTransactions && targetTx) {
+      queryClient.setQueryData<TransactionItem[]>(
+        queryKey,
+        previousTransactions.filter((tx) => tx.id !== transactionId)
+      );
+      triggerUndoable({
+        message: `Dépense « ${targetTx.label} » supprimée`,
+        onUndo: () => {
+          queryClient.setQueryData<TransactionItem[]>(queryKey, previousTransactions);
+        },
+        onCommit: () => {
+          deleteTransactionMutation.mutate({ periodId, transactionId });
+        }
+      });
+      return;
+    }
+
     await deleteTransactionMutation.mutateAsync({
-      periodId: activePeriod.id,
+      periodId,
       transactionId
     });
   };
@@ -584,10 +689,23 @@ export function App() {
 
   const handleTogglePaid = (item: EnvelopeItem) => {
     if (!activePeriod) return;
+    const periodId = activePeriod.id;
+    const previousPaid = Boolean(item.isPaid);
+    const nextPaid = !previousPaid;
     updateEnvelopeMutation.mutate({
-      periodId: activePeriod.id,
+      periodId,
       envelopeId: item.id,
-      payload: { isPaid: !item.isPaid }
+      payload: { isPaid: nextPaid }
+    });
+    triggerUndoable({
+      message: nextPaid ? `« ${item.name} » pointé comme payé` : `« ${item.name} » remis à venir`,
+      onUndo: () => {
+        updateEnvelopeMutation.mutate({
+          periodId,
+          envelopeId: item.id,
+          payload: { isPaid: previousPaid }
+        });
+      }
     });
   };
 
@@ -669,7 +787,7 @@ export function App() {
 
     if (activeTab === 'revenus') {
       return (
-        <IncomeList
+        <RevenuesTab
           items={incomes}
           summary={summary}
           onAddIncome={() => setEditorState({ isOpen: true, pillar: 'income', item: null })}
@@ -684,7 +802,7 @@ export function App() {
 
     if (activeTab === 'depenses') {
       return (
-        <FixedChargesList
+        <FixedChargesTab
           items={fixedCharges}
           summary={summary}
           activeBalance={activeBalanceMetrics.activeBalance}
@@ -718,13 +836,14 @@ export function App() {
 
     if (activeTab === 'enveloppes') {
       return (
-        <EnvelopesList
+        <EnvelopesTab
           items={variableEnvelopes}
           summary={summary}
           onAddEnvelope={() =>
             setEditorState({ isOpen: true, pillar: 'variable_envelope', item: null })
           }
           onSelectEnvelope={(envelope) => setSelectedEnvelopeId(envelope.id)}
+          onCoverOverspend={(envelope) => setCoverTargetEnvelope(envelope)}
           zeroBasedActions={zeroBasedActions}
         />
       );
@@ -732,7 +851,7 @@ export function App() {
 
     if (activeTab === 'epargne') {
       return (
-        <SavingsGoalsList
+        <SavingsTab
           goals={goals}
           savingsEnvelopes={savingsEnvelopes}
           summary={summary}
@@ -775,104 +894,40 @@ export function App() {
     const resolvedAnalytics =
       analyticsQuery.data?.analytics ??
       buildClientPeriodAnalytics(fallbackPeriod, envelopes, activeBudget, user);
+    const emergencyMetrics = computeEmergencyFundAmount(goals, netWorthQuery.data?.accounts ?? []);
 
     return (
-      <div className="space-y-4">
-        {/* Switcher segmenté Synthèse | Calendrier */}
-        <div className="bg-slate-200/70 dark:bg-slate-800 p-1 rounded-2xl flex items-center gap-1">
-          <button
-            type="button"
-            onClick={() => setBudgetSubView('synthese')}
-            className={`flex-1 py-2 rounded-xl text-xs font-semibold transition-all ${
-              budgetSubView === 'synthese'
-                ? 'bg-white dark:bg-slate-700 text-slate-900 dark:text-slate-100 shadow-sm'
-                : 'text-slate-500 dark:text-slate-400'
-            }`}
-          >
-            Synthèse
-          </button>
-          <button
-            type="button"
-            onClick={() => setBudgetSubView('calendrier')}
-            className={`flex-1 py-2 rounded-xl text-xs font-semibold transition-all ${
-              budgetSubView === 'calendrier'
-                ? 'bg-white dark:bg-slate-700 text-slate-900 dark:text-slate-100 shadow-sm'
-                : 'text-slate-500 dark:text-slate-400'
-            }`}
-          >
-            Calendrier
-          </button>
-          <button
-            type="button"
-            onClick={() => setBudgetSubView('patrimoine')}
-            className={`flex-1 py-2 rounded-xl text-xs font-semibold transition-all ${
-              budgetSubView === 'patrimoine'
-                ? 'bg-white dark:bg-slate-700 text-slate-900 dark:text-slate-100 shadow-sm'
-                : 'text-slate-500 dark:text-slate-400'
-            }`}
-          >
-            Patrimoine
-          </button>
-        </div>
-
-        {activePeriod && (user.preferences?.budgetViewMode ?? 'essential') === 'advanced' && (
-          <div className="grid grid-cols-2 gap-2">
-            <button
-              type="button"
-              onClick={() => setIsWhatIfOpen(true)}
-              className="py-2.5 px-3 rounded-2xl bg-gradient-to-r from-violet-600 to-blue-600 text-white text-xs font-semibold shadow-sm flex items-center justify-center gap-1.5"
-            >
-              <span>✨</span>
-              <span>Simuler un achat</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setIsWrappedOpen(true)}
-              className="py-2.5 px-3 rounded-2xl bg-gradient-to-r from-fuchsia-600 to-cyan-500 text-white text-xs font-semibold shadow-sm flex items-center justify-center gap-1.5"
-            >
-              <span>🎉</span>
-              <span>Bilan annuel</span>
-            </button>
-          </div>
-        )}
-
-        {budgetSubView === 'patrimoine' && activeBudget ? (
-          <BudgetPatrimoineView
-            budgetId={activeBudget.id}
-            activePeriodId={activePeriod?.id}
-            goals={goals}
-          />
-        ) : budgetSubView === 'calendrier' && activePeriod ? (
-          <BudgetCalendarView
-            periodId={activePeriod.id}
-            onAddExpenseOnDay={() => setActiveTab('enveloppes')}
-          />
-        ) : (
-          <>
-          {weeklyHabitQuery.data?.digest ? (
-            <WeeklyDigestCard
-              digest={weeklyHabitQuery.data.digest}
-              onOpenDigest={() => setIsWeeklyDigestOpen(true)}
-            />
-          ) : null}
-          <MonthlyInsights
-        analytics={resolvedAnalytics}
+      <BudgetTab
+        budgetSubView={budgetSubView}
+        onChangeSubView={setBudgetSubView}
+        budgetViewMode={user.preferences?.budgetViewMode ?? 'essential'}
+        activeBudget={activeBudget}
+        activePeriod={activePeriod}
+        summary={summary}
+        resolvedAnalytics={resolvedAnalytics}
         envelopes={envelopes}
+        variableEnvelopes={variableEnvelopes}
+        goals={goals}
         trends={trendsQuery.data?.items ?? []}
-        totalSavingsGoals={goals.reduce((sum, goal) => sum + goal.currentAmount, 0)}
-        emergencyFundAmount={
-          computeEmergencyFundAmount(goals, netWorthQuery.data?.accounts ?? []).totalAmount
-        }
-        hasLiquidAssets={
-          computeEmergencyFundAmount(goals, netWorthQuery.data?.accounts ?? []).liquidAssetsTotal > 0
-        }
+        emergencyFundAmount={emergencyMetrics.totalAmount}
+        hasLiquidAssets={emergencyMetrics.liquidAssetsTotal > 0}
+        activeBalance={activeBalanceMetrics.activeBalance}
         currentUserId={user.id}
-        isPeriodClosed={Boolean(activePeriod?.closedAt)}
-        periodClosedAt={activePeriod?.closedAt}
+        anomalies={anomaliesQuery.data?.anomalies ?? []}
+        tags={tagsSummaryQuery.data ?? []}
+        weeklyDigest={weeklyHabitQuery.data?.digest ?? null}
+        milestones={weeklyHabitQuery.data?.milestones ?? null}
+        isAutoBalancing={isMutating}
+        isWhatIfOpen={isWhatIfOpen}
+        isWrappedOpen={isWrappedOpen}
+        onOpenWhatIf={() => setIsWhatIfOpen(true)}
+        onCloseWhatIf={() => setIsWhatIfOpen(false)}
+        onOpenWrapped={() => setIsWrappedOpen(true)}
+        onCloseWrapped={() => setIsWrappedOpen(false)}
+        onOpenWeeklyDigest={() => setIsWeeklyDigestOpen(true)}
         onOpenMonthClosing={activePeriod ? () => setIsClosingWizardOpen(true) : undefined}
         onOpenCsvImport={activePeriod ? () => setIsCsvImportOpen(true) : undefined}
         onOpenBalanceReconcile={activePeriod ? () => setIsBalanceReconcileOpen(true) : undefined}
-        anomalies={anomaliesQuery.data?.anomalies ?? []}
         onDismissAnomaly={
           activePeriod
             ? async (txId) => {
@@ -894,7 +949,6 @@ export function App() {
         onExportPdf={
           activeBudget
             ? async () => {
-                // fetchBudgetNetWorth importé statiquement
                 const netWorthData = await fetchBudgetNetWorth(activeBudget.id).catch(() => undefined);
                 const txs = activePeriod
                   ? (await listTransactions(activePeriod.id).catch(() => ({ transactions: [] })))
@@ -917,55 +971,12 @@ export function App() {
             ? () => downloadBudgetJsonBackup(activeBudget.id, activeBudget.name)
             : undefined
         }
-        onOpenCalculator={
-          activeBudget ? () => setCalculatorBudget(activeBudget) : undefined
-        }
-        goals={goals}
-        isAutoBalancing={isMutating}
+        onOpenCalculator={activeBudget ? () => setCalculatorBudget(activeBudget) : undefined}
         onAutoBalanceToEnvelope={handleAutoBalanceToEnvelope}
         onAutoBalanceToGoal={handleAutoBalanceToGoal}
         onNavigateToTab={setActiveTab}
-        budgetViewMode={user.preferences?.budgetViewMode ?? 'essential'}
+        onSelectTag={setSelectedTag}
       />
-        <TagAnalyticsCard
-          tags={tagsSummaryQuery.data ?? []}
-          onSelectTag={setSelectedTag}
-        />
-        {weeklyHabitQuery.data?.milestones ? (
-          <HabitMilestonesCard milestones={weeklyHabitQuery.data.milestones} />
-        ) : null}
-        {activeBudget &&
-          activePeriod &&
-          (user.preferences?.budgetViewMode ?? 'essential') === 'advanced' && (
-            <CheckingAccountCard
-              budgetId={activeBudget.id}
-              periodId={activePeriod.id}
-              budgetName={activeBudget.name}
-              currentBalance={activeBalanceMetrics.activeBalance}
-            />
-          )}
-        </>
-        )}
-        {activePeriod && (
-          <WhatIfSimulatorSheet
-            isOpen={isWhatIfOpen}
-            onClose={() => setIsWhatIfOpen(false)}
-            periodId={activePeriod.id}
-            remainingToLive={summary.remainingToLive}
-            remainingToAllocate={summary.remainingToAllocate}
-            daysRemaining={resolvedAnalytics.dailyBudget.daysRemaining}
-            totalIncome={summary.plannedIncome}
-            variableEnvelopes={variableEnvelopes}
-          />
-        )}
-        {activeBudget && (
-          <WrappedModal
-            isOpen={isWrappedOpen}
-            onClose={() => setIsWrappedOpen(false)}
-            budgetId={activeBudget.id}
-          />
-        )}
-      </div>
     );
   };
 
@@ -1049,6 +1060,21 @@ export function App() {
               payload: { allocatedAmount: Number((target.allocatedAmount + amount).toFixed(2)) }
             });
           }}
+          onCoverOverspend={async (transfers) => {
+            if (!activePeriod || !selectedEnvelope) return;
+            const res = await transferEnvelopeBudget(activePeriod.id, {
+              targetEnvelopeId: selectedEnvelope.id,
+              transfers
+            });
+            await Promise.all([
+              queryClient.invalidateQueries({ queryKey: ['envelopes'] }),
+              queryClient.invalidateQueries({ queryKey: ['period'] }),
+              queryClient.invalidateQueries({ queryKey: ['analytics'] })
+            ]);
+            showToastMessage(
+              `Dépassement comblé : +${res.totalTransferred.toFixed(2).replace('.', ',')} € transférés vers ${selectedEnvelope.icon} ${selectedEnvelope.name}`
+            );
+          }}
           onDeleteEnvelope={async (envelopeId) => {
             await handleDeleteById(envelopeId);
             setSelectedEnvelopeId(null);
@@ -1061,6 +1087,7 @@ export function App() {
         activeBudgetName={activeBudget?.name ?? 'Budget Perso'}
         periodLabel={periodLabel}
         isPeriodClosed={Boolean(activePeriod?.closedAt)}
+        isPeriodLoading={periodQuery.isFetching}
         activeTab={activeTab}
         sectionTitle={currentConfig.title}
         sectionDescription={currentConfig.description}
@@ -1087,6 +1114,10 @@ export function App() {
         }
         onProfileClick={() => setIsProfileOpen(true)}
         onSearchClick={() => setIsSearchOpen(true)}
+        isPrivacyMode={isPrivacyMode}
+        onTogglePrivacyMode={togglePrivacyMode}
+        onActivityClick={isSharedBudgetActive ? handleOpenActivity : undefined}
+        hasUnreadActivity={hasUnreadActivity}
         onBudgetSwitcherClick={() => setIsSwitcherOpen(true)}
       >
         <OfflineBanner />
@@ -1223,7 +1254,7 @@ export function App() {
       <ProfileSheet
         isOpen={isProfileOpen}
         onClose={() => setIsProfileOpen(false)}
-        onProfileSaved={() => setToastMessage('Modification du profil enregistrée !')}
+        onProfileSaved={() => showToastMessage('Modification du profil enregistrée !')}
       />
 
       <WeeklyDigestSheet
@@ -1242,14 +1273,46 @@ export function App() {
         }}
       />
 
-      {toastMessage && (
-        <div
-          role="status"
-          className="fixed top-4 left-1/2 -translate-x-1/2 z-[60] px-4 py-2.5 rounded-2xl bg-emerald-600 text-white text-xs font-semibold shadow-lg"
-        >
-          ✓ {toastMessage}
-        </div>
-      )}
+      <CoverOverspendSheet
+        isOpen={Boolean(coverTargetEnvelope)}
+        onClose={() => setCoverTargetEnvelope(null)}
+        targetEnvelope={coverTargetEnvelope}
+        allEnvelopes={variableEnvelopes}
+        isSubmitting={isMutating}
+        onConfirmTransfer={async (transfers) => {
+          if (!activePeriod || !coverTargetEnvelope) return;
+          const res = await transferEnvelopeBudget(activePeriod.id, {
+            targetEnvelopeId: coverTargetEnvelope.id,
+            transfers
+          });
+          await Promise.all([
+            queryClient.invalidateQueries({ queryKey: ['envelopes'] }),
+            queryClient.invalidateQueries({ queryKey: ['period'] }),
+            queryClient.invalidateQueries({ queryKey: ['analytics'] })
+          ]);
+          showToastMessage(
+            `Dépassement comblé : +${res.totalTransferred.toFixed(2).replace('.', ',')} € transférés vers ${coverTargetEnvelope.icon} ${coverTargetEnvelope.name}`
+          );
+        }}
+      />
+
+      <ActivityFeedSheet
+        isOpen={isActivityOpen}
+        onClose={() => setIsActivityOpen(false)}
+        items={combinedActivityItems}
+        isLoading={activityQuery.isLoading}
+        hasMore={effectiveActivityHasMore}
+        isLoadingMore={isLoadingMoreActivity}
+        onLoadMore={() => void handleLoadMoreActivity()}
+      />
+
+      <ActionToast
+        message={actionToast?.message ?? null}
+        actionLabel={actionToast?.actionLabel}
+        onAction={actionToast?.hasAction ? handleToastUndo : undefined}
+        durationMs={actionToast?.durationMs}
+        onDismiss={dismissToast}
+      />
 
       <BudgetSwitcherOverlay
         isOpen={isSwitcherOpen}

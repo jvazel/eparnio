@@ -17,6 +17,7 @@ export function BottomSheet({ isOpen, onClose, title, children }: BottomSheetPro
   const isOpenRef = useRef(isOpen);
   const onCloseRef = useRef(onClose);
   const isProgrammaticCloseRef = useRef(false);
+  const previousActiveElementRef = useRef<HTMLElement | null>(null);
   const titleId = useId();
 
   isOpenRef.current = isOpen;
@@ -27,6 +28,8 @@ export function BottomSheet({ isOpen, onClose, title, children }: BottomSheetPro
     if (!dialog) return;
 
     if (isOpen && !dialog.open) {
+      previousActiveElementRef.current =
+        document.activeElement instanceof HTMLElement ? document.activeElement : null;
       isProgrammaticCloseRef.current = false;
       if (typeof dialog.showModal === 'function') {
         dialog.showModal();
@@ -40,7 +43,21 @@ export function BottomSheet({ isOpen, onClose, title, children }: BottomSheetPro
       } else {
         dialog.removeAttribute('open');
       }
+      previousActiveElementRef.current?.focus();
+      previousActiveElementRef.current = null;
     }
+  }, [isOpen]);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape' && isOpenRef.current) {
+        event.preventDefault();
+        onCloseRef.current();
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
   }, [isOpen]);
 
   useEffect(() => {

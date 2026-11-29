@@ -1,5 +1,5 @@
 import { ArrowLeft, ArrowLeftRight, Pencil, Settings, Trash2 } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { lazy, Suspense, useMemo, useState } from 'react';
 import { QuickAddButton } from '../../components/layout/QuickAddButton';
 import { BottomSheet } from '../../components/ui/BottomSheet';
 import { Button } from '../../components/ui/Button';
@@ -9,6 +9,10 @@ import { RingGauge } from '../../components/ui/RingGauge';
 import type { BudgetMember, EnvelopeItem, TransactionItem } from '../../types/budget.types';
 import { formatCurrency } from '../../utils/format';
 import { TransactionHistory } from './TransactionHistory';
+
+const CoverOverspendSheet = lazy(() =>
+  import('../budget/CoverOverspendSheet').then((m) => ({ default: m.CoverOverspendSheet }))
+);
 
 export interface EnvelopeDetailPageProps {
   envelope: EnvelopeItem;
@@ -31,6 +35,9 @@ export interface EnvelopeDetailPageProps {
     targetEnvelopeId: string,
     amount: number
   ) => Promise<void> | void;
+  onCoverOverspend?: (
+    transfers: Array<{ sourceEnvelopeId: string; amount: number }>
+  ) => Promise<void>;
   onDeleteEnvelope: (envelopeId: string) => Promise<void> | void;
 }
 
@@ -53,9 +60,11 @@ export function EnvelopeDetailPage({
   onDeleteExpense,
   onEditEnvelope,
   onRebalanceEnvelope,
+  onCoverOverspend,
   onDeleteEnvelope
 }: EnvelopeDetailPageProps) {
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
+  const [isCoverSheetOpen, setIsCoverSheetOpen] = useState(false);
   const [showRebalance, setShowRebalance] = useState(false);
   const [targetEnvelopeId, setTargetEnvelopeId] = useState('');
   const [rebalanceAmount, setRebalanceAmount] = useState('');
@@ -195,6 +204,23 @@ export function EnvelopeDetailPage({
               accentColor={spent < 0 ? '#10B981' : isOver ? '#EF4444' : undefined}
             />
           </div>
+
+          {isOver && onCoverOverspend && (
+            <div className="mt-4 rounded-2xl border border-rose-200/80 bg-rose-50/70 p-3 dark:border-rose-900/60 dark:bg-rose-950/30">
+              <div className="flex items-center justify-between gap-3">
+                <p className="text-xs font-semibold text-rose-700 dark:text-rose-300">
+                  Dépassement de {formatCurrency(Math.abs(available - spent))}
+                </p>
+                <button
+                  type="button"
+                  onClick={() => setIsCoverSheetOpen(true)}
+                  className="shrink-0 rounded-xl bg-rose-600 px-3 py-1.5 text-xs font-bold text-white shadow-sm transition active:scale-95"
+                >
+                  Combler le dépassement
+                </button>
+              </div>
+            </div>
+          )}
 
           <div className="mt-4">
             <p className="text-center text-sm font-semibold text-slate-700 dark:text-slate-200">
@@ -421,6 +447,19 @@ export function EnvelopeDetailPage({
           )}
         </div>
       </BottomSheet>
+
+      {onCoverOverspend && isCoverSheetOpen && (
+        <Suspense fallback={null}>
+          <CoverOverspendSheet
+            isOpen={isCoverSheetOpen}
+            onClose={() => setIsCoverSheetOpen(false)}
+            targetEnvelope={envelope}
+            allEnvelopes={allEnvelopes}
+            onConfirmTransfer={onCoverOverspend}
+            isSubmitting={isRebalancing}
+          />
+        </Suspense>
+      )}
     </div>
   );
 }

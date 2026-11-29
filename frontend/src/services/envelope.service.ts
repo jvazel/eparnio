@@ -115,3 +115,29 @@ export async function bulkUpdateEnvelopesPaid(
   );
   return data;
 }
+
+export interface TransferEnvelopeBudgetPayload {
+  targetEnvelopeId: string;
+  transfers: Array<{
+    sourceEnvelopeId: string;
+    amount: number;
+  }>;
+}
+
+export interface TransferEnvelopeBudgetResponse {
+  status: 'ok';
+  targetEnvelope: import('../types/budget.types').EnvelopeItem;
+  sourceEnvelopes: import('../types/budget.types').EnvelopeItem[];
+  totalTransferred: number;
+}
+
+export async function transferEnvelopeBudget(
+  periodId: string,
+  payload: TransferEnvelopeBudgetPayload
+): Promise<TransferEnvelopeBudgetResponse> {
+  const { data } = await apiClient.post<TransferEnvelopeBudgetResponse>(
+    `/periods/${periodId}/envelopes/transfer`,
+    payload
+  );
+  return data;
+}

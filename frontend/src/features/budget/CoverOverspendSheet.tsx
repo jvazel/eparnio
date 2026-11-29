@@ -1,0 +1,238 @@
+import { useMemo, useState } from 'react';
+import { BottomSheet } from '../../components/ui/BottomSheet';
+import type { EnvelopeItem } from '../../types/budget.types';
+import { formatCurrency } from '../../utils/format';
+import { triggerHaptic } from '../../utils/haptics';
+import { computeRebalancePlan } from '../../utils/rebalanceSuggestions';
+
+export interface CoverOverspendSheetProps {
+  isOpen: boolean;
+  onClose: () => void;
+  targetEnvelope: EnvelopeItem | null;
+  allEnvelopes: EnvelopeItem[];
+  onConfirmTransfer: (
+    transfers: Array<{ sourceEnvelopeId: string; amount: number }>
+  ) => Promise<void>;
+  isSubmitting?: boolean;
+}
+
+/**
+ * Tiroir Mobile-First « Combler un dépassement » (Roll with the Punches) :
+ * suggère automatiquement les enveloppes excédentaires (priorité Imprévus/Tampon)
+ * et permet d'équilibrer le déficit en 1 tap ou en choisissant manuellement une autre source.
+ */
+export function CoverOverspendSheet({
+  isOpen,
+  onClose,
+  targetEnvelope,
+  allEnvelopes,
+  onConfirmTransfer,
+  isSubmitting = false
+}: CoverOverspendSheetProps) {
+  const [selectedSourceId, setSelectedSourceId] = useState<string | null>(null);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+
+  const plan = useMemo(() => {
+    if (!targetEnvelope) return null;
+    return computeRebalancePlan(targetEnvelope, allEnvelopes);
+  }, [targetEnvelope, allEnvelopes]);
+
+  if (!targetEnvelope || !plan) {
+    return null;
+  }
+
+  const manualCandidate = selectedSourceId
+    ? plan.candidates.find((c) => c.envelope.id === selectedSourceId) ?? null
+    : null;
+
+  const activeTransfers = manualCandidate
+    ? [
+        {
+          sourceEnvelopeId: manualCandidate.envelope.id,
+          amount: Math.min(manualCandidate.available, plan.deficit)
+        }
+      ]
+    : plan.recommendedSteps.map((step) => ({
+        sourceEnvelopeId: step.envelope.id,
+        amount: step.amount
+      }));
+
+  const activeTotal = activeTransfers.reduce((sum, item) => sum + item.amount, 0);
+  const remainingAfter = Math.round((activeTotal - plan.deficit) * 100) / 100;
+
+  const handleSubmit = async () => {
+    if (activeTransfers.length === 0 || isSubmitting) return;
+    setErrorMessage(null);
+    try {
+      triggerHaptic('light');
+      await onConfirmTransfer(activeTransfers);
+      setSelectedSourceId(null);
+      onClose();
+    } catch (err) {
+      setErrorMessage(
+        err instanceof Error ? err.message : 'Impossible d’effectuer le transfert pour le moment.'
+      );
+    }
+  };
+
+  return (
+    <BottomSheet
+      isOpen={isOpen}
+      onClose={() => {
+        setSelectedSourceId(null);
+        setErrorMessage(null);
+        onClose();
+      }}
+      title="Combler le dépassement"
+    >
+      <div className="space-y-4 pb-2">
+        {/* En-tête récapitulatif */}
+        <div className="rounded-2xl border border-rose-200/80 bg-rose-50/70 p-4 dark:border-rose-900/60 dark:bg-rose-950/30">
+          <div className="flex items-center justify-between gap-3">
+            <div className="flex items-center gap-2.5">
+              <span className="flex h-10 w-10 items-center justify-center rounded-full bg-white text-xl shadow-sm dark:bg-slate-800">
+                {targetEnvelope.icon}
+              </span>
+              <div>
+                <p className="text-sm font-bold text-slate-900 dark:text-slate-100">
+                  {targetEnvelope.name}
+                </p>
+                <p className="text-xs text-rose-600 dark:text-rose-400">
+                  Dépassement actuel : -{formatCurrency(plan.deficit)}
+                </p>
+              </div>
+            </div>
+            <div className="text-right">
+              <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
+                Après transfert
+              </p>
+              <p
+                className={`text-sm font-bold tabular-nums ${
+                  remainingAfter >= 0
+                    ? 'text-emerald-600 dark:text-emerald-400'
+                    : 'text-amber-600 dark:text-amber-400'
+                }`}
+              >
+                {formatCurrency(remainingAfter)}
+              </p>
+            </div>
+          </div>
+        </div>
+
+        {plan.candidates.length === 0 ? (
+          <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4 text-center text-sm text-slate-600 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300">
+            Aucune autre enveloppe variable ne dispose d’un excédent disponible ce mois-ci.
+          </div>
+        ) : (
+          <>
+            {/* Plan recommandé en 1 tap */}
+            <div className="space-y-2">
+              <div className="flex items-center justify-between">
+                <p className="text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+                  Suggestion automatique
+                </p>
+                {selectedSourceId && (
+                  <button
+                    type="button"
+                    onClick={() => setSelectedSourceId(null)}
+                    className="text-xs font-semibold text-violet-600 dark:text-violet-400"
+                  >
+                    Revenir à la suggestion
+                  </button>
+                )}
+              </div>
+
+              <div className="space-y-1.5 rounded-2xl border border-slate-200 bg-white p-3 dark:border-slate-800 dark:bg-slate-900">
+                {(manualCandidate
+                  ? [
+                      {
+                        envelope: manualCandidate.envelope,
+                        amount: Math.min(manualCandidate.available, plan.deficit),
+                        remainingAfter: Math.max(0, manualCandidate.available - plan.deficit)
+                      }
+                    ]
+                  : plan.recommendedSteps
+                ).map((step) => (
+                  <div
+                    key={step.envelope.id}
+                    className="flex items-center justify-between text-xs"
+                  >
+                    <span className="font-semibold text-slate-800 dark:text-slate-200">
+                      {step.envelope.icon} {step.envelope.name}
+                    </span>
+                    <span className="tabular-nums text-slate-600 dark:text-slate-300">
+                      -{formatCurrency(step.amount)}{' '}
+                      <span className="text-slate-400">
+                        (reste {formatCurrency(step.remainingAfter)})
+                      </span>
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* Sélection manuelle d'une autre source */}
+            {plan.candidates.length > 1 && (
+              <div className="space-y-2">
+                <p className="text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+                  Ou choisir une autre enveloppe source
+                </p>
+                <div className="grid grid-cols-1 gap-2 max-h-44 overflow-y-auto pr-1">
+                  {plan.candidates.map((candidate) => {
+                    const isSelected = selectedSourceId === candidate.envelope.id;
+                    return (
+                      <button
+                        key={candidate.envelope.id}
+                        type="button"
+                        onClick={() =>
+                          setSelectedSourceId(isSelected ? null : candidate.envelope.id)
+                        }
+                        className={`flex items-center justify-between rounded-2xl border px-3.5 py-2.5 text-left transition ${
+                          isSelected
+                            ? 'border-blue-500 bg-blue-50/70 dark:border-blue-400 dark:bg-blue-950/40'
+                            : 'border-slate-200 bg-white hover:border-slate-300 dark:border-slate-800 dark:bg-slate-900'
+                        }`}
+                      >
+                        <div className="flex items-center gap-2">
+                          <span className="text-base">{candidate.envelope.icon}</span>
+                          <span className="text-xs font-semibold text-slate-800 dark:text-slate-100">
+                            {candidate.envelope.name}
+                          </span>
+                          {candidate.isBuffer && (
+                            <span className="rounded-full bg-violet-100 px-2 py-0.5 text-[10px] font-semibold text-violet-700 dark:bg-violet-900/50 dark:text-violet-300">
+                              Tampon
+                            </span>
+                          )}
+                        </div>
+                        <span className="text-xs font-semibold tabular-nums text-emerald-600 dark:text-emerald-400">
+                          {formatCurrency(candidate.available)} dispo
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
+            {errorMessage && (
+              <p className="rounded-xl bg-rose-50 px-3 py-2 text-xs font-medium text-rose-600 dark:bg-rose-950/50 dark:text-rose-300">
+                {errorMessage}
+              </p>
+            )}
+
+            <button
+              type="button"
+              disabled={isSubmitting || activeTotal <= 0}
+              onClick={handleSubmit}
+              className="w-full rounded-2xl bg-[#1D7DFA] px-4 py-3.5 text-sm font-bold text-white shadow-sm transition active:scale-[0.98] disabled:opacity-50"
+            >
+              {isSubmitting
+                ? 'Transfert en cours...'
+                : `Combler (+${formatCurrency(activeTotal)})`}
+            </button>
+          </>
+        )}
+      </div>
+    </BottomSheet>
+  );
+}

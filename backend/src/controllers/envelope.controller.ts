@@ -12,6 +12,7 @@ import {
 } from '../models/SavingsGoal.model';
 import { TransactionModel } from '../models/Transaction.model';
 import { assertPeriodAccess } from '../services/budgetAccess.service';
+import { transferEnvelopeBudget } from '../services/envelopeRebalance.service';
 import { syncLinkedAssetAccountForGoalDelta } from '../services/netWorth.service';
 import {
   recalculatePeriodSummary,
@@ -470,6 +471,53 @@ export async function bulkUpdateEnvelopesPaid(
       updatedCount: targets.length,
       envelopes: targets.map(toEnvelopeResponse),
       period: toBudgetPeriodResponse(updatedPeriod)
+    });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export const transferEnvelopeBudgetBodySchema = z.object({
+  targetEnvelopeId: objectIdSchema,
+  transfers: z
+    .array(
+      z.object({
+        sourceEnvelopeId: objectIdSchema,
+        amount: z.coerce
+          .number()
+          .finite('Montant invalide')
+          .positive('Le montant doit être strictement positif')
+      })
+    )
+    .min(1, 'Au moins une enveloppe source est requise')
+    .max(20, 'Trop d’enveloppes sources dans un seul transfert')
+});
+
+/**
+ * Transfère des plafonds budgétaires depuis une ou plusieurs enveloppes variables excédentaires
+ * vers une enveloppe cible (rééquilibrage Base Zéro en 1 tap).
+ */
+export async function transferEnvelopeBudgetHandler(
+  req: Request,
+  res: Response,
+  next: NextFunction
+): Promise<void> {
+  try {
+    const { periodId } = req.params as z.infer<typeof periodParamsSchema>;
+    const { targetEnvelopeId, transfers } = req.body as z.infer<
+      typeof transferEnvelopeBudgetBodySchema
+    >;
+
+    const result = await transferEnvelopeBudget({
+      periodId,
+      userId: req.user?.id,
+      targetEnvelopeId,
+      transfers
+    });
+
+    res.status(200).json({
+      status: 'ok',
+      ...result
     });
   } catch (err) {
     next(err);

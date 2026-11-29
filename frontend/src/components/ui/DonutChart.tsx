@@ -139,7 +139,10 @@ export function DonutSummaryCard({
                     />
                     <span className="truncate font-medium">{item.label}</span>
                   </span>
-                  <span className="shrink-0 font-bold tabular-nums text-slate-900">
+                  <span
+                    data-sensitive-amount="true"
+                    className="shrink-0 font-bold tabular-nums text-slate-900"
+                  >
                     {displayMode === 'eur'
                       ? formatCurrency(item.amount)
                       : `${percentage.toFixed(1)} %`}

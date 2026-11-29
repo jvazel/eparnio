@@ -14,6 +14,7 @@ export interface EnvelopesListProps {
   summary: BudgetPeriodSummary;
   onAddEnvelope: () => void;
   onSelectEnvelope: (envelope: EnvelopeItem) => void;
+  onCoverOverspend?: (envelope: EnvelopeItem) => void;
   zeroBasedActions?: ZeroBasedQuickActions;
 }
 
@@ -26,6 +27,7 @@ export function EnvelopesList({
   summary,
   onAddEnvelope,
   onSelectEnvelope,
+  onCoverOverspend,
   zeroBasedActions
 }: EnvelopesListProps) {
   const sortedItems = useMemo(() => sortEnvelopesByOrder(items), [items]);
@@ -102,6 +104,7 @@ export function EnvelopesList({
                 key={envelope.id}
                 envelope={envelope}
                 onSelect={onSelectEnvelope}
+                onCoverOverspend={onCoverOverspend}
               />
             ))}
           </div>

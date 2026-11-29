@@ -11,6 +11,8 @@ import {
   periodParamsSchema,
   reorderEnvelopes,
   reorderEnvelopesBodySchema,
+  transferEnvelopeBudgetBodySchema,
+  transferEnvelopeBudgetHandler,
   updateEnvelope,
   updateEnvelopeBodySchema
 } from '../controllers/envelope.controller';
@@ -40,6 +42,11 @@ envelopeRouter.patch(
   '/bulk-paid',
   validate({ params: periodParamsSchema, body: bulkUpdateEnvelopesPaidBodySchema }),
   bulkUpdateEnvelopesPaid
+);
+envelopeRouter.post(
+  '/transfer',
+  validate({ params: periodParamsSchema, body: transferEnvelopeBudgetBodySchema }),
+  transferEnvelopeBudgetHandler
 );
 envelopeRouter.patch(
   '/:id',

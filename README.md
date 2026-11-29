@@ -109,6 +109,14 @@ Toutes les commandes suivantes s'exécutent depuis la racine `Eparnio/` :
 - **Règles d'Auto-Catégorisation** (`PayeeRulesSheet`) : règles `SI … ALORS …` + exclusion automatique CSV + testeur en direct.
 - **Apple Pay / Raccourcis & Web Share Target** (`ApplePayShortcutGuideSheet`, `/quick-add`) : saisie express en 1 tap sans connexion bancaire.
 - **Suppression de Compte RGPD** (`DELETE /api/auth/me`) & **Code-Splitting PWA** (chunk initial `295 Ko` / `73 Ko` gzip, zéro warning Vite).
+- **Performance, Observabilité & Résilience UX (Étape 78)** : compression HTTP Gzip (excluant SSE), logging structuré avec `X-Request-Id` & masquage des secrets, `ErrorBoundary` React et `ActionToast` avec **Annuler (5s)** sur la suppression de transactions et le pointage.
+- **Rééquilibrage d'Enveloppe en 1 Tap (Étape 79)** : bouton *« Combler le dépassement »* (`CoverOverspendSheet`, `POST /api/periods/:periodId/envelopes/transfer`) suggérant prioritairement les enveloppes tampons (*Imprévus*, *Divers*) puis un plan mono- ou multi-sources à delta net nul.
+- **Fil d'Activité Récente en Budget Commun (Étape 80)** : cloche `🔔` avec pastille non-lue dans le header, timeline groupée (`ActivityFeedSheet`, `GET /api/budgets/:id/activity`) et collection `BudgetActivity` avec index TTL de 90 jours.
+- **Mode Discret / Confidentialité (Étape 81)** : bouton œil (`👁️` / `🙈`) dans `TopHeader` et raccourci `Alt + H` floutant instantanément tous les montants (`privacy-mode`, `CLS = 0`, persistance `localStorage`) tout en préservant les champs de saisie actifs.
+- **Polish UI/UX Mobile-First (Étape 82)** : `TopHeader` responsive sur petits écrans (360–375 px), composant `Skeleton` animé, bouton **`Combler`** directement sur les tuiles pastel en dépassement et restauration du focus + `Escape` sur `BottomSheet`.
+- **Optimisation Performance Frontend & Backend (Étape 83)** : `React.lazy()` sur 6 tiroirs lourds (`QuickAddExpenseSheet`, `CreationFormModal`, `AddExpenseSheet`, `ActivityFeedSheet`, `WeeklyDigestSheet`, `CoverOverspendSheet`), requêtes `anomalies` et `weeklyHabit` conditionnées à l’onglet `budget`, `.lean()` Mongoose et compression HTTP Gzip asynchrone (`zlib.gzip`).
+- **Fiabilité & Hygiène Réseau (Étape 84)** : helper centralisé `invalidateBudgetCaches`, utilitaire monétaire unique `roundCurrency`/`sumCurrency`, logging structuré dans `server.ts` et annulation `AbortSignal` sur le fil d’activité.
+- **Finitions UX « App Native » (Étape 86)** : Mode Discret 100 % homogène sur `RingGauge` & `DonutChart`, indicateur de chargement subtil sur `PeriodSelector` (`aria-busy`) et micro-transitions `fade-in` 150 ms (respectant `prefers-reduced-motion`).
 
 ## Crons de Production (`cron-job.org` + Render Free Tier)
 

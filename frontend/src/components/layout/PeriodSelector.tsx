@@ -1,8 +1,9 @@
-import { ChevronLeft, ChevronRight, Lock } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Loader2, Lock } from 'lucide-react';
 
 export interface PeriodSelectorProps {
   label: string;
   isClosed?: boolean;
+  isLoading?: boolean;
   onPrevious: () => void;
   onNext: () => void;
 }
@@ -13,12 +14,16 @@ export interface PeriodSelectorProps {
 export function PeriodSelector({
   label,
   isClosed = false,
+  isLoading = false,
   onPrevious,
   onNext
 }: PeriodSelectorProps) {
   return (
     <div className="px-4 py-2">
-      <div className="flex items-center justify-between rounded-2xl border border-slate-100/80 bg-white px-3 py-1.5 shadow-card dark:border-slate-800 dark:bg-slate-900">
+      <div
+        aria-busy={isLoading}
+        className="flex items-center justify-between rounded-2xl border border-slate-100/80 bg-white px-3 py-1.5 shadow-card dark:border-slate-800 dark:bg-slate-900"
+      >
         <button
           type="button"
           onClick={onPrevious}
@@ -28,7 +33,19 @@ export function PeriodSelector({
           <ChevronLeft className="h-5 w-5" />
         </button>
 
-        <span className="text-base font-bold text-slate-900 dark:text-slate-50">{label}</span>
+        <span
+          className={`inline-flex items-center gap-1.5 text-base font-bold text-slate-900 transition-opacity dark:text-slate-50 ${
+            isLoading ? 'opacity-60' : 'opacity-100'
+          }`}
+        >
+          {label}
+          {isLoading && (
+            <Loader2
+              className="h-3.5 w-3.5 animate-spin text-violet-500"
+              aria-label="Chargement de la période"
+            />
+          )}
+        </span>
 
         <button
           type="button"

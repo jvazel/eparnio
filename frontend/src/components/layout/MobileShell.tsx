@@ -11,6 +11,7 @@ export interface MobileShellProps {
   activeBudgetName?: string;
   periodLabel: string;
   isPeriodClosed?: boolean;
+  isPeriodLoading?: boolean;
   activeTab: TabId;
   sectionTitle: string;
   sectionDescription: string;
@@ -22,6 +23,10 @@ export interface MobileShellProps {
   fabMenuActions?: QuickAddMenuAction[];
   onProfileClick?: () => void;
   onSearchClick?: () => void;
+  isPrivacyMode?: boolean;
+  onTogglePrivacyMode?: () => void;
+  onActivityClick?: () => void;
+  hasUnreadActivity?: boolean;
   onBudgetSwitcherClick?: () => void;
   children: ReactNode;
 }
@@ -35,6 +40,7 @@ export function MobileShell({
   activeBudgetName,
   periodLabel,
   isPeriodClosed = false,
+  isPeriodLoading = false,
   activeTab,
   sectionTitle,
   sectionDescription,
@@ -46,6 +52,10 @@ export function MobileShell({
   fabMenuActions,
   onProfileClick,
   onSearchClick,
+  isPrivacyMode,
+  onTogglePrivacyMode,
+  onActivityClick,
+  hasUnreadActivity,
   onBudgetSwitcherClick,
   children
 }: MobileShellProps) {
@@ -59,12 +69,17 @@ export function MobileShell({
         activeBudgetName={activeBudgetName}
         onProfileClick={onProfileClick}
         onSearchClick={onSearchClick}
+        isPrivacyMode={isPrivacyMode}
+        onTogglePrivacyMode={onTogglePrivacyMode}
+        onActivityClick={onActivityClick}
+        hasUnreadActivity={hasUnreadActivity}
         onBudgetSwitcherClick={onBudgetSwitcherClick}
       />
 
       <PeriodSelector
         label={periodLabel}
         isClosed={isPeriodClosed}
+        isLoading={isPeriodLoading}
         onPrevious={onPreviousPeriod}
         onNext={onNextPeriod}
       />
@@ -73,7 +88,9 @@ export function MobileShell({
         <PillarInfoPopover title={sectionTitle} description={sectionDescription} />
       </div>
 
-      <main className="px-4 py-2">{children}</main>
+      <main key={activeTab} className="animate-eparnio-fade-in px-4 py-2">
+        {children}
+      </main>
 
       <QuickAddButton
         visible={showFab}

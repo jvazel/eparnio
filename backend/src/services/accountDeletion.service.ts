@@ -1,6 +1,7 @@
 import { Types } from 'mongoose';
 import { AssetAccountModel } from '../models/AssetAccount.model';
 import { BudgetModel } from '../models/Budget.model';
+import { BudgetActivityModel } from '../models/BudgetActivity.model';
 import { BudgetPeriodModel } from '../models/BudgetPeriod.model';
 import { BudgetTemplateModel } from '../models/BudgetTemplate.model';
 import { EnvelopeModel } from '../models/Envelope.model';
@@ -50,6 +51,7 @@ export async function deleteUserAccountCascade(userId: string): Promise<AccountD
         BudgetPeriodModel.deleteMany({ budgetId: budget._id }),
         BudgetTemplateModel.deleteMany({ budgetId: budget._id }),
         PayeeRuleModel.deleteMany({ budgetId: budget._id }),
+        BudgetActivityModel.deleteMany({ budgetId: budget._id }),
         BudgetModel.deleteOne({ _id: budget._id })
       ]);
       deletedBudgetsCount += 1;

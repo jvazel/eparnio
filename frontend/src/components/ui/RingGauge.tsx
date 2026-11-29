@@ -64,6 +64,7 @@ export function RingGauge({
           />
         </svg>
         <span
+          data-sensitive-amount="true"
           className={`absolute px-3 text-center text-xl font-bold tabular-nums ${
             value < 0
               ? accentColor === '#10B981'

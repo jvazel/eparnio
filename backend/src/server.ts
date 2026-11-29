@@ -1,18 +1,21 @@
 import { createApp } from './app';
 import { connectDB } from './config/db';
 import { env } from './config/env';
+import { logger } from './utils/logger';
 
 async function bootstrap(): Promise<void> {
   await connectDB();
-  console.log('MongoDB connecté avec succès');
+  logger.info('MongoDB connecté avec succès');
 
   const app = createApp();
   app.listen(env.PORT, () => {
-    console.log(`Serveur Eparnio API démarré sur http://localhost:${env.PORT}`);
+    logger.info('Serveur Eparnio API démarré', { port: env.PORT });
   });
 }
 
 bootstrap().catch((error: unknown) => {
-  console.error('Échec du démarrage du serveur Eparnio :', error);
+  logger.error('Échec du démarrage du serveur Eparnio', {
+    errorMessage: error instanceof Error ? error.message : String(error)
+  });
   process.exit(1);
 });
