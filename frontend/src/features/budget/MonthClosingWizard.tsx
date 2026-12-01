@@ -330,7 +330,7 @@ export function MonthClosingWizard({
 
   return (
     <BottomSheet isOpen={isOpen} onClose={onClose} title={`Clôturer ${period.label}`}>
-      <form id={formId} method="post" noValidate onSubmit={handleSubmit} className="space-y-4">
+      <form id={formId} method="post" noValidate onSubmit={handleSubmit} className="space-y-4 pb-6">
         <nav aria-label="Étapes de clôture du mois">
           <ol className="grid grid-cols-3 gap-1.5 rounded-2xl bg-slate-100 p-1 dark:bg-slate-800/90">
             {wizardSteps.map((item) => {
