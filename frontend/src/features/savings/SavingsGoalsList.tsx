@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
+import { useTranslation } from '../../i18n';
 import { fetchBudgetNetWorth } from '../../services/netWorth.service';
 import {
   ArrowDownLeft,
@@ -681,6 +682,7 @@ export function SavingsGoalsList({
     enabled: Boolean(budgetIdForNetWorth),
   });
 
+  const { t } = useTranslation('savings');
   const assetById = useMemo(() => {
     const map = new Map<string, { name: string; icon: string }>();
     for (const acc of netWorth?.accounts ?? []) {
@@ -693,11 +695,11 @@ export function SavingsGoalsList({
     <>
       <div className="space-y-4">
       <DonutSummaryCard
-        title="Total"
+        title={t('total')}
         total={summary.plannedSavings}
         items={donutItems}
         allowModeToggle={false}
-        emptyMessage="Aucun versement d’épargne prévu ce mois-ci. Appuyez sur + sur un objectif pour verser."
+        emptyMessage={t('emptyDonut')}
       />
 
       <ZeroBasedBanner
@@ -706,10 +708,10 @@ export function SavingsGoalsList({
         {...zeroBasedActions}
       />
 
-      <section aria-label="Historique des épargnes" className="space-y-3">
+      <section aria-label={t('title')} className="space-y-3">
         <div className="flex items-center justify-between px-1">
           <div className="flex items-center gap-2">
-            <h2 className="text-base font-bold text-slate-900 dark:text-slate-50">Historique des épargnes</h2>
+            <h2 className="text-base font-bold text-slate-900 dark:text-slate-50">{t('title')}</h2>
             <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs font-semibold tabular-nums text-slate-600">
               {goals.length}
             </span>
@@ -718,16 +720,12 @@ export function SavingsGoalsList({
 
         {goals.length === 0 ? (
           <Card className="text-center">
-            <p className="text-sm font-medium text-slate-600">
-              Aucun objectif d’épargne configuré pour cet espace.
-            </p>
-            <p className="mt-1 text-xs text-slate-400">
-              Créez votre matelas de sécurité, un projet voyage ou un apport immobilier.
-            </p>
+            <p className="text-sm font-medium text-slate-600">{t('emptyTitle')}</p>
+            <p className="mt-1 text-xs text-slate-400">{t('emptySubtitle')}</p>
             <div className="mt-4">
               <Button type="button" variant="primary" onClick={onAddGoal}>
                 <Plus className="h-4 w-4" aria-hidden="true" />
-                Créer mon premier objectif
+                {t('createFirstCta')}
               </Button>
             </div>
           </Card>

@@ -1,5 +1,6 @@
 import { SlidersHorizontal, Sparkles } from 'lucide-react';
 import { BottomSheet } from '../../components/ui/BottomSheet';
+import { useTranslation } from '../../i18n';
 import type { SerenityScoreAnalytics } from '../../types/budget.types';
 
 export interface SerenityDetailSheetProps {
@@ -22,27 +23,28 @@ export function SerenityDetailSheet({
   serenityScore,
   onEditAllocationTarget
 }: SerenityDetailSheetProps) {
+  const { t } = useTranslation('analyticsDomain');
   const isReady = serenityScore.status === 'ready' && serenityScore.score !== null;
   const { target, actual } = serenityScore.allocationComparison;
 
   const comparisonRows = [
     {
       key: 'fixed',
-      label: 'Fixes',
+      label: t('serenityFixed'),
       actualPct: actual.fixedPct,
       targetPct: target.fixedPct,
       barCls: 'bg-violet-500'
     },
     {
       key: 'variable',
-      label: 'Variables',
+      label: t('serenityVariable'),
       actualPct: actual.variablePct,
       targetPct: target.variablePct,
       barCls: 'bg-blue-500'
     },
     {
       key: 'savings',
-      label: 'Épargne',
+      label: t('serenitySavings'),
       actualPct: actual.savingsPct,
       targetPct: target.savingsPct,
       barCls: 'bg-emerald-500'
@@ -50,7 +52,7 @@ export function SerenityDetailSheet({
   ];
 
   return (
-    <BottomSheet isOpen={isOpen} onClose={onClose} title="Indice de sérénité">
+    <BottomSheet isOpen={isOpen} onClose={onClose} title={t('serenityTitle')}>
       <div className="space-y-5 pb-6">
         {/* En-tête récapitulatif */}
         <div className="rounded-2xl bg-slate-50 p-4 text-center dark:bg-slate-800/70">
@@ -69,7 +71,7 @@ export function SerenityDetailSheet({
         {isReady && serenityScore.pillars.length > 0 ? (
           <section className="space-y-2.5">
             <h4 className="text-xs font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">
-              Détail des 5 piliers
+              {t('serenityPillarsTitle')}
             </h4>
             <div className="space-y-3 rounded-2xl border border-slate-100 bg-white p-3.5 dark:border-slate-800 dark:bg-slate-900/50">
               {serenityScore.pillars.map((pillar) => {
@@ -107,7 +109,11 @@ export function SerenityDetailSheet({
         <section className="space-y-2.5">
           <div className="flex items-center justify-between">
             <h4 className="text-xs font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">
-              Réel vs Ma cible ({target.fixedPct}/{target.variablePct}/{target.savingsPct})
+              {t('serenityActualVsTarget', {
+                fixed: target.fixedPct,
+                variable: target.variablePct,
+                savings: target.savingsPct
+              })}
             </h4>
             {onEditAllocationTarget ? (
               <button
@@ -119,7 +125,7 @@ export function SerenityDetailSheet({
                 className="inline-flex items-center gap-1 rounded-full bg-violet-50 px-2.5 py-1 text-[11px] font-semibold text-violet-700 hover:bg-violet-100 dark:bg-violet-950/50 dark:text-violet-300"
               >
                 <SlidersHorizontal className="h-3 w-3" aria-hidden="true" />
-                Personnaliser
+                {t('serenityCustomize')}
               </button>
             ) : null}
           </div>
@@ -136,7 +142,7 @@ export function SerenityDetailSheet({
                       {row.actualPct.toFixed(1)} %
                     </strong>{' '}
                     <span className="text-[11px] text-slate-400">
-                      (cible {row.targetPct} %)
+                      {t('serenityTargetPct', { pct: row.targetPct })}
                     </span>
                   </span>
                 </div>
@@ -149,8 +155,7 @@ export function SerenityDetailSheet({
               </div>
             ))}
             <p className="text-[11px] text-slate-400">
-              Repère indicatif avec tolérance douce (±5 pts) — l&apos;essentiel reste un budget
-              équilibré à 0 €.
+              {t('serenityToleranceNote')}
             </p>
           </div>
         </section>
@@ -159,7 +164,7 @@ export function SerenityDetailSheet({
         {serenityScore.history.length >= 2 ? (
           <section className="space-y-2.5">
             <h4 className="text-xs font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">
-              Évolution sur {serenityScore.history.length} mois
+              {t('serenityHistoryTitle', { count: serenityScore.history.length })}
             </h4>
             <div className="flex items-end justify-between gap-2 rounded-2xl border border-slate-100 bg-white p-3.5 dark:border-slate-800 dark:bg-slate-900/50">
               {serenityScore.history.map((point) => (
@@ -184,7 +189,7 @@ export function SerenityDetailSheet({
         {serenityScore.tips.length > 0 ? (
           <section className="space-y-2">
             <h4 className="text-xs font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">
-              Prochaines étapes
+              {t('serenityNextStepsTitle')}
             </h4>
             <ul className="space-y-2">
               {serenityScore.tips.map((tip, idx) => (

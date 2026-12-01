@@ -8,6 +8,7 @@ import {
 } from 'lucide-react';
 import { useEffect, useId, useState } from 'react';
 import type { TabId } from '../../components/layout/BottomNav';
+import { useTranslation } from '../../i18n';
 import type { EnvelopeItem, SavingsGoalItem } from '../../types/budget.types';
 import { formatCurrency } from '../../utils/format';
 
@@ -43,6 +44,7 @@ export function ZeroBasedBanner({
   onAutoBalanceToGoal,
   onNavigateToTab
 }: ZeroBasedBannerProps) {
+  const { t } = useTranslation('budget');
   const [isPickerOpen, setIsPickerOpen] = useState(false);
   const [submittingTargetKey, setSubmittingTargetKey] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
@@ -79,12 +81,14 @@ export function ZeroBasedBanner({
       : 'bg-white text-violet-700 shadow-sm dark:bg-slate-800 dark:text-violet-300';
 
   const statusText = isEmpty
-    ? 'Ajoutez vos revenus du mois pour démarrer votre Budget Base Zéro.'
+    ? t('zeroBased.emptyStatus')
     : isBalanced
-      ? 'Parfait ! Chaque euro du mois a un rôle précis (0 € restant).'
+      ? t('zeroBased.balancedStatus')
       : isOverAllocated
-        ? `Vos prévisions dépassent vos revenus de ${formatCurrency(Math.abs(remainingToAllocate))}.`
-        : 'Attribuez chaque euro à une dépense, enveloppe ou épargne.';
+        ? t('zeroBased.overAllocatedStatus', {
+            amount: formatCurrency(Math.abs(remainingToAllocate))
+          })
+        : t('zeroBased.pendingStatus');
 
   const Icon = isOverAllocated ? AlertTriangle : isBalanced ? CheckCircle2 : Sparkles;
   const isBusy = isAutoBalancing || submittingTargetKey !== null;

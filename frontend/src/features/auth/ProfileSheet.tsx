@@ -1,4 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query';
+import { changeLanguage, getLanguage, useTranslation } from '../../i18n';
+import type { LanguageCode } from '../../types/budget.types';
 import { DropdownSelect } from '../../components/ui/DropdownSelect';
 import { NotificationsSettingsSection } from './NotificationsSettingsSection';
 import { ProfileDangerZone } from './profile/ProfileDangerZone';
@@ -53,6 +55,7 @@ const PROFILE_EMOJIS = [
  * édition prénom/avatar, jour de début de cycle, thème, clé de récupération, mot de passe et déconnexion.
  */
 export function ProfileSheet({ isOpen, onClose, onProfileSaved }: ProfileSheetProps) {
+  const { t } = useTranslation('authDomain');
   const queryClient = useQueryClient();
   const user = useAuthStore((state) => state.user);
   const setSession = useAuthStore((state) => state.setSession);
@@ -66,6 +69,9 @@ export function ProfileSheet({ isOpen, onClose, onProfileSaved }: ProfileSheetPr
     user?.preferences.budgetStartDay ?? 1
   );
   const [theme, setTheme] = useState<ThemeMode>(user?.preferences.theme ?? 'light');
+  const [language, setLanguage] = useState<LanguageCode>(
+    user?.preferences.language ?? getLanguage()
+  );
   const [defaultTab, setDefaultTab] = useState<NonNullable<typeof user>['preferences']['defaultTab']>(
     user?.preferences.defaultTab ?? 'depenses'
   );
@@ -157,12 +163,12 @@ export function ProfileSheet({ isOpen, onClose, onProfileSaved }: ProfileSheetPr
     setProfileError(null);
 
     if (!displayName.trim()) {
-      setProfileError('Le prénom ou pseudo est requis.');
+      setProfileError(t('profileDisplayNameRequired'));
       return;
     }
 
     if (!Number.isInteger(budgetStartDay) || budgetStartDay < 1 || budgetStartDay > 31) {
-      setProfileError('Le jour de début de cycle doit être compris entre 1 et 31.');
+      setProfileError(t('profileStartDayInvalid'));
       return;
     }
 
@@ -173,16 +179,17 @@ export function ProfileSheet({ isOpen, onClose, onProfileSaved }: ProfileSheetPr
         avatarEmoji,
         budgetStartDay,
         theme,
+        language,
         budgetViewMode,
         ...(defaultTab !== (user?.preferences.defaultTab ?? 'depenses') ? { defaultTab } : {})
       });
       updateUser(updated);
       await queryClient.invalidateQueries({ queryKey: ['budgets'] });
-      setProfileStatus('Profil enregistré.');
+      setProfileStatus(t('profileSaved'));
       onProfileSaved?.();
       onClose();
     } catch (err) {
-      setProfileError(getApiErrorMessage(err, 'Impossible de mettre à jour le profil.'));
+      setProfileError(getApiErrorMessage(err, t('profileUpdateError')));
     } finally {
       setIsSavingProfile(false);
     }
@@ -194,7 +201,7 @@ export function ProfileSheet({ isOpen, onClose, onProfileSaved }: ProfileSheetPr
     setPasswordError(null);
 
     if (!currentPassword) {
-      setPasswordError('Veuillez saisir votre mot de passe actuel.');
+      setPasswordError(t('profileCurrentPasswordRequired'));
       return;
     }
     const passwordValidationErr = validateStrongPassword(newPassword);
@@ -213,7 +220,7 @@ export function ProfileSheet({ isOpen, onClose, onProfileSaved }: ProfileSheetPr
       setCurrentPassword('');
       setNewPassword('');
     } catch (err) {
-      setPasswordError(getApiErrorMessage(err, 'Impossible de modifier le mot de passe.'));
+      setPasswordError(getApiErrorMessage(err, t('profilePasswordUpdateError')));
     } finally {
       setIsSavingPassword(false);
     }
@@ -230,7 +237,7 @@ export function ProfileSheet({ isOpen, onClose, onProfileSaved }: ProfileSheetPr
       setGeneratedRecoveryKey(res.recoveryKey);
     } catch (err) {
       setRecoveryKeyError(
-        getApiErrorMessage(err, 'Impossible de générer une nouvelle clé de récupération.')
+        getApiErrorMessage(err, t('profileRecoveryKeyError'))
       );
     } finally {
       setIsRegeneratingKey(false);
@@ -261,18 +268,18 @@ export function ProfileSheet({ isOpen, onClose, onProfileSaved }: ProfileSheetPr
   };
 
   return (
-    <BottomSheet isOpen={isOpen} onClose={onClose} title="Mon profil & préférences">
+    <BottomSheet isOpen={isOpen} onClose={onClose} title={t('profileSheetTitle')}>
       <div className="space-y-4 pb-2">
         <div
           role="tablist"
-          aria-label="Sections du profil"
+          aria-label={t('profileSectionsAriaLabel')}
           className="grid grid-cols-3 gap-1 rounded-2xl bg-slate-100 p-1 dark:bg-slate-800/80"
         >
           {(
             [
-              { id: 'profile', label: 'Profil', icon: User },
-              { id: 'security', label: 'Sécurité', icon: Shield },
-              { id: 'alerts', label: 'Alertes', icon: Bell }
+              { id: 'profile', label: t('profileTabProfile'), icon: User },
+              { id: 'security', label: t('profileTabSecurity'), icon: Shield },
+              { id: 'alerts', label: t('profileTabAlerts'), icon: Bell }
             ] as const
           ).map(({ id, label, icon: Icon }) => {
             const isSelected = activeSection === id;
@@ -306,16 +313,16 @@ export function ProfileSheet({ isOpen, onClose, onProfileSaved }: ProfileSheetPr
             >
               <div>
                 <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
-                  Avatar
+                  {t('profileAvatarHeading')}
                 </p>
-                <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Choisir un avatar">
+                <div className="flex flex-wrap gap-2" role="radiogroup" aria-label={t('profileAvatarRadiogroupAriaLabel')}>
                   {PROFILE_EMOJIS.map((emoji) => (
                     <button
                       key={emoji}
                       type="button"
                       role="radio"
                       aria-checked={avatarEmoji === emoji}
-                      aria-label={`Avatar ${emoji}`}
+                      aria-label={t('authAvatarEmojiAriaLabel', { emoji })}
                       onClick={() => setAvatarEmoji(emoji)}
                       className={`flex h-10 w-10 items-center justify-center rounded-full text-lg transition-transform ${
                         avatarEmoji === emoji
@@ -334,7 +341,7 @@ export function ProfileSheet({ isOpen, onClose, onProfileSaved }: ProfileSheetPr
                   htmlFor="profile-display-name"
                   className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-200"
                 >
-                  Prénom ou pseudo
+                  {t('authDisplayNameLabel')}
                 </label>
                 <input
                   id="profile-display-name"
@@ -354,7 +361,7 @@ export function ProfileSheet({ isOpen, onClose, onProfileSaved }: ProfileSheetPr
                     htmlFor="profile-start-day"
                     className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-200"
                   >
-                    Jour de paie (1-31)
+                    {t('profileStartDayLabel')}
                   </label>
                   <input
                     id="profile-start-day"
@@ -372,7 +379,7 @@ export function ProfileSheet({ isOpen, onClose, onProfileSaved }: ProfileSheetPr
 
                 <div>
                   <span className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-200">
-                    Thème
+                    {t('profileThemeLabel')}
                   </span>
                   <div className="grid grid-cols-2 gap-1 rounded-xl bg-slate-200/70 p-1 dark:bg-slate-900">
                     <button
@@ -384,7 +391,7 @@ export function ProfileSheet({ isOpen, onClose, onProfileSaved }: ProfileSheetPr
                       }`}
                     >
                       <Sun className="h-3.5 w-3.5" aria-hidden="true" />
-                      Clair
+                      {t('profileThemeLight')}
                     </button>
                     <button
                       type="button"
@@ -395,14 +402,48 @@ export function ProfileSheet({ isOpen, onClose, onProfileSaved }: ProfileSheetPr
                       }`}
                     >
                       <Moon className="h-3.5 w-3.5" aria-hidden="true" />
-                      Sombre
+                      {t('profileThemeDark')}
                     </button>
                   </div>
                 </div>
               </div>
 
+              <div className="space-y-1">
+                <span className="text-[11px] font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+                  {t('profileLanguageLabel')}
+                </span>
+                <div className="grid grid-cols-2 gap-1 rounded-xl bg-slate-200/70 p-1 dark:bg-slate-900">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setLanguage('fr');
+                      changeLanguage('fr');
+                    }}
+                    aria-pressed={language === 'fr'}
+                    className={`flex min-h-9 items-center justify-center rounded-lg text-xs font-semibold ${
+                      language === 'fr' ? 'bg-white text-slate-900 shadow-sm dark:bg-slate-800 dark:text-white' : 'text-slate-500'
+                    }`}
+                  >
+                    Français
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setLanguage('en');
+                      changeLanguage('en');
+                    }}
+                    aria-pressed={language === 'en'}
+                    className={`flex min-h-9 items-center justify-center rounded-lg text-xs font-semibold ${
+                      language === 'en' ? 'bg-white text-slate-900 shadow-sm dark:bg-slate-800 dark:text-white' : 'text-slate-500'
+                    }`}
+                  >
+                    English
+                  </button>
+                </div>
+              </div>
+
               <DropdownSelect
-                label="Onglet d'ouverture par défaut"
+                label={t('profileDefaultTabLabel')}
                 value={defaultTab ?? 'depenses'}
                 onChange={(val) =>
                   setDefaultTab(
@@ -410,21 +451,21 @@ export function ProfileSheet({ isOpen, onClose, onProfileSaved }: ProfileSheetPr
                   )
                 }
                 options={[
-                  { value: 'depenses', label: 'Dépenses fixes', icon: '💳' },
-                  { value: 'enveloppes', label: 'Enveloppes', icon: '✉️' },
-                  { value: 'revenus', label: 'Revenus', icon: '💵' },
-                  { value: 'epargne', label: 'Épargne', icon: '🐷' },
-                  { value: 'budget', label: 'Budget', icon: '📊' },
+                  { value: 'depenses', label: t('profileTabOptionDepenses'), icon: '💳' },
+                  { value: 'enveloppes', label: t('profileTabOptionEnveloppes'), icon: '✉️' },
+                  { value: 'revenus', label: t('profileTabOptionRevenus'), icon: '💵' },
+                  { value: 'epargne', label: t('profileTabOptionEpargne'), icon: '🐷' },
+                  { value: 'budget', label: t('profileTabOptionBudget'), icon: '📊' },
                 ]}
               />
 
               <div>
                 <span className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-200">
-                  Mode d’affichage
+                  {t('profileViewModeLabel')}
                 </span>
                 <div
                   role="group"
-                  aria-label="Mode d’affichage"
+                  aria-label={t('profileViewModeLabel')}
                   className="grid grid-cols-2 gap-1 rounded-xl bg-slate-200/70 p-1 dark:bg-slate-900"
                 >
                   <button
@@ -437,7 +478,7 @@ export function ProfileSheet({ isOpen, onClose, onProfileSaved }: ProfileSheetPr
                         : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100'
                     }`}
                   >
-                    Mode essentiel
+                    {t('profileViewModeEssential')}
                   </button>
                   <button
                     type="button"
@@ -449,13 +490,13 @@ export function ProfileSheet({ isOpen, onClose, onProfileSaved }: ProfileSheetPr
                         : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100'
                     }`}
                   >
-                    Mode détaillé
+                    {t('profileViewModeAdvanced')}
                   </button>
                 </div>
                 <p className="mt-1.5 text-[11px] text-slate-500 dark:text-slate-400">
                   {budgetViewMode === 'essential'
-                    ? 'Affiche l’essentiel (piliers, synthèse, calendrier, patrimoine, tags, scan et vocal).'
-                    : 'Débloque les outils experts : pilotage, tendances, simulateur, import CSV, scénarios, règles, fractionnement et rollover.'}
+                    ? t('profileViewModeEssentialDesc')
+                    : t('profileViewModeAdvancedDesc')}
                 </p>
               </div>
 
@@ -476,13 +517,13 @@ export function ProfileSheet({ isOpen, onClose, onProfileSaved }: ProfileSheetPr
                 fullWidth
                 disabled={isSavingProfile}
               >
-                {isSavingProfile ? 'Enregistrement...' : 'Enregistrer le profil'}
+                {isSavingProfile ? t('onboardingSaving') : t('profileSaveButton')}
               </Button>
             </form>
 
             <Button variant="danger" fullWidth onClick={handleLogout}>
               <LogOut className="h-4 w-4" aria-hidden="true" />
-              Se déconnecter
+              {t('profileLogoutButton')}
             </Button>
 
             <div className="flex items-center justify-center gap-1.5 text-[11px] font-medium text-slate-400 dark:text-slate-500">
@@ -497,7 +538,7 @@ export function ProfileSheet({ isOpen, onClose, onProfileSaved }: ProfileSheetPr
             <div className="rounded-2xl border border-slate-100 bg-slate-50/70 p-3.5 dark:border-slate-800 dark:bg-slate-800/40">
               <div className="mb-3 flex items-center justify-between">
                 <h3 className="text-sm font-bold text-slate-900 dark:text-slate-50">
-                  Changer de mot de passe
+                  {t('profileChangePasswordHeading')}
                 </h3>
                 <button
                   type="button"
@@ -506,7 +547,7 @@ export function ProfileSheet({ isOpen, onClose, onProfileSaved }: ProfileSheetPr
                   className="inline-flex min-h-9 items-center gap-1 text-xs font-semibold text-violet-600 dark:text-violet-400"
                 >
                   {showPasswords ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
-                  {showPasswords ? 'Masquer' : 'Afficher'}
+                  {showPasswords ? t('profileHidePasswords') : t('profileShowPasswords')}
                 </button>
               </div>
 
@@ -516,7 +557,7 @@ export function ProfileSheet({ isOpen, onClose, onProfileSaved }: ProfileSheetPr
                     htmlFor="profile-current-password"
                     className="mb-1 block text-xs font-semibold text-slate-600 dark:text-slate-300"
                   >
-                    Mot de passe actuel
+                    {t('profileCurrentPasswordLabel')}
                   </label>
                   <input
                     id="profile-current-password"
@@ -535,7 +576,7 @@ export function ProfileSheet({ isOpen, onClose, onProfileSaved }: ProfileSheetPr
                     htmlFor="profile-new-password"
                     className="mb-1 block text-xs font-semibold text-slate-600 dark:text-slate-300"
                   >
-                    Nouveau mot de passe (8 caractères min.)
+                    {t('profileNewPasswordLabel')}
                   </label>
                   <input
                     id="profile-new-password"
@@ -549,7 +590,7 @@ export function ProfileSheet({ isOpen, onClose, onProfileSaved }: ProfileSheetPr
                     className="min-h-11 w-full rounded-xl border border-slate-200 bg-white px-3.5 text-sm text-slate-900 focus:border-violet-500 focus:outline-none focus:ring-2 focus:ring-violet-200 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-50"
                   />
                   <p className="mt-1 text-[11px] text-slate-500 dark:text-slate-400">
-                    Au moins 8 caractères, 1 majuscule, 1 minuscule et 1 chiffre.
+                    {t('profileNewPasswordHint')}
                   </p>
                 </div>
 
@@ -565,7 +606,7 @@ export function ProfileSheet({ isOpen, onClose, onProfileSaved }: ProfileSheetPr
                 ) : null}
 
                 <Button type="submit" variant="secondary" fullWidth disabled={isSavingPassword}>
-                  {isSavingPassword ? 'Mise à jour...' : 'Mettre à jour le mot de passe'}
+                  {isSavingPassword ? t('profileUpdatingPassword') : t('profileUpdatePasswordButton')}
                 </Button>
               </form>
             </div>
@@ -574,21 +615,21 @@ export function ProfileSheet({ isOpen, onClose, onProfileSaved }: ProfileSheetPr
               <div className="mb-2 flex items-center justify-between gap-2">
                 <h3 className="flex items-center gap-1.5 text-sm font-bold text-slate-900 dark:text-slate-50">
                   <KeyRound className="h-4 w-4 text-violet-600 dark:text-violet-400" aria-hidden="true" />
-                  Clé de récupération
+                  {t('profileRecoveryKeyHeading')}
                 </h3>
                 <span className="rounded-full bg-white px-2.5 py-0.5 font-mono text-[11px] font-semibold text-slate-700 dark:bg-slate-900 dark:text-slate-200">
-                  {user?.recoveryKeyHint ?? 'Aucune clé active'}
+                  {user?.recoveryKeyHint ?? t('profileRecoveryKeyNone')}
                 </span>
               </div>
               <p className="mb-3 text-xs leading-relaxed text-slate-500 dark:text-slate-400">
-                Permet de réinitialiser votre mot de passe gratuitement sans service e-mail tiers.
+                {t('profileRecoveryKeyDesc')}
               </p>
 
               {generatedRecoveryKey ? (
                 <div className="mb-3 rounded-2xl border border-amber-200 bg-amber-50 p-3 dark:border-amber-900/60 dark:bg-amber-950/40">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <span className="text-[11px] font-bold text-amber-900 dark:text-amber-200">
-                      Nouvelle clé générée (à noter) :
+                      {t('profileRecoveryKeyGenerated')}
                     </span>
                     <div className="flex flex-wrap items-center gap-1.5">
                       <button
@@ -599,12 +640,12 @@ export function ProfileSheet({ isOpen, onClose, onProfileSaved }: ProfileSheetPr
                         {copiedRecoveryKey ? (
                           <>
                             <Check className="h-3 w-3 text-emerald-600" aria-hidden="true" />
-                            Clé copiée
+                            {t('onboardingRecoveryKeyCopied')}
                           </>
                         ) : (
                           <>
                             <Copy className="h-3 w-3" aria-hidden="true" />
-                            Copier
+                            {t('profileCopyShort')}
                           </>
                         )}
                       </button>
@@ -616,12 +657,12 @@ export function ProfileSheet({ isOpen, onClose, onProfileSaved }: ProfileSheetPr
                         {downloadedRecoveryKey ? (
                           <>
                             <Check className="h-3 w-3 text-emerald-600" aria-hidden="true" />
-                            Fichier téléchargé
+                            {t('onboardingRecoveryKeyDownloaded')}
                           </>
                         ) : (
                           <>
                             <Download className="h-3 w-3" aria-hidden="true" />
-                            Télécharger (.txt)
+                            {t('onboardingRecoveryKeyDownload')}
                           </>
                         )}
                       </button>
@@ -650,7 +691,7 @@ export function ProfileSheet({ isOpen, onClose, onProfileSaved }: ProfileSheetPr
                   className={`h-4 w-4 ${isRegeneratingKey ? 'animate-spin' : ''}`}
                   aria-hidden="true"
                 />
-                {isRegeneratingKey ? 'Génération...' : 'Générer une nouvelle clé de secours'}
+                {isRegeneratingKey ? t('profileGeneratingKey') : t('profileRegenerateKeyButton')}
               </Button>
             </div>
 
@@ -658,12 +699,12 @@ export function ProfileSheet({ isOpen, onClose, onProfileSaved }: ProfileSheetPr
               <div className="space-y-2 rounded-2xl border border-slate-100 bg-slate-50/70 p-3.5 dark:border-slate-800 dark:bg-slate-800/40">
                 <h3 className="flex items-center gap-1.5 text-sm font-bold text-slate-800 dark:text-slate-100">
                   <Fingerprint className="h-4 w-4 text-violet-600 dark:text-violet-400" aria-hidden="true" />
-                  Connexion biométrique
+                  {t('profileBiometricsHeading')}
                 </h3>
                 <p className="text-xs text-slate-500 dark:text-slate-400">
                   {user?.hasBiometrics
-                    ? 'Face ID / Empreinte activée sur cet appareil.'
-                    : 'Connectez-vous rapidement avec Face ID ou votre empreinte digitale.'}
+                    ? t('profileBiometricsEnabledDesc')
+                    : t('profileBiometricsDisabledDesc')}
                 </p>
                 <Button
                   type="button"
@@ -679,18 +720,18 @@ export function ProfileSheet({ isOpen, onClose, onProfileSaved }: ProfileSheetPr
                       updateUser(res.user);
                       setProfileStatus(
                         res.user.hasBiometrics
-                          ? 'Connexion biométrique activée.'
-                          : 'Connexion biométrique désactivée.'
+                          ? t('profileBiometricsActivatedStatus')
+                          : t('profileBiometricsDeactivatedStatus')
                       );
                     } catch (err) {
                       setProfileError(
-                        getApiErrorMessage(err, 'Impossible de configurer la biométrie')
+                        getApiErrorMessage(err, t('profileBiometricsConfigError'))
                       );
                     }
                   }}
                 >
                   <Fingerprint className="h-4 w-4 text-violet-600 dark:text-violet-400" aria-hidden="true" />
-                  {user?.hasBiometrics ? 'Désactiver la biométrie' : 'Activer Face ID / Empreinte'}
+                  {user?.hasBiometrics ? t('profileBiometricsDisableButton') : t('profileBiometricsEnableButton')}
                 </Button>
               </div>
             ) : null}
@@ -707,12 +748,17 @@ export function ProfileSheet({ isOpen, onClose, onProfileSaved }: ProfileSheetPr
               <div className="space-y-2 rounded-2xl border border-slate-100 bg-slate-50/70 p-3.5 dark:border-slate-800 dark:bg-slate-800/40">
                 <h3 className="flex items-center gap-1.5 text-sm font-bold text-slate-800 dark:text-slate-100">
                   <Bell className="h-4 w-4 text-violet-600 dark:text-violet-400" aria-hidden="true" />
-                  Rappels locaux
+                  {t('profileLocalRemindersHeading')}
                 </h3>
                 <p className="text-xs text-slate-500 dark:text-slate-400">
                   {remindersEnabled
-                    ? `Rappel local actif (${reminderFrequency === 'daily' ? 'quotidien' : 'hebdomadaire'}).`
-                    : 'Recevez un rappel local pour penser à saisir vos dépenses.'}
+                    ? t('profileLocalRemindersActiveDesc', {
+                        frequency:
+                          reminderFrequency === 'daily'
+                            ? t('profileLocalRemindersFrequencyDaily')
+                            : t('profileLocalRemindersFrequencyWeekly')
+                      })
+                    : t('profileLocalRemindersInactiveDesc')}
                 </p>
                 <div className="flex items-center gap-2">
                   <Button
@@ -722,31 +768,31 @@ export function ProfileSheet({ isOpen, onClose, onProfileSaved }: ProfileSheetPr
                     onClick={async () => {
                       if (remindersEnabled) {
                         disableReminders();
-                        setProfileStatus('Rappels désactivés.');
+                        setProfileStatus(t('profileLocalRemindersDisabledStatus'));
                         return;
                       }
                       const ok = await enableReminders(reminderFrequency);
                       if (ok) {
-                        setProfileStatus('Rappels activés.');
+                        setProfileStatus(t('profileLocalRemindersEnabledStatus'));
                       } else {
-                        setProfileError('Permission de notification refusée par le navigateur.');
+                        setProfileError(t('profileLocalRemindersDeniedError'));
                       }
                     }}
                   >
                     <Bell className="h-4 w-4 text-violet-600 dark:text-violet-400" aria-hidden="true" />
-                    {remindersEnabled ? 'Désactiver les rappels' : 'Activer les rappels'}
+                    {remindersEnabled ? t('profileLocalRemindersDisableButton') : t('profileLocalRemindersEnableButton')}
                   </Button>
                   {remindersEnabled ? (
                     <select
-                      aria-label="Fréquence des rappels"
+                      aria-label={t('profileLocalRemindersFrequencyAriaLabel')}
                       value={reminderFrequency}
                       onChange={(e) =>
                         setReminderFrequency(e.target.value === 'weekly' ? 'weekly' : 'daily')
                       }
                       className="min-h-11 rounded-xl border border-slate-200 bg-white px-2.5 text-xs font-semibold text-slate-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
                     >
-                      <option value="daily">Quotidien</option>
-                      <option value="weekly">Hebdomadaire</option>
+                      <option value="daily">{t('profileLocalRemindersOptionDaily')}</option>
+                      <option value="weekly">{t('profileLocalRemindersOptionWeekly')}</option>
                     </select>
                   ) : null}
                 </div>

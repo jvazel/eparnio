@@ -1,5 +1,6 @@
 import { CalendarClock, CheckCheck, ListFilter, Plus } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
+import { useTranslation } from '../../i18n';
 import { BottomSheet } from '../../components/ui/BottomSheet';
 import { Button } from '../../components/ui/Button';
 import { Card } from '../../components/ui/Card';
@@ -52,6 +53,7 @@ export function FixedChargesList({
   const [isManageMode, setIsManageMode] = useState(false);
   const [isBreakdownOpen, setIsBreakdownOpen] = useState(false);
   const [filter, setFilter] = useState<ChargeFilter>('all');
+  const { t } = useTranslation('budget');
   const [viewMode, setViewMode] = useState<'list' | 'schedule'>('list');
   const [includePaidInSchedule, setIncludePaidInSchedule] = useState(false);
   const [isBulkSheetOpen, setIsBulkSheetOpen] = useState(false);
@@ -209,7 +211,7 @@ export function FixedChargesList({
       <Card>
         <div className="mb-3 flex items-start justify-between gap-2">
           <div>
-            <p className="text-xs font-medium text-slate-500">Total</p>
+            <p className="text-xs font-medium text-slate-500">{t('fixedCharges.total')}</p>
             <p className="mt-0.5 text-xl font-bold tabular-nums text-slate-900 dark:text-slate-50">
               {formatCurrency(summary.plannedFixedCharges)}
             </p>
@@ -220,7 +222,7 @@ export function FixedChargesList({
             aria-expanded={isBreakdownOpen}
             className="inline-flex min-h-11 items-center gap-1 rounded-full px-2.5 text-xs font-semibold text-violet-600 transition-colors hover:bg-violet-50 dark:text-violet-400 dark:hover:bg-violet-950/50"
           >
-            <span>{isBreakdownOpen ? 'Masquer ▼' : 'Tout voir ▶'}</span>
+            <span>{isBreakdownOpen ? t('fixedCharges.hide') : t('fixedCharges.showAll')}</span>
           </button>
         </div>
 
@@ -228,19 +230,21 @@ export function FixedChargesList({
           <div className="mb-4 space-y-2.5 rounded-2xl bg-slate-50 p-3 dark:bg-slate-800/70">
             <div className="grid grid-cols-2 gap-2 text-xs">
               <div className="rounded-xl bg-white p-2.5 shadow-sm dark:bg-slate-900">
-                <p className="text-slate-500 dark:text-slate-400">Déjà payées</p>
+                <p className="text-slate-500 dark:text-slate-400">{t('fixedCharges.paid')}</p>
                 <p className="mt-0.5 font-bold tabular-nums text-emerald-600 dark:text-emerald-400">
                   {formatCurrency(paidTotal)}
                 </p>
               </div>
               <div className="rounded-xl bg-white p-2.5 shadow-sm dark:bg-slate-900">
-                <p className="text-slate-500 dark:text-slate-400">Restant à payer</p>
+                <p className="text-slate-500 dark:text-slate-400">
+                  {t('fixedCharges.remainingToPay')}
+                </p>
                 <p className="mt-0.5 font-bold tabular-nums text-slate-900 dark:text-slate-50">
                   {formatCurrency(upcomingTotal)}
                 </p>
               </div>
             </div>
-            <div className="flex gap-1.5" role="group" aria-label="Filtrer les dépenses fixes">
+            <div className="flex gap-1.5" role="group" aria-label={t('fixedCharges.filterAria')}>
               {(
                 [
                   { id: 'all', label: 'Toutes' },

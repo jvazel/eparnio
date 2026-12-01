@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Card } from '../../components/ui/Card';
+import { useTranslation } from '../../i18n';
 import type { EnvelopeComparisonItem } from '../../types/budget.types';
 import { formatCurrency } from '../../utils/format';
 
@@ -16,6 +17,7 @@ export function EnvelopeComparisonCard({
   comparisons,
   onSelectEnvelope
 }: EnvelopeComparisonCardProps) {
+  const { t } = useTranslation('analyticsDomain');
   const [mode, setMode] = useState<'avg3m' | 'prev'>('avg3m');
 
   const itemsWithHistory = comparisons
@@ -36,11 +38,11 @@ export function EnvelopeComparisonCard({
     <Card className="space-y-3 p-4">
       <div className="flex items-center justify-between gap-2">
         <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100">
-          Comparaison par enveloppe
+          {t('envCompTitle')}
         </h3>
         <div
           role="group"
-          aria-label="Mode de comparaison des enveloppes"
+          aria-label={t('envCompModeAria')}
           className="inline-flex rounded-full bg-slate-100 p-0.5 text-[11px] font-semibold dark:bg-slate-800"
         >
           <button
@@ -52,7 +54,7 @@ export function EnvelopeComparisonCard({
                 : 'text-slate-600 dark:text-slate-400'
             }`}
           >
-            Moy. 3 mois
+            {t('envCompAvg3m')}
           </button>
           <button
             type="button"
@@ -63,7 +65,7 @@ export function EnvelopeComparisonCard({
                 : 'text-slate-600 dark:text-slate-400'
             }`}
           >
-            Mois préc.
+            {t('envCompPrevMonth')}
           </button>
         </div>
       </div>

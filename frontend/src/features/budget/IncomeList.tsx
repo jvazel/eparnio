@@ -2,6 +2,7 @@ import { Plus } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { Button } from '../../components/ui/Button';
 import { Card } from '../../components/ui/Card';
+import { useTranslation } from '../../i18n';
 import { CheckableListCard } from '../../components/ui/CheckableListCard';
 import { DonutSummaryCard } from '../../components/ui/DonutChart';
 import type { BudgetPeriodSummary, EnvelopeItem } from '../../types/budget.types';
@@ -37,6 +38,7 @@ export function IncomeList({
   onDeleteIncome,
   zeroBasedActions
 }: IncomeListProps) {
+  const { t } = useTranslation('budget');
   const [isManageMode, setIsManageMode] = useState(false);
 
   const sortedItems = useMemo(() => sortEnvelopesByOrder(items), [items]);
@@ -62,11 +64,11 @@ export function IncomeList({
   return (
     <div className="space-y-4">
       <DonutSummaryCard
-        title="Total"
+        title={t('incomes.total')}
         total={summary.plannedIncome}
         items={donutItems}
         allowModeToggle
-        emptyMessage="Aucun revenu prévu ce mois-ci. Touchez + pour ajouter votre premier revenu."
+        emptyMessage={t('incomes.emptyDonut')}
       />
 
       <ZeroBasedBanner
@@ -75,23 +77,19 @@ export function IncomeList({
         {...zeroBasedActions}
       />
 
-      <section aria-label="Historique des revenus" className="space-y-2.5">
+      <section aria-label={t('incomes.historyTitle')} className="space-y-2.5">
         <SectionManageHeader
-          title="Historique des revenus"
+          title={t('incomes.historyTitle')}
           count={sortedItems.length}
           isManageMode={isManageMode}
-          manageButtonLabel="Gérer l’ordre et supprimer des revenus"
+          manageButtonLabel={t('incomes.manageAria')}
           onToggleManageMode={() => setIsManageMode((previous) => !previous)}
         />
 
         {sortedItems.length === 0 ? (
           <Card className="text-center">
-            <p className="text-sm font-medium text-slate-600">
-              Aucun revenu enregistré sur cette période.
-            </p>
-            <p className="mt-1 text-xs text-slate-400">
-              Ajoutez votre salaire ou vos apports pour initialiser le calcul Base Zéro.
-            </p>
+            <p className="text-sm font-medium text-slate-600">{t('incomes.emptyTitle')}</p>
+            <p className="mt-1 text-xs text-slate-400">{t('incomes.emptySubtitle')}</p>
             <div className="mt-4">
               <Button type="button" variant="primary" onClick={onAddIncome}>
                 <Plus className="h-4 w-4" aria-hidden="true" />

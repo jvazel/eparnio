@@ -1,5 +1,6 @@
 import { Activity } from 'lucide-react';
 import { Card } from '../../components/ui/Card';
+import { useTranslation } from '../../i18n';
 import type { EnvelopeItem } from '../../types/budget.types';
 import { formatCurrency } from '../../utils/format';
 
@@ -11,6 +12,7 @@ export interface SharedActivityCardProps {
  * Affiche les dernières modifications / ajouts d'enveloppes et charges sur un budget partagé.
  */
 export function SharedActivityCard({ envelopes }: SharedActivityCardProps) {
+  const { t } = useTranslation('analyticsDomain');
   const recent = [...envelopes]
     .sort((a, b) => {
       const timeA = new Date(a.updatedAt ?? a.date).getTime();
@@ -28,7 +30,7 @@ export function SharedActivityCard({ envelopes }: SharedActivityCardProps) {
       <div className="mb-3 flex items-center gap-2">
         <Activity className="h-4 w-4 text-violet-600" aria-hidden="true" />
         <h3 className="text-sm font-bold text-slate-900 dark:text-slate-50">
-          Activité récente du foyer
+          {t('sharedActivityTitle')}
         </h3>
       </div>
 

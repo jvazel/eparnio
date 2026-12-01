@@ -1,0 +1,269 @@
+import { ArrowDown, ArrowUp, RotateCcw, SlidersHorizontal } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { BottomSheet } from '../../components/ui/BottomSheet';
+import { Button } from '../../components/ui/Button';
+import { useTranslation } from '../../i18n';
+import type {
+  BudgetViewMode,
+  DashboardLayout,
+  DashboardSubViewId,
+  DashboardWidgetId
+} from '../../types/budget.types';
+import {
+  DASHBOARD_PRESETS,
+  DASHBOARD_SUB_VIEWS,
+  DASHBOARD_WIDGET_REGISTRY,
+  resolveDashboardLayout,
+  type DashboardPresetId
+} from './dashboardWidgets';
+
+export interface BudgetDashboardConfigSheetProps {
+  isOpen: boolean;
+  onClose: () => void;
+  dashboardLayout?: DashboardLayout;
+  budgetViewMode: BudgetViewMode;
+  isSharedBudget: boolean;
+  isSaving?: boolean;
+  onSave: (layout: DashboardLayout | null) => Promise<void> | void;
+}
+
+const WIDGET_MAP = new Map(DASHBOARD_WIDGET_REGISTRY.map((item) => [item.id, item]));
+
+export function BudgetDashboardConfigSheet({
+  isOpen,
+  onClose,
+  dashboardLayout,
+  budgetViewMode,
+  isSharedBudget,
+  isSaving = false,
+  onSave
+}: BudgetDashboardConfigSheetProps) {
+  const { t } = useTranslation('analytics');
+  const { t: tCommon } = useTranslation('common');
+  const { t: tBudget } = useTranslation('budget');
+  const [order, setOrder] = useState<DashboardWidgetId[]>([]);
+  const [hidden, setHidden] = useState<DashboardWidgetId[]>([]);
+  const [hiddenSubViews, setHiddenSubViews] = useState<DashboardSubViewId[]>([]);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const resolved = resolveDashboardLayout(dashboardLayout, budgetViewMode);
+    setOrder(resolved.order);
+    setHidden(Array.from(resolved.hiddenSet));
+    setHiddenSubViews(resolved.hiddenSubViews);
+  }, [isOpen, dashboardLayout, budgetViewMode]);
+
+  const visibleWidgetsInList = order.filter((id) => {
+    const def = WIDGET_MAP.get(id);
+    if (!def) return false;
+    if (def.requiresSharedBudget && !isSharedBudget) return false;
+    return true;
+  });
+
+  const applyPreset = (presetId: DashboardPresetId) => {
+    const preset = DASHBOARD_PRESETS[presetId].layout;
+    setOrder([...preset.order]);
+    setHidden([...preset.hidden]);
+    setHiddenSubViews([...preset.hiddenSubViews]);
+  };
+
+  const toggleWidget = (id: DashboardWidgetId) => {
+    setHidden((prev) => (prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]));
+  };
+
+  const moveWidget = (id: DashboardWidgetId, direction: 'up' | 'down') => {
+    const currentVisibleIdx = visibleWidgetsInList.indexOf(id);
+    if (currentVisibleIdx === -1) return;
+    const targetVisibleIdx = direction === 'up' ? currentVisibleIdx - 1 : currentVisibleIdx + 1;
+    if (targetVisibleIdx < 0 || targetVisibleIdx >= visibleWidgetsInList.length) return;
+
+    const targetId = visibleWidgetsInList[targetVisibleIdx];
+    if (!targetId) return;
+
+    setOrder((prev) => {
+      const next = [...prev];
+      const idxA = next.indexOf(id);
+      const idxB = next.indexOf(targetId);
+      if (idxA === -1 || idxB === -1) return prev;
+      [next[idxA], next[idxB]] = [next[idxB]!, next[idxA]!];
+      return next;
+    });
+  };
+
+  const toggleSubView = (subViewId: DashboardSubViewId) => {
+    setHiddenSubViews((prev) =>
+      prev.includes(subViewId) ? prev.filter((item) => item !== subViewId) : [...prev, subViewId]
+    );
+  };
+
+  const handleSave = async () => {
+    await onSave({
+      order,
+      hidden,
+      hiddenSubViews
+    });
+    onClose();
+  };
+
+  const handleReset = async () => {
+    await onSave(null);
+    onClose();
+  };
+
+  return (
+    <BottomSheet
+      isOpen={isOpen}
+      onClose={onClose}
+      title={t('customizeDashboard')}
+    >
+      <div className="space-y-5 pb-6">
+        <p className="text-xs text-slate-500 dark:text-slate-400">
+          {t('customizeDescription')}
+        </p>
+        <div className="space-y-2">
+          <p className="text-xs font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+            {t('quickPresets')}
+          </p>
+          <div className="grid grid-cols-3 gap-2">
+            {(['essential', 'pilotage', 'complete'] as const).map((presetId) => {
+              return (
+                <button
+                  key={presetId}
+                  type="button"
+                  onClick={() => applyPreset(presetId)}
+                  className="min-h-[44px] rounded-2xl border border-slate-200 bg-slate-50 px-2.5 py-2 text-center text-xs font-semibold text-slate-800 transition-colors hover:border-violet-400 hover:bg-violet-50 dark:border-slate-700 dark:bg-slate-800/80 dark:text-slate-100 dark:hover:border-violet-500 dark:hover:bg-violet-950/40"
+                >
+                  {t(`presets.${presetId}`)}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        <div className="space-y-2">
+          <p className="text-xs font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+            {t('visibleSubViews')}
+          </p>
+          <div className="grid grid-cols-2 gap-2">
+            {DASHBOARD_SUB_VIEWS.map((subView) => {
+              const isVisible = !hiddenSubViews.includes(subView.id);
+              return (
+                <button
+                  key={subView.id}
+                  type="button"
+                  role="switch"
+                  aria-checked={isVisible}
+                  onClick={() => toggleSubView(subView.id)}
+                  className={`flex min-h-[44px] items-center justify-between rounded-2xl border px-3 py-2 text-xs font-semibold transition-colors ${
+                    isVisible
+                      ? 'border-violet-300 bg-violet-50/80 text-violet-900 dark:border-violet-700 dark:bg-violet-950/40 dark:text-violet-100'
+                      : 'border-slate-200 bg-white text-slate-500 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-400'
+                  }`}
+                >
+                  <span>{tBudget(`subViews.${subView.id}`)}</span>
+                  <span
+                    className={`inline-block h-2.5 w-2.5 rounded-full ${
+                      isVisible ? 'bg-violet-600 dark:bg-violet-400' : 'bg-slate-300 dark:bg-slate-600'
+                    }`}
+                    aria-hidden="true"
+                  />
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        <div className="space-y-2">
+          <div className="flex items-center justify-between">
+            <p className="text-xs font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+              Cartes d’analyse ({visibleWidgetsInList.filter((id) => !hidden.includes(id)).length}/
+              {visibleWidgetsInList.length})
+            </p>
+          </div>
+
+          <div className="max-h-72 space-y-2 overflow-y-auto pr-1">
+            {visibleWidgetsInList.map((widgetId, index) => {
+              const def = WIDGET_MAP.get(widgetId);
+              if (!def) return null;
+              const isEnabled = !hidden.includes(widgetId);
+              return (
+                <div
+                  key={widgetId}
+                  className="flex items-center justify-between gap-2 rounded-2xl border border-slate-200/80 bg-white p-2.5 dark:border-slate-700/80 dark:bg-slate-800/70"
+                >
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={isEnabled}
+                    aria-label={`${isEnabled ? 'Masquer' : 'Afficher'} ${def.label}`}
+                    onClick={() => toggleWidget(widgetId)}
+                    className="flex min-h-[44px] min-w-0 flex-1 items-center gap-2.5 text-left"
+                  >
+                    <span
+                      className={`flex h-5 w-9 shrink-0 items-center rounded-full p-0.5 transition-colors ${
+                        isEnabled ? 'bg-violet-600' : 'bg-slate-300 dark:bg-slate-600'
+                      }`}
+                      aria-hidden="true"
+                    >
+                      <span
+                        className={`h-4 w-4 rounded-full bg-white shadow-sm transition-transform ${
+                          isEnabled ? 'translate-x-4' : 'translate-x-0'
+                        }`}
+                      />
+                    </span>
+                    <span className="min-w-0">
+                      <span className="block truncate text-xs font-semibold text-slate-900 dark:text-slate-100">
+                        {def.label}
+                      </span>
+                      <span className="block truncate text-[11px] text-slate-500 dark:text-slate-400">
+                        {def.description}
+                      </span>
+                    </span>
+                  </button>
+
+                  <div className="flex shrink-0 items-center gap-1">
+                    <button
+                      type="button"
+                      onClick={() => moveWidget(widgetId, 'up')}
+                      disabled={index === 0}
+                      aria-label={`Monter ${def.label}`}
+                      className="flex h-11 w-11 items-center justify-center rounded-xl border border-slate-200 text-slate-600 transition-colors hover:bg-slate-100 disabled:opacity-30 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-700"
+                    >
+                      <ArrowUp className="h-4 w-4" aria-hidden="true" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => moveWidget(widgetId, 'down')}
+                      disabled={index === visibleWidgetsInList.length - 1}
+                      aria-label={`Descendre ${def.label}`}
+                      className="flex h-11 w-11 items-center justify-center rounded-xl border border-slate-200 text-slate-600 transition-colors hover:bg-slate-100 disabled:opacity-30 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-700"
+                    >
+                      <ArrowDown className="h-4 w-4" aria-hidden="true" />
+                    </button>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+
+        <div className="flex flex-col gap-2 pt-1">
+          <Button type="button" fullWidth onClick={handleSave} disabled={isSaving}>
+            <SlidersHorizontal className="h-4 w-4" aria-hidden="true" />
+            {isSaving ? tCommon('saving') : t('saveLayout')}
+          </Button>
+          <Button
+            type="button"
+            variant="secondary"
+            fullWidth
+            onClick={handleReset}
+            disabled={isSaving}
+          >
+            <RotateCcw className="h-4 w-4" aria-hidden="true" />
+            {tCommon('reset')}
+          </Button>
+        </div>
+      </div>
+    </BottomSheet>
+  );
+}

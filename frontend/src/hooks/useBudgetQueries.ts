@@ -1,6 +1,8 @@
 import { useQuery } from '@tanstack/react-query';
 import { useEffect, useMemo } from 'react';
 import type { TabId } from '../components/layout/BottomNav';
+import { resolveDashboardLayout } from '../features/analytics/dashboardWidgets';
+import { useAuthStore } from '../store/useAuthStore';
 import { fetchBudgetTrends, getPeriodAnalytics, getTagsSummary } from '../services/analytics.service';
 import { listBudgets } from '../services/budget.service';
 import { listGoals } from '../services/goal.service';
@@ -97,17 +99,33 @@ export function useBudgetQueries({
   });
 
   const activePeriod = periodQuery.data?.period ?? null;
+  const userPreferences = useAuthStore((state) => state.user?.preferences);
+  const resolvedDashboard = useMemo(
+    () => resolveDashboardLayout(userPreferences?.dashboardLayout, userPreferences?.budgetViewMode),
+    [userPreferences?.dashboardLayout, userPreferences?.budgetViewMode]
+  );
+
+  const isAnomaliesEnabled =
+    !resolvedDashboard.isCustom || !resolvedDashboard.hiddenSet.has('anomalies');
+  const isWeeklyHabitEnabled =
+    !resolvedDashboard.isCustom ||
+    !resolvedDashboard.hiddenSet.has('weekly_digest') ||
+    !resolvedDashboard.hiddenSet.has('habit_milestones');
+  const isTrendsEnabled =
+    !resolvedDashboard.isCustom || !resolvedDashboard.hiddenSet.has('trends');
+  const isTagsEnabled =
+    !resolvedDashboard.isCustom || !resolvedDashboard.hiddenSet.has('tags');
 
   const anomaliesQuery = useQuery({
     queryKey: ['period-anomalies', activePeriod?.id],
     queryFn: () => getPeriodAnomalies(activePeriod!.id),
-    enabled: Boolean(canLoadApp && activePeriod?.id && activeTab === 'budget')
+    enabled: Boolean(canLoadApp && activePeriod?.id && activeTab === 'budget' && isAnomaliesEnabled)
   });
 
   const weeklyHabitQuery = useQuery({
     queryKey: ['weekly-habit', activeBudget?.id],
     queryFn: () => fetchBudgetWeeklyHabit(activeBudget!.id),
-    enabled: Boolean(canLoadApp && activeBudget?.id && activeTab === 'budget')
+    enabled: Boolean(canLoadApp && activeBudget?.id && activeTab === 'budget' && isWeeklyHabitEnabled)
   });
 
   const envelopes = periodQuery.data?.envelopes ?? [];
@@ -156,7 +174,7 @@ export function useBudgetQueries({
   const trendsQuery = useQuery({
     queryKey: ['trends', activeBudget?.id, 6],
     queryFn: () => fetchBudgetTrends(activeBudget!.id, 6),
-    enabled: Boolean(token && activeBudget?.id && activeTab === 'budget')
+    enabled: Boolean(token && activeBudget?.id && activeTab === 'budget' && isTrendsEnabled)
   });
 
   const netWorthQuery = useQuery({
@@ -168,7 +186,7 @@ export function useBudgetQueries({
   const tagsSummaryQuery = useQuery({
     queryKey: ['tags-summary', activeBudget?.id],
     queryFn: () => getTagsSummary(activeBudget!.id),
-    enabled: Boolean(token && activeBudget?.id && activeTab === 'budget')
+    enabled: Boolean(token && activeBudget?.id && activeTab === 'budget' && isTagsEnabled)
   });
 
   const analyticsQuery = useQuery({

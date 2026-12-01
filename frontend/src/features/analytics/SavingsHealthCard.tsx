@@ -1,6 +1,7 @@
 import { Hourglass, Info, PiggyBank, ShieldCheck } from 'lucide-react';
 import { useState } from 'react';
 import { Card } from '../../components/ui/Card';
+import { useTranslation } from '../../i18n';
 import type { AssetAccountDTO } from '../../services/netWorth.service';
 import type { AgeOfMoneyAnalytics, SavingsGoalItem } from '../../types/budget.types';
 
@@ -59,6 +60,7 @@ export function SavingsHealthCard({
   hasLiquidAssets = false,
   ageOfMoney
 }: SavingsHealthCardProps) {
+  const { t } = useTranslation('analyticsDomain');
   const [showAgeInfo, setShowAgeInfo] = useState(false);
 
   const savingsRate =
@@ -73,26 +75,26 @@ export function SavingsHealthCard({
 
   const rateBadge =
     savingsRate >= 20
-      ? { label: 'Excellent (≥ 20%)', cls: 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300' }
+      ? { label: t('savingsRateExcellent'), cls: 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300' }
       : savingsRate >= 10
-        ? { label: 'Bon (10–20%)', cls: 'bg-blue-50 text-blue-700 dark:bg-blue-950/50 dark:text-blue-300' }
-        : { label: 'À renforcer (< 10%)', cls: 'bg-amber-50 text-amber-700 dark:bg-amber-950/50 dark:text-amber-300' };
+        ? { label: t('savingsRateGood'), cls: 'bg-blue-50 text-blue-700 dark:bg-blue-950/50 dark:text-blue-300' }
+        : { label: t('savingsRateWeak'), cls: 'bg-amber-50 text-amber-700 dark:bg-amber-950/50 dark:text-amber-300' };
 
   const ageBadge =
     ageOfMoney?.status === 'target_reached'
       ? {
-          label: 'Objectif atteint (≥ 30 j)',
+          label: t('ageOfMoneyTargetReached'),
           cls: 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300',
           barCls: 'bg-emerald-500'
         }
       : ageOfMoney?.status === 'growing'
         ? {
-            label: 'En progression (15–29 j)',
+            label: t('ageOfMoneyGrowing'),
             cls: 'bg-blue-50 text-blue-700 dark:bg-blue-950/50 dark:text-blue-300',
             barCls: 'bg-blue-500'
           }
         : {
-            label: 'Flux tendu (< 15 j)',
+            label: t('ageOfMoneyTight'),
             cls: 'bg-amber-50 text-amber-700 dark:bg-amber-950/50 dark:text-amber-300',
             barCls: 'bg-amber-500'
           };
@@ -109,14 +111,14 @@ export function SavingsHealthCard({
   return (
     <Card>
       <h3 className="mb-3 text-sm font-bold text-slate-900 dark:text-slate-50">
-        Santé de l&apos;épargne
+        {t('savingsHealthTitle')}
       </h3>
 
       <div className="grid grid-cols-2 gap-3">
         <div className="rounded-xl bg-slate-50 p-3 dark:bg-slate-800/70">
           <div className="flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400">
             <PiggyBank className="h-4 w-4 text-emerald-500" aria-hidden="true" />
-            <span>Taux d&apos;épargne</span>
+            <span>{t('savingsRateLabel')}</span>
           </div>
           <p className="mt-1 text-lg font-extrabold tabular-nums text-slate-900 dark:text-slate-50">
             {savingsRate}%
@@ -129,17 +131,17 @@ export function SavingsHealthCard({
         <div className="rounded-xl bg-slate-50 p-3 dark:bg-slate-800/70">
           <div className="flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400">
             <ShieldCheck className="h-4 w-4 text-violet-500" aria-hidden="true" />
-            <span>Matelas d&apos;urgence</span>
+            <span>{t('emergencyFundLabel')}</span>
           </div>
           <p className="mt-1 text-lg font-extrabold tabular-nums text-slate-900 dark:text-slate-50">
-            {emergencyMonths !== null ? `${emergencyMonths} mois` : '—'}
+            {emergencyMonths !== null ? t('emergencyMonthsValue', { months: emergencyMonths }) : '—'}
           </p>
           <span className="mt-1 inline-block text-[10px] text-slate-500 dark:text-slate-400">
             {emergencyMonths !== null
               ? hasLiquidAssets
-                ? 'de charges fixes (incl. liquidités)'
-                : 'de charges fixes'
-              : 'Ajoutez une épargne ou liquidité'}
+                ? t('emergencyFixedWithLiquid')
+                : t('emergencyFixedOnly')
+              : t('emergencyAddPrompt')}
           </span>
         </div>
       </div>
@@ -149,13 +151,13 @@ export function SavingsHealthCard({
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400">
               <Hourglass className="h-4 w-4 text-blue-500" aria-hidden="true" />
-              <span>Âge de l&apos;argent</span>
+              <span>{t('ageOfMoneyLabel')}</span>
             </div>
             <button
               type="button"
               onClick={() => setShowAgeInfo((prev) => !prev)}
               aria-expanded={showAgeInfo}
-              aria-label="En savoir plus sur l'âge de l'argent"
+              aria-label={t('ageOfMoneyInfoAria')}
               className="flex h-6 w-6 items-center justify-center rounded-full text-slate-400 transition-colors hover:bg-slate-200/70 hover:text-slate-700 dark:hover:bg-slate-700 dark:hover:text-slate-200"
             >
               <Info className="h-3.5 w-3.5" aria-hidden="true" />
@@ -164,9 +166,9 @@ export function SavingsHealthCard({
 
           {showAgeInfo && (
             <p className="mt-2 rounded-lg bg-white/90 p-2 text-[11px] leading-relaxed text-slate-600 shadow-xs dark:bg-slate-900/80 dark:text-slate-300">
-              Mesure en moyenne depuis combien de jours l&apos;argent que tu dépenses aujourd&apos;hui est
-              arrivé sur ton compte (méthode FIFO sur les 10 dernières sorties). Objectif : atteindre{' '}
-              <strong>30 jours</strong> pour vivre sur les revenus du mois dernier.
+              {t('ageOfMoneyInfoPrefix')}
+              <strong>{t('ageOfMoneyInfoTarget')}</strong>
+              {t('ageOfMoneyInfoSuffix')}
             </p>
           )}
 
@@ -177,8 +179,10 @@ export function SavingsHealthCard({
               </p>
               <p className="mt-1 text-[11px] text-slate-500 dark:text-slate-400">
                 {ageOfMoney.inflowsCount === 0
-                  ? 'Pointez au moins un revenu perçu pour démarrer le calcul.'
-                  : `Encore ${remainingSamples} dépense${remainingSamples > 1 ? 's' : ''} pour calculer l'âge de ton argent.`}
+                  ? t('ageOfMoneyNoInflows')
+                  : remainingSamples > 1
+                    ? t('ageOfMoneyNeedMoreMany', { count: remainingSamples })
+                    : t('ageOfMoneyNeedMoreOne', { count: remainingSamples })}
               </p>
             </div>
           ) : (
@@ -186,7 +190,7 @@ export function SavingsHealthCard({
               <div className="flex flex-wrap items-baseline justify-between gap-2">
                 <div className="flex items-baseline gap-2">
                   <p className="text-lg font-extrabold tabular-nums text-slate-900 dark:text-slate-50">
-                    {ageOfMoney.ageDays} {ageOfMoney.ageDays <= 1 ? 'jour' : 'jours'}
+                    {ageOfMoney.ageDays} {ageOfMoney.ageDays <= 1 ? t('paceDaySingular') : t('paceDayPlural')}
                   </p>
                   {ageOfMoney.deltaDays !== null && ageOfMoney.deltaDays !== 0 && (
                     <span
@@ -197,8 +201,8 @@ export function SavingsHealthCard({
                       }`}
                     >
                       {ageOfMoney.deltaDays > 0
-                        ? `+${ageOfMoney.deltaDays} j`
-                        : `${ageOfMoney.deltaDays} j`}
+                        ? t('ageOfMoneyDeltaPos', { days: ageOfMoney.deltaDays })
+                        : t('ageOfMoneyDayShort', { days: ageOfMoney.deltaDays })}
                     </span>
                   )}
                 </div>
@@ -211,7 +215,7 @@ export function SavingsHealthCard({
                 <div
                   className="h-1.5 w-full overflow-hidden rounded-full bg-slate-200 dark:bg-slate-700"
                   role="progressbar"
-                  aria-label="Progression vers l'objectif des 30 jours"
+                  aria-label={t('ageOfMoneyProgressAria')}
                   aria-valuenow={Math.min(ageOfMoney.ageDays, AGE_OF_MONEY_TARGET_DAYS)}
                   aria-valuemin={0}
                   aria-valuemax={AGE_OF_MONEY_TARGET_DAYS}
@@ -222,8 +226,8 @@ export function SavingsHealthCard({
                   />
                 </div>
                 <div className="mt-1 flex justify-between text-[10px] text-slate-400 dark:text-slate-500">
-                  <span>0 j</span>
-                  <span>Objectif : 30 j</span>
+                  <span>{t('ageOfMoneyZeroDays')}</span>
+                  <span>{t('ageOfMoneyTargetLabel')}</span>
                 </div>
               </div>
             </div>

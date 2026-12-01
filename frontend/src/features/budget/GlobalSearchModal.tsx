@@ -1,5 +1,6 @@
 import { ChevronLeft, Clock, Search, SlidersHorizontal, X } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { useTranslation } from '../../i18n';
 import {
   type GlobalSearchFilterType,
   type GlobalSearchItem,
@@ -23,27 +24,27 @@ export interface GlobalSearchModalProps {
   onSelectResult: (item: GlobalSearchItem) => void;
 }
 
-const FILTER_OPTIONS: { id: GlobalSearchFilterType; label: string }[] = [
-  { id: 'all', label: 'Tout' },
-  { id: 'variable_expense', label: 'Dépenses variables' },
-  { id: 'fixed_charge', label: 'Dépenses fixes' },
-  { id: 'income', label: 'Revenus' },
-  { id: 'notes', label: 'Notes' }
+const FILTER_OPTION_KEYS: { id: GlobalSearchFilterType; labelKey: string }[] = [
+  { id: 'all', labelKey: 'searchFilterAll' },
+  { id: 'variable_expense', labelKey: 'searchFilterVariable' },
+  { id: 'fixed_charge', labelKey: 'searchFilterFixed' },
+  { id: 'income', labelKey: 'searchFilterIncome' },
+  { id: 'notes', labelKey: 'searchFilterNotes' }
 ];
 
-const MONTH_NAMES = [
-  'Janvier',
-  'Février',
-  'Mars',
-  'Avril',
-  'Mai',
-  'Juin',
-  'Juillet',
-  'Août',
-  'Septembre',
-  'Octobre',
-  'Novembre',
-  'Décembre'
+const MONTH_NAME_KEYS = [
+  'searchMonth1',
+  'searchMonth2',
+  'searchMonth3',
+  'searchMonth4',
+  'searchMonth5',
+  'searchMonth6',
+  'searchMonth7',
+  'searchMonth8',
+  'searchMonth9',
+  'searchMonth10',
+  'searchMonth11',
+  'searchMonth12'
 ];
 
 function getRecentStorageKey(budgetId: string): string {
@@ -86,6 +87,7 @@ export function GlobalSearchModal({
   onClose,
   onSelectResult
 }: GlobalSearchModalProps) {
+  const { t } = useTranslation('budgetToolsDomain');
   const [query, setQuery] = useState('');
   const [activeFilter, setActiveFilter] = useState<GlobalSearchFilterType>('all');
   const [showAdvancedFilters, setShowAdvancedFilters] = useState(false);
@@ -190,7 +192,7 @@ export function GlobalSearchModal({
           setErrorMessage(
             error instanceof Error
               ? error.message
-              : 'Impossible d’effectuer la recherche pour le moment.'
+              : t('searchErrorFallback')
           );
           setResults([]);
           setSummary(null);
@@ -216,7 +218,8 @@ export function GlobalSearchModal({
     const groups = new Map<string, { label: string; items: GlobalSearchItem[] }>();
     for (const item of results) {
       const key = `${item.year}-${String(item.month).padStart(2, '0')}`;
-      const monthName = MONTH_NAMES[item.month - 1] ?? `Mois ${item.month}`;
+      const monthKey = MONTH_NAME_KEYS[item.month - 1];
+      const monthName = monthKey ? t(monthKey) : t('searchMonthFallback', { month: item.month });
       const label = `${monthName} ${item.year}`;
       const existing = groups.get(key);
       if (existing) {
@@ -242,7 +245,7 @@ export function GlobalSearchModal({
     <div
       role="dialog"
       aria-modal="true"
-      aria-label="Recherche globale dans le budget"
+      aria-label={t('searchDialogAria')}
       className="fixed inset-0 z-50 flex flex-col bg-slate-50 dark:bg-slate-950"
     >
       <div className="border-b border-slate-200/80 bg-white px-4 pb-3 pt-4 dark:border-slate-800 dark:bg-slate-900">
@@ -250,7 +253,7 @@ export function GlobalSearchModal({
           <button
             type="button"
             onClick={onClose}
-            aria-label="Fermer la recherche"
+            aria-label={t('searchCloseAria')}
             className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-slate-100 text-slate-700 transition-transform active:scale-95 dark:bg-slate-800 dark:text-slate-200"
           >
             <ChevronLeft className="h-5 w-5" />
@@ -265,15 +268,15 @@ export function GlobalSearchModal({
               type="search"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Rechercher un libellé, une note, un montant..."
-              aria-label="Rechercher un libellé, une note ou un montant"
+              placeholder={t('searchInputPlaceholder')}
+              aria-label={t('searchInputAria')}
               className="w-full rounded-2xl border border-slate-200 bg-slate-100/80 py-2.5 pl-10 pr-9 text-sm text-slate-900 placeholder:text-slate-400 focus:border-violet-500 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:focus:bg-slate-900"
             />
             {query ? (
               <button
                 type="button"
                 onClick={() => setQuery('')}
-                aria-label="Effacer la recherche"
+                aria-label={t('searchClearAria')}
                 className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-full p-1 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
               >
                 <X className="h-4 w-4" />
@@ -283,7 +286,7 @@ export function GlobalSearchModal({
         </div>
 
         <div className="mx-auto mt-3 flex max-w-md gap-1.5 overflow-x-auto pb-1">
-          {FILTER_OPTIONS.map((option) => {
+          {FILTER_OPTION_KEYS.map((option) => {
             const active = activeFilter === option.id;
             return (
               <button
@@ -296,7 +299,7 @@ export function GlobalSearchModal({
                     : 'bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700'
                 }`}
               >
-                {option.label}
+                {t(option.labelKey)}
               </button>
             );
           })}
@@ -310,7 +313,7 @@ export function GlobalSearchModal({
             }`}
           >
             <SlidersHorizontal className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>Filtres{hasAdvancedFilter ? ' •' : ''}</span>
+            <span>{t('searchFiltersButton')}{hasAdvancedFilter ? ' •' : ''}</span>
           </button>
         </div>
 
@@ -322,21 +325,21 @@ export function GlobalSearchModal({
                 onClick={() => applyPeriodPreset('month')}
                 className="rounded-full bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-700 shadow-sm dark:bg-slate-900 dark:text-slate-200"
               >
-                Ce mois
+                {t('searchPresetMonth')}
               </button>
               <button
                 type="button"
                 onClick={() => applyPeriodPreset('3months')}
                 className="rounded-full bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-700 shadow-sm dark:bg-slate-900 dark:text-slate-200"
               >
-                3 mois
+                {t('searchPreset3Months')}
               </button>
               <button
                 type="button"
                 onClick={() => applyPeriodPreset('year')}
                 className="rounded-full bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-700 shadow-sm dark:bg-slate-900 dark:text-slate-200"
               >
-                Cette année
+                {t('searchPresetYear')}
               </button>
               {hasAdvancedFilter && (
                 <button
@@ -344,21 +347,21 @@ export function GlobalSearchModal({
                   onClick={resetAdvancedFilters}
                   className="ml-auto text-[11px] font-semibold text-violet-600 dark:text-violet-400"
                 >
-                  Réinitialiser
+                  {t('searchResetFilters')}
                 </button>
               )}
             </div>
             <div className="grid grid-cols-2 gap-2">
               <input
                 type="date"
-                aria-label="Date de début"
+                aria-label={t('searchDateFromAria')}
                 value={dateFrom}
                 onChange={(e) => setDateFrom(e.target.value)}
                 className="rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-800 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
               />
               <input
                 type="date"
-                aria-label="Date de fin"
+                aria-label={t('searchDateToAria')}
                 value={dateTo}
                 onChange={(e) => setDateTo(e.target.value)}
                 className="rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-800 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
@@ -369,8 +372,8 @@ export function GlobalSearchModal({
                 type="number"
                 min="0"
                 step="0.01"
-                placeholder="Min €"
-                aria-label="Montant minimum"
+                placeholder={t('searchMinAmountPlaceholder')}
+                aria-label={t('searchMinAmountAria')}
                 value={minAmount}
                 onChange={(e) => setMinAmount(e.target.value)}
                 className="rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-800 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
@@ -379,16 +382,16 @@ export function GlobalSearchModal({
                 type="number"
                 min="0"
                 step="0.01"
-                placeholder="Max €"
-                aria-label="Montant maximum"
+                placeholder={t('searchMaxAmountPlaceholder')}
+                aria-label={t('searchMaxAmountAria')}
                 value={maxAmount}
                 onChange={(e) => setMaxAmount(e.target.value)}
                 className="rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-800 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
               />
               <input
                 type="text"
-                placeholder="#tag"
-                aria-label="Filtrer par tag"
+                placeholder={t('searchTagPlaceholder')}
+                aria-label={t('searchTagAria')}
                 value={tagFilter}
                 onChange={(e) => setTagFilter(e.target.value)}
                 className="rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-800 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
@@ -406,14 +409,14 @@ export function GlobalSearchModal({
             </div>
           ) : isLoading ? (
             <p className="py-8 text-center text-sm text-slate-500 dark:text-slate-400">
-              Recherche en cours...
+              {t('searchLoading')}
             </p>
           ) : !query.trim() && !hasAdvancedFilter && activeFilter !== 'notes' ? (
             <div className="space-y-4">
               {recentSearches.length > 0 ? (
                 <div>
                   <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-400">
-                    Recherches récentes
+                    {t('searchRecentHeading')}
                   </p>
                   <div className="flex flex-wrap gap-2">
                     {recentSearches.map((term) => (
@@ -432,20 +435,20 @@ export function GlobalSearchModal({
               ) : null}
               <div className="rounded-2xl border border-dashed border-slate-200 bg-white/70 p-6 text-center dark:border-slate-800 dark:bg-slate-900/50">
                 <p className="text-sm font-medium text-slate-700 dark:text-slate-200">
-                  Retrouvez n’importe quelle opération sur tous vos mois
+                  {t('searchEmptyPromptTitle')}
                 </p>
                 <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-                  Tapez un mot-clé (« garantie », « EDF »), une note ou un montant (« 49,90 »).
+                  {t('searchEmptyPromptDesc')}
                 </p>
               </div>
             </div>
           ) : groupedResults.length === 0 ? (
             <div className="rounded-2xl bg-white p-6 text-center shadow-card dark:bg-slate-900">
               <p className="text-sm font-medium text-slate-700 dark:text-slate-200">
-                Aucun résultat trouvé
+                {t('searchNoResultsTitle')}
               </p>
               <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-                Essayez un autre mot-clé ou changez de filtre.
+                {t('searchNoResultsDesc')}
               </p>
             </div>
           ) : (
@@ -453,10 +456,12 @@ export function GlobalSearchModal({
               {summary && summary.count > 0 && (
                 <div className="flex items-center justify-between rounded-2xl border border-violet-200 bg-violet-50/80 px-4 py-2.5 text-xs dark:border-violet-800/70 dark:bg-violet-950/40">
                   <span className="font-semibold text-violet-900 dark:text-violet-200">
-                    {summary.count} résultat{summary.count > 1 ? 's' : ''}
+                    {summary.count > 1
+                      ? t('searchResultPlural', { count: summary.count })
+                      : t('searchResultSingular', { count: summary.count })}
                   </span>
                   <span className="font-bold tabular-nums text-violet-700 dark:text-violet-300">
-                    Total : {formatCurrency(summary.totalAmount)}
+                    {t('searchTotalLabel', { amount: formatCurrency(summary.totalAmount) })}
                   </span>
                 </div>
               )}

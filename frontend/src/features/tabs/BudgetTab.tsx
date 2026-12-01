@@ -1,19 +1,28 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { lazy, type ComponentProps } from 'react';
+import { SlidersHorizontal } from 'lucide-react';
+import { lazy, useEffect, useMemo, useState, type ComponentProps } from 'react';
 import type { TabId } from '../../components/layout/BottomNav';
+import { useTranslation } from '../../i18n';
+import { updateMe } from '../../services/auth.service';
 import { updateBudget } from '../../services/budget.service';
 import { updateEnvelope } from '../../services/envelope.service';
+import { useAuthStore } from '../../store/useAuthStore';
 import type {
   AllocationTarget,
   BudgetPeriod,
   BudgetPeriodSummary,
+  BudgetSubViewId,
+  DashboardLayout,
   EnvelopeItem,
   SavingsGoalItem
 } from '../../types/budget.types';
+import { BudgetDashboardConfigSheet } from '../analytics/BudgetDashboardConfigSheet';
+import { resolveDashboardLayout } from '../analytics/dashboardWidgets';
 import { HabitMilestonesCard } from '../analytics/HabitMilestonesCard';
 import { MonthlyInsights } from '../analytics/MonthlyInsights';
 import { TagAnalyticsCard } from '../analytics/TagAnalyticsCard';
 import { WeeklyDigestCard } from '../analytics/WeeklyDigestCard';
+import { BudgetTodayView } from '../budget/BudgetTodayView';
 import { CheckingAccountCard } from '../budget/CheckingAccountCard';
 
 const BudgetCalendarView = lazy(() =>
@@ -32,8 +41,8 @@ const WrappedModal = lazy(() =>
 type MonthlyInsightsProps = ComponentProps<typeof MonthlyInsights>;
 
 export interface BudgetTabProps {
-  budgetSubView: 'synthese' | 'calendrier' | 'patrimoine';
-  onChangeSubView: (view: 'synthese' | 'calendrier' | 'patrimoine') => void;
+  budgetSubView: BudgetSubViewId;
+  onChangeSubView: (view: BudgetSubViewId) => void;
   budgetViewMode: 'essential' | 'advanced';
   activeBudget: { id: string; name: string; allocationTarget?: AllocationTarget } | null;
   activePeriod: BudgetPeriod | null;
@@ -71,6 +80,9 @@ export interface BudgetTabProps {
   onAutoBalanceToGoal: MonthlyInsightsProps['onAutoBalanceToGoal'];
   onNavigateToTab: (tab: TabId) => void;
   onSelectTag: (tag: string) => void;
+  onSelectEnvelopeForExpense?: (envelope: EnvelopeItem) => void;
+  onToggleFixedChargePaid?: (envelope: EnvelopeItem) => Promise<void> | void;
+  onOpenQuickAdd?: () => void;
 }
 
 export function BudgetTab({
@@ -112,9 +124,57 @@ export function BudgetTab({
   onAutoBalanceToEnvelope,
   onAutoBalanceToGoal,
   onNavigateToTab,
-  onSelectTag
+  onSelectTag,
+  onSelectEnvelopeForExpense,
+  onToggleFixedChargePaid,
+  onOpenQuickAdd
 }: BudgetTabProps) {
   const queryClient = useQueryClient();
+  const { t } = useTranslation('budget');
+  const { t: tAnalytics } = useTranslation('analytics');
+  const user = useAuthStore((state) => state.user);
+  const updateUser = useAuthStore((state) => state.updateUser);
+  const [isDashboardConfigOpen, setIsDashboardConfigOpen] = useState(false);
+
+  const dashboardLayout = user?.preferences?.dashboardLayout;
+  const resolvedLayout = useMemo(
+    () => resolveDashboardLayout(dashboardLayout, budgetViewMode),
+    [dashboardLayout, budgetViewMode]
+  );
+
+  const visibleSubViews = useMemo(
+    () =>
+      (['aujourdhui', 'synthese', 'calendrier', 'patrimoine'] as const).filter(
+        (view) =>
+          view === 'aujourdhui' ||
+          view === 'synthese' ||
+          !resolvedLayout.hiddenSubViews.includes(view)
+      ),
+    [resolvedLayout.hiddenSubViews]
+  );
+
+  const fixedCharges = useMemo(
+    () => envelopes.filter((item) => item.pillar === 'fixed_charge'),
+    [envelopes]
+  );
+
+  const effectiveBudgetSubView = visibleSubViews.includes(budgetSubView)
+    ? budgetSubView
+    : 'synthese';
+
+  useEffect(() => {
+    if (effectiveBudgetSubView !== budgetSubView) {
+      onChangeSubView('synthese');
+    }
+  }, [effectiveBudgetSubView, budgetSubView, onChangeSubView]);
+
+  const updateDashboardLayoutMutation = useMutation({
+    mutationFn: async (layout: DashboardLayout | null) => {
+      const updatedUser = await updateMe({ dashboardLayout: layout });
+      updateUser(updatedUser);
+    }
+  });
+
   const updateAllocationTargetMutation = useMutation({
     mutationFn: async (target: AllocationTarget) => {
       if (!activeBudget) return;
@@ -150,23 +210,46 @@ export function BudgetTab({
     }
   });
 
+  const showWeeklyDigest = resolvedLayout.isCustom
+    ? !resolvedLayout.hiddenSet.has('weekly_digest')
+    : true;
+  const showTags = resolvedLayout.isCustom ? !resolvedLayout.hiddenSet.has('tags') : true;
+  const showMilestones = resolvedLayout.isCustom
+    ? !resolvedLayout.hiddenSet.has('habit_milestones')
+    : budgetViewMode === 'advanced';
+  const showCheckingAccount = resolvedLayout.isCustom
+    ? !resolvedLayout.hiddenSet.has('checking_account')
+    : budgetViewMode === 'advanced';
+
   return (
+    <>
     <div className="space-y-4">
-      <div className="bg-slate-200/70 dark:bg-slate-800 p-1 rounded-2xl flex items-center gap-1">
-        {(['synthese', 'calendrier', 'patrimoine'] as const).map((view) => (
-          <button
-            key={view}
-            type="button"
-            onClick={() => onChangeSubView(view)}
-            className={`flex-1 py-2 rounded-xl text-xs font-semibold transition-all ${
-              budgetSubView === view
-                ? 'bg-white dark:bg-slate-700 text-slate-900 dark:text-slate-100 shadow-sm'
-                : 'text-slate-500 dark:text-slate-400'
-            }`}
-          >
-            {view === 'synthese' ? 'Synthèse' : view === 'calendrier' ? 'Calendrier' : 'Patrimoine'}
-          </button>
-        ))}
+      <div className="flex items-center gap-2">
+        <div className="flex-1 bg-slate-200/70 dark:bg-slate-800 p-1 rounded-2xl flex items-center gap-1">
+          {visibleSubViews.map((view) => (
+            <button
+              key={view}
+              type="button"
+              onClick={() => onChangeSubView(view)}
+              className={`flex-1 py-2 rounded-xl text-xs font-semibold transition-all ${
+                effectiveBudgetSubView === view
+                  ? 'bg-white dark:bg-slate-700 text-slate-900 dark:text-slate-100 shadow-sm'
+                  : 'text-slate-500 dark:text-slate-400'
+              }`}
+            >
+              {t(`subViews.${view}`)}
+            </button>
+          ))}
+        </div>
+        <button
+          type="button"
+          onClick={() => setIsDashboardConfigOpen(true)}
+          aria-label={tAnalytics('customizeDashboard')}
+          title={tAnalytics('customizeDashboard')}
+          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl border border-slate-200 bg-white text-slate-600 shadow-sm transition-colors hover:border-violet-300 hover:text-violet-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:border-violet-500 dark:hover:text-violet-300"
+        >
+          <SlidersHorizontal className="h-4 w-4" aria-hidden="true" />
+        </button>
       </div>
 
       {activePeriod && budgetViewMode === 'advanced' && (
@@ -190,21 +273,39 @@ export function BudgetTab({
         </div>
       )}
 
-      <div key={budgetSubView} className="animate-eparnio-fade-in space-y-4">
-        {budgetSubView === 'patrimoine' && activeBudget ? (
+      <div key={effectiveBudgetSubView} className="animate-eparnio-fade-in space-y-4">
+        {effectiveBudgetSubView === 'aujourdhui' ? (
+          <BudgetTodayView
+            dailyBudget={resolvedAnalytics.dailyBudget}
+            remainingToAllocate={resolvedAnalytics.zeroBased.remainingToAllocate}
+            variableEnvelopes={variableEnvelopes}
+            fixedCharges={fixedCharges}
+            pinnedEnvelopeNames={user?.preferences?.pinnedEnvelopeNames}
+            onSavePinnedEnvelopes={async (names) => {
+              const updatedUser = await updateMe({ pinnedEnvelopeNames: names });
+              updateUser(updatedUser);
+            }}
+            onSelectEnvelopeForExpense={
+              onSelectEnvelopeForExpense ?? (() => onNavigateToTab('enveloppes'))
+            }
+            onToggleFixedChargePaid={onToggleFixedChargePaid}
+            onOpenQuickAdd={onOpenQuickAdd}
+            onGoToSynthese={() => onChangeSubView('synthese')}
+          />
+        ) : effectiveBudgetSubView === 'patrimoine' && activeBudget ? (
         <BudgetPatrimoineView
           budgetId={activeBudget.id}
           activePeriodId={activePeriod?.id}
           goals={goals}
         />
-      ) : budgetSubView === 'calendrier' && activePeriod ? (
+      ) : effectiveBudgetSubView === 'calendrier' && activePeriod ? (
         <BudgetCalendarView
           periodId={activePeriod.id}
           onAddExpenseOnDay={() => onNavigateToTab('enveloppes')}
         />
       ) : (
         <>
-          {weeklyDigest ? (
+          {weeklyDigest && showWeeklyDigest ? (
             <WeeklyDigestCard digest={weeklyDigest} onOpenDigest={onOpenWeeklyDigest} />
           ) : null}
           <MonthlyInsights
@@ -232,6 +333,7 @@ export function BudgetTab({
             onAutoBalanceToGoal={onAutoBalanceToGoal}
             onNavigateToTab={onNavigateToTab}
             budgetViewMode={budgetViewMode}
+            dashboardLayout={dashboardLayout}
             allocationTarget={activeBudget?.allocationTarget}
             onUpdateAllocationTarget={
               activeBudget
@@ -245,11 +347,11 @@ export function BudgetTab({
               await applyRecalibrationMutation.mutateAsync({ envelopeId, suggestedAllocated });
             }}
           />
-          <TagAnalyticsCard tags={tags} onSelectTag={onSelectTag} />
-          {milestones && budgetViewMode === 'advanced' ? (
+          {showTags ? <TagAnalyticsCard tags={tags} onSelectTag={onSelectTag} /> : null}
+          {milestones && showMilestones ? (
             <HabitMilestonesCard milestones={milestones} />
           ) : null}
-          {activeBudget && activePeriod && budgetViewMode === 'advanced' && (
+          {activeBudget && activePeriod && showCheckingAccount && (
             <CheckingAccountCard
               budgetId={activeBudget.id}
               periodId={activePeriod.id}
@@ -277,5 +379,18 @@ export function BudgetTab({
         <WrappedModal isOpen={isWrappedOpen} onClose={onCloseWrapped} budgetId={activeBudget.id} />
       )}
     </div>
+
+    <BudgetDashboardConfigSheet
+      isOpen={isDashboardConfigOpen}
+      onClose={() => setIsDashboardConfigOpen(false)}
+      dashboardLayout={dashboardLayout}
+      budgetViewMode={budgetViewMode}
+      isSharedBudget={resolvedAnalytics.budgetType === 'shared'}
+      isSaving={updateDashboardLayoutMutation.isPending}
+      onSave={async (layout) => {
+        await updateDashboardLayoutMutation.mutateAsync(layout);
+      }}
+    />
+    </>
   );
 }

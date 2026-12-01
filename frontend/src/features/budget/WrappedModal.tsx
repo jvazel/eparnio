@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { ChevronLeft, ChevronRight, Sparkles, X } from 'lucide-react';
 import { useState } from 'react';
+import { useTranslation } from '../../i18n';
 import { fetchAnnualWrapped } from '../../services/wrapped.service';
 
 interface WrappedModalProps {
@@ -12,6 +13,7 @@ interface WrappedModalProps {
 const SLIDE_COUNT = 5;
 
 export function WrappedModal({ isOpen, onClose, budgetId }: WrappedModalProps) {
+  const { t } = useTranslation('budgetToolsDomain');
   const [selectedYear, setSelectedYear] = useState<number>(new Date().getFullYear());
   const [slideIndex, setSlideIndex] = useState(0);
 
@@ -54,7 +56,7 @@ export function WrappedModal({ isOpen, onClose, budgetId }: WrappedModalProps) {
               <div className="flex items-center gap-1.5">
                 <Sparkles className="w-4 h-4 text-violet-600 dark:text-violet-400" />
                 <span className="text-xs font-bold uppercase tracking-wider text-violet-600 dark:text-violet-400">
-                  Eparnio Wrapped
+                  {t('wrappedTitle')}
                 </span>
               </div>
 
@@ -81,7 +83,7 @@ export function WrappedModal({ isOpen, onClose, budgetId }: WrappedModalProps) {
               <button
                 type="button"
                 onClick={onClose}
-                aria-label="Fermer"
+                aria-label={t('wrappedCloseAria')}
                 className="w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 flex items-center justify-center"
               >
                 <X className="w-4 h-4" />
@@ -93,16 +95,16 @@ export function WrappedModal({ isOpen, onClose, budgetId }: WrappedModalProps) {
           <div className="flex-1 flex flex-col justify-center py-6">
             {isLoading ? (
               <div className="text-center text-sm text-slate-500 dark:text-slate-400">
-                Préparation de votre rétrospective {selectedYear}...
+                {t('wrappedLoading', { year: selectedYear })}
               </div>
             ) : !wrapped || wrapped.periodsCount === 0 ? (
               <div className="text-center space-y-2">
                 <p className="text-3xl">📅</p>
                 <h3 className="text-base font-bold text-slate-900 dark:text-slate-100">
-                  Aucune donnée pour {selectedYear}
+                  {t('wrappedEmptyTitle', { year: selectedYear })}
                 </h3>
                 <p className="text-xs text-slate-500 dark:text-slate-400">
-                  Sélectionnez une autre année ou commencez à saisir vos budgets mensuels.
+                  {t('wrappedEmptyDesc')}
                 </p>
               </div>
             ) : (
@@ -110,29 +112,37 @@ export function WrappedModal({ isOpen, onClose, budgetId }: WrappedModalProps) {
                 {slideIndex === 0 && (
                   <div className="space-y-4 text-center">
                     <h3 className="text-xl font-bold text-slate-900 dark:text-slate-100">
-                      {selectedYear} en un coup d’œil
+                      {t('wrappedSlide1Title', { year: selectedYear })}
                     </h3>
                     <div className="grid grid-cols-2 gap-3 text-left">
                       <div className="p-3 rounded-2xl bg-emerald-50 dark:bg-emerald-900/30">
-                        <p className="text-xs text-emerald-700 dark:text-emerald-300">Revenus</p>
+                        <p className="text-xs text-emerald-700 dark:text-emerald-300">
+                          {t('wrappedIncome')}
+                        </p>
                         <p className="text-lg font-bold tabular-nums text-emerald-700 dark:text-emerald-200">
                           {wrapped.macro.totalIncome.toLocaleString('fr-FR')} €
                         </p>
                       </div>
                       <div className="p-3 rounded-2xl bg-violet-50 dark:bg-violet-900/30">
-                        <p className="text-xs text-violet-700 dark:text-violet-300">Fixes</p>
+                        <p className="text-xs text-violet-700 dark:text-violet-300">
+                          {t('wrappedFixed')}
+                        </p>
                         <p className="text-lg font-bold tabular-nums text-violet-700 dark:text-violet-200">
                           {wrapped.macro.totalFixedCharges.toLocaleString('fr-FR')} €
                         </p>
                       </div>
                       <div className="p-3 rounded-2xl bg-blue-50 dark:bg-blue-900/30">
-                        <p className="text-xs text-blue-700 dark:text-blue-300">Variables</p>
+                        <p className="text-xs text-blue-700 dark:text-blue-300">
+                          {t('wrappedVariable')}
+                        </p>
                         <p className="text-lg font-bold tabular-nums text-blue-700 dark:text-blue-200">
                           {wrapped.macro.totalVariableSpent.toLocaleString('fr-FR')} €
                         </p>
                       </div>
                       <div className="p-3 rounded-2xl bg-cyan-50 dark:bg-cyan-900/30">
-                        <p className="text-xs text-cyan-700 dark:text-cyan-300">Épargne</p>
+                        <p className="text-xs text-cyan-700 dark:text-cyan-300">
+                          {t('wrappedSavings')}
+                        </p>
                         <p className="text-lg font-bold tabular-nums text-cyan-700 dark:text-cyan-200">
                           {wrapped.macro.totalSaved.toLocaleString('fr-FR')} €
                         </p>
@@ -145,19 +155,19 @@ export function WrappedModal({ isOpen, onClose, budgetId }: WrappedModalProps) {
                   <div className="space-y-4 text-center">
                     <p className="text-4xl">🐷</p>
                     <h3 className="text-xl font-bold text-slate-900 dark:text-slate-100">
-                      Votre épargne {selectedYear}
+                      {t('wrappedSlide2Title', { year: selectedYear })}
                     </h3>
                     <p className="text-4xl font-bold tabular-nums text-emerald-600 dark:text-emerald-400">
                       {wrapped.macro.totalSaved.toLocaleString('fr-FR')} €
                     </p>
                     <p className="text-sm text-slate-600 dark:text-slate-300">
-                      Soit un taux d’épargne annuel de{' '}
+                      {t('wrappedSavingsRatePrefix')}{' '}
                       <strong className="tabular-nums">{wrapped.macro.savingsRate} %</strong>.
                     </p>
                     {wrapped.patrimoine && (wrapped.patrimoine.totalAssets > 0 || wrapped.patrimoine.totalLiabilities > 0) && (
                       <div className="p-3 rounded-2xl bg-violet-50 dark:bg-violet-900/30">
                         <p className="text-xs text-violet-700 dark:text-violet-300">
-                          Patrimoine Net actuel
+                          {t('wrappedCurrentNetWorth')}
                         </p>
                         <p className="text-xl font-bold tabular-nums text-violet-700 dark:text-violet-200">
                           {wrapped.patrimoine.netWorth.toLocaleString('fr-FR')} €
@@ -170,11 +180,11 @@ export function WrappedModal({ isOpen, onClose, budgetId }: WrappedModalProps) {
                 {slideIndex === 2 && (
                   <div className="space-y-4">
                     <h3 className="text-xl font-bold text-center text-slate-900 dark:text-slate-100">
-                      Vos enveloppes phares
+                      {t('wrappedSlide3Title')}
                     </h3>
                     {wrapped.highlights.topEnvelopes.length === 0 ? (
                       <p className="text-center text-xs text-slate-500">
-                        Aucune dépense variable enregistrée.
+                        {t('wrappedNoVariableExpenses')}
                       </p>
                     ) : (
                       <div className="space-y-2.5">
@@ -204,13 +214,13 @@ export function WrappedModal({ isOpen, onClose, budgetId }: WrappedModalProps) {
                   <div className="space-y-4 text-center">
                     <p className="text-4xl">🏆</p>
                     <h3 className="text-xl font-bold text-slate-900 dark:text-slate-100">
-                      Vos records {selectedYear}
+                      {t('wrappedSlide4Title', { year: selectedYear })}
                     </h3>
                     <div className="space-y-2.5 text-left">
                       {wrapped.highlights.bestMonth && (
                         <div className="p-3 rounded-2xl bg-slate-50 dark:bg-slate-800">
                           <p className="text-xs text-slate-500 dark:text-slate-400">
-                            Mois le plus économe
+                            {t('wrappedBestMonth')}
                           </p>
                           <p className="text-sm font-bold text-slate-900 dark:text-slate-100">
                             {wrapped.highlights.bestMonth.label} (+
@@ -221,11 +231,13 @@ export function WrappedModal({ isOpen, onClose, budgetId }: WrappedModalProps) {
                       )}
                       <div className="p-3 rounded-2xl bg-slate-50 dark:bg-slate-800">
                         <p className="text-xs text-slate-500 dark:text-slate-400">
-                          Score Budget Base Zéro
+                          {t('wrappedZeroBasedScore')}
                         </p>
                         <p className="text-sm font-bold text-slate-900 dark:text-slate-100 tabular-nums">
-                          {wrapped.highlights.zeroBasedScore} / {wrapped.periodsCount} mois à
-                          l’équilibre (0 €)
+                          {t('wrappedZeroBasedScoreValue', {
+                            score: wrapped.highlights.zeroBasedScore,
+                            total: wrapped.periodsCount,
+                          })}
                         </p>
                       </div>
                     </div>
@@ -236,19 +248,22 @@ export function WrappedModal({ isOpen, onClose, budgetId }: WrappedModalProps) {
                   <div className="space-y-4 text-center">
                     <p className="text-4xl">✨</p>
                     <h3 className="text-xl font-bold text-slate-900 dark:text-slate-100">
-                      Bravo pour {selectedYear} !
+                      {t('wrappedSlide5Title', { year: selectedYear })}
                     </h3>
                     <p className="text-xs text-slate-500 dark:text-slate-400">
-                      {wrapped.budgetName} • {wrapped.periodsCount} mois suivis
+                      {t('wrappedTrackedMonths', {
+                        budgetName: wrapped.budgetName,
+                        count: wrapped.periodsCount,
+                      })}
                     </p>
                     {wrapped.topTags.length > 0 && (
                       <div className="flex flex-wrap justify-center gap-1.5">
-                        {wrapped.topTags.map((t) => (
+                        {wrapped.topTags.map((tagItem) => (
                           <span
-                            key={t.tag}
+                            key={tagItem.tag}
                             className="px-2.5 py-1 rounded-full text-xs font-semibold bg-violet-100 text-violet-700 dark:bg-violet-900/40 dark:text-violet-300"
                           >
-                            #{t.tag}
+                            #{tagItem.tag}
                           </span>
                         ))}
                       </div>
@@ -265,11 +280,11 @@ export function WrappedModal({ isOpen, onClose, budgetId }: WrappedModalProps) {
               type="button"
               disabled={slideIndex === 0}
               onClick={handlePrev}
-              aria-label="Slide précédent"
+              aria-label={t('wrappedPrevAria')}
               className="px-3 py-2 rounded-xl text-xs font-semibold text-slate-600 dark:text-slate-300 disabled:opacity-30 flex items-center gap-1"
             >
               <ChevronLeft className="w-4 h-4" />
-              Précédent
+              {t('wrappedPrevButton')}
             </button>
             <span className="text-xs text-slate-400 tabular-nums">
               {slideIndex + 1} / {SLIDE_COUNT}
@@ -278,10 +293,10 @@ export function WrappedModal({ isOpen, onClose, budgetId }: WrappedModalProps) {
               type="button"
               disabled={slideIndex === SLIDE_COUNT - 1}
               onClick={handleNext}
-              aria-label="Slide suivant"
+              aria-label={t('wrappedNextAria')}
               className="px-3 py-2 rounded-xl text-xs font-semibold text-violet-600 dark:text-violet-400 disabled:opacity-30 flex items-center gap-1"
             >
-              Suivant
+              {t('wrappedNextButton')}
               <ChevronRight className="w-4 h-4" />
             </button>
           </div>

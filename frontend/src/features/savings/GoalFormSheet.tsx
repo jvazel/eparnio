@@ -10,6 +10,7 @@ import {
   parseAmountString,
   sanitizeTypedAmount
 } from "../../components/ui/NumericKeypad";
+import { useTranslation } from "../../i18n";
 import type { CreateGoalPayload } from "../../services/goal.service";
 import { fetchBudgetNetWorth } from "../../services/netWorth.service";
 import type { SavingsGoalItem } from "../../types/budget.types";
@@ -47,6 +48,7 @@ export function GoalFormSheet({
   onSubmit,
   onDelete
 }: GoalFormSheetProps) {
+  const { t } = useTranslation('savingsSharedDomain');
   const isEditing = Boolean(initialGoal);
   const [targetInput, setTargetInput] = useState('');
   const [name, setName] = useState('');
@@ -108,13 +110,13 @@ export function GoalFormSheet({
     setErrorMessage(null);
 
     if (numericTarget <= 0) {
-      setErrorMessage('Veuillez saisir un objectif supérieur à 0 €.');
+      setErrorMessage(t('goalTargetMustBePositive'));
       return;
     }
 
     const trimmedName = name.trim();
     if (!trimmedName) {
-      setErrorMessage('Veuillez saisir un nom d’objectif.');
+      setErrorMessage(t('goalNameRequired'));
       return;
     }
 
@@ -133,7 +135,7 @@ export function GoalFormSheet({
       setErrorMessage(
         error instanceof Error
           ? error.message
-          : 'Impossible d’enregistrer cet objectif pour le moment.'
+          : t('goalSaveError')
       );
     }
   };
@@ -148,7 +150,7 @@ export function GoalFormSheet({
       setErrorMessage(
         error instanceof Error
           ? error.message
-          : 'Impossible de supprimer cet objectif pour le moment.'
+          : t('goalDeleteError')
       );
     }
   };
@@ -157,7 +159,7 @@ export function GoalFormSheet({
     <BottomSheet
       isOpen={isOpen}
       onClose={onClose}
-      title={isEditing ? 'Modifier l’objectif' : 'Ajouter un objectif d’épargne'}
+      title={isEditing ? t('goalFormEditTitle') : t('goalFormAddTitle')}
     >
       <form
         method="post"
@@ -179,7 +181,7 @@ export function GoalFormSheet({
         <AmountHeroField
           value={targetInput}
           onChange={setTargetInput}
-          subtitle={`Objectif restant à atteindre : ${formatCurrency(remainingToReach)}`}
+          subtitle={t('goalRemainingToReach', { amount: formatCurrency(remainingToReach) })}
           subtitleTone={remainingToReach === 0 && numericTarget > 0 ? 'emerald' : 'neutral'}
           subtitleTestId="live-goal-target-remaining"
         />
@@ -189,7 +191,7 @@ export function GoalFormSheet({
         <div className="space-y-3">
           <div className="rounded-2xl border border-slate-100 bg-white px-4 py-3 shadow-card dark:border-slate-800 dark:bg-slate-900">
             <label htmlFor={nameInputId} className="block text-xs font-semibold text-slate-500">
-              Nom
+              {t('nameLabel')}
             </label>
             <input
               id={nameInputId}
@@ -197,7 +199,7 @@ export function GoalFormSheet({
               maxLength={80}
               value={name}
               onChange={(event) => setName(event.target.value)}
-              placeholder="Nom du projet (ex. Voyage Bali)"
+              placeholder={t('goalNamePlaceholder')}
               className="mt-1 min-h-11 w-full bg-transparent text-base font-semibold text-slate-900 placeholder:font-normal placeholder:text-slate-400 focus:outline-none dark:text-slate-50"
             />
           </div>
@@ -213,9 +215,9 @@ export function GoalFormSheet({
                     htmlFor={initialInputId}
                     className="block text-xs font-semibold text-slate-500"
                   >
-                    Épargne déjà constituée (optionnel)
+                    {t('goalInitialSavingsLabel')}
                   </label>
-                  <p className="text-[11px] text-slate-400">Avant Eparnio</p>
+                  <p className="text-[11px] text-slate-400">{t('goalBeforeEparnio')}</p>
                 </div>
               </div>
               <div className="flex items-center gap-1">
@@ -246,12 +248,12 @@ export function GoalFormSheet({
                     htmlFor={deadlineInputId}
                     className="block text-xs font-semibold text-slate-500"
                   >
-                    Échéance (optionnel)
+                    {t('goalDeadlineLabel')}
                   </label>
                   <p className="text-xs font-semibold text-slate-700">
                     {deadlineValue
                       ? formatFullDate(`${deadlineValue}T12:00:00.000Z`)
-                      : 'Aucune échéance'}
+                      : t('goalNoDeadline')}
                   </p>
                 </div>
               </div>
@@ -266,8 +268,8 @@ export function GoalFormSheet({
             {netWorth && netWorth.accounts.length > 0 && (
               <div className="mt-3 border-t border-slate-100 pt-3 dark:border-slate-700">
                 <DropdownSelect
-                  label="Placé sur le compte (optionnel)"
-                  emptyOptionLabel="Aucun compte lié"
+                  label={t('goalLinkedAccountLabel')}
+                  emptyOptionLabel={t('goalNoLinkedAccount')}
                   value={assetAccountId}
                   onChange={setAssetAccountId}
                   options={netWorth.accounts
@@ -293,7 +295,7 @@ export function GoalFormSheet({
               if (info.status === 'active') {
                 return (
                   <p className="mt-2 rounded-xl bg-violet-50 px-3 py-1.5 text-xs font-semibold text-violet-700 dark:bg-violet-950/50 dark:text-violet-300">
-                    Mensualité conseillée : {formatCurrency(info.monthlySuggestedAmount)} / mois
+                    {t('goalSuggestedMonthly', { amount: formatCurrency(info.monthlySuggestedAmount) })}
                   </p>
                 );
               }
@@ -322,7 +324,7 @@ export function GoalFormSheet({
 
         <div className="space-y-2 pt-1">
           <Button type="submit" variant="primary" fullWidth disabled={isSubmitting}>
-            {isSubmitting ? 'Enregistrement...' : isEditing ? 'Enregistrer' : 'Ajouter'}
+            {isSubmitting ? t('saving') : isEditing ? t('save') : t('add')}
           </Button>
 
           {isEditing && onDelete && (
@@ -336,7 +338,7 @@ export function GoalFormSheet({
                   onClick={() => setIsConfirmingDelete(true)}
                 >
                   <Trash2 className="h-4 w-4" aria-hidden="true" />
-                  Supprimer
+                  {t('delete')}
                 </Button>
               ) : (
                 <div className="flex gap-2">
@@ -347,7 +349,7 @@ export function GoalFormSheet({
                     disabled={isSubmitting}
                     onClick={() => setIsConfirmingDelete(false)}
                   >
-                    Annuler
+                    {t('cancel')}
                   </Button>
                   <Button
                     type="button"
@@ -356,7 +358,7 @@ export function GoalFormSheet({
                     disabled={isSubmitting}
                     onClick={handleConfirmDelete}
                   >
-                    Confirmer la suppression
+                    {t('confirmDelete')}
                   </Button>
                 </div>
               )}

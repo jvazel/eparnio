@@ -3,6 +3,7 @@ import { ChevronRight, Database, Layers, Plus, Scale, Settings, Smartphone, Tras
 import { type FormEvent, useEffect, useState } from 'react';
 import { BottomSheet } from '../../components/ui/BottomSheet';
 import { Button } from '../../components/ui/Button';
+import { useTranslation } from '../../i18n';
 import { MembersList } from '../shared-budget/MembersList';
 import { getApiErrorMessage } from '../../services/api';
 import {
@@ -71,6 +72,7 @@ export function BudgetSettingsSheet({
   onOpenCalculator,
   budgetViewMode = 'advanced'
 }: BudgetSettingsSheetProps) {
+  const { t } = useTranslation('budgetToolsDomain');
   const isAdvancedMode = budgetViewMode === 'advanced';
   const queryClient = useQueryClient();
   const [mode, setMode] = useState<'edit' | 'create'>(initialMode);
@@ -115,12 +117,12 @@ export function BudgetSettingsSheet({
     setError(null);
 
     if (!name.trim()) {
-      setError('Veuillez saisir un nom pour cet espace budget.');
+      setError(t('settingsNameRequiredError'));
       return;
     }
 
     if (!Number.isInteger(budgetStartDay) || budgetStartDay < 1 || budgetStartDay > 31) {
-      setError('Le jour de début de cycle doit être compris entre 1 et 31.');
+      setError(t('settingsStartDayRangeError'));
       return;
     }
 
@@ -144,7 +146,7 @@ export function BudgetSettingsSheet({
         onClose();
       }
     } catch (err) {
-      setError(getApiErrorMessage(err, 'Impossible d’enregistrer cet espace budgétaire.'));
+      setError(getApiErrorMessage(err, t('settingsSaveError')));
     } finally {
       setIsSaving(false);
     }
@@ -160,7 +162,7 @@ export function BudgetSettingsSheet({
       onBudgetDeleted(budget.id);
       onClose();
     } catch (err) {
-      setError(getApiErrorMessage(err, 'Impossible de supprimer cet espace budgétaire.'));
+      setError(getApiErrorMessage(err, t('settingsDeleteError')));
     } finally {
       setIsSaving(false);
     }
@@ -175,7 +177,7 @@ export function BudgetSettingsSheet({
       setActiveBudgetState(response.budget);
       await queryClient.invalidateQueries({ queryKey: ['budgets'] });
     } catch (err) {
-      setError(getApiErrorMessage(err, 'Impossible de générer un lien d’invitation.'));
+      setError(getApiErrorMessage(err, t('settingsInviteError')));
     } finally {
       setIsMemberBusy(false);
     }
@@ -196,7 +198,7 @@ export function BudgetSettingsSheet({
       setActiveBudgetState(response.budget);
       await queryClient.invalidateQueries({ queryKey: ['budgets'] });
     } catch (err) {
-      setError(getApiErrorMessage(err, 'Impossible de modifier le rôle du membre.'));
+      setError(getApiErrorMessage(err, t('settingsMemberRoleError')));
     } finally {
       setIsMemberBusy(false);
     }
@@ -215,7 +217,7 @@ export function BudgetSettingsSheet({
         onClose();
       }
     } catch (err) {
-      setError(getApiErrorMessage(err, 'Impossible de retirer ce membre de l’espace.'));
+      setError(getApiErrorMessage(err, t('settingsRemoveMemberError')));
     } finally {
       setIsMemberBusy(false);
     }
@@ -234,20 +236,20 @@ export function BudgetSettingsSheet({
     <BottomSheet
       isOpen={isOpen}
       onClose={onClose}
-      title={mode === 'create' ? 'Nouvel espace budget' : 'Paramètres de l’espace'}
+      title={mode === 'create' ? t('settingsTitleCreate') : t('settingsTitleEdit')}
     >
       <div className="space-y-4 pb-2">
         {mode === 'edit' && currentBudget ? (
           <div
             role="tablist"
-            aria-label="Sections des paramètres de l’espace"
+            aria-label={t('settingsTabsAria')}
             className="grid grid-cols-3 gap-1 rounded-2xl bg-slate-100 p-1 dark:bg-slate-800/80"
           >
             {(
               [
-                { id: 'general', label: 'Général', icon: Settings },
-                { id: 'members', label: 'Membres', icon: Users },
-                { id: 'data', label: 'Données', icon: Database }
+                { id: 'general', label: t('settingsTabGeneral'), icon: Settings },
+                { id: 'members', label: t('settingsTabMembers'), icon: Users },
+                { id: 'data', label: t('settingsTabData'), icon: Database }
               ] as const
             ).map(({ id, label, icon: Icon }) => {
               const isSelected = activeSection === id;
@@ -283,7 +285,7 @@ export function BudgetSettingsSheet({
                 htmlFor="budget-space-name"
                 className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-200"
               >
-                Nom de l’espace
+                {t('settingsSpaceNameLabel')}
               </label>
               <input
                 id="budget-space-name"
@@ -292,7 +294,7 @@ export function BudgetSettingsSheet({
                 required
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                placeholder="Ex. Budget Couple, Vacances..."
+                placeholder={t('settingsSpaceNamePlaceholder')}
                 className="min-h-11 w-full rounded-xl border border-slate-200 bg-white px-3.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-violet-500 focus:outline-none focus:ring-2 focus:ring-violet-200 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-50 dark:placeholder:text-slate-500"
               />
             </div>
@@ -300,7 +302,7 @@ export function BudgetSettingsSheet({
             {mode === 'create' ? (
               <fieldset>
                 <legend className="mb-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200">
-                  Type d’espace
+                  {t('settingsSpaceTypeLegend')}
                 </legend>
                 <div className="grid grid-cols-2 gap-2">
                   <label
@@ -318,7 +320,7 @@ export function BudgetSettingsSheet({
                       onChange={() => setType('personal')}
                       className="sr-only"
                     />
-                    Personnel
+                    {t('settingsTypePersonal')}
                   </label>
                   <label
                     className={`flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-xl border px-3 text-xs font-semibold ${
@@ -335,7 +337,7 @@ export function BudgetSettingsSheet({
                       onChange={() => setType('shared')}
                       className="sr-only"
                     />
-                    Partagé
+                    {t('settingsTypeShared')}
                   </label>
                 </div>
               </fieldset>
@@ -346,7 +348,7 @@ export function BudgetSettingsSheet({
                 htmlFor="budget-space-start-day"
                 className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-200"
               >
-                Jour de début du cycle (1 à 31)
+                {t('settingsStartDayLabel')}
               </label>
               <input
                 id="budget-space-start-day"
@@ -370,10 +372,10 @@ export function BudgetSettingsSheet({
 
             <Button type="submit" fullWidth disabled={isSaving}>
               {isSaving
-                ? 'Validation...'
+                ? t('settingsValidating')
                 : mode === 'create'
-                  ? 'Créer l’espace'
-                  : 'Enregistrer les modifications'}
+                  ? t('settingsCreateSpaceButton')
+                  : t('settingsSaveChangesButton')}
             </Button>
           </form>
         ) : null}
@@ -383,7 +385,7 @@ export function BudgetSettingsSheet({
             {isAdvancedMode || onOpenCalculator ? (
               <div className="space-y-1.5">
                 <p className="px-1 text-[11px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
-                  Outils intelligents
+                  {t('settingsSmartToolsHeading')}
                 </p>
                 <div className="divide-y divide-slate-100 overflow-hidden rounded-2xl border border-slate-200/80 bg-white dark:divide-slate-800 dark:border-slate-800 dark:bg-slate-900">
                   {isAdvancedMode ? (
@@ -398,10 +400,10 @@ export function BudgetSettingsSheet({
                         </span>
                         <span className="min-w-0 flex-1">
                           <span className="block text-sm font-semibold text-slate-900 dark:text-slate-50">
-                            Scénarios de budget
+                            {t('settingsTemplatesTitle')}
                           </span>
                           <span className="block truncate text-xs text-slate-500 dark:text-slate-400">
-                            Mois Normal, Mois Serré, Vacances
+                            {t('settingsTemplatesSubtitle')}
                           </span>
                         </span>
                         <ChevronRight className="h-4 w-4 shrink-0 text-slate-400" aria-hidden="true" />
@@ -417,10 +419,10 @@ export function BudgetSettingsSheet({
                         </span>
                         <span className="min-w-0 flex-1">
                           <span className="block text-sm font-semibold text-slate-900 dark:text-slate-50">
-                            Règles d’auto-catégorisation
+                            {t('settingsPayeeRulesTitle')}
                           </span>
                           <span className="block truncate text-xs text-slate-500 dark:text-slate-400">
-                            Tri automatique des imports CSV &amp; saisie
+                            {t('settingsPayeeRulesSubtitle')}
                           </span>
                         </span>
                         <ChevronRight className="h-4 w-4 shrink-0 text-slate-400" aria-hidden="true" />
@@ -436,10 +438,10 @@ export function BudgetSettingsSheet({
                         </span>
                         <span className="min-w-0 flex-1">
                           <span className="block text-sm font-semibold text-slate-900 dark:text-slate-50">
-                            Apple Pay &amp; Raccourcis
+                            {t('settingsApplePayTitle')}
                           </span>
                           <span className="block truncate text-xs text-slate-500 dark:text-slate-400">
-                            Saisie express via Raccourcis iOS / Partage
+                            {t('settingsApplePaySubtitle')}
                           </span>
                         </span>
                         <ChevronRight className="h-4 w-4 shrink-0 text-slate-400" aria-hidden="true" />
@@ -461,10 +463,10 @@ export function BudgetSettingsSheet({
                       </span>
                       <span className="min-w-0 flex-1">
                         <span className="block text-sm font-semibold text-slate-900 dark:text-slate-50">
-                          Calculateur 50/50 &amp; Prorata
+                          {t('settingsCalculatorTitle')}
                         </span>
                         <span className="block truncate text-xs text-slate-500 dark:text-slate-400">
-                          Répartir équitablement les apports
+                          {t('settingsCalculatorSubtitle')}
                         </span>
                       </span>
                       <ChevronRight className="h-4 w-4 shrink-0 text-slate-400" aria-hidden="true" />
@@ -477,14 +479,14 @@ export function BudgetSettingsSheet({
             <div className="space-y-2 pt-1">
               <Button variant="secondary" fullWidth onClick={switchToCreateMode}>
                 <Plus className="h-4 w-4" aria-hidden="true" />
-                Créer un nouvel espace budget
+                {t('settingsCreateNewSpaceButton')}
               </Button>
 
               {canDelete && isOwner ? (
                 confirmDelete ? (
                   <div className="space-y-2 rounded-2xl border border-red-200 bg-red-50 p-3 dark:border-red-900/60 dark:bg-red-950/40">
                     <p className="text-xs font-semibold text-red-700 dark:text-red-300">
-                      Supprimer définitivement « {currentBudget.name} » ?
+                      {t('settingsConfirmDeletePrompt', { name: currentBudget.name })}
                     </p>
                     <div className="flex gap-2">
                       <Button
@@ -492,7 +494,7 @@ export function BudgetSettingsSheet({
                         className="flex-1"
                         onClick={() => setConfirmDelete(false)}
                       >
-                        Annuler
+                        {t('settingsCancel')}
                       </Button>
                       <Button
                         variant="danger"
@@ -500,14 +502,14 @@ export function BudgetSettingsSheet({
                         disabled={isSaving}
                         onClick={handleDelete}
                       >
-                        Confirmer la suppression
+                        {t('settingsConfirmDeleteButton')}
                       </Button>
                     </div>
                   </div>
                 ) : (
                   <Button variant="danger" fullWidth onClick={() => setConfirmDelete(true)}>
                     <Trash2 className="h-4 w-4" aria-hidden="true" />
-                    Supprimer cet espace
+                    {t('settingsDeleteSpaceButton')}
                   </Button>
                 )
               ) : null}

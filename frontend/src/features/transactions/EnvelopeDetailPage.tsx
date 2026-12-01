@@ -6,6 +6,7 @@ import { Button } from '../../components/ui/Button';
 import { Card } from '../../components/ui/Card';
 import { ListFilterBar } from '../../components/ui/ListFilterBar';
 import { RingGauge } from '../../components/ui/RingGauge';
+import { useTranslation } from '../../i18n';
 import type { BudgetMember, EnvelopeItem, TransactionItem } from '../../types/budget.types';
 import { formatCurrency } from '../../utils/format';
 import { TransactionHistory } from './TransactionHistory';
@@ -63,6 +64,7 @@ export function EnvelopeDetailPage({
   onCoverOverspend,
   onDeleteEnvelope
 }: EnvelopeDetailPageProps) {
+  const { t } = useTranslation('transactionsDomain');
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [isCoverSheetOpen, setIsCoverSheetOpen] = useState(false);
   const [showRebalance, setShowRebalance] = useState(false);
@@ -136,15 +138,15 @@ export function EnvelopeDetailPage({
     setRebalanceError(null);
     const parsed = Number.parseFloat(rebalanceAmount.replace(',', '.'));
     if (!activeTargetId) {
-      setRebalanceError('Aucune autre enveloppe disponible.');
+      setRebalanceError(t('rebalanceNoOtherEnvelope'));
       return;
     }
     if (!Number.isFinite(parsed) || parsed <= 0) {
-      setRebalanceError('Saisis un montant supérieur à 0 €.');
+      setRebalanceError(t('rebalanceAmountPositive'));
       return;
     }
     if (parsed > allocated) {
-      setRebalanceError('Montant supérieur au budget de cette enveloppe.');
+      setRebalanceError(t('rebalanceExceedsBudget'));
       return;
     }
 
@@ -161,7 +163,7 @@ export function EnvelopeDetailPage({
         <button
           type="button"
           onClick={onBack}
-          aria-label="Retour aux enveloppes"
+          aria-label={t('backToEnvelopesAria')}
           className="inline-flex h-11 w-11 items-center justify-center rounded-2xl bg-white text-slate-800 shadow-card transition-transform active:scale-95 dark:border dark:border-slate-800 dark:bg-slate-900 dark:text-slate-100"
         >
           <ArrowLeft className="h-5 w-5" aria-hidden="true" />
@@ -180,7 +182,7 @@ export function EnvelopeDetailPage({
         <button
           type="button"
           onClick={() => setIsSettingsOpen(true)}
-          aria-label="Réglages de l’enveloppe"
+          aria-label={t('envelopeSettingsAria')}
           className="inline-flex h-11 w-11 items-center justify-center rounded-2xl bg-white text-slate-800 shadow-card transition-transform active:scale-95 dark:border dark:border-slate-800 dark:bg-slate-900 dark:text-slate-100"
         >
           <Settings className="h-5 w-5" aria-hidden="true" />
@@ -191,14 +193,14 @@ export function EnvelopeDetailPage({
         {/* Carte Synthèse & Jauge Circulaire */}
         <Card className="p-5">
           <p className="text-center text-sm font-semibold text-slate-700 dark:text-slate-200">
-            Reste dans l’enveloppe
+            {t('remainingInEnvelopeHeading')}
           </p>
 
           <div className="mt-3 flex justify-center">
             <RingGauge
               value={spent}
               max={available > 0 ? available : 1}
-              label="Dépensé"
+              label={t('spentLabel')}
               size={172}
               strokeWidth={15}
               accentColor={spent < 0 ? '#10B981' : isOver ? '#EF4444' : undefined}
@@ -209,14 +211,14 @@ export function EnvelopeDetailPage({
             <div className="mt-4 rounded-2xl border border-rose-200/80 bg-rose-50/70 p-3 dark:border-rose-900/60 dark:bg-rose-950/30">
               <div className="flex items-center justify-between gap-3">
                 <p className="text-xs font-semibold text-rose-700 dark:text-rose-300">
-                  Dépassement de {formatCurrency(Math.abs(available - spent))}
+                  {t('overspendAmount', { amount: formatCurrency(Math.abs(available - spent)) })}
                 </p>
                 <button
                   type="button"
                   onClick={() => setIsCoverSheetOpen(true)}
                   className="shrink-0 rounded-xl bg-rose-600 px-3 py-1.5 text-xs font-bold text-white shadow-sm transition active:scale-95"
                 >
-                  Combler le dépassement
+                  {t('coverOverspendButton')}
                 </button>
               </div>
             </div>
@@ -224,11 +226,13 @@ export function EnvelopeDetailPage({
 
           <div className="mt-4">
             <p className="text-center text-sm font-semibold text-slate-700 dark:text-slate-200">
-              Détail
+              {t('detailHeading')}
             </p>
             <div className="mt-2 grid grid-cols-2 gap-3 text-center">
               <div>
-                <p className="text-xs font-medium text-slate-500 dark:text-slate-400">Objectif</p>
+                <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
+                  {t('goalLabel')}
+                </p>
                 <p
                   className="mt-0.5 text-sm font-bold tabular-nums"
                   style={{ color: accentColor }}
@@ -237,7 +241,9 @@ export function EnvelopeDetailPage({
                 </p>
               </div>
               <div>
-                <p className="text-xs font-medium text-slate-500 dark:text-slate-400">Restant</p>
+                <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
+                  {t('remainingLabel')}
+                </p>
                 <p
                   className="mt-0.5 text-sm font-bold tabular-nums"
                   style={{ color: accentColor }}
@@ -248,9 +254,14 @@ export function EnvelopeDetailPage({
             </div>
             {rollover !== 0 ? (
               <p className="mt-2.5 text-center text-[11px] text-slate-500 dark:text-slate-400">
-                Budget du mois {formatCurrency(allocated)}{' '}
-                {rollover > 0 ? `+ ${formatCurrency(rollover)}` : `− ${formatCurrency(Math.abs(rollover))}`}{' '}
-                reportés − {formatCurrency(spent)} dépensés
+                {t('rolloverBreakdown', {
+                  allocated: formatCurrency(allocated),
+                  rolloverSigned:
+                    rollover > 0
+                      ? `+ ${formatCurrency(rollover)}`
+                      : `− ${formatCurrency(Math.abs(rollover))}`,
+                  spent: formatCurrency(spent)
+                })}
               </p>
             ) : null}
           </div>
@@ -259,18 +270,18 @@ export function EnvelopeDetailPage({
         {/* Historique des dépenses */}
         <section className="space-y-2.5">
           <h2 className="text-base font-bold text-slate-900 dark:text-slate-50">
-            Historique des dépenses
+            {t('expenseHistoryHeading')}
           </h2>
           {transactions.length > 0 ? (
             <ListFilterBar
               searchQuery={searchQuery}
               onSearchChange={setSearchQuery}
-              searchPlaceholder="Rechercher une dépense…"
+              searchPlaceholder={t('searchExpensePlaceholder')}
               sortOptions={[
-                { value: 'date_desc', label: 'Plus récentes' },
-                { value: 'date_asc', label: 'Plus anciennes' },
-                { value: 'amount_desc', label: 'Montant ↓' },
-                { value: 'amount_asc', label: 'Montant ↑' }
+                { value: 'date_desc', label: t('sortNewest') },
+                { value: 'date_asc', label: t('sortOldest') },
+                { value: 'amount_desc', label: t('sortAmountDesc') },
+                { value: 'amount_asc', label: t('sortAmountAsc') }
               ]}
               sortBy={sortBy}
               onSortChange={(val) =>
@@ -279,7 +290,7 @@ export function EnvelopeDetailPage({
               filterPills={
                 isSharedBudget
                   ? [
-                      { value: 'all', label: 'Tous' },
+                      { value: 'all', label: t('filterAll') },
                       ...members.map((m) => ({
                         value: m.userId,
                         label: `${m.avatarEmoji} ${m.displayName}`
@@ -315,14 +326,17 @@ export function EnvelopeDetailPage({
 
       {/* FAB Bleu + */}
       <div className="fixed bottom-6 right-5 z-30">
-        <QuickAddButton onClick={onAddExpense} ariaLabel={`Ajouter une dépense dans ${envelope.name}`} />
+        <QuickAddButton
+          onClick={onAddExpense}
+          ariaLabel={t('addExpenseInEnvelopeAria', { name: envelope.name })}
+        />
       </div>
 
       {/* Tiroir Réglages de l'enveloppe ⚙️ */}
       <BottomSheet
         isOpen={isSettingsOpen}
         onClose={handleCloseSettings}
-        title={`Réglages — ${envelope.name}`}
+        title={t('settingsSheetTitle', { name: envelope.name })}
       >
         <div className="space-y-3">
           <Button
@@ -335,7 +349,7 @@ export function EnvelopeDetailPage({
             }}
           >
             <Pencil className="mr-2 h-4 w-4" aria-hidden="true" />
-            Modifier l’enveloppe
+            {t('envelopeEditTitle')}
           </Button>
 
           {otherEnvelopes.length > 0 && (
@@ -349,7 +363,7 @@ export function EnvelopeDetailPage({
               }}
             >
               <ArrowLeftRight className="mr-2 h-4 w-4" aria-hidden="true" />
-              Rééquilibrer avec une autre enveloppe
+              {t('rebalanceWithOtherButton')}
             </Button>
           )}
 
@@ -360,7 +374,7 @@ export function EnvelopeDetailPage({
                   htmlFor="rebalance-target-page"
                   className="mb-1 block text-xs font-semibold text-slate-600 dark:text-slate-300"
                 >
-                  Transférer vers
+                  {t('transferToLabel')}
                 </label>
                 <select
                   id="rebalance-target-page"
@@ -380,7 +394,7 @@ export function EnvelopeDetailPage({
                   htmlFor="rebalance-amount-page"
                   className="mb-1 block text-xs font-semibold text-slate-600 dark:text-slate-300"
                 >
-                  Montant à transférer (€)
+                  {t('transferAmountLabel')}
                 </label>
                 <input
                   id="rebalance-amount-page"
@@ -388,7 +402,7 @@ export function EnvelopeDetailPage({
                   inputMode="decimal"
                   value={rebalanceAmount}
                   onChange={(event) => setRebalanceAmount(event.target.value)}
-                  placeholder="Ex. 25"
+                  placeholder={t('transferAmountPlaceholder')}
                   className="min-h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm font-bold tabular-nums text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-50"
                 />
               </div>
@@ -404,7 +418,7 @@ export function EnvelopeDetailPage({
                 disabled={isRebalancing}
                 onClick={() => void handleRebalanceSubmit()}
               >
-                {isRebalancing ? 'Transfert...' : 'Confirmer le transfert'}
+                {isRebalancing ? t('transferringButton') : t('confirmTransferButton')}
               </Button>
             </div>
           )}
@@ -417,12 +431,12 @@ export function EnvelopeDetailPage({
               onClick={() => setConfirmDeleteEnvelope(true)}
             >
               <Trash2 className="mr-2 h-4 w-4" aria-hidden="true" />
-              Supprimer l’enveloppe
+              {t('deleteEnvelopeButton')}
             </Button>
           ) : (
             <div className="space-y-2 rounded-2xl border border-red-200 bg-red-50 p-3 dark:border-red-900/50 dark:bg-red-950/30">
               <p className="text-xs font-medium text-red-700 dark:text-red-300">
-                Confirmer la suppression définitive de cette enveloppe et de ses dépenses ?
+                {t('confirmDeleteEnvelopeMessage')}
               </p>
               <div className="flex gap-2">
                 <Button
@@ -431,7 +445,7 @@ export function EnvelopeDetailPage({
                   fullWidth
                   onClick={() => setConfirmDeleteEnvelope(false)}
                 >
-                  Annuler
+                  {t('cancelButton')}
                 </Button>
                 <Button
                   type="button"
@@ -440,7 +454,7 @@ export function EnvelopeDetailPage({
                   disabled={isDeletingEnvelope}
                   onClick={() => void onDeleteEnvelope(envelope.id)}
                 >
-                  {isDeletingEnvelope ? 'Suppression...' : 'Supprimer'}
+                  {isDeletingEnvelope ? t('deletingButton') : t('deleteButton')}
                 </Button>
               </div>
             </div>

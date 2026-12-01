@@ -1,6 +1,7 @@
 import { Check, Lock, Minus, Plus, Unlock } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { BottomSheet } from '../../components/ui/BottomSheet';
+import { useTranslation } from '../../i18n';
 import type { AllocationTarget, AllocationTargetPreset } from '../../types/budget.types';
 import { formatCurrency } from '../../utils/format';
 
@@ -116,9 +117,16 @@ export function AllocationTargetSheet({
   isSaving = false,
   onSave
 }: AllocationTargetSheetProps) {
+  const { t } = useTranslation('analyticsDomain');
   const [target, setTarget] = useState<AllocationTarget>(initialTarget ?? DEFAULT_TARGET);
   const [lockedKey, setLockedKey] = useState<AllocationKey | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+
+  const presetLabels: Record<Exclude<AllocationTargetPreset, 'custom'>, string> = {
+    classic: t('allocPresetClassic'),
+    tight: t('allocPresetTight'),
+    saver: t('allocPresetSaver')
+  };
 
   useEffect(() => {
     if (isOpen) {
@@ -160,7 +168,7 @@ export function AllocationTargetSheet({
       await onSave(target);
       onClose();
     } catch {
-      setErrorMessage('Impossible d’enregistrer votre répartition cible pour le moment.');
+      setErrorMessage(t('allocSaveError'));
     }
   };
 
@@ -170,18 +178,18 @@ export function AllocationTargetSheet({
     color: string;
     barCls: string;
   }> = [
-    { key: 'fixedPct', label: 'Dépenses fixes', color: '#8B5CF6', barCls: 'bg-violet-500' },
-    { key: 'variablePct', label: 'Enveloppes variables', color: '#3B82F6', barCls: 'bg-blue-500' },
-    { key: 'savingsPct', label: 'Épargne', color: '#22C55E', barCls: 'bg-emerald-500' }
+    { key: 'fixedPct', label: t('allocFixedLabel'), color: '#8B5CF6', barCls: 'bg-violet-500' },
+    { key: 'variablePct', label: t('allocVariableLabel'), color: '#3B82F6', barCls: 'bg-blue-500' },
+    { key: 'savingsPct', label: t('allocSavingsLabel'), color: '#22C55E', barCls: 'bg-emerald-500' }
   ];
 
   const totalPct = target.fixedPct + target.variablePct + target.savingsPct;
 
   return (
-    <BottomSheet isOpen={isOpen} onClose={onClose} title="Ma répartition cible">
+    <BottomSheet isOpen={isOpen} onClose={onClose} title={t('allocSheetTitle')}>
       <div className="space-y-4 pb-6">
         <p className="text-xs text-slate-500 dark:text-slate-400">
-          Choisissez un repère adapté à votre situation ou ajustez librement vos pourcentages.
+          {t('allocSheetDesc')}
         </p>
 
         {/* Grille 2x2 des profils types + Personnalisé */}
@@ -200,7 +208,7 @@ export function AllocationTargetSheet({
                 }`}
               >
                 <span className="text-xs font-bold text-slate-900 dark:text-slate-100">
-                  {preset.emoji} {preset.label}
+                  {preset.emoji} {presetLabels[preset.id]}
                 </span>
                 <span className="mt-0.5 text-[11px] font-medium tabular-nums text-slate-500 dark:text-slate-400">
                   {preset.subtitle}
@@ -219,7 +227,7 @@ export function AllocationTargetSheet({
             }`}
           >
             <span className="text-xs font-bold text-slate-900 dark:text-slate-100">
-              🎛️ Personnalisé
+              🎛️ {t('allocCustomLabel')}
             </span>
             <span className="mt-0.5 text-[11px] font-medium tabular-nums text-slate-500 dark:text-slate-400">
               {target.fixedPct} / {target.variablePct} / {target.savingsPct}
@@ -250,10 +258,10 @@ export function AllocationTargetSheet({
             ) : null}
           </div>
           <div className="flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400">
-            <span>Répartition équilibrée automatiquement</span>
+            <span>{t('allocAutoBalanced')}</span>
             <span className="inline-flex items-center gap-1 font-semibold tabular-nums text-emerald-600 dark:text-emerald-400">
               <Check className="h-3.5 w-3.5" aria-hidden="true" />
-              Total : {totalPct} %
+              {t('allocTotalPct', { pct: totalPct })}
             </span>
           </div>
         </div>
@@ -294,7 +302,9 @@ export function AllocationTargetSheet({
                       type="button"
                       onClick={() => setLockedKey(isLocked ? null : row.key)}
                       aria-label={
-                        isLocked ? `Déverrouiller ${row.label}` : `Verrouiller ${row.label}`
+                        isLocked
+                          ? t('allocUnlockAria', { label: row.label })
+                          : t('allocLockAria', { label: row.label })
                       }
                       className={`flex h-7 w-7 items-center justify-center rounded-lg border transition ${
                         isLocked
@@ -316,7 +326,7 @@ export function AllocationTargetSheet({
                     type="button"
                     disabled={isLocked || value <= 0}
                     onClick={() => handleChangeValue(row.key, value - 5)}
-                    aria-label={`Diminuer ${row.label} de 5 %`}
+                    aria-label={t('allocDecreaseAria', { label: row.label })}
                     className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700 disabled:opacity-40 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
                   >
                     <Minus className="h-3.5 w-3.5" aria-hidden="true" />
@@ -329,7 +339,7 @@ export function AllocationTargetSheet({
                     step={1}
                     disabled={isLocked}
                     value={value}
-                    aria-label={`Pourcentage cible pour ${row.label}`}
+                    aria-label={t('allocRangeAria', { label: row.label })}
                     onChange={(e) => handleChangeValue(row.key, Number(e.target.value))}
                     className="h-2 flex-1 cursor-pointer accent-violet-600 disabled:opacity-40"
                   />
@@ -338,7 +348,7 @@ export function AllocationTargetSheet({
                     type="button"
                     disabled={isLocked || value >= 100}
                     onClick={() => handleChangeValue(row.key, value + 5)}
-                    aria-label={`Augmenter ${row.label} de 5 %`}
+                    aria-label={t('allocIncreaseAria', { label: row.label })}
                     className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700 disabled:opacity-40 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
                   >
                     <Plus className="h-3.5 w-3.5" aria-hidden="true" />
@@ -361,7 +371,7 @@ export function AllocationTargetSheet({
           onClick={() => void handleSubmit()}
           className="min-h-12 w-full rounded-2xl bg-[#1D7DFA] py-3.5 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-600 disabled:opacity-50"
         >
-          {isSaving ? 'Enregistrement…' : 'Enregistrer ma cible'}
+          {isSaving ? t('allocSaving') : t('allocSaveBtn')}
         </button>
       </div>
     </BottomSheet>

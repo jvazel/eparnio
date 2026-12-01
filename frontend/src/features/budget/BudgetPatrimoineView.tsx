@@ -12,6 +12,7 @@ import {
 } from 'recharts';
 import { DropdownSelect } from '../../components/ui/DropdownSelect';
 import { NumericKeypad } from '../../components/ui/NumericKeypad';
+import { useTranslation } from '../../i18n';
 import { formatDateKeyDDMMYYYY } from '../../services/calendar.service';
 import {
   createAssetAccount,
@@ -31,12 +32,12 @@ interface BudgetPatrimoineViewProps {
   goals?: SavingsGoalItem[];
 }
 
-const CATEGORY_OPTIONS: Array<{ key: AssetCategory; label: string; icon: string }> = [
-  { key: 'cash', label: 'Liquidités', icon: '🏦' },
-  { key: 'investment', label: 'Placements', icon: '📈' },
-  { key: 'real_estate', label: 'Immobilier', icon: '🏠' },
-  { key: 'crypto', label: 'Crypto', icon: '₿' },
-  { key: 'liability', label: 'Crédit / Passif', icon: '💳' },
+const CATEGORY_OPTION_KEYS: Array<{ key: AssetCategory; labelKey: string; icon: string }> = [
+  { key: 'cash', labelKey: 'patrimoineCategoryCash', icon: '🏦' },
+  { key: 'investment', labelKey: 'patrimoineCategoryInvestment', icon: '📈' },
+  { key: 'real_estate', labelKey: 'patrimoineCategoryRealEstate', icon: '🏠' },
+  { key: 'crypto', labelKey: 'patrimoineCategoryCrypto', icon: '₿' },
+  { key: 'liability', labelKey: 'patrimoineCategoryLiability', icon: '💳' },
 ];
 
 export function BudgetPatrimoineView({
@@ -44,6 +45,7 @@ export function BudgetPatrimoineView({
   activePeriodId,
   goals = [],
 }: BudgetPatrimoineViewProps) {
+  const { t } = useTranslation('budgetToolsDomain');
   const queryClient = useQueryClient();
   const [editingAccount, setEditingAccount] = useState<AssetAccountDTO | null>(null);
   const [categoryFilter, setCategoryFilter] = useState<AssetCategory | 'all'>('all');
@@ -70,9 +72,9 @@ export function BudgetPatrimoineView({
   const createMutation = useMutation({
     mutationFn: () => {
       const parsed = Number.parseFloat(amountInput.replace(',', '.')) || 0;
-      const cat = CATEGORY_OPTIONS.find((c) => c.key === newCategory);
+      const cat = CATEGORY_OPTION_KEYS.find((c) => c.key === newCategory);
       return createAssetAccount(budgetId, {
-        name: newName.trim() || cat?.label || 'Compte',
+        name: newName.trim() || (cat ? t(cat.labelKey) : t('patrimoineDefaultAccountName')),
         category: newCategory,
         icon: cat?.icon || '🏦',
         currentBalance: parsed,
@@ -95,7 +97,7 @@ export function BudgetPatrimoineView({
         (trimmedName && trimmedName !== editingAccount.name) ||
         newCategory !== editingAccount.category
       ) {
-        const cat = CATEGORY_OPTIONS.find((c) => c.key === newCategory);
+        const cat = CATEGORY_OPTION_KEYS.find((c) => c.key === newCategory);
         await updateAssetAccount(budgetId, editingAccount.id, {
           name: trimmedName || editingAccount.name,
           category: newCategory,
@@ -174,7 +176,7 @@ export function BudgetPatrimoineView({
           <div className="flex items-center gap-2">
             <Landmark className="w-4 h-4 text-violet-600 dark:text-violet-400" />
             <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100">
-              Patrimoine Net
+              {t('patrimoineTitle')}
             </h3>
           </div>
           <button
@@ -186,7 +188,7 @@ export function BudgetPatrimoineView({
             className="px-3 py-1.5 rounded-full bg-violet-600 text-white text-xs font-semibold flex items-center gap-1"
           >
             <Plus className="w-3.5 h-3.5" />
-            Ajouter un compte
+            {t('patrimoineAddAccount')}
           </button>
         </div>
 
@@ -206,13 +208,13 @@ export function BudgetPatrimoineView({
 
         <div className="grid grid-cols-2 gap-2 text-xs">
           <div className="p-2.5 rounded-xl bg-emerald-50 dark:bg-emerald-900/30">
-            <p className="text-emerald-700 dark:text-emerald-300">Actifs</p>
+            <p className="text-emerald-700 dark:text-emerald-300">{t('patrimoineAssets')}</p>
             <p className="font-bold tabular-nums text-emerald-700 dark:text-emerald-200">
               {netWorth.totalAssets.toLocaleString('fr-FR')} €
             </p>
           </div>
           <div className="p-2.5 rounded-xl bg-red-50 dark:bg-red-900/30">
-            <p className="text-red-700 dark:text-red-300">Passifs / Crédits</p>
+            <p className="text-red-700 dark:text-red-300">{t('patrimoineLiabilities')}</p>
             <p className="font-bold tabular-nums text-red-700 dark:text-red-200">
               {netWorth.totalLiabilities.toLocaleString('fr-FR')} €
             </p>
@@ -224,7 +226,7 @@ export function BudgetPatrimoineView({
       {netWorth.history.length > 0 && (
         <div className="bg-white dark:bg-slate-800 rounded-2xl border border-slate-100/80 dark:border-slate-700/80 shadow-[0_4px_20px_-2px_rgba(15,23,42,0.05)] p-4">
           <h4 className="text-xs font-bold text-slate-700 dark:text-slate-300 mb-2">
-            Évolution du patrimoine
+            {t('patrimoineEvolutionTitle')}
           </h4>
           <div className="h-36 w-full">
             <ResponsiveContainer width="100%" height="100%">
@@ -247,7 +249,7 @@ export function BudgetPatrimoineView({
                       minimumFractionDigits: 2,
                       maximumFractionDigits: 2,
                     })} €`,
-                    'Patrimoine net',
+                    t('patrimoineNetWorthSeries'),
                   ]}
                   contentStyle={{
                     borderRadius: '12px',
@@ -259,7 +261,7 @@ export function BudgetPatrimoineView({
                 <Line
                   type="monotone"
                   dataKey="netWorth"
-                  name="Patrimoine net"
+                  name={t('patrimoineNetWorthSeries')}
                   stroke="#7C3AED"
                   strokeWidth={2.5}
                   dot={{ r: 3 }}
@@ -272,14 +274,14 @@ export function BudgetPatrimoineView({
 
       {/* Filtre par catégorie */}
       <DropdownSelect
-        label="Filtrer par catégorie"
+        label={t('patrimoineFilterCategoryLabel')}
         value={categoryFilter}
         onChange={(v) => setCategoryFilter(v as AssetCategory | 'all')}
         options={[
-          { value: 'all', label: 'Toutes les catégories', icon: '📋' },
-          ...CATEGORY_OPTIONS.map((c) => ({
+          { value: 'all', label: t('patrimoineAllCategories'), icon: '📋' },
+          ...CATEGORY_OPTION_KEYS.map((c) => ({
             value: c.key,
-            label: c.label,
+            label: t(c.labelKey),
             icon: c.icon,
           })),
         ]}
@@ -290,10 +292,10 @@ export function BudgetPatrimoineView({
         <div className="bg-white dark:bg-slate-800 rounded-2xl border border-slate-100/80 dark:border-slate-700/80 shadow-sm p-6 text-center space-y-3">
           <p className="text-3xl">🏦</p>
           <h4 className="text-sm font-bold text-slate-900 dark:text-slate-100">
-            Aucun compte patrimonial
+            {t('patrimoineEmptyTitle')}
           </h4>
           <p className="text-xs text-slate-500 dark:text-slate-400">
-            Ajoutez votre Livret A, PEA, bien immobilier ou crédit pour suivre votre Patrimoine Net.
+            {t('patrimoineEmptyDesc')}
           </p>
           <button
             type="button"
@@ -304,7 +306,7 @@ export function BudgetPatrimoineView({
             className="px-4 py-2.5 rounded-2xl bg-violet-600 text-white text-xs font-semibold inline-flex items-center gap-1.5"
           >
             <Plus className="w-3.5 h-3.5" />
-            Ajouter mon premier compte
+            {t('patrimoineAddFirstAccount')}
           </button>
         </div>
       ) : (
@@ -312,13 +314,13 @@ export function BudgetPatrimoineView({
         {netWorth.accounts
           .filter((acc) => categoryFilter === 'all' || acc.category === categoryFilter)
           .map((acc) => {
-            const catLabel =
-              CATEGORY_OPTIONS.find((c) => c.key === acc.category)?.label ?? acc.category;
+            const catItem = CATEGORY_OPTION_KEYS.find((c) => c.key === acc.category);
+            const catLabel = catItem ? t(catItem.labelKey) : acc.category;
             return (
           <button
             key={acc.id}
             type="button"
-            aria-label={`Modifier ${acc.name}`}
+            aria-label={t('patrimoineEditAccountAria', { name: acc.name })}
             onClick={() => {
               setEditingAccount(acc);
               setSheetTab('operation');
@@ -341,7 +343,10 @@ export function BudgetPatrimoineView({
                   {catLabel}
                   {acc.linkedGoals.length > 0 && (
                     <span className="text-violet-600 dark:text-violet-400">
-                      {' '}• Projets : {acc.linkedGoals.map((g) => g.name).join(', ')}
+                      {' '}
+                      {t('patrimoineLinkedGoals', {
+                        goals: acc.linkedGoals.map((g) => g.name).join(', '),
+                      })}
                     </span>
                   )}
                 </p>
@@ -390,14 +395,14 @@ export function BudgetPatrimoineView({
               <h3 className="text-base font-bold text-slate-900 dark:text-slate-100">
                 {editingAccount
                   ? editingAccount.name
-                  : 'Nouveau compte patrimonial'}
+                  : t('patrimoineNewAccountTitle')}
               </h3>
               <div className="flex items-center gap-1.5">
                 {editingAccount && (
                   <>
                     <button
                       type="button"
-                      aria-label="Voir l'historique"
+                      aria-label={t('patrimoineViewHistoryAria')}
                       onClick={() => {
                         setFullHistoryAccount(editingAccount);
                         setHistorySearch('');
@@ -409,7 +414,7 @@ export function BudgetPatrimoineView({
                     </button>
                     <button
                       type="button"
-                      aria-label="Paramètres du compte"
+                      aria-label={t('patrimoineAccountSettingsAria')}
                       onClick={() =>
                         setSheetTab((prev) => (prev === 'settings' ? 'operation' : 'settings'))
                       }
@@ -447,9 +452,9 @@ export function BudgetPatrimoineView({
                 <div className="grid grid-cols-3 gap-1.5 bg-slate-200/70 dark:bg-slate-800 p-1 rounded-2xl">
                   {(
                     [
-                      { key: 'add', label: '+ Ajouter', activeClass: 'bg-emerald-500 text-white shadow-sm' },
-                      { key: 'withdraw', label: '− Retirer', activeClass: 'bg-red-500 text-white shadow-sm' },
-                      { key: 'set', label: '= Solde', activeClass: 'bg-violet-600 text-white shadow-sm' },
+                      { key: 'add', label: t('patrimoineModeAdd'), activeClass: 'bg-emerald-500 text-white shadow-sm' },
+                      { key: 'withdraw', label: t('patrimoineModeWithdraw'), activeClass: 'bg-red-500 text-white shadow-sm' },
+                      { key: 'set', label: t('patrimoineModeSet'), activeClass: 'bg-violet-600 text-white shadow-sm' },
                     ] as const
                   ).map((m) => (
                     <button
@@ -467,7 +472,7 @@ export function BudgetPatrimoineView({
                   ))}
                 </div>
                 <p className="text-xs text-center text-slate-500 dark:text-slate-400 tabular-nums">
-                  Nouveau solde :{' '}
+                  {t('patrimoineNewBalancePrefix')}{' '}
                   <strong>
                     {(editMode === 'add'
                       ? editingAccount.currentBalance +
@@ -497,16 +502,16 @@ export function BudgetPatrimoineView({
                       type="text"
                       value={newName}
                       onChange={(e) => setNewName(e.target.value)}
-                      placeholder="Nom du compte"
+                      placeholder={t('patrimoineAccountNamePlaceholder')}
                       className="w-full text-xs rounded-xl bg-slate-50 dark:bg-slate-700 px-2.5 py-2 text-slate-900 dark:text-slate-100 outline-none"
                     />
                     <DropdownSelect
-                      label="Catégorie"
+                      label={t('patrimoineCategoryLabel')}
                       value={newCategory}
                       onChange={(v) => setNewCategory(v as AssetCategory)}
-                      options={CATEGORY_OPTIONS.map((c) => ({
+                      options={CATEGORY_OPTION_KEYS.map((c) => ({
                         value: c.key,
-                        label: c.label,
+                        label: t(c.labelKey),
                         icon: c.icon,
                       }))}
                     />
@@ -517,13 +522,17 @@ export function BudgetPatrimoineView({
                       type="text"
                       value={opLabel}
                       onChange={(e) => setOpLabel(e.target.value)}
-                      placeholder="Libellé de l'opération (ex. Virement, Intérêts...)"
+                      placeholder={t('patrimoineOpLabelPlaceholder')}
                       className="w-full text-sm bg-transparent text-slate-900 dark:text-slate-100 outline-none"
                     />
                       {editMode !== 'set' && (
                         <div className="space-y-2">
                           <DropdownSelect
-                            label={editMode === 'add' ? 'Source' : 'Destination'}
+                            label={
+                              editMode === 'add'
+                                ? t('patrimoineSourceLabel')
+                                : t('patrimoineDestinationLabel')
+                            }
                             value={counterpartyType}
                             onChange={(v) => {
                               setCounterpartyType(
@@ -536,10 +545,10 @@ export function BudgetPatrimoineView({
                               setCounterpartyId('');
                             }}
                             options={[
-                              { value: 'external', label: 'Externe', icon: '🌐' },
-                              { value: 'asset', label: 'Autre compte patrimoine', icon: '🏦' },
+                              { value: 'external', label: t('patrimoineCounterpartyExternal'), icon: '🌐' },
+                              { value: 'asset', label: t('patrimoineCounterpartyAsset'), icon: '🏦' },
                               ...(goals.length > 0
-                                ? [{ value: 'savings_goal', label: 'Objectif d’épargne', icon: '🐷' }]
+                                ? [{ value: 'savings_goal', label: t('patrimoineCounterpartySavingsGoal'), icon: '🐷' }]
                                 : []),
                               ...(activePeriodId
                                 ? [
@@ -547,8 +556,8 @@ export function BudgetPatrimoineView({
                                       value: 'budget_period',
                                       label:
                                         editMode === 'add'
-                                          ? 'Restant à répartir du mois'
-                                          : 'Budget du mois',
+                                          ? t('patrimoineCounterpartyBudgetRemaining')
+                                          : t('patrimoineCounterpartyBudgetMonth'),
                                       icon: '📅',
                                     },
                                   ]
@@ -558,8 +567,8 @@ export function BudgetPatrimoineView({
 
                           {counterpartyType === 'asset' && (
                             <DropdownSelect
-                              label="Compte contrepartie"
-                              emptyOptionLabel="Choisir un compte..."
+                              label={t('patrimoineCounterpartyAccountLabel')}
+                              emptyOptionLabel={t('patrimoineCounterpartyAccountEmpty')}
                               value={counterpartyId}
                               onChange={setCounterpartyId}
                               options={netWorth.accounts
@@ -575,8 +584,8 @@ export function BudgetPatrimoineView({
 
                           {counterpartyType === 'savings_goal' && (
                             <DropdownSelect
-                              label="Objectif contrepartie"
-                              emptyOptionLabel="Choisir un objectif..."
+                              label={t('patrimoineCounterpartyGoalLabel')}
+                              emptyOptionLabel={t('patrimoineCounterpartyGoalEmpty')}
                               value={counterpartyId}
                               onChange={setCounterpartyId}
                               options={goals.map((g) => ({
@@ -597,16 +606,16 @@ export function BudgetPatrimoineView({
                     type="text"
                     value={newName}
                     onChange={(e) => setNewName(e.target.value)}
-                    placeholder="Nom du compte (ex. Livret A, PEA...)"
+                    placeholder={t('patrimoineNewAccountPlaceholder')}
                     className="w-full text-sm bg-transparent text-slate-900 dark:text-slate-100 outline-none"
                   />
                   <DropdownSelect
-                    label="Catégorie"
+                    label={t('patrimoineCategoryLabel')}
                     value={newCategory}
                     onChange={(v) => setNewCategory(v as AssetCategory)}
-                    options={CATEGORY_OPTIONS.map((c) => ({
+                    options={CATEGORY_OPTION_KEYS.map((c) => ({
                       value: c.key,
-                      label: c.label,
+                      label: t(c.labelKey),
                       icon: c.icon,
                     }))}
                   />
@@ -624,7 +633,7 @@ export function BudgetPatrimoineView({
               }
               className="w-full py-3.5 rounded-2xl bg-[#1D7DFA] text-white font-semibold text-sm"
             >
-              Enregistrer
+              {t('patrimoineSave')}
             </button>
 
             {editingAccount && (
@@ -634,7 +643,7 @@ export function BudgetPatrimoineView({
                 onClick={() => deleteMutation.mutate()}
                 className="w-full py-2.5 rounded-2xl bg-red-50 dark:bg-red-900/30 text-red-600 dark:text-red-400 font-semibold text-xs"
               >
-                {deleteMutation.isPending ? 'Suppression...' : 'Supprimer ce compte'}
+                {deleteMutation.isPending ? t('patrimoineDeleting') : t('patrimoineDeleteAccount')}
               </button>
             )}
           </div>
@@ -648,7 +657,7 @@ export function BudgetPatrimoineView({
             <button
               type="button"
               onClick={() => setFullHistoryAccount(null)}
-              aria-label="Retour au patrimoine"
+              aria-label={t('patrimoineBackAria')}
               className="inline-flex h-11 w-11 items-center justify-center rounded-2xl bg-white text-slate-800 shadow-card transition-transform active:scale-95 dark:border dark:border-slate-800 dark:bg-slate-900 dark:text-slate-100"
             >
               <ArrowLeft className="h-5 w-5" aria-hidden="true" />
@@ -658,7 +667,9 @@ export function BudgetPatrimoineView({
                 {fullHistoryAccount.icon} {fullHistoryAccount.name}
               </p>
               <p className="text-xs text-slate-500 dark:text-slate-400 tabular-nums">
-                Solde : {fullHistoryAccount.currentBalance.toFixed(2)} €
+                {t('patrimoineBalanceDisplay', {
+                  amount: fullHistoryAccount.currentBalance.toFixed(2),
+                })}
               </p>
             </div>
           </div>
@@ -670,7 +681,7 @@ export function BudgetPatrimoineView({
                 type="text"
                 value={historySearch}
                 onChange={(e) => setHistorySearch(e.target.value)}
-                placeholder="Rechercher un libellé ou une contrepartie..."
+                placeholder={t('patrimoineHistorySearchPlaceholder')}
                 className="w-full text-xs bg-transparent text-slate-900 dark:text-slate-100 outline-none"
               />
             </div>
@@ -715,14 +726,16 @@ export function BudgetPatrimoineView({
                           {op.amount.toFixed(2)} €
                         </p>
                         <p className="text-[11px] text-slate-400 tabular-nums">
-                          Solde : {op.balanceAfter.toFixed(2)} €
+                          {t('patrimoineBalanceDisplay', {
+                            amount: op.balanceAfter.toFixed(2),
+                          })}
                         </p>
                       </div>
                       {op.id && (
                         <button
                           type="button"
                           disabled={deleteOpMutation.isPending}
-                          aria-label={`Supprimer l'opération ${op.label}`}
+                          aria-label={t('patrimoineDeleteOpAria', { label: op.label })}
                           onClick={() =>
                             deleteOpMutation.mutate({
                               assetId: fullHistoryAccount.id,

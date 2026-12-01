@@ -1,5 +1,6 @@
 import { CalendarClock, ChevronRight, Sparkles } from 'lucide-react';
 import { Card } from '../../components/ui/Card';
+import { useTranslation } from '../../i18n';
 import type { WeeklyDigestResult } from '../../services/weeklyHabit.service';
 import { formatCurrency } from '../../utils/format';
 
@@ -10,23 +11,24 @@ export interface WeeklyDigestCardProps {
 
 const RHYTHM_META = {
   serene: {
-    label: 'Rythme serein',
+    labelKey: 'weeklyRhythmSerene',
     badgeClass:
       'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300'
   },
   watch: {
-    label: 'À surveiller',
+    labelKey: 'weeklyRhythmWatch',
     badgeClass:
       'bg-amber-100 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300'
   },
   adjust: {
-    label: 'Ajustement conseillé',
+    labelKey: 'weeklyRhythmAdjust',
     badgeClass:
       'bg-blue-100 text-blue-700 dark:bg-blue-950/60 dark:text-blue-300'
   }
 } as const;
 
 export function WeeklyDigestCard({ digest, onOpenDigest }: WeeklyDigestCardProps) {
+  const { t } = useTranslation('analyticsDomain');
   const meta = RHYTHM_META[digest.rhythmStatus];
 
   return (
@@ -46,22 +48,24 @@ export function WeeklyDigestCard({ digest, onOpenDigest }: WeeklyDigestCardProps
         <div className="min-w-0 flex-1 space-y-1">
           <div className="flex flex-wrap items-center gap-2">
             <span className="text-sm font-bold text-slate-900 dark:text-slate-50">
-              Point du dimanche
+              {t('weeklyDigestTitle')}
             </span>
             <span
               className={`inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-semibold ${meta.badgeClass}`}
             >
-              {meta.label}
+              {t(meta.labelKey)}
             </span>
           </div>
           <p className="text-xs text-slate-500 dark:text-slate-400">
             <span className="font-bold tabular-nums text-slate-700 dark:text-slate-200">
-              {formatCurrency(digest.dailyAllowance)}/jour
+              {t('pacePerDay', { amount: formatCurrency(digest.dailyAllowance) })}
             </span>{' '}
             ·{' '}
             {digest.upcomingFixedCharges.length > 0
-              ? `${digest.upcomingFixedCharges.length} charge${digest.upcomingFixedCharges.length > 1 ? 's' : ''} fixe${digest.upcomingFixedCharges.length > 1 ? 's' : ''} cette semaine`
-              : 'Aucune charge fixe cette semaine'}
+              ? digest.upcomingFixedCharges.length > 1
+                ? t('weeklyFixedCountMany', { count: digest.upcomingFixedCharges.length })
+                : t('weeklyFixedCountOne', { count: digest.upcomingFixedCharges.length })
+              : t('weeklyNoFixedCharges')}
           </p>
         </div>
 

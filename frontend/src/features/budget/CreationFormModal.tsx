@@ -1,5 +1,6 @@
 import { RefreshCw, Trash2 } from 'lucide-react';
 import { type FormEvent, useEffect, useId, useMemo, useState } from 'react';
+import { useTranslation } from '../../i18n';
 import { triggerHaptic } from '../../utils/haptics';
 import { BottomSheet } from '../../components/ui/BottomSheet';
 import { Button } from '../../components/ui/Button';
@@ -35,11 +36,11 @@ interface PillarFormConfig {
   defaultColor: string;
   headerIcons: readonly [string, string, string];
   emojis: readonly string[];
-  createTitle: string;
-  editTitle: string;
-  namePlaceholder: string;
-  recurringLabel: string;
-  memberLabel: string;
+  createTitleKey: string;
+  editTitleKey: string;
+  namePlaceholderKey: string;
+  recurringLabelKey: string;
+  memberLabelKey: string;
   showScheduleCards: boolean;
 }
 
@@ -49,11 +50,11 @@ const PILLAR_FORM_CONFIG: Record<FormPillar, PillarFormConfig> = {
     defaultColor: '#16A34A',
     headerIcons: ['💵', '💰', '🏦'],
     emojis: ['💵', '💰', '🏦', '💼', '🎁', '📈', '🧾', '🤝'],
-    createTitle: 'Ajouter un revenu',
-    editTitle: 'Modifier le revenu',
-    namePlaceholder: 'Nom de mon revenu (ex. Salaire)',
-    recurringLabel: 'Revenu récurrent',
-    memberLabel: 'Apporté par',
+    createTitleKey: 'incomeCreateTitle',
+    editTitleKey: 'incomeEditTitle',
+    namePlaceholderKey: 'incomeNamePlaceholder',
+    recurringLabelKey: 'incomeRecurringLabel',
+    memberLabelKey: 'incomeMemberLabel',
     showScheduleCards: true
   },
   fixed_charge: {
@@ -61,11 +62,11 @@ const PILLAR_FORM_CONFIG: Record<FormPillar, PillarFormConfig> = {
     defaultColor: '#4F46E5',
     headerIcons: ['🏠', '🚗', '📱'],
     emojis: ['🏠', '⚡', '💧', '📱', '🚗', '🍿', '🛡️', '💡', '🔥', '💳', '🎓', '🏋️'],
-    createTitle: 'Ajouter une dépense fixe',
-    editTitle: 'Modifier la dépense fixe',
-    namePlaceholder: 'Nom de ma dépense (ex. Loyer)',
-    recurringLabel: 'Dépense récurrente',
-    memberLabel: 'Payé par',
+    createTitleKey: 'fixedChargeCreateTitle',
+    editTitleKey: 'fixedChargeEditTitle',
+    namePlaceholderKey: 'fixedChargeNamePlaceholder',
+    recurringLabelKey: 'fixedChargeRecurringLabel',
+    memberLabelKey: 'fixedChargeMemberLabel',
     showScheduleCards: true
   },
   variable_envelope: {
@@ -73,11 +74,11 @@ const PILLAR_FORM_CONFIG: Record<FormPillar, PillarFormConfig> = {
     defaultColor: '#16A34A',
     headerIcons: ['🛒', '🍽️', '🛍️'],
     emojis: ['🛒', '🍽️', '🛍️', '⛽', '🎉', '🐶', '💅', '🏥', '🎁', '☕', '🚌', '🖤'],
-    createTitle: 'Ajouter une enveloppe',
-    editTitle: 'Modifier l’enveloppe',
-    namePlaceholder: 'Nom de l’enveloppe (ex. Courses)',
-    recurringLabel: '',
-    memberLabel: 'Responsable',
+    createTitleKey: 'envelopeCreateTitle',
+    editTitleKey: 'envelopeEditTitle',
+    namePlaceholderKey: 'envelopeNamePlaceholder',
+    recurringLabelKey: '',
+    memberLabelKey: 'envelopeMemberLabel',
     showScheduleCards: false
   }
 };
@@ -117,6 +118,7 @@ export function CreationFormModal({
   onSubmit,
   onDelete
 }: CreationFormModalProps) {
+  const { t } = useTranslation('transactionsDomain');
   const config = PILLAR_FORM_CONFIG[pillar];
   const isEditing = Boolean(initialItem);
   const { defaultIcon, defaultColor, headerIcons, emojis: emojiChoices, showScheduleCards } = config;
@@ -207,20 +209,20 @@ export function CreationFormModal({
     return Math.round((raw + Number.EPSILON) * 100) / 100;
   }, [currentRemainingToAllocate, initialItem, numericAmount, pillar]);
 
-  const modalTitle = isEditing ? config.editTitle : config.createTitle;
+  const modalTitle = isEditing ? t(config.editTitleKey) : t(config.createTitleKey);
 
   const handleFormSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setErrorMessage(null);
 
     if (numericAmount <= 0) {
-      setErrorMessage('Veuillez saisir un montant supérieur à 0 €.');
+      setErrorMessage(t('errorAmountPositive'));
       return;
     }
 
     const trimmedName = name.trim();
     if (!trimmedName) {
-      setErrorMessage('Veuillez saisir un libellé.');
+      setErrorMessage(t('errorNameRequired'));
       return;
     }
 
@@ -231,15 +233,13 @@ export function CreationFormModal({
       if (recurrenceLimitMode === 'count') {
         const parsed = Number.parseInt(remainingCountInput, 10);
         if (!remainingCountInput || Number.isNaN(parsed) || parsed < 1 || parsed > 600) {
-          setErrorMessage('Veuillez saisir un nombre de mensualités valide (1 à 600).');
+          setErrorMessage(t('errorInstallmentsRange'));
           return;
         }
         parsedRemainingCount = parsed;
       } else if (recurrenceLimitMode === 'end_date') {
         if (!endDateValue || endDateValue < dateValue) {
-          setErrorMessage(
-            'La date de fin doit être renseignée et postérieure ou égale à la date de début.'
-          );
+          setErrorMessage(t('errorEndDateInvalid'));
           return;
         }
         resolvedEndDateIso = new Date(`${endDateValue}T23:59:59.999Z`).toISOString();
@@ -271,11 +271,7 @@ export function CreationFormModal({
       triggerHaptic('success');
       onClose();
     } catch (error) {
-      setErrorMessage(
-        error instanceof Error
-          ? error.message
-          : 'Impossible d’enregistrer cet élément pour le moment.'
-      );
+      setErrorMessage(error instanceof Error ? error.message : t('errorSaveItem'));
     }
   };
 
@@ -287,11 +283,7 @@ export function CreationFormModal({
       triggerHaptic('success');
       onClose();
     } catch (error) {
-      setErrorMessage(
-        error instanceof Error
-          ? error.message
-          : 'Impossible de supprimer cet élément pour le moment.'
-      );
+      setErrorMessage(error instanceof Error ? error.message : t('errorDeleteItem'));
     }
   };
 
@@ -320,7 +312,9 @@ export function CreationFormModal({
         <AmountHeroField
           value={amountInput}
           onChange={setAmountInput}
-          subtitle={`Restant à répartir : ${formatCurrency(projectedRemainingToAllocate)}`}
+          subtitle={t('remainingToAllocate', {
+            amount: formatCurrency(projectedRemainingToAllocate)
+          })}
           subtitleTone={
             projectedRemainingToAllocate < 0
               ? 'red'
@@ -338,7 +332,7 @@ export function CreationFormModal({
         <div className="space-y-3">
           <div className="rounded-2xl border border-slate-100 bg-white px-4 py-3 shadow-card dark:border-slate-800 dark:bg-slate-900">
             <label htmlFor={nameInputId} className="block text-xs font-semibold text-slate-500">
-              Nom
+              {t('nameLabel')}
             </label>
             <input
               id={nameInputId}
@@ -346,7 +340,7 @@ export function CreationFormModal({
               maxLength={80}
               value={name}
               onChange={(event) => setName(event.target.value)}
-              placeholder={config.namePlaceholder}
+              placeholder={t(config.namePlaceholderKey)}
               className="mt-1 min-h-11 w-full bg-transparent text-base font-semibold text-slate-900 placeholder:font-normal placeholder:text-slate-400 focus:outline-none dark:text-slate-50"
             />
           </div>
@@ -366,10 +360,10 @@ export function CreationFormModal({
                     </span>
                     <div>
                       <p className="text-sm font-semibold text-slate-900 dark:text-slate-50">
-                        Ajouter chaque mois
+                        {t('addEveryMonth')}
                       </p>
                       <p className="text-xs text-slate-500 dark:text-slate-400">
-                        {config.recurringLabel} · Inclus gratuitement
+                        {t('includedForFree', { label: t(config.recurringLabelKey) })}
                       </p>
                     </div>
                   </div>
@@ -386,7 +380,7 @@ export function CreationFormModal({
                   <div className="space-y-3 border-t border-slate-100 pt-3 dark:border-slate-800">
                     <fieldset>
                       <legend className="mb-1.5 text-xs font-semibold text-slate-500 dark:text-slate-400">
-                        Fréquence
+                        {t('frequencyLegend')}
                       </legend>
                       <div className="grid grid-cols-2 gap-2">
                         {RECURRENCE_FREQUENCY_OPTIONS.map((option) => {
@@ -417,14 +411,14 @@ export function CreationFormModal({
 
                     <fieldset>
                       <legend className="mb-1.5 text-xs font-semibold text-slate-500 dark:text-slate-400">
-                        Limite optionnelle
+                        {t('optionalLimitLegend')}
                       </legend>
                       <div className="grid grid-cols-3 gap-1.5">
                         {(
                           [
-                            { value: 'none', label: 'Aucune' },
-                            { value: 'count', label: 'Mensualités' },
-                            { value: 'end_date', label: 'Date de fin' }
+                            { value: 'none', label: t('limitNone') },
+                            { value: 'count', label: t('limitCount') },
+                            { value: 'end_date', label: t('limitEndDate') }
                           ] as const
                         ).map((modeOption) => {
                           const isSelected = recurrenceLimitMode === modeOption.value;
@@ -458,7 +452,7 @@ export function CreationFormModal({
                           htmlFor={remainingCountInputId}
                           className="block text-xs font-semibold text-slate-600 dark:text-slate-300"
                         >
-                          Nombre de mensualités restantes
+                          {t('remainingInstallmentsLabel')}
                         </label>
                         <input
                           id={remainingCountInputId}
@@ -472,14 +466,14 @@ export function CreationFormModal({
                             setRemainingCountInput(event.target.value.replace(/\D+/g, ''))
                           }
                           aria-describedby={remainingCountHintId}
-                          placeholder="Ex. 3"
+                          placeholder={t('remainingInstallmentsPlaceholder')}
                           className="min-h-11 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm font-semibold tabular-nums text-slate-900 focus:border-violet-500 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-50"
                         />
                         <p
                           id={remainingCountHintId}
                           className="text-[11px] text-slate-500 dark:text-slate-400"
                         >
-                          Échéance en cours incluse (ex. 3 pour un paiement en 3x).
+                          {t('remainingInstallmentsHint')}
                         </p>
                       </div>
                     )}
@@ -490,7 +484,7 @@ export function CreationFormModal({
                           htmlFor={endDateInputId}
                           className="block text-xs font-semibold text-slate-600 dark:text-slate-300"
                         >
-                          Date de fin de récurrence
+                          {t('recurrenceEndDateLabel')}
                         </label>
                         <input
                           id={endDateInputId}
@@ -506,7 +500,7 @@ export function CreationFormModal({
                           id={endDateHintId}
                           className="text-[11px] text-slate-500 dark:text-slate-400"
                         >
-                          Dernier jour inclus pour la reconduction automatique.
+                          {t('recurrenceEndDateHint')}
                         </p>
                       </div>
                     )}
@@ -521,10 +515,10 @@ export function CreationFormModal({
               <label className="flex cursor-pointer items-center justify-between gap-3">
                 <div>
                   <p className="text-sm font-semibold text-slate-900 dark:text-slate-50">
-                    Reporter le solde au mois suivant
+                    {t('rolloverTitle')}
                   </p>
                   <p className="text-xs text-slate-500">
-                    Utile pour les budgets annuels ou imprévus
+                    {t('rolloverSubtitle')}
                   </p>
                 </div>
                 <input
@@ -546,7 +540,7 @@ export function CreationFormModal({
                         : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300'
                     }`}
                   >
-                    Positif uniquement
+                    {t('rolloverPositiveOnly')}
                   </button>
                   <button
                     type="button"
@@ -557,7 +551,7 @@ export function CreationFormModal({
                         : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300'
                     }`}
                   >
-                    Positif et négatif
+                    {t('rolloverBoth')}
                   </button>
                 </div>
               )}
@@ -566,7 +560,7 @@ export function CreationFormModal({
 
           {isSharedBudget && (
             <MemberPayerSelector
-              label={config.memberLabel}
+              label={t(config.memberLabelKey)}
               members={members}
               selectedMemberId={memberId}
               currentUserId={currentUserId}
@@ -596,10 +590,10 @@ export function CreationFormModal({
         <div className="space-y-2 pt-1">
           <Button type="submit" variant="primary" fullWidth disabled={isSubmitting}>
             {isSubmitting
-              ? 'Enregistrement...'
+              ? t('savingButton')
               : isEditing
-                ? 'Enregistrer'
-                : 'Ajouter'}
+                ? t('saveButton')
+                : t('addButton')}
           </Button>
 
           {isEditing && onDelete && (
@@ -613,7 +607,7 @@ export function CreationFormModal({
                   onClick={() => setIsConfirmingDelete(true)}
                 >
                   <Trash2 className="h-4 w-4" aria-hidden="true" />
-                  Supprimer
+                  {t('deleteButton')}
                 </Button>
               ) : (
                 <div className="flex gap-2">
@@ -624,7 +618,7 @@ export function CreationFormModal({
                     disabled={isSubmitting}
                     onClick={() => setIsConfirmingDelete(false)}
                   >
-                    Annuler
+                    {t('cancelButton')}
                   </Button>
                   <Button
                     type="button"
@@ -633,7 +627,7 @@ export function CreationFormModal({
                     disabled={isSubmitting}
                     onClick={handleConfirmDelete}
                   >
-                    Confirmer la suppression
+                    {t('confirmDeleteButton')}
                   </Button>
                 </div>
               )}

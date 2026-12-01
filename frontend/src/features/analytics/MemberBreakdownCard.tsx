@@ -2,6 +2,7 @@ import { CheckCircle2, Users } from 'lucide-react';
 import { useState } from 'react';
 import { Badge } from '../../components/ui/Badge';
 import { Card } from '../../components/ui/Card';
+import { useTranslation } from '../../i18n';
 import type { MemberBreakdownItem } from '../../types/budget.types';
 import { formatCurrency } from '../../utils/format';
 
@@ -53,6 +54,7 @@ export interface MemberBreakdownCardProps {
  * lorsque l'espace actif est un budget partagé (`shared`).
  */
 export function MemberBreakdownCard({ members, currentUserId }: MemberBreakdownCardProps) {
+  const { t } = useTranslation('analyticsDomain');
   const [isSettled, setIsSettled] = useState(false);
 
   if (members.length === 0) {
@@ -71,9 +73,11 @@ export function MemberBreakdownCard({ members, currentUserId }: MemberBreakdownC
           >
             <Users className="h-4 w-4" />
           </span>
-          <h2 className="text-sm font-bold text-slate-900 dark:text-slate-50">Bilan par membre</h2>
+          <h2 className="text-sm font-bold text-slate-900 dark:text-slate-50">
+            {t('memberBreakdownTitle')}
+          </h2>
         </div>
-        <Badge tone="violet">Budget partagé</Badge>
+        <Badge tone="violet">{t('memberSharedBadge')}</Badge>
       </div>
 
       {settlement ? (
@@ -81,13 +85,15 @@ export function MemberBreakdownCard({ members, currentUserId }: MemberBreakdownC
           {isSettled ? (
             <span className="flex items-center gap-1.5 font-semibold text-emerald-700 dark:text-emerald-300">
               <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
-              Équilibre réglé pour ce mois
+              {t('memberSettled')}
             </span>
           ) : (
             <>
               <span>
-                <strong>{settlement.fromName}</strong> doit{' '}
-                <strong className="tabular-nums">{formatCurrency(settlement.amount)}</strong> à{' '}
+                <strong>{settlement.fromName}</strong>
+                {t('memberOwes')}
+                <strong className="tabular-nums">{formatCurrency(settlement.amount)}</strong>
+                {t('memberTo')}
                 <strong>{settlement.toName}</strong>
               </span>
               <button
@@ -95,7 +101,7 @@ export function MemberBreakdownCard({ members, currentUserId }: MemberBreakdownC
                 onClick={() => setIsSettled(true)}
                 className="shrink-0 rounded-lg bg-violet-600 px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-violet-700"
               >
-                Marquer comme réglé
+                {t('memberMarkSettled')}
               </button>
             </>
           )}
@@ -129,14 +135,14 @@ export function MemberBreakdownCard({ members, currentUserId }: MemberBreakdownC
                       <span className="truncate text-sm font-bold text-slate-900">
                         {member.displayName}
                       </span>
-                      {isSelf && <Badge tone="neutral">Moi</Badge>}
+                      {isSelf && <Badge tone="neutral">{t('memberSelfBadge')}</Badge>}
                     </div>
                     <p className="text-[11px] text-slate-500">
-                      Part apports :{' '}
+                      {t('memberIncomeShare')}
                       <span className="font-semibold tabular-nums">
                         {member.incomeSharePercentage.toFixed(1)}%
                       </span>{' '}
-                      · Part paiements :{' '}
+                      · {t('memberExpensesShare')}
                       <span className="font-semibold tabular-nums">
                         {member.expensesSharePercentage.toFixed(1)}%
                       </span>
@@ -152,13 +158,13 @@ export function MemberBreakdownCard({ members, currentUserId }: MemberBreakdownC
 
               <div className="mt-2.5 grid grid-cols-2 gap-2 border-t border-slate-200/70 pt-2 text-xs">
                 <div>
-                  <p className="text-[11px] text-slate-500">Apports versés</p>
+                  <p className="text-[11px] text-slate-500">{t('memberContributions')}</p>
                   <p className="font-bold tabular-nums text-emerald-700">
                     {formatCurrency(member.incomeContributed)}
                   </p>
                 </div>
                 <div className="text-right">
-                  <p className="text-[11px] text-slate-500">Dépenses réglées</p>
+                  <p className="text-[11px] text-slate-500">{t('memberExpensesPaid')}</p>
                   <p className="font-bold tabular-nums text-slate-900">
                     {formatCurrency(member.expensesPaid)}
                   </p>

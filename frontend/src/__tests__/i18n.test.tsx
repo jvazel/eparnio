@@ -1,0 +1,59 @@
+import { act, render, screen } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { BottomNav } from '../components/layout/BottomNav';
+import { changeLanguage, getIntlLocale, resources, translate } from '../i18n';
+import { formatMonthLabel } from '../utils/format';
+
+function collectKeys(obj: Record<string, unknown>, prefix = ''): string[] {
+  const keys: string[] = [];
+  for (const [k, v] of Object.entries(obj)) {
+    const path = prefix ? `${prefix}.${k}` : k;
+    if (v && typeof v === 'object' && !Array.isArray(v)) {
+      keys.push(...collectKeys(v as Record<string, unknown>, path));
+    } else {
+      keys.push(path);
+    }
+  }
+  return keys.sort();
+}
+
+describe('Étape 92 — Internationalisation (i18n FR/EN)', () => {
+  afterEach(() => {
+    changeLanguage('fr');
+  });
+
+  it('garantit une parité stricte de toutes les clés entre FR et EN', () => {
+    const frKeys = collectKeys(resources.fr);
+    const enKeys = collectKeys(resources.en);
+    expect(enKeys).toEqual(frKeys);
+    expect(frKeys.length).toBeGreaterThan(1000);
+  });
+
+  it('interpole les variables et adapte le formatage des dates selon la langue active', () => {
+    expect(translate('common.greeting', { name: 'Alex' }, 'fr')).toBe('Bonjour Alex');
+    expect(translate('common.greeting', { name: 'Alex' }, 'en')).toBe('Hello Alex');
+
+    changeLanguage('fr');
+    expect(getIntlLocale()).toBe('fr-FR');
+    expect(formatMonthLabel(new Date('2025-12-15T12:00:00.000Z'))).toBe('Décembre 2025');
+
+    changeLanguage('en');
+    expect(getIntlLocale()).toBe('en-US');
+    expect(formatMonthLabel(new Date('2025-12-15T12:00:00.000Z'))).toBe('December 2025');
+  });
+
+  it('met à jour dynamiquement les libellés de BottomNav au changement de langue', () => {
+    render(<BottomNav activeTab="budget" onChange={vi.fn()} />);
+
+    expect(screen.getByText('Revenus')).toBeInTheDocument();
+    expect(screen.getByText('Enveloppes')).toBeInTheDocument();
+
+    act(() => {
+      changeLanguage('en');
+    });
+
+    expect(screen.getByText('Income')).toBeInTheDocument();
+    expect(screen.getByText('Envelopes')).toBeInTheDocument();
+    expect(document.documentElement.lang).toBe('en');
+  });
+});

@@ -2,6 +2,7 @@ import { Check, Copy, RefreshCw } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { BottomSheet } from '../../components/ui/BottomSheet';
 import { Button } from '../../components/ui/Button';
+import { useTranslation } from '../../i18n';
 import { buildQrMatrix } from '../../utils/qrCode';
 
 export interface QrCodeModalProps {
@@ -26,6 +27,7 @@ export function QrCodeModal({
   onRegenerate,
   onClose
 }: QrCodeModalProps) {
+  const { t } = useTranslation('savingsSharedDomain');
   const [copied, setCopied] = useState(false);
 
   useEffect(() => {
@@ -64,17 +66,17 @@ export function QrCodeModal({
   };
 
   return (
-    <BottomSheet isOpen={isOpen} onClose={onClose} title="QR Code d’invitation">
+    <BottomSheet isOpen={isOpen} onClose={onClose} title={t('qrModalTitle')}>
       <div className="space-y-4 text-center">
         <p className="text-xs leading-relaxed text-slate-500">
-          Faites scanner ce QR Code à votre proche ou transmettez le code ci-dessous pour rejoindre{' '}
+          {t('qrModalIntroPrefix')}{' '}
           <strong className="font-semibold text-slate-800">{budgetName}</strong>.
         </p>
 
         <div className="mx-auto flex w-fit flex-col items-center rounded-3xl border border-slate-100 bg-white p-5 shadow-card">
           <svg
             role="img"
-            aria-label={`QR Code d’invitation pour ${budgetName}`}
+            aria-label={t('qrSvgAria', { name: budgetName })}
             viewBox={`0 0 ${viewBoxSize} ${viewBoxSize}`}
             className="h-48 w-48 rounded-xl bg-white"
             shapeRendering="crispEdges"
@@ -84,7 +86,9 @@ export function QrCodeModal({
           </svg>
 
           <div className="mt-3 rounded-xl bg-violet-50 px-3.5 py-1.5">
-            <span className="text-[11px] font-medium text-violet-600">Code d’invitation : </span>
+            <span className="text-[11px] font-medium text-violet-600">
+              {t('qrInviteCodeLabel')}
+            </span>
             <span className="font-mono text-sm font-bold tracking-wider text-violet-900">
               {inviteCode}
             </span>
@@ -101,7 +105,7 @@ export function QrCodeModal({
             aria-live="polite"
             className="rounded-xl bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-700"
           >
-            URL d’invitation copiée !
+            {t('qrUrlCopied')}
           </p>
         ) : null}
 
@@ -110,12 +114,12 @@ export function QrCodeModal({
             {copied ? (
               <>
                 <Check className="h-4 w-4" aria-hidden="true" />
-                Lien copié
+                {t('qrLinkCopied')}
               </>
             ) : (
               <>
                 <Copy className="h-4 w-4" aria-hidden="true" />
-                Copier le lien complet
+                {t('qrCopyFullLink')}
               </>
             )}
           </Button>
@@ -132,12 +136,12 @@ export function QrCodeModal({
                 className={`h-4 w-4 ${isGenerating ? 'animate-spin' : ''}`}
                 aria-hidden="true"
               />
-              {isGenerating ? 'Génération...' : 'Régénérer un nouveau code'}
+              {isGenerating ? t('qrGenerating') : t('qrRegenerateCode')}
             </Button>
           ) : null}
 
           <Button type="button" variant="ghost" fullWidth onClick={onClose}>
-            Fermer
+            {t('close')}
           </Button>
         </div>
       </div>

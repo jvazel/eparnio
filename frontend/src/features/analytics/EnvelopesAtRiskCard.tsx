@@ -1,5 +1,6 @@
 import { AlertCircle } from 'lucide-react';
 import { Card } from '../../components/ui/Card';
+import { useTranslation } from '../../i18n';
 import type { EnvelopeItem } from '../../types/budget.types';
 import { formatCurrency } from '../../utils/format';
 
@@ -17,6 +18,7 @@ export function EnvelopesAtRiskCard({
   totalDays,
   daysRemaining
 }: EnvelopesAtRiskCardProps) {
+  const { t } = useTranslation('analyticsDomain');
   const safeTotalDays = Math.max(1, totalDays);
   const elapsedDays = Math.min(safeTotalDays, Math.max(1, safeTotalDays - Math.max(0, daysRemaining)));
   const monthRatio = elapsedDays / safeTotalDays;
@@ -46,7 +48,7 @@ export function EnvelopesAtRiskCard({
       <div className="mb-3 flex items-center gap-2">
         <AlertCircle className="h-4 w-4 text-amber-500" aria-hidden="true" />
         <h3 className="text-sm font-bold text-slate-900 dark:text-slate-50">
-          Enveloppes en tension
+          {t('envAtRiskTitle')}
         </h3>
       </div>
 

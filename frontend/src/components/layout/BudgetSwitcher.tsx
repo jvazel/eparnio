@@ -9,6 +9,7 @@ import {
 } from 'lucide-react';
 import { type TouchEvent, useEffect, useRef, useState } from 'react';
 import { QrCodeModal } from '../../features/shared-budget/QrCodeModal';
+import { useTranslation } from '../../i18n';
 import type { BudgetSpace } from '../../types/budget.types';
 
 export interface ShareBudgetModalProps {
@@ -27,6 +28,7 @@ export function ShareBudgetModal({
   onGenerateInvite,
   onClose
 }: ShareBudgetModalProps) {
+  const { t } = useTranslation('savingsSharedDomain');
   const [feedback, setFeedback] = useState<string | null>(null);
   const [activeCode, setActiveCode] = useState<string>('');
   const [isQrOpen, setIsQrOpen] = useState(false);
@@ -66,17 +68,17 @@ export function ShareBudgetModal({
   const handleCopyInviteUrl = async () => {
     try {
       await navigator.clipboard?.writeText(inviteUrl);
-      setFeedback('URL d’invitation copiée dans le presse-papiers !');
+      setFeedback(t('shareUrlCopiedFeedback'));
     } catch {
-      setFeedback(`Lien d’invitation prêt : ${inviteUrl}`);
+      setFeedback(t('shareUrlReadyFeedback', { url: inviteUrl }));
     }
   };
 
   const handleSendSms = () => {
     const smsText = encodeURIComponent(
-      `Rejoins mon espace budget "${budget.name}" sur Eparnio : ${inviteUrl}`
+      t('shareSmsBody', { name: budget.name, url: inviteUrl })
     );
-    setFeedback(`Invitation SMS préparée (${budget.name}).`);
+    setFeedback(t('shareSmsFeedback', { name: budget.name }));
     if (
       typeof window !== 'undefined' &&
       !/jsdom/i.test(window.navigator.userAgent ?? '')
@@ -86,7 +88,7 @@ export function ShareBudgetModal({
   };
 
   const handleShowQrCode = () => {
-    setFeedback(`Code espace ${resolvedCode} : QR Code disponible au partage.`);
+    setFeedback(t('shareQrFeedback', { code: resolvedCode }));
     setIsQrOpen(true);
   };
 
@@ -97,7 +99,7 @@ export function ShareBudgetModal({
       const nextCode = await onGenerateInvite(budget.id);
       if (nextCode) {
         setActiveCode(nextCode);
-        setFeedback(`Nouveau code généré : ${nextCode}. L’ancien lien a été révoqué.`);
+        setFeedback(t('shareRegeneratedFeedback', { code: nextCode }));
       }
     } finally {
       setIsGenerating(false);
@@ -109,19 +111,19 @@ export function ShareBudgetModal({
       <div
         role="dialog"
         aria-modal="true"
-        aria-label={`Partager ${budget.name}`}
+        aria-label={t('shareBudgetAria', { name: budget.name })}
         className="fixed inset-0 z-[60] flex items-center justify-center bg-slate-950/45 px-6"
       >
         <div className="w-full max-w-xs overflow-hidden rounded-2xl bg-white/95 text-center shadow-2xl backdrop-blur-md">
           <div className="px-5 pb-4 pt-5">
             <h2 className="text-base font-bold text-slate-900">
-              Partagez votre espace Eparnio avec vos proches !
+              {t('shareModalTitle')}
             </h2>
             <p className="mt-1.5 text-xs leading-relaxed text-slate-500">
-              Les transactions et le budget sont synchronisés en temps réel
+              {t('shareModalSubtitle')}
             </p>
             <p className="mt-2 inline-flex items-center rounded-full bg-amber-50 px-2.5 py-0.5 text-[11px] font-semibold text-amber-700">
-              Lien et QR Code valables 24 heures
+              {t('shareModalExpiry')}
             </p>
             {feedback ? (
               <p
@@ -140,21 +142,21 @@ export function ShareBudgetModal({
               onClick={handleSendSms}
               className="min-h-12 w-full px-4 text-sm font-medium text-indigo-700 hover:bg-slate-50"
             >
-              Envoyer par SMS
+              {t('shareBySms')}
             </button>
             <button
               type="button"
               onClick={handleShowQrCode}
               className="min-h-12 w-full px-4 text-sm font-medium text-indigo-700 hover:bg-slate-50"
             >
-              Scanner le QR Code
+              {t('shareScanQr')}
             </button>
             <button
               type="button"
               onClick={handleCopyInviteUrl}
               className="min-h-12 w-full px-4 text-sm font-medium text-indigo-700 hover:bg-slate-50"
             >
-              Copier l&apos;URL d&apos;invitation
+              {t('shareCopyUrl')}
             </button>
             {onGenerateInvite ? (
               <button
@@ -163,7 +165,7 @@ export function ShareBudgetModal({
                 onClick={() => void handleRegenerateInvite()}
                 className="min-h-12 w-full px-4 text-sm font-medium text-violet-700 hover:bg-slate-50 disabled:opacity-60"
               >
-                {isGenerating ? 'Régénération...' : 'Régénérer le code (24h)'}
+                {isGenerating ? t('shareRegenerating') : t('shareRegenerate24h')}
               </button>
             ) : null}
             <button
@@ -171,7 +173,7 @@ export function ShareBudgetModal({
               onClick={onClose}
               className="min-h-12 w-full px-4 text-sm font-semibold text-slate-600 hover:bg-slate-50"
             >
-              Annuler
+              {t('cancel')}
             </button>
           </div>
         </div>
@@ -217,6 +219,7 @@ export function BudgetSwitcherOverlay({
   onJoinBudget,
   onGenerateInvite
 }: BudgetSwitcherOverlayProps) {
+  const { t } = useTranslation('savingsSharedDomain');
   const [focusedIndex, setFocusedIndex] = useState(0);
   const [shareTarget, setShareTarget] = useState<BudgetSpace | null>(null);
   const touchStartX = useRef<number | null>(null);
@@ -281,14 +284,14 @@ export function BudgetSwitcherOverlay({
     <div
       role="dialog"
       aria-modal="true"
-      aria-label="Sélecteur d’espace budget"
+      aria-label={t('switcherDialogAria')}
       className="fixed inset-0 z-50 mx-auto flex max-w-md flex-col justify-between bg-slate-900/65 p-4 backdrop-blur-[2px]"
     >
       <div className="flex items-center justify-end pt-2">
         <button
           type="button"
           onClick={onClose}
-          aria-label="Fermer le sélecteur d'espace"
+          aria-label={t('switcherCloseAria')}
           className="inline-flex h-11 w-11 items-center justify-center rounded-full bg-white/95 text-slate-800 shadow-lg transition-transform active:scale-95"
         >
           <X className="h-5 w-5" />
@@ -297,7 +300,7 @@ export function BudgetSwitcherOverlay({
 
       <div className="flex flex-col items-center gap-3 px-4 text-center">
         <p className="text-sm font-semibold text-white/95 drop-shadow">
-          Swipez vers la gauche ou vers la droite pour changer d&apos;espace
+          {t('switcherSwipeHint')}
         </p>
         <div className="flex flex-wrap items-center justify-center gap-2">
           <button
@@ -306,7 +309,7 @@ export function BudgetSwitcherOverlay({
             className="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-white/20 px-4 py-2 text-xs font-semibold text-white backdrop-blur-sm transition-colors hover:bg-white/30"
           >
             <Plus className="h-4 w-4" aria-hidden="true" />
-            Nouvel espace budget
+            {t('switcherNewSpace')}
           </button>
           {onJoinBudget ? (
             <button
@@ -315,7 +318,7 @@ export function BudgetSwitcherOverlay({
               className="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-white/20 px-4 py-2 text-xs font-semibold text-white backdrop-blur-sm transition-colors hover:bg-white/30"
             >
               <UserPlus className="h-4 w-4" aria-hidden="true" />
-              Rejoindre un espace
+              {t('switcherJoinSpace')}
             </button>
           ) : null}
         </div>
@@ -331,7 +334,7 @@ export function BudgetSwitcherOverlay({
             <button
               type="button"
               onClick={goPrevious}
-              aria-label="Espace budget précédent"
+              aria-label={t('switcherPrevAria')}
               className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-white/15 hover:bg-white/25"
             >
               <ChevronLeft className="h-5 w-5" />
@@ -342,7 +345,7 @@ export function BudgetSwitcherOverlay({
             <button
               type="button"
               onClick={goNext}
-              aria-label="Espace budget suivant"
+              aria-label={t('switcherNextAria')}
               className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-white/15 hover:bg-white/25"
             >
               <ChevronRight className="h-5 w-5" />
@@ -354,11 +357,13 @@ export function BudgetSwitcherOverlay({
           <div className="rounded-3xl bg-gradient-to-br from-purple-600 via-pink-500 to-cyan-400 p-5 text-white shadow-xl">
             <div className="flex items-start justify-between gap-3">
               <div>
-                <p className="text-xs font-medium text-white/90">Espace Budget :</p>
+                <p className="text-xs font-medium text-white/90">{t('switcherSpaceLabel')}</p>
                 <p className="mt-1 text-xl font-bold">{currentCard.name}</p>
                 <p className="mt-1 text-[11px] font-medium text-white/85">
-                  {currentCard.type === 'shared' ? 'Budget partagé' : 'Budget personnel'} · Cycle
-                  le {currentCard.budgetStartDay}
+                  {currentCard.type === 'shared'
+                    ? t('switcherTypeShared')
+                    : t('switcherTypePersonal')}{' '}
+                  · {t('switcherCycleDay', { day: currentCard.budgetStartDay })}
                 </p>
               </div>
 
@@ -366,7 +371,7 @@ export function BudgetSwitcherOverlay({
                 <button
                   type="button"
                   onClick={() => setShareTarget(currentCard)}
-                  aria-label={`Partager ${currentCard.name}`}
+                  aria-label={t('shareBudgetAria', { name: currentCard.name })}
                   className="inline-flex h-11 w-11 items-center justify-center rounded-full bg-white/90 text-slate-800 shadow-sm transition-transform active:scale-95"
                 >
                   <Share2 className="h-4 w-4" />
@@ -374,7 +379,7 @@ export function BudgetSwitcherOverlay({
                 <button
                   type="button"
                   onClick={() => onOpenSettings(currentCard)}
-                  aria-label={`Options pour ${currentCard.name}`}
+                  aria-label={t('switcherOptionsAria', { name: currentCard.name })}
                   className="inline-flex h-11 w-11 items-center justify-center rounded-full bg-white/90 text-slate-800 shadow-sm transition-transform active:scale-95"
                 >
                   <MoreHorizontal className="h-4 w-4" />
@@ -384,7 +389,9 @@ export function BudgetSwitcherOverlay({
 
             <div className="mt-6 flex items-center justify-between">
               {currentCard.id === activeBudgetId ? (
-                <span className="text-sm font-semibold text-white">Espace actuel</span>
+                <span className="text-sm font-semibold text-white">
+                  {t('switcherCurrentSpace')}
+                </span>
               ) : (
                 <button
                   type="button"
@@ -394,7 +401,7 @@ export function BudgetSwitcherOverlay({
                   }}
                   className="min-h-11 rounded-full bg-white/25 px-4 py-1.5 text-sm font-semibold text-white backdrop-blur-sm hover:bg-white/35"
                 >
-                  Accéder
+                  {t('switcherAccess')}
                 </button>
               )}
             </div>
@@ -411,7 +418,9 @@ export function BudgetSwitcherOverlay({
             className="flex min-h-12 w-full items-center justify-between rounded-3xl bg-white/20 px-5 py-3 text-left text-white/90 backdrop-blur-md transition-colors hover:bg-white/30"
           >
             <span className="text-sm font-semibold">{nextCard.name}</span>
-            <span className="text-xs font-bold uppercase tracking-wide">Accéder</span>
+            <span className="text-xs font-bold uppercase tracking-wide">
+              {t('switcherAccess')}
+            </span>
           </button>
         ) : null}
       </div>

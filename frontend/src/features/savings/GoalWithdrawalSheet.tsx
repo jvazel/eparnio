@@ -7,6 +7,7 @@ import {
   NumericKeypad,
   parseAmountString
 } from "../../components/ui/NumericKeypad";
+import { useTranslation } from "../../i18n";
 import type { CreateGoalWithdrawalPayload } from "../../services/goal.service";
 import type {
   BudgetMember,
@@ -51,6 +52,7 @@ export function GoalWithdrawalSheet({
   onSubmit,
   onDelete
 }: GoalWithdrawalSheetProps) {
+  const { t } = useTranslation('savingsSharedDomain');
   const isEditing = Boolean(initialWithdrawal);
   const resolvedDefaultDate = useMemo(
     () => defaultDate ?? toDateInputValue(new Date()),
@@ -109,23 +111,21 @@ export function GoalWithdrawalSheet({
 
   const isOverBalance = rawRemainingBalance < 0;
   const subtitleText = isOverBalance
-    ? `Nouveau solde de la cagnotte : 0,00 € (dépassement de ${formatCurrency(
-        Math.abs(rawRemainingBalance)
-      )})`
-    : `Nouveau solde de la cagnotte : ${formatCurrency(projectedBalance)}`;
+    ? t('withdrawalOverBalance', { amount: formatCurrency(Math.abs(rawRemainingBalance)) })
+    : t('withdrawalProjectedBalance', { amount: formatCurrency(projectedBalance) });
 
   const handleFormSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setErrorMessage(null);
 
     if (numericAmount <= 0) {
-      setErrorMessage('Veuillez saisir un montant supérieur à 0 €.');
+      setErrorMessage(t('amountMustBePositive'));
       return;
     }
 
     const trimmedLabel = label.trim();
     if (!trimmedLabel) {
-      setErrorMessage('Veuillez saisir un libellé de retrait.');
+      setErrorMessage(t('withdrawalLabelRequired'));
       return;
     }
 
@@ -146,7 +146,7 @@ export function GoalWithdrawalSheet({
       setErrorMessage(
         error instanceof Error
           ? error.message
-          : 'Impossible d’enregistrer ce retrait pour le moment.'
+          : t('withdrawalSaveError')
       );
     }
   };
@@ -161,7 +161,7 @@ export function GoalWithdrawalSheet({
       setErrorMessage(
         error instanceof Error
           ? error.message
-          : 'Impossible de supprimer ce retrait pour le moment.'
+          : t('withdrawalDeleteError')
       );
     }
   };
@@ -170,7 +170,7 @@ export function GoalWithdrawalSheet({
     <BottomSheet
       isOpen={isOpen}
       onClose={onClose}
-      title={isEditing ? 'Modifier le retrait' : `Utiliser / retirer · ${goal.name}`}
+      title={isEditing ? t('withdrawalEditTitle') : t('withdrawalAddTitle', { name: goal.name })}
     >
       <form
         method="post"
@@ -198,7 +198,7 @@ export function GoalWithdrawalSheet({
         />
 
         <p className="rounded-2xl bg-white/80 px-3.5 py-2 text-center text-[11px] font-medium text-slate-600 shadow-sm dark:bg-slate-800/70 dark:text-slate-300">
-          Ce retrait déduit la cagnotte sans impacter votre Reste à vivre du mois.
+          {t('withdrawalNoImpactNote')}
         </p>
 
         <NumericKeypad value={amountInput} onChange={setAmountInput} />
@@ -209,7 +209,7 @@ export function GoalWithdrawalSheet({
               htmlFor={labelInputId}
               className="block text-xs font-semibold text-slate-500 dark:text-slate-400"
             >
-              Nom
+              {t('nameLabel')}
             </label>
             <input
               id={labelInputId}
@@ -218,7 +218,7 @@ export function GoalWithdrawalSheet({
               maxLength={100}
               value={label}
               onChange={(event) => setLabel(event.target.value)}
-              placeholder="Ex. Billets d’avion, Révision auto…"
+              placeholder={t('withdrawalLabelPlaceholder')}
               className="mt-1 min-h-11 w-full bg-transparent text-base font-semibold text-slate-900 placeholder:font-normal placeholder:text-slate-400 focus:outline-none dark:text-slate-50"
             />
           </div>
@@ -230,7 +230,7 @@ export function GoalWithdrawalSheet({
               htmlFor={notesInputId}
               className="block text-xs font-semibold text-slate-500 dark:text-slate-400"
             >
-              Note (optionnel)
+              {t('withdrawalNotesLabel')}
             </label>
             <textarea
               id={notesInputId}
@@ -240,7 +240,7 @@ export function GoalWithdrawalSheet({
               value={notes}
               aria-describedby={notesHintId}
               onChange={(event) => setNotes(event.target.value)}
-              placeholder="Précision, facture, contexte…"
+              placeholder={t('withdrawalNotesPlaceholder')}
               className="mt-1 w-full resize-y bg-transparent text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none dark:text-slate-50"
             />
             <p
@@ -253,7 +253,7 @@ export function GoalWithdrawalSheet({
 
           {isSharedBudget && (
             <MemberPayerSelector
-              label="Utilisé par"
+              label={t('withdrawalUsedBy')}
               members={members}
               selectedMemberId={memberId}
               currentUserId={currentUserId}
@@ -273,7 +273,7 @@ export function GoalWithdrawalSheet({
 
         <div className="space-y-2 pt-1">
           <Button type="submit" variant="primary" fullWidth disabled={isSubmitting}>
-            {isSubmitting ? 'Enregistrement...' : isEditing ? 'Enregistrer' : 'Retirer'}
+            {isSubmitting ? t('saving') : isEditing ? t('save') : t('withdrawAction')}
           </Button>
 
           {isEditing && onDelete && (
@@ -287,7 +287,7 @@ export function GoalWithdrawalSheet({
                   onClick={() => setIsConfirmingDelete(true)}
                 >
                   <Trash2 className="h-4 w-4" aria-hidden="true" />
-                  Supprimer
+                  {t('delete')}
                 </Button>
               ) : (
                 <div className="flex gap-2">
@@ -298,7 +298,7 @@ export function GoalWithdrawalSheet({
                     disabled={isSubmitting}
                     onClick={() => setIsConfirmingDelete(false)}
                   >
-                    Annuler
+                    {t('cancel')}
                   </Button>
                   <Button
                     type="button"
@@ -307,7 +307,7 @@ export function GoalWithdrawalSheet({
                     disabled={isSubmitting}
                     onClick={handleConfirmDelete}
                   >
-                    Confirmer la suppression
+                    {t('confirmDelete')}
                   </Button>
                 </div>
               )}

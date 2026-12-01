@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Scale, X } from 'lucide-react';
 import { useState } from 'react';
+import { useTranslation } from '../../i18n';
 import {
   applyAutoBalance,
   fetchAutoBalanceSuggestion,
@@ -18,6 +19,7 @@ export function AutoBalanceSheet({
   onClose,
   periodId,
 }: AutoBalanceSheetProps) {
+  const { t } = useTranslation('budgetToolsDomain');
   const queryClient = useQueryClient();
   const [selectedTargetId, setSelectedTargetId] = useState<string | null>(null);
 
@@ -70,13 +72,13 @@ export function AutoBalanceSheet({
           <div className="flex items-center gap-2">
             <Scale className="w-4 h-4 text-violet-600 dark:text-violet-400" />
             <h3 className="text-base font-bold text-slate-900 dark:text-slate-100">
-              Équilibrer en 1 tap
+              {t('autoBalanceTitle')}
             </h3>
           </div>
           <button
             type="button"
             onClick={onClose}
-            aria-label="Fermer"
+            aria-label={t('autoBalanceCloseAria')}
             className="w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 flex items-center justify-center"
           >
             <X className="w-4 h-4" />
@@ -85,48 +87,54 @@ export function AutoBalanceSheet({
 
         {isLoading ? (
           <p className="text-sm text-center text-slate-500 py-4">
-            Calcul de la meilleure répartition...
+            {t('autoBalanceCalculating')}
           </p>
         ) : !suggestion || suggestion.isBalanced || !activeTarget ? (
           <p className="text-sm text-center text-emerald-600 dark:text-emerald-400 py-4 font-semibold">
-            Votre budget est déjà équilibré à 0,00 € !
+            {t('autoBalanceAlreadyBalanced')}
           </p>
         ) : (
           <>
             <div className="p-3.5 rounded-2xl bg-violet-50 dark:bg-violet-900/30 space-y-1">
               <p className="text-xs text-violet-700 dark:text-violet-300">
-                Écart actuel à attribuer :{' '}
+                {t('autoBalanceCurrentGap')}{' '}
                 <strong className="tabular-nums">
                   {suggestion.remainingToAllocate.toFixed(2)} €
                 </strong>
               </p>
               <p className="text-sm font-bold text-slate-900 dark:text-slate-100">
                 {activeTarget.suggestedDelta > 0
-                  ? `Ajouter +${activeTarget.suggestedDelta.toFixed(2)} € à ${activeTarget.icon} ${activeTarget.name}`
-                  : `Réduire ${activeTarget.icon} ${activeTarget.name} de ${Math.abs(
-                      activeTarget.suggestedDelta
-                    ).toFixed(2)} €`}
+                  ? t('autoBalanceAddDelta', {
+                      amount: activeTarget.suggestedDelta.toFixed(2),
+                      icon: activeTarget.icon,
+                      name: activeTarget.name,
+                    })
+                  : t('autoBalanceReduceDelta', {
+                      icon: activeTarget.icon,
+                      name: activeTarget.name,
+                      amount: Math.abs(activeTarget.suggestedDelta).toFixed(2),
+                    })}
               </p>
             </div>
 
             {allTargets.length > 1 && (
               <div className="space-y-1.5">
                 <p className="text-xs font-semibold text-slate-500 dark:text-slate-400">
-                  Choisir une autre enveloppe cible :
+                  {t('autoBalanceChooseOtherTarget')}
                 </p>
                 <div className="flex flex-wrap gap-1.5">
-                  {allTargets.map((t) => (
+                  {allTargets.map((target) => (
                     <button
-                      key={t.envelopeId}
+                      key={target.envelopeId}
                       type="button"
-                      onClick={() => setSelectedTargetId(t.envelopeId)}
+                      onClick={() => setSelectedTargetId(target.envelopeId)}
                       className={`px-3 py-1.5 rounded-full text-xs font-semibold transition-colors ${
-                        t.envelopeId === activeTarget.envelopeId
+                        target.envelopeId === activeTarget.envelopeId
                           ? 'bg-violet-600 text-white'
                           : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300'
                       }`}
                     >
-                      {t.icon} {t.name}
+                      {target.icon} {target.name}
                     </button>
                   ))}
                 </div>
@@ -139,7 +147,7 @@ export function AutoBalanceSheet({
               onClick={() => applyMutation.mutate(activeTarget)}
               className="w-full py-3.5 rounded-2xl bg-[#1D7DFA] disabled:opacity-50 text-white font-semibold text-sm shadow-sm"
             >
-              {applyMutation.isPending ? 'Application...' : 'Confirmer l’équilibrage'}
+              {applyMutation.isPending ? t('autoBalanceApplying') : t('autoBalanceConfirmButton')}
             </button>
           </>
         )}

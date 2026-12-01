@@ -3,6 +3,7 @@ import { type FormEvent, useEffect, useId, useMemo, useState } from 'react';
 import { BottomSheet } from '../../components/ui/BottomSheet';
 import { Button } from '../../components/ui/Button';
 import { formatAmountToKeypadString, parseAmountString, sanitizeTypedAmount } from '../../components/ui/NumericKeypad';
+import { useTranslation } from '../../i18n';
 import type {
   CloseEnvelopeAction,
   CloseEnvelopeDecisionPayload,
@@ -89,6 +90,7 @@ export function MonthClosingWizard({
   isSubmitting = false,
   onConfirmClose
 }: MonthClosingWizardProps) {
+  const { t } = useTranslation('budgetToolsDomain');
   const [step, setStep] = useState<1 | 2 | 3>(1);
   const [decisions, setDecisions] = useState<Record<string, EnvelopeDecisionState>>({});
   const [nextRows, setNextRows] = useState<Record<string, NextMonthRowState>>({});
@@ -258,9 +260,7 @@ export function MonthClosingWizard({
     for (const entry of surplusEnvelopes) {
       const decision = decisions[entry.envelope.id];
       if (decision?.action === 'transfer_to_goal' && !decision.goalId) {
-        setErrorMessage(
-          `Veuillez sélectionner un objectif d’épargne pour « ${entry.envelope.name} ».`
-        );
+        setErrorMessage(t('closingSelectGoalError', { name: entry.envelope.name }));
         return;
       }
     }
@@ -284,7 +284,7 @@ export function MonthClosingWizard({
 
     for (const decision of envelopeDecisions) {
       if (decision.action === 'transfer_to_goal' && !decision.goalId) {
-        setErrorMessage('Veuillez choisir un objectif d’épargne pour chaque transfert.');
+        setErrorMessage(t('closingSelectGoalAllError'));
         setStep(2);
         return;
       }
@@ -298,7 +298,7 @@ export function MonthClosingWizard({
       };
       const amount = parseAmountString(state.amountInput);
       if (state.include && (Number.isNaN(amount) || amount < 0)) {
-        setErrorMessage(`Montant invalide pour « ${item.name} ».`);
+        setErrorMessage(t('closingInvalidAmountError', { name: item.name }));
         return;
       }
       nextMonthAdjustments.push({
@@ -317,21 +317,21 @@ export function MonthClosingWizard({
       setErrorMessage(
         error instanceof Error
           ? error.message
-          : 'Impossible de clôturer cette période pour le moment.'
+          : t('closingErrorFallback')
       );
     }
   };
 
   const wizardSteps = [
-    { id: 1 as const, label: '1. Bilan' },
-    { id: 2 as const, label: '2. Surplus' },
-    { id: 3 as const, label: '3. Mois suivant' }
+    { id: 1 as const, label: t('closingStep1Label') },
+    { id: 2 as const, label: t('closingStep2Label') },
+    { id: 3 as const, label: t('closingStep3Label') }
   ];
 
   return (
-    <BottomSheet isOpen={isOpen} onClose={onClose} title={`Clôturer ${period.label}`}>
+    <BottomSheet isOpen={isOpen} onClose={onClose} title={t('closingTitle', { period: period.label })}>
       <form id={formId} method="post" noValidate onSubmit={handleSubmit} className="space-y-4 pb-6">
-        <nav aria-label="Étapes de clôture du mois">
+        <nav aria-label={t('closingNavAria')}>
           <ol className="grid grid-cols-3 gap-1.5 rounded-2xl bg-slate-100 p-1 dark:bg-slate-800/90">
             {wizardSteps.map((item) => {
               const isCurrent = step === item.id;
@@ -360,7 +360,7 @@ export function MonthClosingWizard({
             <div className="grid grid-cols-3 gap-2">
               <div className="rounded-2xl border border-slate-100 bg-slate-50 p-3 dark:border-slate-800 dark:bg-slate-800/70">
                 <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
-                  Enveloppes tenues
+                  {t('closingEnvelopesKept')}
                 </p>
                 <p className="mt-1 text-base font-bold tabular-nums text-slate-900 dark:text-slate-50">
                   {keptCount} / {variableStatuses.length}
@@ -368,7 +368,7 @@ export function MonthClosingWizard({
               </div>
               <div className="rounded-2xl border border-slate-100 bg-slate-50 p-3 dark:border-slate-800 dark:bg-slate-800/70">
                 <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
-                  Économies nettes
+                  {t('closingNetSavings')}
                 </p>
                 <p
                   className={`mt-1 text-sm font-bold tabular-nums ${
@@ -382,7 +382,7 @@ export function MonthClosingWizard({
               </div>
               <div className="rounded-2xl border border-slate-100 bg-slate-50 p-3 dark:border-slate-800 dark:bg-slate-800/70">
                 <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
-                  Taux d’épargne
+                  {t('closingSavingsRate')}
                 </p>
                 <p className="mt-1 text-base font-bold tabular-nums text-violet-700 dark:text-violet-300">
                   {savingsRate} %
@@ -392,13 +392,12 @@ export function MonthClosingWizard({
 
             {variableStatuses.length === 0 ? (
               <div className="rounded-2xl border border-slate-100 bg-white p-4 text-center text-xs text-slate-500 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-400">
-                Aucune enveloppe variable sur cette période. Vous pouvez passer directement aux
-                étapes suivantes.
+                {t('closingNoVariableEnvelopes')}
               </div>
             ) : (
               <div className="space-y-2">
                 <p className="text-xs font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">
-                  Bilan des enveloppes
+                  {t('closingEnvelopesSummaryHeading')}
                 </p>
                 <ul className="space-y-2">
                   {variableStatuses.map(({ envelope, remaining, isKept }) => (
@@ -426,7 +425,7 @@ export function MonthClosingWizard({
                             ) : (
                               <AlertTriangle className="h-3 w-3" aria-hidden="true" />
                             )}
-                            <span>{isKept ? 'Tenue' : 'Dépassée'}</span>
+                            <span>{isKept ? t('closingStatusKept') : t('closingStatusExceeded')}</span>
                           </p>
                         </div>
                       </div>
@@ -455,7 +454,7 @@ export function MonthClosingWizard({
                 setStep(2);
               }}
             >
-              Suivant
+              {t('closingNextButton')}
             </Button>
           </div>
         )}
@@ -464,25 +463,31 @@ export function MonthClosingWizard({
           <div className="space-y-3">
             {surplusEnvelopes.length === 0 ? (
               <div className="rounded-2xl border border-slate-100 bg-slate-50 p-4 text-center text-xs text-slate-600 dark:border-slate-800 dark:bg-slate-800/70 dark:text-slate-300">
-                Aucun surplus positif à répartir sur ce cycle.
+                {t('closingNoSurplus')}
               </div>
             ) : (
               <>
                 <div className="grid grid-cols-3 gap-2 rounded-2xl border border-violet-100 bg-violet-50/70 p-2.5 text-center text-[11px] dark:border-violet-900/60 dark:bg-violet-950/40">
                   <div>
-                    <p className="text-slate-500 dark:text-slate-400">Reporté</p>
+                    <p className="text-slate-500 dark:text-slate-400">
+                      {t('closingSurplusRolledOver')}
+                    </p>
                     <p className="font-bold tabular-nums text-violet-700 dark:text-violet-300">
                       {formatCurrency(surplusSummary.rollover)}
                     </p>
                   </div>
                   <div>
-                    <p className="text-slate-500 dark:text-slate-400">Épargné</p>
+                    <p className="text-slate-500 dark:text-slate-400">
+                      {t('closingSurplusSaved')}
+                    </p>
                     <p className="font-bold tabular-nums text-emerald-700 dark:text-emerald-300">
                       {formatCurrency(surplusSummary.savings)}
                     </p>
                   </div>
                   <div>
-                    <p className="text-slate-500 dark:text-slate-400">Remis à 0</p>
+                    <p className="text-slate-500 dark:text-slate-400">
+                      {t('closingSurplusReset')}
+                    </p>
                     <p className="font-bold tabular-nums text-slate-700 dark:text-slate-200">
                       {formatCurrency(surplusSummary.reset)}
                     </p>
@@ -500,7 +505,9 @@ export function MonthClosingWizard({
                         key={envelope.id}
                         className="space-y-2 rounded-2xl border border-slate-100 bg-white p-3 dark:border-slate-800 dark:bg-slate-900"
                       >
-                        <legend className="sr-only">Affecter le surplus de {envelope.name}</legend>
+                        <legend className="sr-only">
+                          {t('closingAssignSurplusLegend', { name: envelope.name })}
+                        </legend>
                         <div className="flex items-center justify-between gap-2">
                           <span className="flex min-w-0 items-center gap-2 text-sm font-bold text-slate-900 dark:text-slate-50">
                             <span aria-hidden="true">{envelope.icon}</span>
@@ -514,13 +521,21 @@ export function MonthClosingWizard({
                         <div className="grid grid-cols-3 gap-1.5">
                           {(
                             [
-                              { id: 'rollover_next_month', label: 'Reporter', disabled: false },
+                              {
+                                id: 'rollover_next_month',
+                                label: t('closingActionRollover'),
+                                disabled: false
+                              },
                               {
                                 id: 'transfer_to_goal',
-                                label: 'Épargner',
+                                label: t('closingActionSave'),
                                 disabled: goals.length === 0
                               },
-                              { id: 'reset_zero', label: 'Remettre à 0', disabled: false }
+                              {
+                                id: 'reset_zero',
+                                label: t('closingActionReset'),
+                                disabled: false
+                              }
                             ] as const
                           ).map((option) => {
                             const selected = currentDecision.action === option.id;
@@ -552,7 +567,7 @@ export function MonthClosingWizard({
 
                         {goals.length === 0 && (
                           <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                            Créez un objectif dans l’onglet Épargne pour activer le transfert.
+                            {t('closingCreateGoalHint')}
                           </p>
                         )}
 
@@ -563,7 +578,7 @@ export function MonthClosingWizard({
                               className="mb-1 flex items-center gap-1.5 text-xs font-semibold text-slate-600 dark:text-slate-300"
                             >
                               <PiggyBank className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
-                              <span>Objectif cible pour {envelope.name}</span>
+                              <span>{t('closingTargetGoalLabel', { name: envelope.name })}</span>
                             </label>
                             <select
                               id={`${formId}-goal-${envelope.id}`}
@@ -607,7 +622,7 @@ export function MonthClosingWizard({
                   setStep(1);
                 }}
               >
-                Précédent
+                {t('closingPrevButton')}
               </Button>
               <Button
                 type="button"
@@ -615,7 +630,7 @@ export function MonthClosingWizard({
                 enterKeyHint="next"
                 onClick={handleValidateStep2}
               >
-                Suivant
+                {t('closingNextButton')}
               </Button>
             </div>
           </div>
@@ -626,7 +641,7 @@ export function MonthClosingWizard({
             <div className="rounded-2xl border border-violet-100 bg-gradient-to-r from-violet-50/90 to-blue-50/80 p-3 dark:border-violet-900/60 dark:from-violet-950/50 dark:to-blue-950/40">
               <div className="flex items-center justify-between gap-2 text-xs">
                 <span className="font-bold text-slate-800 dark:text-slate-100">
-                  Aperçu {nextMonthLabel}
+                  {t('closingNextMonthPreview', { month: nextMonthLabel })}
                 </span>
                 <span
                   className={`font-bold tabular-nums ${
@@ -637,18 +652,22 @@ export function MonthClosingWizard({
                         : 'text-violet-700 dark:text-violet-300'
                   }`}
                 >
-                  Restant à répartir : {formatCurrency(nextMonthSummary.remainingToAllocate)}
+                  {t('closingRemainingToAllocate', {
+                    amount: formatCurrency(nextMonthSummary.remainingToAllocate)
+                  })}
                 </span>
               </div>
               <p className="mt-1 text-[11px] tabular-nums text-slate-600 dark:text-slate-300">
-                Revenus {formatCurrency(nextMonthSummary.plannedIncome)} · Dépenses &amp; Enveloppes{' '}
-                {formatCurrency(nextMonthSummary.plannedOutflows)}
+                {t('closingNextMonthFlows', {
+                  income: formatCurrency(nextMonthSummary.plannedIncome),
+                  outflows: formatCurrency(nextMonthSummary.plannedOutflows)
+                })}
               </p>
             </div>
 
             {carryoverCandidates.length === 0 ? (
               <div className="rounded-2xl border border-slate-100 bg-slate-50 p-4 text-center text-xs text-slate-600 dark:border-slate-800 dark:bg-slate-800/70 dark:text-slate-300">
-                Aucun poste récurrent ou enveloppe à reconduire automatiquement.
+                {t('closingNoCarryover')}
               </div>
             ) : (
               <div className="space-y-2">
@@ -700,12 +719,14 @@ export function MonthClosingWizard({
                             {willRollover && surplusInfo ? (
                               <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-violet-700 dark:text-violet-300">
                                 <Sparkles className="h-3 w-3" aria-hidden="true" />
-                                + {formatCurrency(surplusInfo.remaining)} reporté
+                                {t('closingRolledOverTag', {
+                                  amount: formatCurrency(surplusInfo.remaining)
+                                })}
                               </span>
                             ) : item.isRecurring ? (
                               <span className="inline-flex items-center gap-1 text-[11px] text-slate-500 dark:text-slate-400">
                                 <RefreshCw className="h-3 w-3" aria-hidden="true" />
-                                Reconduit
+                                {t('closingRecurringTag')}
                               </span>
                             ) : null}
                           </div>
@@ -713,7 +734,7 @@ export function MonthClosingWizard({
 
                         <div className="flex shrink-0 items-center gap-1">
                           <label htmlFor={rowAmountId} className="sr-only">
-                            Montant pour {item.name}
+                            {t('closingAmountForAria', { name: item.name })}
                           </label>
                           <input
                             id={rowAmountId}
@@ -763,7 +784,7 @@ export function MonthClosingWizard({
                   setStep(2);
                 }}
               >
-                Précédent
+                {t('closingPrevButton')}
               </Button>
               <Button
                 type="submit"
@@ -772,7 +793,9 @@ export function MonthClosingWizard({
                 disabled={isSubmitting}
               >
                 <Lock className="h-4 w-4" aria-hidden="true" />
-                {isSubmitting ? 'Clôture...' : `Clôturer et ouvrir ${nextMonthLabel}`}
+                {isSubmitting
+                  ? t('closingSubmitting')
+                  : t('closingConfirmButton', { month: nextMonthLabel })}
               </Button>
             </div>
           </div>

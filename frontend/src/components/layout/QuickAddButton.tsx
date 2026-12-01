@@ -1,5 +1,6 @@
 import { Plus, X } from 'lucide-react';
 import { useState } from 'react';
+import { useTranslation } from '../../i18n';
 
 export interface QuickAddMenuAction {
   label: string;
@@ -20,9 +21,11 @@ export interface QuickAddButtonProps {
 export function QuickAddButton({
   visible = true,
   onClick,
-  ariaLabel = 'Ajouter un élément',
+  ariaLabel,
   menuActions
 }: QuickAddButtonProps) {
+  const { t } = useTranslation('common');
+  const resolvedAriaLabel = ariaLabel ?? t('quickAdd.defaultAria');
   const [isMenuOpen, setIsMenuOpen] = useState(false);
 
   if (!visible) return null;
@@ -42,7 +45,7 @@ export function QuickAddButton({
       {hasMenu && isMenuOpen && (
         <div
           role="menu"
-          aria-label="Actions rapides"
+          aria-label={t('quickAdd.menuAria')}
           className="pointer-events-auto flex flex-col gap-1.5 rounded-2xl border border-slate-200 bg-white p-1.5 shadow-xl dark:border-slate-700 dark:bg-slate-800"
         >
           {menuActions!.map((action) => (
@@ -69,7 +72,7 @@ export function QuickAddButton({
       <button
         type="button"
         onClick={handleMainClick}
-        aria-label={ariaLabel}
+        aria-label={resolvedAriaLabel}
         aria-expanded={hasMenu ? isMenuOpen : undefined}
         className="pointer-events-auto inline-flex h-14 w-14 items-center justify-center rounded-full bg-[#1D7DFA] text-white shadow-lg transition-transform hover:bg-blue-600 active:scale-95"
       >

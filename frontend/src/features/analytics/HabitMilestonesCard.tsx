@@ -1,6 +1,7 @@
 import { Award, CheckCircle2 } from 'lucide-react';
 import { Card } from '../../components/ui/Card';
 import { ProgressBar } from '../../components/ui/ProgressBar';
+import { useTranslation } from '../../i18n';
 import type { HabitMilestoneItem } from '../../services/weeklyHabit.service';
 
 export interface HabitMilestonesCardProps {
@@ -8,6 +9,7 @@ export interface HabitMilestonesCardProps {
 }
 
 export function HabitMilestonesCard({ milestones }: HabitMilestonesCardProps) {
+  const { t } = useTranslation('analyticsDomain');
   if (milestones.length === 0) return null;
 
   const unlocked = milestones.filter((m) => m.unlocked);
@@ -28,10 +30,10 @@ export function HabitMilestonesCard({ milestones }: HabitMilestonesCardProps) {
           </span>
           <div>
             <h2 className="text-sm font-bold text-slate-900 dark:text-slate-50">
-              Mes jalons de régularité
+              {t('milestonesTitle')}
             </h2>
             <p className="text-[11px] text-slate-500 dark:text-slate-400">
-              Progresse à ton rythme, sans remise à zéro
+              {t('milestonesSubtitle')}
             </p>
           </div>
         </div>
@@ -59,7 +61,7 @@ export function HabitMilestonesCard({ milestones }: HabitMilestonesCardProps) {
         <div className="space-y-1.5 rounded-xl bg-slate-50 p-3 dark:bg-slate-800/60">
           <div className="flex items-center justify-between gap-2 text-xs">
             <span className="font-semibold text-slate-800 dark:text-slate-100">
-              Prochain palier : {nextMilestone.title}
+              {t('milestonesNext', { title: nextMilestone.title })}
             </span>
             <span className="font-bold tabular-nums text-violet-600 dark:text-violet-300">
               {nextMilestone.progress} %
@@ -72,7 +74,7 @@ export function HabitMilestonesCard({ milestones }: HabitMilestonesCardProps) {
         </div>
       ) : (
         <p className="text-xs font-medium text-emerald-700 dark:text-emerald-300">
-          Bravo ! Tous les jalons de régularité sont atteints.
+          {t('milestonesAllUnlocked')}
         </p>
       )}
     </Card>

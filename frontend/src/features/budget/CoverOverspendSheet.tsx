@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { BottomSheet } from '../../components/ui/BottomSheet';
+import { useTranslation } from '../../i18n';
 import type { EnvelopeItem } from '../../types/budget.types';
 import { formatCurrency } from '../../utils/format';
 import { triggerHaptic } from '../../utils/haptics';
@@ -29,6 +30,7 @@ export function CoverOverspendSheet({
   onConfirmTransfer,
   isSubmitting = false
 }: CoverOverspendSheetProps) {
+  const { t } = useTranslation('budgetToolsDomain');
   const [selectedSourceId, setSelectedSourceId] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
@@ -70,7 +72,7 @@ export function CoverOverspendSheet({
       onClose();
     } catch (err) {
       setErrorMessage(
-        err instanceof Error ? err.message : 'Impossible d’effectuer le transfert pour le moment.'
+        err instanceof Error ? err.message : t('coverTransferError')
       );
     }
   };
@@ -83,7 +85,7 @@ export function CoverOverspendSheet({
         setErrorMessage(null);
         onClose();
       }}
-      title="Combler le dépassement"
+      title={t('coverTitle')}
     >
       <div className="space-y-4 pb-2">
         {/* En-tête récapitulatif */}
@@ -98,13 +100,13 @@ export function CoverOverspendSheet({
                   {targetEnvelope.name}
                 </p>
                 <p className="text-xs text-rose-600 dark:text-rose-400">
-                  Dépassement actuel : -{formatCurrency(plan.deficit)}
+                  {t('coverCurrentOverspend', { amount: formatCurrency(plan.deficit) })}
                 </p>
               </div>
             </div>
             <div className="text-right">
               <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
-                Après transfert
+                {t('coverAfterTransfer')}
               </p>
               <p
                 className={`text-sm font-bold tabular-nums ${
@@ -121,7 +123,7 @@ export function CoverOverspendSheet({
 
         {plan.candidates.length === 0 ? (
           <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4 text-center text-sm text-slate-600 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300">
-            Aucune autre enveloppe variable ne dispose d’un excédent disponible ce mois-ci.
+            {t('coverNoSurplusEnvelopes')}
           </div>
         ) : (
           <>
@@ -129,7 +131,7 @@ export function CoverOverspendSheet({
             <div className="space-y-2">
               <div className="flex items-center justify-between">
                 <p className="text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
-                  Suggestion automatique
+                  {t('coverAutoSuggestion')}
                 </p>
                 {selectedSourceId && (
                   <button
@@ -137,7 +139,7 @@ export function CoverOverspendSheet({
                     onClick={() => setSelectedSourceId(null)}
                     className="text-xs font-semibold text-violet-600 dark:text-violet-400"
                   >
-                    Revenir à la suggestion
+                    {t('coverResetSuggestion')}
                   </button>
                 )}
               </div>
@@ -163,7 +165,7 @@ export function CoverOverspendSheet({
                     <span className="tabular-nums text-slate-600 dark:text-slate-300">
                       -{formatCurrency(step.amount)}{' '}
                       <span className="text-slate-400">
-                        (reste {formatCurrency(step.remainingAfter)})
+                        {t('coverRemainingParen', { amount: formatCurrency(step.remainingAfter) })}
                       </span>
                     </span>
                   </div>
@@ -175,7 +177,7 @@ export function CoverOverspendSheet({
             {plan.candidates.length > 1 && (
               <div className="space-y-2">
                 <p className="text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
-                  Ou choisir une autre enveloppe source
+                  {t('coverChooseOtherSource')}
                 </p>
                 <div className="grid grid-cols-1 gap-2 max-h-44 overflow-y-auto pr-1">
                   {plan.candidates.map((candidate) => {
@@ -200,12 +202,12 @@ export function CoverOverspendSheet({
                           </span>
                           {candidate.isBuffer && (
                             <span className="rounded-full bg-violet-100 px-2 py-0.5 text-[10px] font-semibold text-violet-700 dark:bg-violet-900/50 dark:text-violet-300">
-                              Tampon
+                              {t('coverBufferBadge')}
                             </span>
                           )}
                         </div>
                         <span className="text-xs font-semibold tabular-nums text-emerald-600 dark:text-emerald-400">
-                          {formatCurrency(candidate.available)} dispo
+                          {t('coverAvailableSuffix', { amount: formatCurrency(candidate.available) })}
                         </span>
                       </button>
                     );
@@ -227,8 +229,8 @@ export function CoverOverspendSheet({
               className="w-full rounded-2xl bg-[#1D7DFA] px-4 py-3.5 text-sm font-bold text-white shadow-sm transition active:scale-[0.98] disabled:opacity-50"
             >
               {isSubmitting
-                ? 'Transfert en cours...'
-                : `Combler (+${formatCurrency(activeTotal)})`}
+                ? t('coverTransferring')
+                : t('coverConfirmButton', { amount: formatCurrency(activeTotal) })}
             </button>
           </>
         )}

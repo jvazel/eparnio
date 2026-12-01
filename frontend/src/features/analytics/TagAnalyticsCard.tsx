@@ -1,4 +1,5 @@
 import { Hash } from 'lucide-react';
+import { useTranslation } from '../../i18n';
 import type { TagSummaryItem } from '../../services/analytics.service';
 import { formatCurrency } from '../../utils/format';
 
@@ -8,6 +9,7 @@ export interface TagAnalyticsCardProps {
 }
 
 export function TagAnalyticsCard({ tags, onSelectTag }: TagAnalyticsCardProps) {
+  const { t } = useTranslation('analyticsDomain');
   if (tags.length === 0) {
     return null;
   }
@@ -16,7 +18,7 @@ export function TagAnalyticsCard({ tags, onSelectTag }: TagAnalyticsCardProps) {
 
   return (
     <section
-      aria-label="Suivi par tags"
+      aria-label={t('tagAnalyticsTitle')}
       className="rounded-3xl border border-slate-100 bg-white p-4 shadow-card dark:border-slate-800 dark:bg-slate-900"
     >
       <div className="mb-3 flex items-center justify-between">
@@ -25,11 +27,11 @@ export function TagAnalyticsCard({ tags, onSelectTag }: TagAnalyticsCardProps) {
             <Hash className="h-4 w-4" aria-hidden="true" />
           </span>
           <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100">
-            Suivi par tags
+            {t('tagAnalyticsTitle')}
           </h3>
         </div>
         <span className="text-xs font-medium text-slate-400 dark:text-slate-500">
-          {tags.length} {tags.length > 1 ? 'tags' : 'tag'}
+          {tags.length} {tags.length > 1 ? t('tagPlural') : t('tagSingular')}
         </span>
       </div>
 

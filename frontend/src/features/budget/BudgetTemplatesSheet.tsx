@@ -3,6 +3,7 @@ import { AlertTriangle, Camera, Check, Layers, Pencil, Plus, Trash2 } from 'luci
 import { useEffect, useState } from 'react';
 import { BottomSheet } from '../../components/ui/BottomSheet';
 import { Button } from '../../components/ui/Button';
+import { useTranslation } from '../../i18n';
 import { getApiErrorMessage } from '../../services/api';
 import {
   applyBudgetTemplate,
@@ -59,6 +60,7 @@ export function BudgetTemplatesSheet({
   activePeriodLabel,
   availableEnvelopes = []
 }: BudgetTemplatesSheetProps) {
+  const { t } = useTranslation('budgetToolsDomain');
   const queryClient = useQueryClient();
   const [view, setView] = useState<SheetView>('list');
   const [editingTemplate, setEditingTemplate] = useState<BudgetTemplate | null>(null);
@@ -115,7 +117,7 @@ export function BudgetTemplatesSheet({
       setItems([
         {
           pillar: 'variable_envelope',
-          name: 'Courses',
+          name: t('templatesDefaultItemName'),
           icon: '🛒',
           color: '#22C55E',
           allocatedAmount: 300
@@ -128,7 +130,7 @@ export function BudgetTemplatesSheet({
   const handleSaveSnapshot = async () => {
     if (!budgetId || !activePeriodId) return;
     if (!name.trim()) {
-      setErrorMessage('Veuillez saisir un nom pour ce scénario.');
+      setErrorMessage(t('templatesNameRequiredError'));
       return;
     }
 
@@ -142,10 +144,10 @@ export function BudgetTemplatesSheet({
         sourcePeriodId: activePeriodId
       });
       await queryClient.invalidateQueries({ queryKey: ['budget-templates', budgetId] });
-      setSuccessMessage(`Scénario « ${name.trim()} » enregistré depuis ce mois.`);
+      setSuccessMessage(t('templatesSnapshotSuccess', { name: name.trim() }));
       setView('list');
     } catch (err) {
-      setErrorMessage(getApiErrorMessage(err, 'Impossible de créer ce scénario.'));
+      setErrorMessage(getApiErrorMessage(err, t('templatesCreateError')));
     } finally {
       setIsBusy(false);
     }
@@ -154,7 +156,7 @@ export function BudgetTemplatesSheet({
   const handleSaveForm = async () => {
     if (!budgetId) return;
     if (!name.trim()) {
-      setErrorMessage('Veuillez saisir un nom pour ce scénario.');
+      setErrorMessage(t('templatesNameRequiredError'));
       return;
     }
 
@@ -188,7 +190,7 @@ export function BudgetTemplatesSheet({
       await queryClient.invalidateQueries({ queryKey: ['budget-templates', budgetId] });
       setView('list');
     } catch (err) {
-      setErrorMessage(getApiErrorMessage(err, 'Impossible d’enregistrer ce scénario.'));
+      setErrorMessage(getApiErrorMessage(err, t('templatesSaveError')));
     } finally {
       setIsBusy(false);
     }
@@ -202,7 +204,7 @@ export function BudgetTemplatesSheet({
       await deleteBudgetTemplate(budgetId, tpl.id);
       await queryClient.invalidateQueries({ queryKey: ['budget-templates', budgetId] });
     } catch (err) {
-      setErrorMessage(getApiErrorMessage(err, 'Impossible de supprimer ce scénario.'));
+      setErrorMessage(getApiErrorMessage(err, t('templatesDeleteError')));
     } finally {
       setIsBusy(false);
     }
@@ -210,7 +212,7 @@ export function BudgetTemplatesSheet({
 
   const handleOpenPreview = async (tpl: BudgetTemplate) => {
     if (!activePeriodId) {
-      setErrorMessage('Aucune période active pour appliquer ce scénario.');
+      setErrorMessage(t('templatesNoActivePeriodError'));
       return;
     }
     setIsBusy(true);
@@ -221,7 +223,7 @@ export function BudgetTemplatesSheet({
       setPreviewResult(result);
       setView('preview');
     } catch (err) {
-      setErrorMessage(getApiErrorMessage(err, 'Impossible de calculer l’aperçu du scénario.'));
+      setErrorMessage(getApiErrorMessage(err, t('templatesPreviewError')));
     } finally {
       setIsBusy(false);
     }
@@ -240,10 +242,10 @@ export function BudgetTemplatesSheet({
         queryClient.invalidateQueries({ queryKey: ['goals'] }),
         queryClient.invalidateQueries({ queryKey: ['calendar'] })
       ]);
-      setSuccessMessage(`Scénario « ${selectedTemplateForApply.name} » appliqué avec succès.`);
+      setSuccessMessage(t('templatesApplySuccess', { name: selectedTemplateForApply.name }));
       setView('list');
     } catch (err) {
-      setErrorMessage(getApiErrorMessage(err, 'Impossible d’appliquer ce scénario.'));
+      setErrorMessage(getApiErrorMessage(err, t('templatesApplyError')));
     } finally {
       setIsBusy(false);
     }
@@ -257,22 +259,21 @@ export function BudgetTemplatesSheet({
       onClose={onClose}
       title={
         view === 'list'
-          ? 'Scénarios de budget'
+          ? t('templatesTitleList')
           : view === 'snapshot'
-            ? 'Enregistrer ce mois en scénario'
+            ? t('templatesTitleSnapshot')
             : view === 'edit'
               ? editingTemplate
-                ? 'Modifier le scénario'
-                : 'Nouveau scénario'
-              : `Aperçu · ${selectedTemplateForApply?.name ?? ''}`
+                ? t('templatesTitleEdit')
+                : t('templatesTitleNew')
+              : t('templatesTitlePreview', { name: selectedTemplateForApply?.name ?? '' })
       }
     >
       <div className="space-y-4 pb-2">
         {view === 'list' ? (
           <>
             <p className="text-xs text-slate-500 dark:text-slate-400">
-              Préparez des modèles (Mois Normal, Mois Serré, Vacances) pour adapter vos
-              enveloppes variables et votre épargne mensuelle en 1 tap.
+              {t('templatesListIntro')}
             </p>
 
             <div className="flex flex-col gap-2">
@@ -285,7 +286,7 @@ export function BudgetTemplatesSheet({
                   onClick={handleOpenSnapshot}
                 >
                   <Camera className="h-4 w-4" aria-hidden="true" />
-                  Enregistrer ce mois comme scénario
+                  {t('templatesSaveMonthButton')}
                 </Button>
               ) : null}
               <Button
@@ -296,13 +297,13 @@ export function BudgetTemplatesSheet({
                 onClick={() => handleOpenEdit(null)}
               >
                 <Plus className="h-4 w-4" aria-hidden="true" />
-                Créer un scénario de zéro
+                {t('templatesCreateFromScratchButton')}
               </Button>
             </div>
 
             {templatesQuery.isLoading ? (
               <p className="py-4 text-center text-xs text-slate-500 dark:text-slate-400">
-                Chargement des scénarios…
+                {t('templatesLoading')}
               </p>
             ) : templates.length === 0 ? (
               <div className="rounded-2xl border border-dashed border-slate-200 bg-slate-50/80 p-5 text-center dark:border-slate-700 dark:bg-slate-800/40">
@@ -311,10 +312,10 @@ export function BudgetTemplatesSheet({
                   aria-hidden="true"
                 />
                 <p className="mt-2 text-xs font-semibold text-slate-700 dark:text-slate-200">
-                  Aucun scénario enregistré
+                  {t('templatesEmptyTitle')}
                 </p>
                 <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
-                  Capturez votre mois actuel en 1 tap pour créer votre premier modèle.
+                  {t('templatesEmptyDesc')}
                 </p>
               </div>
             ) : (
@@ -334,14 +335,17 @@ export function BudgetTemplatesSheet({
                             {tpl.name}
                           </p>
                           <p className="text-xs text-slate-500 dark:text-slate-400">
-                            {tpl.items.length} poste(s) · {formatEuro(tpl.totalAllocatedAmount)}
+                            {t('templatesItemsSummary', {
+                              count: tpl.items.length,
+                              amount: formatEuro(tpl.totalAllocatedAmount)
+                            })}
                           </p>
                         </div>
                       </div>
                       <div className="flex items-center gap-1">
                         <button
                           type="button"
-                          aria-label={`Modifier ${tpl.name}`}
+                          aria-label={t('templatesEditAria', { name: tpl.name })}
                           onClick={() => handleOpenEdit(tpl)}
                           className="flex h-9 w-9 items-center justify-center rounded-xl text-slate-500 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800"
                         >
@@ -349,7 +353,7 @@ export function BudgetTemplatesSheet({
                         </button>
                         <button
                           type="button"
-                          aria-label={`Supprimer ${tpl.name}`}
+                          aria-label={t('templatesDeleteAria', { name: tpl.name })}
                           disabled={isBusy}
                           onClick={() => {
                             void handleDelete(tpl);
@@ -372,7 +376,9 @@ export function BudgetTemplatesSheet({
                             void handleOpenPreview(tpl);
                           }}
                         >
-                          Appliquer{activePeriodLabel ? ` sur ${activePeriodLabel}` : ''}
+                          {activePeriodLabel
+                            ? t('templatesApplyOnPeriodButton', { period: activePeriodLabel })
+                            : t('templatesApplyButton')}
                         </Button>
                       </div>
                     ) : null}
@@ -386,15 +392,14 @@ export function BudgetTemplatesSheet({
         {view === 'snapshot' ? (
           <div className="space-y-3">
             <p className="text-xs text-slate-500 dark:text-slate-400">
-              Toutes vos enveloppes variables et allocations d’épargne du mois actif seront
-              capturées dans ce scénario.
+              {t('templatesSnapshotIntro')}
             </p>
             <div>
               <label
                 htmlFor="tpl-snapshot-name"
                 className="block text-xs font-semibold text-slate-700 dark:text-slate-300"
               >
-                Nom du scénario
+                {t('templatesNameLabel')}
               </label>
               <input
                 id="tpl-snapshot-name"
@@ -402,7 +407,7 @@ export function BudgetTemplatesSheet({
                 maxLength={60}
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                placeholder="Ex. Mois Normal, Mois Serré, Vacances"
+                placeholder={t('templatesSnapshotPlaceholder')}
                 className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-900 focus:border-blue-500 focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
               />
             </div>
@@ -429,7 +434,7 @@ export function BudgetTemplatesSheet({
                 className="flex-1"
                 onClick={() => setView('list')}
               >
-                Retour
+                {t('templatesBackButton')}
               </Button>
               <Button
                 type="button"
@@ -440,7 +445,7 @@ export function BudgetTemplatesSheet({
                   void handleSaveSnapshot();
                 }}
               >
-                {isBusy ? 'Enregistrement…' : 'Enregistrer'}
+                {isBusy ? t('templatesSavingButton') : t('templatesSaveButton')}
               </Button>
             </div>
           </div>
@@ -453,7 +458,7 @@ export function BudgetTemplatesSheet({
                 htmlFor="tpl-edit-name"
                 className="block text-xs font-semibold text-slate-700 dark:text-slate-300"
               >
-                Nom du scénario
+                {t('templatesNameLabel')}
               </label>
               <input
                 id="tpl-edit-name"
@@ -461,7 +466,7 @@ export function BudgetTemplatesSheet({
                 maxLength={60}
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                placeholder="Ex. Mois Serré"
+                placeholder={t('templatesEditPlaceholder')}
                 className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-900 focus:border-blue-500 focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
               />
             </div>
@@ -469,7 +474,7 @@ export function BudgetTemplatesSheet({
             <div className="space-y-2">
               <div className="flex items-center justify-between">
                 <span className="text-xs font-semibold text-slate-700 dark:text-slate-300">
-                  Postes ({items.length})
+                  {t('templatesItemsCount', { count: items.length })}
                 </span>
                 <button
                   type="button"
@@ -487,13 +492,13 @@ export function BudgetTemplatesSheet({
                   }
                   className="text-xs font-semibold text-blue-600 dark:text-blue-400"
                 >
-                  + Ajouter un poste
+                  {t('templatesAddItemButton')}
                 </button>
               </div>
               {availableEnvelopes.length > 0 ? (
                 <div className="space-y-1.5 rounded-xl border border-slate-200 bg-slate-50/70 p-2.5 dark:border-slate-700 dark:bg-slate-800/40">
                   <p className="text-[11px] font-semibold text-slate-600 dark:text-slate-300">
-                    Choisir parmi vos enveloppes &amp; épargnes du mois :
+                    {t('templatesPickFromMonthLabel')}
                   </p>
                   <div className="flex flex-wrap gap-1.5">
                     {availableEnvelopes.map((env) => {
@@ -548,7 +553,7 @@ export function BudgetTemplatesSheet({
                   <input
                     type="text"
                     list="eparnio-template-envelopes-datalist"
-                    aria-label={`Nom du poste ${idx + 1}`}
+                    aria-label={t('templatesItemNameAria', { index: idx + 1 })}
                     value={item.name}
                     onChange={(e) => {
                       const val = e.target.value;
@@ -576,14 +581,14 @@ export function BudgetTemplatesSheet({
                         )
                       );
                     }}
-                    placeholder="Nom d’enveloppe ou épargne"
+                    placeholder={t('templatesItemNamePlaceholder')}
                     className="min-w-0 flex-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
                   />
                   <input
                     type="number"
                     min={0}
                     step="0.01"
-                    aria-label={`Montant du poste ${idx + 1}`}
+                    aria-label={t('templatesItemAmountAria', { index: idx + 1 })}
                     value={item.allocatedAmount}
                     onChange={(e) => {
                       const val = Number(e.target.value);
@@ -597,7 +602,7 @@ export function BudgetTemplatesSheet({
                   />
                   <button
                     type="button"
-                    aria-label={`Retirer le poste ${idx + 1}`}
+                    aria-label={t('templatesRemoveItemAria', { index: idx + 1 })}
                     onClick={() => setItems((prev) => prev.filter((_, i) => i !== idx))}
                     className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-red-500 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-950/40"
                   >
@@ -614,7 +619,7 @@ export function BudgetTemplatesSheet({
                 className="flex-1"
                 onClick={() => setView('list')}
               >
-                Annuler
+                {t('templatesCancelButton')}
               </Button>
               <Button
                 type="button"
@@ -625,7 +630,7 @@ export function BudgetTemplatesSheet({
                   void handleSaveForm();
                 }}
               >
-                {isBusy ? 'Enregistrement…' : 'Enregistrer'}
+                {isBusy ? t('templatesSavingButton') : t('templatesSaveButton')}
               </Button>
             </div>
           </div>
@@ -635,14 +640,18 @@ export function BudgetTemplatesSheet({
           <div className="space-y-3">
             <div className="grid grid-cols-2 gap-2 rounded-2xl border border-slate-200 bg-slate-50 p-3 text-xs dark:border-slate-700 dark:bg-slate-800/70">
               <div>
-                <span className="text-slate-500 dark:text-slate-400">Reste à répartir</span>
+                <span className="text-slate-500 dark:text-slate-400">
+                  {t('templatesRemainingToAllocate')}
+                </span>
                 <p className="mt-0.5 font-bold tabular-nums text-slate-900 dark:text-slate-50">
                   {formatEuro(previewResult.summaryBefore.remainingToAllocate)} →{' '}
                   {formatEuro(previewResult.summaryAfter.remainingToAllocate)}
                 </p>
               </div>
               <div>
-                <span className="text-slate-500 dark:text-slate-400">Reste à vivre</span>
+                <span className="text-slate-500 dark:text-slate-400">
+                  {t('templatesRemainingToLive')}
+                </span>
                 <p className="mt-0.5 font-bold tabular-nums text-slate-900 dark:text-slate-50">
                   {formatEuro(previewResult.summaryBefore.remainingToLive)} →{' '}
                   {formatEuro(previewResult.summaryAfter.remainingToLive)}
@@ -654,7 +663,7 @@ export function BudgetTemplatesSheet({
               <div className="rounded-2xl border border-amber-200 bg-amber-50 p-3 dark:border-amber-900/60 dark:bg-amber-950/40">
                 <div className="flex items-center gap-1.5 text-xs font-bold text-amber-800 dark:text-amber-300">
                   <AlertTriangle className="h-4 w-4 shrink-0" aria-hidden="true" />
-                  <span>Points d’attention</span>
+                  <span>{t('templatesWarningsTitle')}</span>
                 </div>
                 <ul className="mt-1 space-y-1 text-xs text-amber-800 dark:text-amber-200">
                   {previewResult.warnings.map((w) => (
@@ -676,12 +685,12 @@ export function BudgetTemplatesSheet({
                     </p>
                     <p className="text-[11px] text-slate-500 dark:text-slate-400">
                       {c.status === 'created'
-                        ? 'Nouvelle enveloppe'
+                        ? t('templatesStatusCreated')
                         : c.status === 'reset_to_zero'
-                          ? 'Mise à 0 € · conservée'
+                          ? t('templatesStatusResetToZero')
                           : c.status === 'updated'
-                            ? 'Montant ajusté'
-                            : 'Inchangé'}
+                            ? t('templatesStatusUpdated')
+                            : t('templatesStatusUnchanged')}
                     </p>
                   </div>
                   <span className="shrink-0 font-bold tabular-nums text-slate-900 dark:text-slate-100">
@@ -699,7 +708,7 @@ export function BudgetTemplatesSheet({
                 disabled={isBusy}
                 onClick={() => setView('list')}
               >
-                Retour
+                {t('templatesBackButton')}
               </Button>
               <Button
                 type="button"
@@ -711,7 +720,7 @@ export function BudgetTemplatesSheet({
                 }}
               >
                 <Check className="h-4 w-4" aria-hidden="true" />
-                {isBusy ? 'Application…' : 'Appliquer ce scénario'}
+                {isBusy ? t('templatesApplyingButton') : t('templatesConfirmApplyButton')}
               </Button>
             </div>
           </div>

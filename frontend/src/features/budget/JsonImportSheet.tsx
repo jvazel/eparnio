@@ -3,6 +3,7 @@ import { AlertTriangle, CheckCircle2, FileJson, Upload } from 'lucide-react';
 import { type ChangeEvent, useEffect, useState } from 'react';
 import { BottomSheet } from '../../components/ui/BottomSheet';
 import { Button } from '../../components/ui/Button';
+import { useTranslation } from '../../i18n';
 import { getApiErrorMessage } from '../../services/api';
 import {
   importJsonBackupCreateNew,
@@ -37,6 +38,7 @@ export function JsonImportSheet({
   canReplaceActiveBudget = false,
   onBudgetRestored
 }: JsonImportSheetProps) {
+  const { t } = useTranslation('budgetToolsDomain');
   const queryClient = useQueryClient();
   const [step, setStep] = useState<ImportStep>('select');
   const [rawBackup, setRawBackup] = useState<unknown>(null);
@@ -70,7 +72,7 @@ export function JsonImportSheet({
     setErrorMessage(null);
 
     if (file.size > MAX_FILE_SIZE_BYTES) {
-      setErrorMessage('Le fichier dépasse la taille maximale autorisée (10 Mo).');
+      setErrorMessage(t('jsonImportMaxSizeError'));
       return;
     }
 
@@ -81,7 +83,7 @@ export function JsonImportSheet({
       try {
         parsed = JSON.parse(text);
       } catch {
-        setErrorMessage('Fichier JSON invalide ou corrompu. Vérifiez le fichier sélectionné.');
+        setErrorMessage(t('jsonImportInvalidJsonError'));
         return;
       }
 
@@ -91,9 +93,7 @@ export function JsonImportSheet({
         Array.isArray(parsed) ||
         !('schemaVersion' in parsed)
       ) {
-        setErrorMessage(
-          'Ce fichier ne semble pas être une sauvegarde Eparnio valide (champ schemaVersion manquant).'
-        );
+        setErrorMessage(t('jsonImportMissingSchemaError'));
         return;
       }
 
@@ -101,12 +101,10 @@ export function JsonImportSheet({
       setRawBackup(parsed);
       setFileName(file.name);
       setPreview(previewData);
-      setCustomName(`${previewData.budgetName} (Restauré)`);
+      setCustomName(t('jsonImportRestoredSuffix', { name: previewData.budgetName }));
       setStep('preview');
     } catch (err) {
-      setErrorMessage(
-        getApiErrorMessage(err, 'Impossible de lire ou valider cette sauvegarde JSON.')
-      );
+      setErrorMessage(getApiErrorMessage(err, t('jsonImportReadError')));
     } finally {
       setIsLoading(false);
       event.target.value = '';
@@ -144,9 +142,7 @@ export function JsonImportSheet({
       setStep('success');
       onBudgetRestored?.(result.budget);
     } catch (err) {
-      setErrorMessage(
-        getApiErrorMessage(err, 'La restauration de la sauvegarde a échoué.')
-      );
+      setErrorMessage(getApiErrorMessage(err, t('jsonImportRestoreError')));
     } finally {
       setIsLoading(false);
     }
@@ -156,15 +152,15 @@ export function JsonImportSheet({
     <BottomSheet
       isOpen={isOpen}
       onClose={onClose}
-      title="Restaurer une sauvegarde (.json)"
+      title={t('jsonImportTitle')}
     >
       <div className="space-y-4 pb-2">
         <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
           {step === 'select'
-            ? 'Étape 1/3 · Sélectionnez votre fichier de sauvegarde'
+            ? t('jsonImportStep1')
             : step === 'preview'
-              ? 'Étape 2/3 · Vérifiez l’aperçu et choisissez le mode'
-              : 'Étape 3/3 · Restauration terminée'}
+              ? t('jsonImportStep2')
+              : t('jsonImportStep3')}
         </p>
         {step === 'select' ? (
           <div className="space-y-3">
@@ -177,10 +173,10 @@ export function JsonImportSheet({
                 aria-hidden="true"
               />
               <span className="text-sm font-semibold text-slate-900 dark:text-slate-100">
-                {isLoading ? 'Analyse du fichier en cours…' : 'Choisir un fichier .json'}
+                {isLoading ? t('jsonImportAnalyzing') : t('jsonImportChooseFile')}
               </span>
               <span className="text-xs text-slate-500 dark:text-slate-400">
-                Sauvegarde Eparnio v1 ou v2 (max 10 Mo)
+                {t('jsonImportFileHint')}
               </span>
               <input
                 id="eparnio-json-backup-input"
@@ -213,31 +209,39 @@ export function JsonImportSheet({
               </div>
               {fileName ? (
                 <p className="mt-0.5 truncate text-xs text-slate-500 dark:text-slate-400">
-                  Fichier : {fileName}
+                  {t('jsonImportFileLabel', { fileName })}
                 </p>
               ) : null}
 
               <div className="mt-3 grid grid-cols-2 gap-2 text-xs">
                 <div className="rounded-xl bg-white px-2.5 py-2 dark:bg-slate-900/70">
-                  <span className="text-slate-500 dark:text-slate-400">Mois</span>
+                  <span className="text-slate-500 dark:text-slate-400">
+                    {t('jsonImportStatMonths')}
+                  </span>
                   <p className="font-bold text-slate-900 dark:text-slate-100">
                     {preview.periodsCount}
                   </p>
                 </div>
                 <div className="rounded-xl bg-white px-2.5 py-2 dark:bg-slate-900/70">
-                  <span className="text-slate-500 dark:text-slate-400">Postes / Enveloppes</span>
+                  <span className="text-slate-500 dark:text-slate-400">
+                    {t('jsonImportStatEnvelopes')}
+                  </span>
                   <p className="font-bold text-slate-900 dark:text-slate-100">
                     {preview.envelopesCount}
                   </p>
                 </div>
                 <div className="rounded-xl bg-white px-2.5 py-2 dark:bg-slate-900/70">
-                  <span className="text-slate-500 dark:text-slate-400">Transactions</span>
+                  <span className="text-slate-500 dark:text-slate-400">
+                    {t('jsonImportStatTransactions')}
+                  </span>
                   <p className="font-bold text-slate-900 dark:text-slate-100">
                     {preview.transactionsCount}
                   </p>
                 </div>
                 <div className="rounded-xl bg-white px-2.5 py-2 dark:bg-slate-900/70">
-                  <span className="text-slate-500 dark:text-slate-400">Épargne & Patrimoine</span>
+                  <span className="text-slate-500 dark:text-slate-400">
+                    {t('jsonImportStatSavingsNetWorth')}
+                  </span>
                   <p className="font-bold text-slate-900 dark:text-slate-100">
                     {preview.goalsCount} · {preview.assetsCount}
                   </p>
@@ -258,7 +262,7 @@ export function JsonImportSheet({
                 htmlFor="json-import-custom-name"
                 className="block text-xs font-semibold text-slate-700 dark:text-slate-300"
               >
-                Nom de l’espace restauré (optionnel)
+                {t('jsonImportCustomNameLabel')}
               </label>
               <input
                 id="json-import-custom-name"
@@ -266,12 +270,12 @@ export function JsonImportSheet({
                 maxLength={80}
                 value={customName}
                 onChange={(e) => setCustomName(e.target.value)}
-                placeholder={`${preview.budgetName} (Restauré)`}
+                placeholder={t('jsonImportRestoredSuffix', { name: preview.budgetName })}
                 className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-900 focus:border-blue-500 focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
               />
             </div>
 
-            <div className="space-y-2" role="radiogroup" aria-label="Mode de restauration">
+            <div className="space-y-2" role="radiogroup" aria-label={t('jsonImportModeAria')}>
               <button
                 type="button"
                 role="radio"
@@ -288,14 +292,14 @@ export function JsonImportSheet({
               >
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-sm font-bold text-slate-900 dark:text-slate-100">
-                    Créer un nouvel espace budgétaire
+                    {t('jsonImportModeCreateTitle')}
                   </span>
                   <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[11px] font-semibold text-emerald-700 dark:bg-emerald-900/50 dark:text-emerald-300">
-                    Recommandé
+                    {t('jsonImportRecommendedBadge')}
                   </span>
                 </div>
                 <span className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
-                  Sans risque : vos budgets actuels restent intacts.
+                  {t('jsonImportModeCreateDesc')}
                 </span>
               </button>
 
@@ -312,10 +316,10 @@ export function JsonImportSheet({
                   }`}
                 >
                   <span className="text-sm font-bold text-slate-900 dark:text-slate-100">
-                    Remplacer l’espace actuel ({activeBudget.name})
+                    {t('jsonImportModeReplaceTitle', { name: activeBudget.name })}
                   </span>
                   <span className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
-                    Écrase toutes les données existantes de cet espace.
+                    {t('jsonImportModeReplaceDesc')}
                   </span>
                 </button>
               ) : null}
@@ -329,8 +333,7 @@ export function JsonImportSheet({
                     aria-hidden="true"
                   />
                   <p className="text-xs font-medium text-red-800 dark:text-red-200">
-                    Attention : cette action remplace définitivement tous les mois, enveloppes,
-                    transactions, objectifs et comptes patrimoniaux de « {activeBudget.name} ».
+                    {t('jsonImportReplaceWarning', { name: activeBudget.name })}
                   </p>
                 </div>
                 <label className="mt-2.5 flex cursor-pointer items-center gap-2 text-xs font-semibold text-red-900 dark:text-red-100">
@@ -340,7 +343,7 @@ export function JsonImportSheet({
                     onChange={(e) => setReplaceConfirmed(e.target.checked)}
                     className="h-4 w-4 rounded border-red-400 text-red-600 focus:ring-red-500"
                   />
-                  <span>Je confirme vouloir remplacer l’espace actuel</span>
+                  <span>{t('jsonImportReplaceConfirmCheckbox')}</span>
                 </label>
               </div>
             ) : null}
@@ -353,7 +356,7 @@ export function JsonImportSheet({
                 onClick={() => setStep('select')}
                 className="flex-1"
               >
-                Changer de fichier
+                {t('jsonImportChangeFileButton')}
               </Button>
               <Button
                 type="button"
@@ -366,7 +369,7 @@ export function JsonImportSheet({
                 }}
                 className="flex-1"
               >
-                {isLoading ? 'Restauration…' : 'Restaurer maintenant'}
+                {isLoading ? t('jsonImportRestoring') : t('jsonImportRestoreNowButton')}
               </Button>
             </div>
           </div>
@@ -382,16 +385,19 @@ export function JsonImportSheet({
             </div>
             <div>
               <h4 className="text-base font-bold text-slate-900 dark:text-slate-50">
-                Sauvegarde restaurée !
+                {t('jsonImportSuccessTitle')}
               </h4>
               <p className="mt-1 text-xs text-slate-600 dark:text-slate-300">
-                L’espace « {importResult.budget.name} » est prêt ({importResult.summary.periodsCount}{' '}
-                mois, {importResult.summary.envelopesCount} postes,{' '}
-                {importResult.summary.transactionsCount} transactions).
+                {t('jsonImportSuccessDesc', {
+                  name: importResult.budget.name,
+                  periods: importResult.summary.periodsCount,
+                  envelopes: importResult.summary.envelopesCount,
+                  transactions: importResult.summary.transactionsCount
+                })}
               </p>
             </div>
             <Button type="button" variant="primary" onClick={onClose} className="w-full">
-              Accéder au budget
+              {t('jsonImportGoToBudgetButton')}
             </Button>
           </div>
         ) : null}

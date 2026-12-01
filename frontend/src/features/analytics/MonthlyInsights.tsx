@@ -3,14 +3,18 @@ import { type KeyboardEvent, useEffect, useId, useMemo, useRef, useState } from 
 import type { TabId } from '../../components/layout/BottomNav';
 import { Button } from '../../components/ui/Button';
 import { Card } from '../../components/ui/Card';
+import { useTranslation } from '../../i18n';
 import type { BudgetTrendItem } from '../../services/analytics.service';
 import type {
   AllocationTarget,
   BudgetViewMode,
+  DashboardLayout,
+  DashboardWidgetId,
   EnvelopeItem,
   PeriodAnalytics,
   SavingsGoalItem
 } from '../../types/budget.types';
+import { resolveDashboardLayout } from './dashboardWidgets';
 import { formatFullDate } from '../../utils/format';
 import { computeActiveAccountBalance } from '../../utils/activeBalance';
 import { ExportActionsCard } from '../budget/ExportActionsCard';
@@ -92,6 +96,7 @@ export interface MonthlyInsightsProps
   anomalies?: DetectedAnomalyItem[];
   onDismissAnomaly?: (transactionId: string) => void;
   budgetViewMode?: BudgetViewMode;
+  dashboardLayout?: DashboardLayout;
   onChangeBudgetViewMode?: (mode: BudgetViewMode) => void;
   allocationTarget?: AllocationTarget;
   onUpdateAllocationTarget?: (target: AllocationTarget) => Promise<void> | void;
@@ -124,6 +129,7 @@ export function MonthlyInsights({
   anomalies = [],
   onDismissAnomaly,
   budgetViewMode = 'essential',
+  dashboardLayout,
   allocationTarget,
   onUpdateAllocationTarget,
   isSavingAllocationTarget = false,
@@ -134,6 +140,7 @@ export function MonthlyInsights({
   onAutoBalanceToGoal,
   onNavigateToTab
 }: MonthlyInsightsProps) {
+  const { t } = useTranslation('analyticsDomain');
   const isSharedBudget = analytics.budgetType === 'shared';
   const baseId = useId();
   const [activeSubTab, setActiveSubTab] = useState<BudgetSubTab>(() =>
@@ -150,17 +157,17 @@ export function MonthlyInsights({
     () =>
       isSharedBudget
         ? [
-            { id: 'essentiel', label: 'Essentiel' },
-            { id: 'pilotage', label: 'Pilotage' },
-            { id: 'tendances', label: 'Tendances' },
-            { id: 'foyer', label: 'Foyer' }
+            { id: 'essentiel', label: t('subTabEssentiel') },
+            { id: 'pilotage', label: t('subTabPilotage') },
+            { id: 'tendances', label: t('subTabTendances') },
+            { id: 'foyer', label: t('subTabFoyer') }
           ]
         : [
-            { id: 'essentiel', label: 'Essentiel' },
-            { id: 'pilotage', label: 'Pilotage' },
-            { id: 'tendances', label: 'Tendances' }
+            { id: 'essentiel', label: t('subTabEssentiel') },
+            { id: 'pilotage', label: t('subTabPilotage') },
+            { id: 'tendances', label: t('subTabTendances') }
           ],
-    [isSharedBudget]
+    [isSharedBudget, t]
   );
 
   const effectiveSubTab: BudgetSubTab =
@@ -237,10 +244,132 @@ export function MonthlyInsights({
     onNavigateToTab
   };
 
+  const resolvedLayout = useMemo(
+    () => resolveDashboardLayout(dashboardLayout, budgetViewMode),
+    [dashboardLayout, budgetViewMode]
+  );
+
+  const renderCustomWidget = (widgetId: DashboardWidgetId) => {
+    switch (widgetId) {
+      case 'cash_flow':
+        return (
+          <CashFlowSummaryCard
+            key={widgetId}
+            cashFlow={analytics.cashFlow}
+            activeBalance={activeBalanceMetrics?.activeBalance}
+            upcomingFixedCharges={activeBalanceMetrics?.upcomingFixedCharges}
+          />
+        );
+      case 'daily_budget':
+        return <DailyBudgetCard key={widgetId} dailyBudget={analytics.dailyBudget} />;
+      case 'zero_based_banner':
+        return (
+          <ZeroBasedBanner
+            key={widgetId}
+            remainingToAllocate={analytics.zeroBased.remainingToAllocate}
+            plannedIncome={analytics.zeroBased.plannedIncome}
+            {...zeroBasedProps}
+          />
+        );
+      case 'allocation_donut':
+        return (
+          <AllocationDonutCard
+            key={widgetId}
+            allocation={analytics.allocation}
+            allocationTarget={effectiveAllocationTarget}
+            onEditTarget={
+              onUpdateAllocationTarget ? () => setIsAllocationTargetOpen(true) : undefined
+            }
+          />
+        );
+      case 'serenity_score':
+        return analytics.serenityScore ? (
+          <SerenityScoreCard
+            key={widgetId}
+            serenityScore={analytics.serenityScore}
+            onOpenDetail={() => setIsSerenityDetailOpen(true)}
+          />
+        ) : null;
+      case 'envelope_breakdown':
+        return <EnvelopeBreakdownCard key={widgetId} envelopes={envelopes} />;
+      case 'envelope_recalibration':
+        return analytics.recalibrationSuggestions &&
+          analytics.recalibrationSuggestions.length > 0 &&
+          onApplyRecalibration ? (
+          <EnvelopeRecalibrationCard
+            key={widgetId}
+            suggestions={analytics.recalibrationSuggestions}
+            onApplySuggestion={onApplyRecalibration}
+          />
+        ) : null;
+      case 'envelopes_at_risk':
+        return (
+          <EnvelopesAtRiskCard
+            key={widgetId}
+            envelopes={envelopes}
+            totalDays={analytics.dailyBudget.totalDays}
+            daysRemaining={analytics.dailyBudget.daysRemaining}
+          />
+        );
+      case 'pace_projection':
+        return (
+          <PaceProjectionCard
+            key={widgetId}
+            remainingToLive={analytics.cashFlow.remainingToLive}
+            spentVariables={analytics.cashFlow.spentVariables}
+            remainingDays={analytics.dailyBudget.daysRemaining}
+            startDate={analytics.dailyBudget.startDate}
+          />
+        );
+      case 'trends':
+        return trends.length > 0 ? <TrendsCard key={widgetId} items={trends} /> : null;
+      case 'anomalies':
+        return anomalies.length > 0 && onDismissAnomaly ? (
+          <AnomalousExpensesCard
+            key={widgetId}
+            anomalies={anomalies}
+            onDismiss={onDismissAnomaly}
+          />
+        ) : null;
+      case 'member_breakdown':
+        return isSharedBudget ? (
+          <div key={widgetId} className="space-y-3">
+            <MemberBreakdownCard
+              members={analytics.memberBreakdown}
+              currentUserId={currentUserId}
+            />
+            {onOpenCalculator ? (
+              <Button type="button" variant="secondary" fullWidth onClick={onOpenCalculator}>
+                <Scale className="h-4 w-4 text-violet-600 dark:text-violet-400" aria-hidden="true" />
+                {t('calculatorBtn')}
+              </Button>
+            ) : null}
+          </div>
+        ) : null;
+      case 'shared_activity':
+        return isSharedBudget ? <SharedActivityCard key={widgetId} envelopes={envelopes} /> : null;
+      case 'export_actions':
+        return onExportCsv || onExportPdf || onExportJson ? (
+          <ExportActionsCard
+            key={widgetId}
+            onExportCsv={onExportCsv}
+            onExportPdf={onExportPdf}
+            onExportJson={onExportJson}
+          />
+        ) : null;
+      default:
+        return null;
+    }
+  };
+
   return (
     <>
       <div className="space-y-4">
-      {budgetViewMode === 'essential' ? (
+      {resolvedLayout.isCustom ? (
+        <div className="space-y-4">
+          {resolvedLayout.visibleOrder.map((widgetId) => renderCustomWidget(widgetId))}
+        </div>
+      ) : budgetViewMode === 'essential' ? (
         <div className="space-y-4">
           <CashFlowSummaryCard
             cashFlow={analytics.cashFlow}
@@ -281,7 +410,7 @@ export function MonthlyInsights({
               {onOpenCalculator ? (
                 <Button type="button" variant="secondary" fullWidth onClick={onOpenCalculator}>
                   <Scale className="h-4 w-4 text-violet-600 dark:text-violet-400" aria-hidden="true" />
-                  Calculateur 50/50 &amp; Prorata
+                  {t('calculatorBtn')}
                 </Button>
               ) : null}
             </div>
@@ -298,12 +427,12 @@ export function MonthlyInsights({
                 </span>
                 <div className="min-w-0">
                   <p className="text-sm font-bold text-emerald-900 dark:text-emerald-100">
-                    Mois clôturé
+                    {t('monthClosedTitle')}
                   </p>
                   <p className="text-xs text-emerald-800/85 dark:text-emerald-200/85">
                     {periodClosedAt
-                      ? `Clôture enregistrée le ${formatFullDate(periodClosedAt)}.`
-                      : 'Ce cycle a été clôturé et reconduit vers le mois suivant.'}
+                      ? t('monthClosedAt', { date: formatFullDate(periodClosedAt) })
+                      : t('monthClosedFallback')}
                   </p>
                 </div>
               </div>
@@ -319,16 +448,16 @@ export function MonthlyInsights({
                 </span>
                 <div className="min-w-0">
                   <p className="text-sm font-bold text-slate-900 dark:text-slate-50">
-                    Clôture de fin de mois
+                    {t('monthClosingTitle')}
                   </p>
                   <p className="text-xs text-slate-500 dark:text-slate-400">
-                    Faites le bilan, répartissez vos surplus et préparez le mois suivant.
+                    {t('monthClosingDesc')}
                   </p>
                 </div>
               </div>
               <Button type="button" variant="secondary" fullWidth onClick={onOpenMonthClosing}>
                 <CalendarCheck2 className="h-4 w-4 text-violet-600 dark:text-violet-400" aria-hidden="true" />
-                Clôturer le mois
+                {t('closeMonthBtn')}
               </Button>
             </Card>
           ) : null}
@@ -337,7 +466,7 @@ export function MonthlyInsights({
         <>
       <div
         role="tablist"
-        aria-label="Sections du budget"
+        aria-label={t('budgetSectionsAria')}
         className={`grid gap-1 rounded-2xl bg-slate-100 p-1 dark:bg-slate-800/90 ${
           isSharedBudget ? 'grid-cols-4' : 'grid-cols-3'
         }`}
@@ -414,17 +543,17 @@ export function MonthlyInsights({
             {(onOpenCsvImport || onOpenBalanceReconcile) && (
               <Card className="space-y-2.5">
                 <p className="text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
-                  Suivi bancaire manuel
+                  {t('manualBankTracking')}
                 </p>
                 <div className="flex flex-wrap gap-2">
                   {onOpenCsvImport && (
                     <Button type="button" variant="secondary" onClick={onOpenCsvImport}>
-                      Importer un relevé CSV
+                      {t('importCsvBtn')}
                     </Button>
                   )}
                   {onOpenBalanceReconcile && (
                     <Button type="button" variant="secondary" onClick={onOpenBalanceReconcile}>
-                      Réconcilier mon solde bancaire
+                      {t('reconcileBalanceBtn')}
                     </Button>
                   )}
                 </div>
@@ -442,12 +571,12 @@ export function MonthlyInsights({
                   </span>
                   <div className="min-w-0">
                     <p className="text-sm font-bold text-emerald-900 dark:text-emerald-100">
-                      Mois clôturé
+                      {t('monthClosedTitle')}
                     </p>
                     <p className="text-xs text-emerald-800/85 dark:text-emerald-200/85">
                       {periodClosedAt
-                        ? `Clôture enregistrée le ${formatFullDate(periodClosedAt)}.`
-                        : 'Ce cycle a été clôturé et reconduit vers le mois suivant.'}
+                        ? t('monthClosedAt', { date: formatFullDate(periodClosedAt) })
+                        : t('monthClosedFallback')}
                     </p>
                   </div>
                 </div>
@@ -463,16 +592,16 @@ export function MonthlyInsights({
                   </span>
                   <div className="min-w-0">
                     <p className="text-sm font-bold text-slate-900 dark:text-slate-50">
-                      Clôture de fin de mois
+                      {t('monthClosingTitle')}
                     </p>
                     <p className="text-xs text-slate-500 dark:text-slate-400">
-                      Faites le bilan, répartissez vos surplus et préparez le mois suivant.
+                      {t('monthClosingDesc')}
                     </p>
                   </div>
                 </div>
                 <Button type="button" variant="secondary" fullWidth onClick={onOpenMonthClosing}>
                   <CalendarCheck2 className="h-4 w-4 text-violet-600 dark:text-violet-400" aria-hidden="true" />
-                  Clôturer le mois
+                  {t('closeMonthBtn')}
                 </Button>
               </Card>
             ) : null}
@@ -544,10 +673,10 @@ export function MonthlyInsights({
                 <TrendingUp className="h-5 w-5" aria-hidden="true" />
               </div>
               <h2 className="text-sm font-bold text-slate-900 dark:text-slate-50">
-                Évolution multi-mois
+                {t('multiMonthTitle')}
               </h2>
               <p className="text-xs text-slate-500 dark:text-slate-400">
-                Vos tendances apparaîtront dès que plusieurs mois budgétaires seront enregistrés.
+                {t('multiMonthEmpty')}
               </p>
             </Card>
           ))}
@@ -562,7 +691,7 @@ export function MonthlyInsights({
             {onOpenCalculator ? (
               <Button type="button" variant="secondary" fullWidth onClick={onOpenCalculator}>
                 <Scale className="h-4 w-4 text-violet-600 dark:text-violet-400" aria-hidden="true" />
-                Calculateur 50/50 &amp; Prorata
+                {t('calculatorBtn')}
               </Button>
             ) : null}
           </div>

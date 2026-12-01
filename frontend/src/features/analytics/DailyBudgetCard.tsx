@@ -1,5 +1,6 @@
 import { Info } from 'lucide-react';
 import { Card } from '../../components/ui/Card';
+import { useTranslation } from '../../i18n';
 import type { DailyBudgetAnalytics } from '../../types/budget.types';
 import { formatCurrency } from '../../utils/format';
 
@@ -12,13 +13,15 @@ export interface DailyBudgetCardProps {
  * affichant les jours restants en rouge (#EF4444) et le montant à dépenser par jour en vert (#22C55E).
  */
 export function DailyBudgetCard({ dailyBudget }: DailyBudgetCardProps) {
+  const { t } = useTranslation('analytics');
   const { daysRemaining, dailyAmount, remainingToLive } = dailyBudget;
-  const daysLabel = daysRemaining === 1 ? '1 jour' : `${daysRemaining} jours`;
+  const daysLabel =
+    daysRemaining === 1 ? t('dailyBudget.oneDay') : t('dailyBudget.manyDays', { days: daysRemaining });
 
   return (
     <Card>
       <h2 className="mb-3 text-sm font-bold text-slate-900 dark:text-slate-50">
-        Gestion du budget quotidien
+        {t('dailyBudget.title')}
       </h2>
       <div className="flex items-center gap-3">
         <span
@@ -30,17 +33,17 @@ export function DailyBudgetCard({ dailyBudget }: DailyBudgetCardProps) {
 
         {daysRemaining > 0 ? (
           <p className="text-sm leading-snug text-slate-600 dark:text-slate-300">
-            Il reste{' '}
-            <span className="font-bold tabular-nums text-[#EF4444]">{daysLabel}</span> avant la fin
-            du mois &amp;{' '}
+            {t('dailyBudget.prefix')}
+            <span className="font-bold tabular-nums text-[#EF4444]">{daysLabel}</span>
+            {t('dailyBudget.middle')}
             <span className="font-bold tabular-nums text-[#22C55E]">
               {formatCurrency(dailyAmount)}
-            </span>{' '}
-            à dépenser par jour!
+            </span>
+            {t('dailyBudget.suffix')}
           </p>
         ) : (
           <p className="text-sm leading-snug text-slate-600">
-            Cette période budgétaire est terminée (solde final :{' '}
+            {t('dailyBudget.endedPrefix')}
             <span
               className={`font-bold tabular-nums ${
                 remainingToLive < 0 ? 'text-[#EF4444]' : 'text-[#22C55E]'

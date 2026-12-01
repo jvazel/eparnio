@@ -1,5 +1,6 @@
 import { SlidersHorizontal } from 'lucide-react';
 import { Card } from '../../components/ui/Card';
+import { useTranslation } from '../../i18n';
 import type { AllocationAnalytics, AllocationTarget } from '../../types/budget.types';
 
 export interface AllocationDonutProps {
@@ -17,6 +18,7 @@ export function AllocationDonutCard({
   allocationTarget,
   onEditTarget
 }: AllocationDonutProps) {
+  const { t } = useTranslation('analytics');
   const size = 112;
   const strokeWidth = 28;
   const radius = (size - strokeWidth) / 2;
@@ -38,19 +40,22 @@ export function AllocationDonutCard({
     <Card>
       <div className="mb-3 flex items-center justify-between gap-2">
         <h2 className="text-sm font-bold text-slate-900 dark:text-slate-50">
-          Part des dépenses par rapport aux revenus
+          {t('allocation.title')}
         </h2>
         {onEditTarget && allocationTarget ? (
           <button
             type="button"
             onClick={onEditTarget}
-            aria-label="Modifier ma répartition cible"
+            aria-label={t('allocation.editTargetAria')}
             className="inline-flex shrink-0 items-center gap-1 rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-semibold tabular-nums text-slate-600 transition hover:bg-violet-50 hover:text-violet-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-violet-950/50 dark:hover:text-violet-300"
           >
             <SlidersHorizontal className="h-3 w-3" aria-hidden="true" />
             <span>
-              Cible {allocationTarget.fixedPct}/{allocationTarget.variablePct}/
-              {allocationTarget.savingsPct}
+              {t('allocation.targetBadge', {
+                fixed: allocationTarget.fixedPct,
+                variable: allocationTarget.variablePct,
+                savings: allocationTarget.savingsPct
+              })}
             </span>
           </button>
         ) : null}

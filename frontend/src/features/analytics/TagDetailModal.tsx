@@ -1,5 +1,6 @@
 import { ChevronLeft } from 'lucide-react';
 import { useEffect, useState } from 'react';
+import { getIntlLocale, useTranslation } from '../../i18n';
 import {
   getTagDetailAnalytics,
   type TagDetailAnalytics
@@ -19,6 +20,7 @@ export function TagDetailModal({
   tag,
   onClose
 }: TagDetailModalProps) {
+  const { t, language } = useTranslation('analyticsDomain');
   const [analytics, setAnalytics] = useState<TagDetailAnalytics | null>(null);
   const [isLoading, setIsLoading] = useState(false);
 
@@ -52,7 +54,7 @@ export function TagDetailModal({
     <div
       role="dialog"
       aria-modal="true"
-      aria-label={`Détails du tag #${tag}`}
+      aria-label={t('tagDetailAria', { tag })}
       className="fixed inset-0 z-50 flex flex-col bg-slate-50 dark:bg-slate-950"
     >
       <header className="border-b border-slate-200/80 bg-white px-4 py-3.5 dark:border-slate-800 dark:bg-slate-900">
@@ -60,7 +62,7 @@ export function TagDetailModal({
           <button
             type="button"
             onClick={onClose}
-            aria-label="Fermer le détail du tag"
+            aria-label={t('tagDetailCloseAria')}
             className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-200"
           >
             <ChevronLeft className="h-5 w-5" />
@@ -71,7 +73,8 @@ export function TagDetailModal({
             </h2>
             {analytics ? (
               <p className="text-xs text-slate-500 dark:text-slate-400">
-                {analytics.count} {analytics.count > 1 ? 'opérations' : 'opération'} ·{' '}
+                {analytics.count}{' '}
+                {analytics.count > 1 ? t('tagOperationPlural') : t('tagOperationSingular')} ·{' '}
                 <span className="font-semibold text-slate-800 dark:text-slate-200">
                   {formatCurrency(analytics.totalAmount)}
                 </span>
@@ -85,14 +88,14 @@ export function TagDetailModal({
         <div className="mx-auto max-w-md space-y-4">
           {isLoading || !analytics ? (
             <p className="py-8 text-center text-sm text-slate-500 dark:text-slate-400">
-              Chargement des statistiques...
+              {t('tagLoading')}
             </p>
           ) : (
             <>
               {analytics.byEnvelope.length > 0 && (
                 <section className="rounded-3xl border border-slate-100 bg-white p-4 shadow-card dark:border-slate-800 dark:bg-slate-900">
                   <h3 className="mb-3 text-sm font-bold text-slate-900 dark:text-slate-100">
-                    Répartition par enveloppe
+                    {t('tagByEnvelopeTitle')}
                   </h3>
                   <div className="flex items-center gap-4">
                     <svg
@@ -156,7 +159,7 @@ export function TagDetailModal({
               {analytics.byMonth.length > 0 && (
                 <section className="rounded-3xl border border-slate-100 bg-white p-4 shadow-card dark:border-slate-800 dark:bg-slate-900">
                   <h3 className="mb-3 text-sm font-bold text-slate-900 dark:text-slate-100">
-                    Évolution mois par mois
+                    {t('tagByMonthTitle')}
                   </h3>
                   <div className="flex items-end gap-2 pt-2">
                     {analytics.byMonth.map((point) => {
@@ -188,7 +191,7 @@ export function TagDetailModal({
 
               <section className="space-y-2">
                 <h3 className="px-1 text-xs font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">
-                  Opérations associées
+                  {t('tagAssociatedTxTitle')}
                 </h3>
                 {analytics.transactions.map((tx) => (
                   <div
@@ -208,7 +211,7 @@ export function TagDetailModal({
                         </p>
                         <p className="truncate text-xs text-slate-500 dark:text-slate-400">
                           {tx.envelopeName} ·{' '}
-                          {new Date(tx.date).toLocaleDateString('fr-FR', {
+                          {new Date(tx.date).toLocaleDateString(getIntlLocale(language), {
                             day: 'numeric',
                             month: 'long',
                             year: 'numeric'

@@ -48,6 +48,10 @@ export interface UpdateProfilePayload {
   currency?: CurrencyCode;
   defaultTab?: import('../types/budget.types').DefaultTabId;
   budgetViewMode?: import('../types/budget.types').BudgetViewMode;
+  dashboardLayout?: import('../types/budget.types').DashboardLayout | null;
+  pinnedEnvelopeNames?: string[];
+  defaultBudgetSubView?: import('../types/budget.types').BudgetSubViewId;
+  language?: import('../types/budget.types').LanguageCode;
 }
 
 export interface UpdatePasswordPayload {

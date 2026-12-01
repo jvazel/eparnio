@@ -2,6 +2,7 @@ import { ArrowUpRight, RotateCcw, Trash2 } from 'lucide-react';
 import { Star } from 'lucide-react';
 import { type FormEvent, useEffect, useId, useMemo, useState } from 'react';
 import { TagInput } from '../../components/ui/TagInput';
+import { useTranslation } from '../../i18n';
 import { triggerHaptic } from '../../utils/haptics';
 import type { SplitTransactionPayload, TransactionSuggestion } from '../../services/transaction.service';
 import { BottomSheet } from '../../components/ui/BottomSheet';
@@ -74,6 +75,7 @@ export function AddExpenseSheet({
   onSubmit,
   onDelete
 }: AddExpenseSheetProps) {
+  const { t } = useTranslation('transactionsDomain');
   const isEditing = Boolean(initialTransaction);
   const resolvedDefaultDate = useMemo(
     () => defaultDate ?? toDateInputValue(new Date()),
@@ -156,16 +158,14 @@ export function AddExpenseSheet({
     setErrorMessage(null);
 
     if (numericAmount <= 0) {
-      setErrorMessage('Veuillez saisir un montant supérieur à 0 €.');
+      setErrorMessage(t('errorAmountPositive'));
       return;
     }
 
     const trimmedLabel = label.trim();
     if (!trimmedLabel) {
       setErrorMessage(
-        isRefund
-          ? 'Veuillez saisir un libellé de remboursement.'
-          : 'Veuillez saisir un libellé de dépense.'
+        isRefund ? t('errorRefundLabelRequired') : t('errorExpenseLabelRequired')
       );
       return;
     }
@@ -190,11 +190,7 @@ export function AddExpenseSheet({
       triggerHaptic('success');
       onClose();
     } catch (error) {
-      setErrorMessage(
-        error instanceof Error
-          ? error.message
-          : 'Impossible d’enregistrer cette opération pour le moment.'
-      );
+      setErrorMessage(error instanceof Error ? error.message : t('errorSaveOperation'));
     }
   };
 
@@ -206,26 +202,26 @@ export function AddExpenseSheet({
       triggerHaptic('success');
       onClose();
     } catch (error) {
-      setErrorMessage(
-        error instanceof Error
-          ? error.message
-          : 'Impossible de supprimer cette dépense pour le moment.'
-      );
+      setErrorMessage(error instanceof Error ? error.message : t('errorDeleteExpense'));
     }
   };
 
   const sheetTitle = isEditing
     ? isRefund
-      ? 'Modifier le remboursement'
-      : 'Modifier la dépense'
+      ? t('editRefundTitle')
+      : t('editExpenseTitle')
     : isRefund
-      ? `Ajouter un remboursement · ${envelope.name}`
-      : `Ajouter une dépense · ${envelope.name}`;
+      ? t('addRefundTitle', { name: envelope.name })
+      : t('addExpenseTitle', { name: envelope.name });
 
   const subtitleText =
     projectedRemainingInEnvelope < 0
-      ? `Restant dans l’enveloppe : ${formatCurrency(projectedRemainingInEnvelope)} (dépassement)`
-      : `Restant dans l’enveloppe : ${formatCurrency(projectedRemainingInEnvelope)}`;
+      ? t('remainingInEnvelopeOverspent', {
+          amount: formatCurrency(projectedRemainingInEnvelope)
+        })
+      : t('remainingInEnvelope', {
+          amount: formatCurrency(projectedRemainingInEnvelope)
+        });
 
   return (
     <BottomSheet isOpen={isOpen} onClose={onClose} title={sheetTitle}>
@@ -276,7 +272,7 @@ export function AddExpenseSheet({
         )}
 
         <fieldset className="rounded-2xl border border-slate-100 bg-white p-1.5 shadow-card dark:border-slate-800 dark:bg-slate-900">
-          <legend className="sr-only">Type d’opération</legend>
+          <legend className="sr-only">{t('operationTypeLegend')}</legend>
           <div className="grid grid-cols-2 gap-1.5">
             <label
               className={`flex min-h-11 cursor-pointer items-center justify-center gap-1.5 rounded-xl px-3 text-xs font-bold transition-colors focus-within:ring-2 focus-within:ring-violet-500 ${
@@ -294,7 +290,7 @@ export function AddExpenseSheet({
                 className="sr-only"
               />
               <ArrowUpRight className="h-4 w-4 shrink-0" aria-hidden="true" />
-              <span>Dépense</span>
+              <span>{t('expenseOption')}</span>
             </label>
 
             <label
@@ -313,7 +309,7 @@ export function AddExpenseSheet({
                 className="sr-only"
               />
               <RotateCcw className="h-4 w-4 shrink-0" aria-hidden="true" />
-              <span>Remboursement</span>
+              <span>{t('refundOption')}</span>
             </label>
           </div>
         </fieldset>
@@ -358,13 +354,15 @@ export function AddExpenseSheet({
                   : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300'
               }`}
             >
-              ✂️ Répartir sur plusieurs enveloppes
+              {t('splitAcrossEnvelopes')}
             </button>
 
             {isSplitMode && (
               <div className="space-y-2 rounded-2xl border border-violet-200 bg-violet-50/40 p-3 dark:border-violet-900/60 dark:bg-violet-950/20">
                 <div className="flex items-center justify-between text-xs font-semibold">
-                  <span className="text-slate-600 dark:text-slate-300">Reste à répartir :</span>
+                  <span className="text-slate-600 dark:text-slate-300">
+                    {t('splitRemainingLabel')}
+                  </span>
                   <span
                     className={
                       Math.abs(splitRemainingToAllocate) < 0.01
@@ -385,7 +383,7 @@ export function AddExpenseSheet({
                           prev.map((p, i) => (i === idx ? { ...p, envelopeId: e.target.value } : p))
                         )
                       }
-                      aria-label={`Enveloppe part ${idx + 1}`}
+                      aria-label={t('splitEnvelopeAria', { index: idx + 1 })}
                       className="min-w-0 flex-1 rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
                     >
                       {envelopes.map((env) => (
@@ -404,7 +402,7 @@ export function AddExpenseSheet({
                         )
                       }
                       placeholder="0,00"
-                      aria-label={`Montant part ${idx + 1}`}
+                      aria-label={t('splitAmountAria', { index: idx + 1 })}
                       className="w-24 rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-right text-xs font-semibold tabular-nums text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
                     />
                     {idx === splitParts.length - 1 && splitRemainingToAllocate > 0 && (
@@ -426,7 +424,7 @@ export function AddExpenseSheet({
                         }
                         className="rounded-xl bg-violet-600 px-2 py-1.5 text-[11px] font-semibold text-white hover:bg-violet-700"
                       >
-                        Compléter
+                        {t('splitCompleteButton')}
                       </button>
                     )}
                   </div>
@@ -439,7 +437,7 @@ export function AddExpenseSheet({
         <div className="space-y-3">
           <div className="rounded-2xl border border-slate-100 bg-white px-4 py-3 shadow-card dark:border-slate-800 dark:bg-slate-900">
             <label htmlFor={labelInputId} className="block text-xs font-semibold text-slate-500 dark:text-slate-400">
-              Nom
+              {t('nameLabel')}
             </label>
             <input
               id={labelInputId}
@@ -448,11 +446,7 @@ export function AddExpenseSheet({
               maxLength={100}
               value={label}
               onChange={(event) => setLabel(event.target.value)}
-              placeholder={
-                isRefund
-                  ? 'Nom du remboursement (ex. Remboursement mutuelle)'
-                  : 'Nom de ma dépense (ex. Supermarché)'
-              }
+              placeholder={isRefund ? t('refundNamePlaceholder') : t('expenseNamePlaceholder')}
               className="mt-1 min-h-11 w-full bg-transparent text-base font-semibold text-slate-900 placeholder:font-normal placeholder:text-slate-400 focus:outline-none dark:text-slate-50"
             />
           </div>
@@ -466,7 +460,7 @@ export function AddExpenseSheet({
                   s.label.toLowerCase() !== label.trim().toLowerCase()
               )
               .slice(0, 5).length > 0 && (
-              <div className="flex flex-wrap gap-1.5" aria-label="Suggestions de libellés">
+              <div className="flex flex-wrap gap-1.5" aria-label={t('labelSuggestionsAria')}>
                 {suggestions
                   .filter(
                     (s) =>
@@ -506,7 +500,7 @@ export function AddExpenseSheet({
                 className="inline-flex items-center gap-1 rounded-xl px-2.5 py-1 text-xs font-semibold text-amber-700 hover:bg-amber-50 dark:text-amber-300 dark:hover:bg-amber-950/40"
               >
                 <Star className="h-3.5 w-3.5" />
-                Enregistrer en favori
+                {t('saveAsFavoriteButton')}
               </button>
             </div>
           )}
@@ -518,7 +512,7 @@ export function AddExpenseSheet({
               htmlFor={notesInputId}
               className="block text-xs font-semibold text-slate-500 dark:text-slate-400"
             >
-              Note (optionnel)
+              {t('notesOptionalLabel')}
             </label>
             <textarea
               id={notesInputId}
@@ -528,7 +522,7 @@ export function AddExpenseSheet({
               value={notes}
               aria-describedby={notesHintId}
               onChange={(event) => setNotes(event.target.value)}
-              placeholder="Précision, numéro de commande, contexte…"
+              placeholder={t('notesPlaceholder')}
               className="mt-1 w-full resize-y bg-transparent text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none dark:text-slate-50"
             />
             <p
@@ -543,7 +537,7 @@ export function AddExpenseSheet({
 
           {isSharedBudget && (
             <MemberPayerSelector
-              label={isRefund ? 'Reçu par' : 'Payé par'}
+              label={isRefund ? t('receivedByLabel') : t('paidByLabel')}
               members={members}
               selectedMemberId={paidByUserId}
               currentUserId={currentUserId}
@@ -564,10 +558,10 @@ export function AddExpenseSheet({
         <div className="space-y-2 pt-1">
           <Button type="submit" variant="primary" fullWidth disabled={isSubmitting}>
             {isSubmitting
-              ? 'Enregistrement...'
+              ? t('savingButton')
               : isEditing
-                ? 'Enregistrer'
-                : 'Ajouter'}
+                ? t('saveButton')
+                : t('addButton')}
           </Button>
 
           {isEditing && onDelete && (
@@ -581,7 +575,7 @@ export function AddExpenseSheet({
                   onClick={() => setIsConfirmingDelete(true)}
                 >
                   <Trash2 className="h-4 w-4" aria-hidden="true" />
-                  Supprimer
+                  {t('deleteButton')}
                 </Button>
               ) : (
                 <div className="flex gap-2">
@@ -592,7 +586,7 @@ export function AddExpenseSheet({
                     disabled={isSubmitting}
                     onClick={() => setIsConfirmingDelete(false)}
                   >
-                    Annuler
+                    {t('cancelButton')}
                   </Button>
                   <Button
                     type="button"
@@ -601,7 +595,7 @@ export function AddExpenseSheet({
                     disabled={isSubmitting}
                     onClick={handleConfirmDelete}
                   >
-                    Confirmer la suppression
+                    {t('confirmDeleteButton')}
                   </Button>
                 </div>
               )}

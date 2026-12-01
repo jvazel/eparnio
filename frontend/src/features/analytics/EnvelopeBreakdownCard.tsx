@@ -1,4 +1,5 @@
 import { Card } from '../../components/ui/Card';
+import { useTranslation } from '../../i18n';
 import type { EnvelopeItem } from '../../types/budget.types';
 import { formatCurrency } from '../../utils/format';
 
@@ -11,6 +12,7 @@ export interface EnvelopeBreakdownCardProps {
  * Budget réparti, Budget consommé, Reste à dépenser et Donut de répartition des dépenses par enveloppe.
  */
 export function EnvelopeBreakdownCard({ envelopes }: EnvelopeBreakdownCardProps) {
+  const { t } = useTranslation('analytics');
   const variableEnvelopes = envelopes.filter((env) => env.pillar === 'variable_envelope');
   const totalAllocated = variableEnvelopes.reduce((acc, env) => acc + env.allocatedAmount, 0);
   const totalSpent = variableEnvelopes.reduce((acc, env) => acc + env.spentOrPaidAmount, 0);
@@ -27,18 +29,22 @@ export function EnvelopeBreakdownCard({ envelopes }: EnvelopeBreakdownCardProps)
   return (
     <Card>
       <h2 className="mb-3 text-sm font-bold text-slate-900 dark:text-slate-50">
-        Détails des enveloppes
+        {t('envelopeBreakdown.title')}
       </h2>
 
       <div className="mb-3 grid grid-cols-2 gap-3 text-center">
         <div>
-          <p className="text-xs font-medium text-slate-500 dark:text-slate-400">Budget réparti</p>
+          <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
+            {t('envelopeBreakdown.allocated')}
+          </p>
           <p className="mt-0.5 text-base font-bold tabular-nums text-blue-600 dark:text-blue-400">
             {formatCurrency(totalAllocated)}
           </p>
         </div>
         <div>
-          <p className="text-xs font-medium text-slate-500 dark:text-slate-400">Budget consommé</p>
+          <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
+            {t('envelopeBreakdown.spent')}
+          </p>
           <p className="mt-0.5 text-base font-bold tabular-nums text-blue-600 dark:text-blue-400">
             {formatCurrency(totalSpent)}
           </p>
@@ -46,16 +52,16 @@ export function EnvelopeBreakdownCard({ envelopes }: EnvelopeBreakdownCardProps)
       </div>
 
       <p className="mb-4 text-center text-xs font-medium text-slate-700 dark:text-slate-300">
-        Il reste{' '}
+        {t('envelopeBreakdown.remainingPrefix')}
         <span className="font-bold tabular-nums text-red-500 dark:text-red-400">
           {formatCurrency(remaining)}
-        </span>{' '}
-        à dépenser
+        </span>
+        {t('envelopeBreakdown.remainingSuffix')}
       </p>
 
       {spentEnvelopes.length === 0 || positiveTotalSpent <= 0 ? (
         <p className="rounded-xl bg-slate-50 py-4 text-center text-xs font-medium text-slate-500 dark:bg-slate-800/60 dark:text-slate-400">
-          Aucune dépense variable ce mois-ci
+          {t('envelopeBreakdown.empty')}
         </p>
       ) : (
         <div className="flex items-center gap-4">

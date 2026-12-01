@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { getIntlLocale } from '../i18n';
 
 interface SpeechRecognitionAlternativeLike {
   transcript: string;
@@ -82,7 +83,7 @@ export interface UseSpeechRecognitionResult {
 export function useSpeechRecognition(
   options: UseSpeechRecognitionOptions = {}
 ): UseSpeechRecognitionResult {
-  const { lang = 'fr-FR', onFinalTranscript } = options;
+  const { lang = getIntlLocale(), onFinalTranscript } = options;
   const recognitionRef = useRef<SpeechRecognitionInstance | null>(null);
   const onFinalRef = useRef(onFinalTranscript);
   onFinalRef.current = onFinalTranscript;

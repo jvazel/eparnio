@@ -1,6 +1,7 @@
 import { ArrowRight, Check, SlidersHorizontal } from 'lucide-react';
 import { useState } from 'react';
 import { Card } from '../../components/ui/Card';
+import { useTranslation } from '../../i18n';
 import type { EnvelopeRecalibrationSuggestion } from '../../types/budget.types';
 import { formatCurrency } from '../../utils/format';
 
@@ -17,6 +18,7 @@ export function EnvelopeRecalibrationCard({
   suggestions,
   onApplySuggestion
 }: EnvelopeRecalibrationCardProps) {
+  const { t } = useTranslation('analyticsDomain');
   const [applyingId, setApplyingId] = useState<string | null>(null);
   const [appliedIds, setAppliedIds] = useState<Record<string, boolean>>({});
 
@@ -45,10 +47,10 @@ export function EnvelopeRecalibrationCard({
         </span>
         <div className="min-w-0">
           <h3 className="text-sm font-bold text-slate-900 dark:text-slate-50">
-            Recalibrage intelligent
+            {t('recalibTitle')}
           </h3>
           <p className="text-[11px] text-slate-500 dark:text-slate-400">
-            Basé sur vos dépenses réelles des derniers mois
+            {t('recalibSubtitle')}
           </p>
         </div>
       </div>
@@ -87,11 +89,11 @@ export function EnvelopeRecalibrationCard({
                     {formatCurrency(item.suggestedAllocated)}
                   </strong>
                   <span className="text-[10px]">
-                    (moy.{' '}
+                    {t('recalibAvgPrefix')}
                     <span data-sensitive-amount="true" className="tabular-nums">
                       {formatCurrency(item.average3mSpent)}
                     </span>
-                    /mois)
+                    {t('recalibAvgSuffix')}
                   </span>
                 </p>
               </div>
@@ -109,12 +111,12 @@ export function EnvelopeRecalibrationCard({
                 {isApplied ? (
                   <>
                     <Check className="h-3.5 w-3.5" aria-hidden="true" />
-                    Appliqué
+                    {t('recalibApplied')}
                   </>
                 ) : isApplying ? (
                   '…'
                 ) : (
-                  'Appliquer'
+                  t('recalibApply')
                 )}
               </button>
             </li>

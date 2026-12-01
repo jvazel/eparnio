@@ -3,6 +3,7 @@ import { Sparkles, X } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { NumericKeypad } from '../../components/ui/NumericKeypad';
 import { PillSelect } from '../../components/ui/PillSelect';
+import { useTranslation } from '../../i18n';
 import type { CashFlowPoint } from '../../services/calendar.service';
 import { createEnvelope } from '../../services/envelope.service';
 import { createTransaction } from '../../services/transaction.service';
@@ -32,6 +33,7 @@ export function WhatIfSimulatorSheet({
   variableEnvelopes,
   cashFlowCurve,
 }: WhatIfSimulatorSheetProps) {
+  const { t } = useTranslation('budgetToolsDomain');
   const queryClient = useQueryClient();
   const [amountInput, setAmountInput] = useState('0');
   const [simType, setSimType] = useState<SimulationType>('one_time');
@@ -73,11 +75,11 @@ export function WhatIfSimulatorSheet({
 
   const saveMutation = useMutation({
     mutationFn: async () => {
-      const cleanLabel = label.trim() || 'Achat simulé';
+      const cleanLabel = label.trim() || t('whatIfDefaultLabel');
       if (simType === 'one_time') {
         const targetEnvId = selectedEnvelopeId || variableEnvelopes[0]?.id;
         if (!targetEnvId) {
-          throw new Error('Aucune enveloppe variable disponible.');
+          throw new Error(t('whatIfNoEnvelopeError'));
         }
         await createTransaction(periodId, {
           envelopeId: targetEnvId,
@@ -111,7 +113,7 @@ export function WhatIfSimulatorSheet({
       onClose();
     },
     onError: (err: unknown) => {
-      setErrorMsg(err instanceof Error ? err.message : 'Erreur lors de l’enregistrement.');
+      setErrorMsg(err instanceof Error ? err.message : t('whatIfSaveError'));
     },
   });
 
@@ -120,17 +122,17 @@ export function WhatIfSimulatorSheet({
   const feasibilityBadge =
     result.feasibility === 'compatible'
       ? {
-          text: '🟢 Compatible avec votre budget',
+          text: t('whatIfFeasibleCompatible'),
           classes:
             'bg-emerald-50 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300',
         }
       : result.feasibility === 'tight'
         ? {
-            text: '🟠 Budget serré',
+            text: t('whatIfFeasibleTight'),
             classes: 'bg-amber-50 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300',
           }
         : {
-            text: '🔴 Risque de dépassement / découvert',
+            text: t('whatIfFeasibleRisk'),
             classes: 'bg-red-50 text-red-700 dark:bg-red-900/40 dark:text-red-300',
           };
 
@@ -147,13 +149,13 @@ export function WhatIfSimulatorSheet({
           <div className="flex items-center gap-2">
             <Sparkles className="w-4 h-4 text-violet-600 dark:text-violet-400" />
             <h3 className="text-base font-bold text-slate-900 dark:text-slate-100">
-              Simulateur « Et si… ? »
+              {t('whatIfTitle')}
             </h3>
           </div>
           <button
             type="button"
             onClick={onClose}
-            aria-label="Fermer"
+            aria-label={t('whatIfCloseAria')}
             className="w-8 h-8 rounded-full bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 flex items-center justify-center shadow-sm"
           >
             <X className="w-4 h-4" />
@@ -171,7 +173,10 @@ export function WhatIfSimulatorSheet({
           </p>
           {simType === 'installments' && (
             <p className="text-xs text-slate-500 dark:text-slate-400 tabular-nums">
-              Soit {result.monthlyImpact.toFixed(2)} € / mois pendant {installmentsCount} mois
+              {t('whatIfInstallmentsSummary', {
+                monthly: result.monthlyImpact.toFixed(2),
+                count: installmentsCount,
+              })}
             </p>
           )}
         </div>
@@ -180,9 +185,9 @@ export function WhatIfSimulatorSheet({
         <div className="grid grid-cols-3 gap-1.5 bg-slate-200/70 dark:bg-slate-800 p-1 rounded-2xl">
           {(
             [
-              { key: 'one_time', label: 'Ponctuel' },
-              { key: 'recurring_fixed', label: 'Mensuel' },
-              { key: 'installments', label: 'En Nx' },
+              { key: 'one_time', label: t('whatIfTypeOneTime') },
+              { key: 'recurring_fixed', label: t('whatIfTypeRecurring') },
+              { key: 'installments', label: t('whatIfTypeInstallments') },
             ] as const
           ).map((opt) => (
             <button
@@ -229,7 +234,7 @@ export function WhatIfSimulatorSheet({
 
           <div className="grid grid-cols-2 gap-2 text-xs">
             <div className="p-2 rounded-xl bg-slate-50 dark:bg-slate-700/50">
-              <p className="text-slate-500 dark:text-slate-400">Reste à vivre</p>
+              <p className="text-slate-500 dark:text-slate-400">{t('whatIfRemainingToLive')}</p>
               <p className="font-bold tabular-nums text-slate-900 dark:text-slate-100">
                 {result.remainingToLiveBefore.toFixed(0)} € →{' '}
                 <span
@@ -243,7 +248,7 @@ export function WhatIfSimulatorSheet({
             </div>
 
             <div className="p-2 rounded-xl bg-slate-50 dark:bg-slate-700/50">
-              <p className="text-slate-500 dark:text-slate-400">Budget / jour</p>
+              <p className="text-slate-500 dark:text-slate-400">{t('whatIfDailyBudget')}</p>
               <p className="font-bold tabular-nums text-slate-900 dark:text-slate-100">
                 {result.dailyBudgetBefore.toFixed(1)} € → {result.dailyBudgetAfter.toFixed(1)} €
               </p>
@@ -252,7 +257,7 @@ export function WhatIfSimulatorSheet({
 
           {result.projectedEndBalanceAfter !== null && (
             <p className="text-[11px] text-center text-slate-500 dark:text-slate-400 tabular-nums">
-              Solde fin de cycle projeté après achat :{' '}
+              {t('whatIfProjectedEndBalancePrefix')}{' '}
               <strong className="text-slate-800 dark:text-slate-200">
                 {result.projectedEndBalanceAfter.toFixed(2)} €
               </strong>
@@ -266,12 +271,12 @@ export function WhatIfSimulatorSheet({
             type="text"
             value={label}
             onChange={(e) => setLabel(e.target.value)}
-            placeholder="Nom de l'achat ou projet..."
+            placeholder={t('whatIfLabelPlaceholder')}
             className="w-full text-sm bg-transparent text-slate-900 dark:text-slate-100 placeholder:text-slate-400 outline-none"
           />
           {simType === 'one_time' && variableEnvelopes.length > 0 && (
             <PillSelect
-              label="Enveloppe cible"
+              label={t('whatIfTargetEnvelopeLabel')}
               value={selectedEnvelopeId}
               onChange={setSelectedEnvelopeId}
               options={variableEnvelopes.map((env) => ({
@@ -293,7 +298,7 @@ export function WhatIfSimulatorSheet({
           onClick={() => saveMutation.mutate()}
           className="w-full py-3.5 rounded-2xl bg-[#1D7DFA] disabled:opacity-50 text-white font-semibold text-sm shadow-sm"
         >
-          {saveMutation.isPending ? 'Enregistrement...' : 'Enregistrer réellement'}
+          {saveMutation.isPending ? t('whatIfSaving') : t('whatIfSaveRealButton')}
         </button>
       </div>
     </div>

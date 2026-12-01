@@ -302,22 +302,34 @@ export async function sendSmtpMail(options: SmtpMailOptions): Promise<void> {
 }
 
 /**
- * Envoie le code à 6 chiffres de réinitialisation par SMTP Gmail gratuit (ou journalise en dev si non configuré).
+ * Construit l'objet et le corps texte de l'e-mail de réinitialisation selon la langue utilisateur.
  */
-export async function sendPasswordResetCodeEmail(
-  params: PasswordResetEmailParams
-): Promise<{ deliveredVia: 'smtp' | 'console' | 'custom' }> {
-  if (customEmailSender) {
-    await customEmailSender(params);
-    return { deliveredVia: 'custom' };
+export function buildPasswordResetEmailContent(params: {
+  displayName: string;
+  code: string;
+  ttlMinutes: number;
+  language?: 'fr' | 'en';
+}): { subject: string; text: string } {
+  if (params.language === 'en') {
+    return {
+      subject: 'Eparnio — Your password reset code',
+      text: [
+        `Hello ${params.displayName},`,
+        '',
+        'You requested to reset your Eparnio password.',
+        `Your 6-digit verification code is: ${params.code}`,
+        '',
+        `This code is valid for ${params.ttlMinutes} minutes.`,
+        'If you did not request this, you can safely ignore this email.',
+        '',
+        '— The Eparnio Team'
+      ].join('\n')
+    };
   }
 
-  const smtpUser = env.SMTP_USER.trim();
-  const smtpPass = env.SMTP_PASS.replace(/\s+/g, '');
-
-  if (smtpUser && smtpPass) {
-    const subject = 'Eparnio — Code de réinitialisation de votre mot de passe';
-    const text = [
+  return {
+    subject: 'Eparnio — Code de réinitialisation de votre mot de passe',
+    text: [
       `Bonjour ${params.displayName},`,
       '',
       'Vous avez demandé à réinitialiser votre mot de passe Eparnio.',
@@ -327,7 +339,27 @@ export async function sendPasswordResetCodeEmail(
       "Si vous n'êtes pas à l'origine de cette demande, vous pouvez ignorer cet e-mail en toute sécurité.",
       '',
       "— L'équipe Eparnio"
-    ].join('\n');
+    ].join('\n')
+  };
+}
+
+export async function sendPasswordResetCodeEmail(params: {
+  to: string;
+  displayName: string;
+  code: string;
+  ttlMinutes: number;
+  language?: 'fr' | 'en';
+}): Promise<{ deliveredVia: 'custom' | 'smtp' | 'console' }> {
+  if (customEmailSender) {
+    await customEmailSender(params);
+    return { deliveredVia: 'custom' };
+  }
+
+  const smtpUser = env.SMTP_USER.trim();
+  const smtpPass = env.SMTP_PASS.replace(/\s+/g, '');
+
+  if (smtpUser && smtpPass) {
+    const { subject, text } = buildPasswordResetEmailContent(params);
 
     await sendSmtpMail({
       host: env.SMTP_HOST,

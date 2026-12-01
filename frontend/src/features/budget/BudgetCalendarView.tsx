@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { CalendarClock } from 'lucide-react';
 import { useState } from 'react';
 import { DropdownSelect } from '../../components/ui/DropdownSelect';
+import { useTranslation } from '../../i18n';
 import {
   fetchPeriodCalendar,
   formatDateKeyDDMMYYYY,
@@ -18,19 +19,20 @@ interface BudgetCalendarViewProps {
   onAddExpenseOnDay?: (dateKey: string) => void;
 }
 
-const PILLAR_FILTERS: Array<{ key: CalendarPillar | 'all'; label: string }> = [
-  { key: 'all', label: 'Tout' },
-  { key: 'income', label: 'Revenus' },
-  { key: 'fixed_charge', label: 'Fixes' },
-  { key: 'variable_expense', label: 'Variables' },
-  { key: 'savings', label: 'Épargne' },
-  { key: 'asset', label: 'Patrimoine' },
+const PILLAR_FILTER_KEYS: Array<{ key: CalendarPillar | 'all'; labelKey: string }> = [
+  { key: 'all', labelKey: 'calendarPillarAll' },
+  { key: 'income', labelKey: 'calendarPillarIncome' },
+  { key: 'fixed_charge', labelKey: 'calendarPillarFixed' },
+  { key: 'variable_expense', labelKey: 'calendarPillarVariable' },
+  { key: 'savings', labelKey: 'calendarPillarSavings' },
+  { key: 'asset', labelKey: 'calendarPillarAsset' },
 ];
 
 export function BudgetCalendarView({
   periodId,
   onAddExpenseOnDay,
 }: BudgetCalendarViewProps) {
+  const { t } = useTranslation('budgetToolsDomain');
   const queryClient = useQueryClient();
   const [selectedDateKey, setSelectedDateKey] = useState<string | null>(null);
   const [activePillarFilter, setActivePillarFilter] = useState<CalendarPillar | 'all'>('all');
@@ -67,7 +69,7 @@ export function BudgetCalendarView({
   if (isError || !calendar) {
     return (
       <div className="bg-white dark:bg-slate-800 rounded-2xl p-6 text-center text-sm text-slate-500 dark:text-slate-400">
-        Impossible de charger la vue calendrier pour cette période.
+        {t('calendarLoadError')}
       </div>
     );
   }
@@ -87,12 +89,12 @@ export function BudgetCalendarView({
     <div className="space-y-4">
       {/* Filtre pilier en liste déroulante */}
       <DropdownSelect
-        label="Filtrer le calendrier"
+        label={t('calendarFilterLabel')}
         value={activePillarFilter}
         onChange={(v) => setActivePillarFilter(v as CalendarPillar | 'all')}
-        options={PILLAR_FILTERS.map((f) => ({
+        options={PILLAR_FILTER_KEYS.map((f) => ({
           value: f.key,
-          label: f.label,
+          label: t(f.labelKey),
         }))}
       />
 
@@ -123,12 +125,18 @@ export function BudgetCalendarView({
         <div className="flex flex-wrap items-center gap-2">
           {overdueEvents.length > 0 && (
             <span className="px-3 py-1.5 rounded-xl bg-orange-50 dark:bg-orange-950/40 text-orange-700 dark:text-orange-300 text-xs font-semibold tabular-nums">
-              ⚠️ {overdueEvents.length} en retard ({overdueTotal.toFixed(0)} €)
+              {t('calendarOverdueBadge', {
+                count: overdueEvents.length,
+                amount: overdueTotal.toFixed(0),
+              })}
             </span>
           )}
           {upcomingEvents.length > 0 && (
             <span className="px-3 py-1.5 rounded-xl bg-violet-50 dark:bg-violet-900/30 text-violet-700 dark:text-violet-300 text-xs font-semibold tabular-nums">
-              ⏳ {upcomingEvents.length} à venir ({upcomingTotal.toFixed(0)} €)
+              {t('calendarUpcomingBadge', {
+                count: upcomingEvents.length,
+                amount: upcomingTotal.toFixed(0),
+              })}
             </span>
           )}
         </div>
@@ -138,7 +146,7 @@ export function BudgetCalendarView({
             onClick={() => setSelectedDateKey(calendar.todayKey)}
             className="px-3 py-1.5 rounded-xl bg-blue-50 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400 text-xs font-semibold"
           >
-            Aujourd’hui
+            {t('calendarToday')}
           </button>
         )}
       </div>
@@ -164,7 +172,7 @@ export function BudgetCalendarView({
           <div className="flex items-center gap-2">
             <CalendarClock className="w-4 h-4 text-violet-600 dark:text-violet-400" />
             <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100">
-              Prochaines échéances périodiques
+              {t('calendarUpcomingPeriodicTitle')}
             </h3>
           </div>
           <div className="divide-y divide-slate-100 dark:divide-slate-700">
@@ -180,7 +188,9 @@ export function BudgetCalendarView({
                       {item.label}
                     </p>
                     <p className="text-slate-400 dark:text-slate-500 tabular-nums">
-                      Prévu le {formatDateKeyDDMMYYYY(item.nextDateKey)}
+                      {t('calendarScheduledOn', {
+                        date: formatDateKeyDDMMYYYY(item.nextDateKey),
+                      })}
                     </p>
                   </div>
                 </div>

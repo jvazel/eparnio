@@ -1,6 +1,7 @@
 import { Camera, Loader2, ShieldCheck, X } from 'lucide-react';
 import { type ChangeEvent, useRef } from 'react';
 import { useReceiptScanner } from '../../hooks/useReceiptScanner';
+import { useTranslation } from '../../i18n';
 import { formatCurrency } from '../../utils/format';
 import type { ParsedReceipt } from '../../utils/parseReceiptText';
 
@@ -21,6 +22,7 @@ export function ReceiptScanButton({
   disabled = false,
   compact = false
 }: ReceiptScanButtonProps) {
+  const { t } = useTranslation('transactionsDomain');
   const inputRef = useRef<HTMLInputElement | null>(null);
   const { scanFile, cancelScan, isScanning, progress, error, lastResult } = useReceiptScanner();
 
@@ -45,7 +47,7 @@ export function ReceiptScanButton({
         capture="environment"
         onChange={handleFileChange}
         className="hidden"
-        aria-label="Choisir ou photographier un ticket de caisse"
+        aria-label={t('receiptInputAria')}
       />
 
       <div className="flex items-center gap-2">
@@ -56,14 +58,14 @@ export function ReceiptScanButton({
           className={`inline-flex items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white font-semibold text-slate-700 shadow-xs transition hover:border-blue-300 hover:bg-blue-50/60 hover:text-blue-700 disabled:opacity-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:border-blue-500/60 dark:hover:bg-slate-700 ${
             compact ? 'px-2.5 py-1.5 text-xs' : 'w-full px-3 py-2 text-xs'
           }`}
-          aria-label="Scanner un ticket de caisse"
+          aria-label={t('receiptScanAria')}
         >
           {isScanning ? (
             <Loader2 className="h-4 w-4 animate-spin text-blue-600 dark:text-blue-400" aria-hidden="true" />
           ) : (
             <Camera className="h-4 w-4 text-blue-600 dark:text-blue-400" aria-hidden="true" />
           )}
-          <span>{isScanning ? `Lecture… ${progress}%` : 'Scanner un ticket'}</span>
+          <span>{isScanning ? t('receiptReadingProgress', { progress }) : t('receiptScanButton')}</span>
         </button>
 
         {isScanning && (
@@ -73,7 +75,7 @@ export function ReceiptScanButton({
             className="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-slate-100 px-2.5 py-1.5 text-xs font-semibold text-slate-600 transition hover:bg-slate-200 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700"
           >
             <X className="h-3.5 w-3.5" aria-hidden="true" />
-            Annuler
+            {t('cancelButton')}
           </button>
         )}
       </div>
@@ -83,7 +85,7 @@ export function ReceiptScanButton({
           <div
             className="h-1.5 w-full overflow-hidden rounded-full bg-slate-200 dark:bg-slate-700"
             role="progressbar"
-            aria-label="Progression de la lecture du ticket"
+            aria-label={t('receiptProgressAria')}
             aria-valuenow={progress}
             aria-valuemin={0}
             aria-valuemax={100}
@@ -95,7 +97,7 @@ export function ReceiptScanButton({
           </div>
           <p className="flex items-center gap-1 text-[10px] text-slate-500 dark:text-slate-400">
             <ShieldCheck className="h-3 w-3 shrink-0 text-emerald-500" aria-hidden="true" />
-            Analyse 100 % locale — aucune photo n&apos;est envoyée sur nos serveurs.
+            {t('receiptLocalPrivacyHint')}
           </p>
         </div>
       )}
@@ -112,7 +114,7 @@ export function ReceiptScanButton({
       {!isScanning && lastResult && lastResult.candidateAmounts.length > 1 && onSelectCandidateAmount && (
         <div className="flex flex-wrap items-center gap-1.5">
           <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
-            Autres montants détectés :
+            {t('receiptOtherAmounts')}
           </span>
           {lastResult.candidateAmounts.map((candidate) => (
             <button

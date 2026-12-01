@@ -12,6 +12,7 @@ import {
 import { type FormEvent, useState } from 'react';
 import { Button } from '../../components/ui/Button';
 import { Card } from '../../components/ui/Card';
+import { useTranslation } from '../../i18n';
 import { getApiErrorMessage } from '../../services/api';
 import { updateMe } from '../../services/auth.service';
 import { useAuthStore } from '../../store/useAuthStore';
@@ -24,6 +25,7 @@ const PAYDAY_PRESETS = [1, 25, 27, 28];
  * et configurant le jour de début de cycle (`budgetStartDay`).
  */
 export function OnboardingWizard() {
+  const { t } = useTranslation('authDomain');
   const queryClient = useQueryClient();
   const user = useAuthStore((state) => state.user);
   const lastRecoveryKey = useAuthStore((state) => state.lastRecoveryKey);
@@ -66,7 +68,7 @@ export function OnboardingWizard() {
     setError(null);
 
     if (!Number.isInteger(budgetStartDay) || budgetStartDay < 1 || budgetStartDay > 31) {
-      setError('Veuillez choisir un jour compris entre 1 et 31.');
+      setError(t('onboardingInvalidDayError'));
       return;
     }
 
@@ -80,7 +82,7 @@ export function OnboardingWizard() {
       setLastRecoveryKey(null);
       await queryClient.invalidateQueries({ queryKey: ['budgets'] });
     } catch (err) {
-      setError(getApiErrorMessage(err, 'Impossible d’enregistrer votre cycle budgétaire.'));
+      setError(getApiErrorMessage(err, t('onboardingSaveCycleError')));
     } finally {
       setIsSaving(false);
     }
@@ -97,19 +99,19 @@ export function OnboardingWizard() {
             {user?.avatarEmoji ?? '🧑'}
           </span>
           <h1 className="text-xl font-bold text-slate-900">
-            Bienvenue {user?.displayName ?? ''} !
+            {t('onboardingWelcomeTitle', { name: user?.displayName ?? '' })}
           </h1>
           <p className="mt-1 text-sm text-slate-500">
-            Configurons votre Budget Base Zéro en 3 étapes
+            {t('onboardingSubtitle')}
           </p>
         </div>
 
-        <nav aria-label="Progression de l'onboarding" className="mb-5">
+        <nav aria-label={t('onboardingProgressAriaLabel')} className="mb-5">
           <ol className="grid grid-cols-3 gap-2">
             {[
-              { id: 1, label: 'Base Zéro' },
-              { id: 2, label: '4 Piliers' },
-              { id: 3, label: 'Jour de paie' }
+              { id: 1, label: t('onboardingStep1Label') },
+              { id: 2, label: t('onboardingStep2Label') },
+              { id: 3, label: t('onboardingStep3Label') }
             ].map((item) => {
               const isActive = step === item.id;
               const isDone = step > item.id;
@@ -140,15 +142,16 @@ export function OnboardingWizard() {
                   <Target className="h-5 w-5" aria-hidden="true" />
                 </span>
                 <h2 className="text-base font-bold text-slate-900">
-                  Le principe du Budget Base Zéro
+                  {t('onboardingStep1Title')}
                 </h2>
               </div>
               <p className="text-sm leading-relaxed text-slate-600">
-                Donnez un rôle précis à chaque euro gagné avant même de le dépenser. L’objectif :
-                atteindre <strong>0,00 €</strong> restant à répartir.
+                {t('onboardingStep1DescBefore')}
+                <strong>0,00 €</strong>
+                {t('onboardingStep1DescAfter')}
               </p>
               <div className="rounded-2xl bg-slate-50 p-3.5 text-center text-xs font-semibold text-slate-800">
-                Revenus − Dépenses fixes − Enveloppes variables − Épargne ={' '}
+                {t('onboardingFormulaPrefix')}{' '}
                 <span className="text-emerald-600 font-bold">0 €</span>
               </div>
               {lastRecoveryKey ? (
@@ -156,7 +159,7 @@ export function OnboardingWizard() {
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <span className="inline-flex items-center gap-1.5 text-xs font-bold text-amber-900">
                       <KeyRound className="h-3.5 w-3.5" aria-hidden="true" />
-                      Clé de récupération personnelle
+                      {t('onboardingRecoveryKeyTitle')}
                     </span>
                     <div className="flex flex-wrap items-center gap-1.5">
                       <button
@@ -167,12 +170,12 @@ export function OnboardingWizard() {
                         {copiedRecoveryKey ? (
                           <>
                             <Check className="h-3 w-3 text-emerald-600" aria-hidden="true" />
-                            Clé copiée
+                            {t('onboardingRecoveryKeyCopied')}
                           </>
                         ) : (
                           <>
                             <Copy className="h-3 w-3" aria-hidden="true" />
-                            Copier la clé
+                            {t('onboardingRecoveryKeyCopy')}
                           </>
                         )}
                       </button>
@@ -184,12 +187,12 @@ export function OnboardingWizard() {
                         {downloadedRecoveryKey ? (
                           <>
                             <Check className="h-3 w-3 text-emerald-600" aria-hidden="true" />
-                            Fichier téléchargé
+                            {t('onboardingRecoveryKeyDownloaded')}
                           </>
                         ) : (
                           <>
                             <Download className="h-3 w-3" aria-hidden="true" />
-                            Télécharger (.txt)
+                            {t('onboardingRecoveryKeyDownload')}
                           </>
                         )}
                       </button>
@@ -199,14 +202,12 @@ export function OnboardingWizard() {
                     {lastRecoveryKey}
                   </p>
                   <p className="mt-1.5 text-[11px] leading-relaxed text-amber-800">
-                    Notez cette clé en lieu sûr : elle vous permettra de réinitialiser votre mot de
-                    passe gratuitement sans e-mail externe (vous pourrez aussi en générer une
-                    nouvelle dans votre profil).
+                    {t('onboardingRecoveryKeyNote')}
                   </p>
                 </div>
               ) : null}
               <Button fullWidth onClick={() => setStep(2)}>
-                Suivant : découvrir les 4 piliers
+                {t('onboardingNextToPillars')}
               </Button>
             </div>
           ) : null}
@@ -218,38 +219,35 @@ export function OnboardingWizard() {
                   <Layers className="h-5 w-5" aria-hidden="true" />
                 </span>
                 <h2 className="text-base font-bold text-slate-900">
-                  4 piliers clairs et saisie au pouce
+                  {t('onboardingStep2Title')}
                 </h2>
               </div>
               <ul className="space-y-2.5 text-sm text-slate-600">
                 <li className="flex items-start gap-2.5">
                   <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-500" />
                   <span>
-                    <strong>Revenus & Dépenses fixes :</strong> pointez en un tap ce qui est perçu
-                    ou payé.
+                    <strong>{t('onboardingPillar1Title')}</strong> {t('onboardingPillar1Desc')}
                   </span>
                 </li>
                 <li className="flex items-start gap-2.5">
                   <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-blue-500" />
                   <span>
-                    <strong>Enveloppes variables :</strong> courses, sorties et loisirs dans des
-                    tuiles pastel dédiées.
+                    <strong>{t('onboardingPillar2Title')}</strong> {t('onboardingPillar2Desc')}
                   </span>
                 </li>
                 <li className="flex items-start gap-2.5">
                   <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-violet-500" />
                   <span>
-                    <strong>Épargne & Budget Commun :</strong> suivez vos projets ou partagez un
-                    espace avec vos proches.
+                    <strong>{t('onboardingPillar3Title')}</strong> {t('onboardingPillar3Desc')}
                   </span>
                 </li>
               </ul>
               <div className="flex gap-3 pt-1">
                 <Button variant="secondary" className="flex-1" onClick={() => setStep(1)}>
-                  Précédent
+                  {t('onboardingPrevious')}
                 </Button>
                 <Button className="flex-1" onClick={() => setStep(3)}>
-                  Suivant
+                  {t('onboardingNext')}
                 </Button>
               </div>
             </div>
@@ -262,15 +260,14 @@ export function OnboardingWizard() {
                   <CalendarDays className="h-5 w-5" aria-hidden="true" />
                 </span>
                 <h2 className="text-base font-bold text-slate-900">
-                  Quel jour commence votre mois ?
+                  {t('onboardingStep3Title')}
                 </h2>
               </div>
               <p className="text-sm text-slate-600">
-                Indiquez votre jour de paie habituel (ex. le 1er ou le 28) pour caler vos cycles
-                budgétaires dessus.
+                {t('onboardingStep3Desc')}
               </p>
 
-              <div className="grid grid-cols-4 gap-2" role="group" aria-label="Raccourcis jour de paie">
+              <div className="grid grid-cols-4 gap-2" role="group" aria-label={t('onboardingPaydayPresetsAriaLabel')}>
                 {PAYDAY_PRESETS.map((day) => (
                   <button
                     key={day}
@@ -282,7 +279,7 @@ export function OnboardingWizard() {
                         : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
                     }`}
                   >
-                    Le {day}
+                    {t('onboardingPaydayPreset', { day })}
                   </button>
                 ))}
               </div>
@@ -292,7 +289,7 @@ export function OnboardingWizard() {
                   htmlFor="budget-start-day"
                   className="mb-1.5 block text-sm font-semibold text-slate-700"
                 >
-                  Jour personnalisé (1 à 31)
+                  {t('onboardingCustomDayLabel')}
                 </label>
                 <input
                   id="budget-start-day"
@@ -317,10 +314,10 @@ export function OnboardingWizard() {
 
               <div className="flex gap-3 pt-1">
                 <Button variant="secondary" className="flex-1" onClick={() => setStep(2)}>
-                  Précédent
+                  {t('onboardingPrevious')}
                 </Button>
                 <Button type="button" className="flex-[1.5]" onClick={() => setStep(4)}>
-                  Simuler mon 1er mois →
+                  {t('onboardingSimulateFirstMonth')}
                 </Button>
               </div>
               <button
@@ -328,7 +325,7 @@ export function OnboardingWizard() {
                 disabled={isSaving}
                 className="w-full pt-1 text-center text-xs font-medium text-slate-500 underline-offset-2 hover:underline dark:text-slate-400"
               >
-                {isSaving ? 'Enregistrement...' : 'Configurer plus tard'}
+                {isSaving ? t('onboardingSaving') : t('onboardingConfigureLater')}
               </button>
             </form>
           ) : null}
@@ -350,18 +347,18 @@ export function OnboardingWizard() {
                       🎉
                     </div>
                     <h2 className="text-lg font-extrabold text-slate-900 dark:text-slate-100">
-                      Bravo ! Ton premier Budget Base Zéro est prêt
+                      {t('onboardingCelebrateTitle')}
                     </h2>
                     <p className="text-xs text-slate-600 dark:text-slate-300">
-                      Chaque euro a un rôle précis (Restant à répartir :{' '}
+                      {t('onboardingCelebrateDescBefore')}
                       <span className="font-bold text-emerald-600 dark:text-emerald-400">
                         0,00 €
                       </span>
-                      ). Tu peux maintenant piloter ton mois sereinement.
+                      {t('onboardingCelebrateDescAfter')}
                     </p>
                     <form onSubmit={handleFinish}>
                       <Button type="submit" fullWidth disabled={isSaving}>
-                        {isSaving ? 'Ouverture...' : 'Découvrir mon budget'}
+                        {isSaving ? t('onboardingOpening') : t('onboardingDiscoverBudget')}
                       </Button>
                     </form>
                   </div>
@@ -369,10 +366,10 @@ export function OnboardingWizard() {
                   <>
                     <div className="text-center">
                       <h2 className="text-base font-bold text-slate-900 dark:text-slate-100">
-                        Atteins 0 € à répartir en 1 minute
+                        {t('onboardingStep4Title')}
                       </h2>
                       <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-                        Ajuste tes grands postes pour équilibrer ton 1er mois.
+                        {t('onboardingStep4Desc')}
                       </p>
                     </div>
 
@@ -384,7 +381,7 @@ export function OnboardingWizard() {
                       }`}
                     >
                       <p className="text-[11px] font-semibold uppercase tracking-wide">
-                        Restant à répartir
+                        {t('onboardingRemainingToAllocate')}
                       </p>
                       <p className="text-2xl font-extrabold tabular-nums">
                         {remaining.toFixed(2).replace('.', ',')} €
@@ -394,7 +391,7 @@ export function OnboardingWizard() {
                     <div className="grid grid-cols-2 gap-2.5 text-xs">
                       <label className="space-y-1">
                         <span className="font-semibold text-slate-600 dark:text-slate-300">
-                          Revenus (€)
+                          {t('onboardingFieldIncome')}
                         </span>
                         <input
                           type="number"
@@ -406,7 +403,7 @@ export function OnboardingWizard() {
                       </label>
                       <label className="space-y-1">
                         <span className="font-semibold text-slate-600 dark:text-slate-300">
-                          Charges fixes (€)
+                          {t('onboardingFieldFixed')}
                         </span>
                         <input
                           type="number"
@@ -418,7 +415,7 @@ export function OnboardingWizard() {
                       </label>
                       <label className="space-y-1">
                         <span className="font-semibold text-slate-600 dark:text-slate-300">
-                          Courses (€)
+                          {t('onboardingFieldGroceries')}
                         </span>
                         <input
                           type="number"
@@ -430,7 +427,7 @@ export function OnboardingWizard() {
                       </label>
                       <label className="space-y-1">
                         <span className="font-semibold text-slate-600 dark:text-slate-300">
-                          Sorties / Loisirs (€)
+                          {t('onboardingFieldLeisure')}
                         </span>
                         <input
                           type="number"
@@ -444,7 +441,7 @@ export function OnboardingWizard() {
 
                     <label className="block space-y-1 text-xs">
                       <span className="font-semibold text-slate-600 dark:text-slate-300">
-                        Épargne (€)
+                        {t('onboardingFieldSavings')}
                       </span>
                       <input
                         type="number"
@@ -461,13 +458,15 @@ export function OnboardingWizard() {
                         onClick={() => setSavingsAmount((prev) => prev + remaining)}
                         className="w-full rounded-xl bg-emerald-50 py-2 text-xs font-semibold text-emerald-700 hover:bg-emerald-100 dark:bg-emerald-950/40 dark:text-emerald-300"
                       >
-                        Mettre les {remaining.toFixed(2).replace('.', ',')} € restants en Épargne
+                        {t('onboardingPutRemainingInSavings', {
+                          amount: remaining.toFixed(2).replace('.', ',')
+                        })}
                       </button>
                     )}
 
                     <div className="flex gap-3 pt-1">
                       <Button variant="secondary" className="flex-1" onClick={() => setStep(3)}>
-                        Précédent
+                        {t('onboardingPrevious')}
                       </Button>
                       <Button
                         type="button"
@@ -475,7 +474,7 @@ export function OnboardingWizard() {
                         disabled={!isBalanced}
                         onClick={() => setIsCelebrating(true)}
                       >
-                        Valider mon 0 €
+                        {t('onboardingValidateZero')}
                       </Button>
                     </div>
 
@@ -485,7 +484,7 @@ export function OnboardingWizard() {
                         disabled={isSaving}
                         className="w-full text-center text-xs font-medium text-slate-500 underline-offset-2 hover:underline dark:text-slate-400"
                       >
-                        {isSaving ? 'Enregistrement...' : 'Configurer plus tard'}
+                        {isSaving ? t('onboardingSaving') : t('onboardingConfigureLater')}
                       </button>
                     </form>
                   </>

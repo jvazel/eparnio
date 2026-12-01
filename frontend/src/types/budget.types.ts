@@ -1,7 +1,37 @@
 export type CurrencyCode = 'EUR';
 export type ThemeMode = 'light' | 'dark';
+export type LanguageCode = 'fr' | 'en';
 export type DefaultTabId = 'revenus' | 'depenses' | 'enveloppes' | 'epargne' | 'budget';
 export type BudgetViewMode = 'essential' | 'advanced';
+
+export type DashboardWidgetId =
+  | 'cash_flow'
+  | 'daily_budget'
+  | 'allocation_donut'
+  | 'zero_based_banner'
+  | 'serenity_score'
+  | 'envelope_breakdown'
+  | 'envelope_recalibration'
+  | 'envelopes_at_risk'
+  | 'pace_projection'
+  | 'trends'
+  | 'anomalies'
+  | 'tags'
+  | 'member_breakdown'
+  | 'shared_activity'
+  | 'weekly_digest'
+  | 'habit_milestones'
+  | 'checking_account'
+  | 'export_actions';
+
+export type DashboardSubViewId = 'calendrier' | 'patrimoine';
+export type BudgetSubViewId = 'aujourdhui' | 'synthese' | 'calendrier' | 'patrimoine';
+
+export interface DashboardLayout {
+  order?: DashboardWidgetId[];
+  hidden?: DashboardWidgetId[];
+  hiddenSubViews?: DashboardSubViewId[];
+}
 
 export interface UserPreferences {
   currency: CurrencyCode;
@@ -9,6 +39,10 @@ export interface UserPreferences {
   theme: ThemeMode;
   defaultTab?: DefaultTabId;
   budgetViewMode?: BudgetViewMode;
+  dashboardLayout?: DashboardLayout;
+  pinnedEnvelopeNames?: string[];
+  defaultBudgetSubView?: BudgetSubViewId;
+  language?: LanguageCode;
 }
 
 export interface UserProfile {

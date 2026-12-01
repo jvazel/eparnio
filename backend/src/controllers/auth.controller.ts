@@ -13,7 +13,13 @@ import {
 } from '../middlewares/auth.middleware';
 import { AppError } from '../middlewares/error.middleware';
 import { BudgetModel, toBudgetResponse } from '../models/Budget.model';
-import { toUserResponse, UserModel } from '../models/User.model';
+import {
+  BUDGET_SUB_VIEW_IDS,
+  DASHBOARD_SUB_VIEW_IDS,
+  DASHBOARD_WIDGET_IDS,
+  toUserResponse,
+  UserModel
+} from '../models/User.model';
 import { deleteUserAccountCascade } from '../services/accountDeletion.service';
 import {
   buildRecoveryKeyHint,
@@ -53,6 +59,29 @@ export const loginSchema = z.object({
   password: z.string().min(1, 'Le mot de passe est requis')
 });
 
+const dashboardWidgetIdSchema = z.enum(DASHBOARD_WIDGET_IDS);
+const dashboardSubViewIdSchema = z.enum(DASHBOARD_SUB_VIEW_IDS);
+
+const dashboardLayoutSchema = z
+  .object({
+    order: z
+      .array(dashboardWidgetIdSchema)
+      .max(DASHBOARD_WIDGET_IDS.length)
+      .transform((items) => Array.from(new Set(items)))
+      .optional(),
+    hidden: z
+      .array(dashboardWidgetIdSchema)
+      .max(DASHBOARD_WIDGET_IDS.length)
+      .transform((items) => Array.from(new Set(items)))
+      .optional(),
+    hiddenSubViews: z
+      .array(dashboardSubViewIdSchema)
+      .max(DASHBOARD_SUB_VIEW_IDS.length)
+      .transform((items) => Array.from(new Set(items)))
+      .optional()
+  })
+  .nullable();
+
 export const updateProfileSchema = z.object({
   displayName: z
     .string()
@@ -66,6 +95,14 @@ export const updateProfileSchema = z.object({
   theme: z.enum(['light', 'dark']).optional(),
   defaultTab: z.enum(['revenus', 'depenses', 'enveloppes', 'epargne', 'budget']).optional(),
   budgetViewMode: z.enum(['essential', 'advanced']).optional(),
+  dashboardLayout: dashboardLayoutSchema.optional(),
+  pinnedEnvelopeNames: z
+    .array(z.string().trim().min(1).max(60))
+    .max(3, 'Vous pouvez épingler au maximum 3 enveloppes')
+    .transform((items) => Array.from(new Set(items)))
+    .optional(),
+  defaultBudgetSubView: z.enum(BUDGET_SUB_VIEW_IDS).optional(),
+  language: z.enum(['fr', 'en']).optional(),
   currency: z.literal('EUR').optional()
 });
 
@@ -252,6 +289,34 @@ export async function updateMe(req: Request, res: Response, next: NextFunction):
     }
     if (payload.budgetViewMode !== undefined) {
       user.preferences.budgetViewMode = payload.budgetViewMode;
+    }
+    if (payload.dashboardLayout !== undefined) {
+      if (payload.dashboardLayout === null) {
+        user.preferences.dashboardLayout = undefined;
+      } else {
+        user.preferences.dashboardLayout = {
+          ...(payload.dashboardLayout.order !== undefined
+            ? { order: payload.dashboardLayout.order }
+            : {}),
+          ...(payload.dashboardLayout.hidden !== undefined
+            ? { hidden: payload.dashboardLayout.hidden }
+            : {}),
+          ...(payload.dashboardLayout.hiddenSubViews !== undefined
+            ? { hiddenSubViews: payload.dashboardLayout.hiddenSubViews }
+            : {})
+        };
+      }
+      user.markModified('preferences');
+    }
+    if (payload.pinnedEnvelopeNames !== undefined) {
+      user.preferences.pinnedEnvelopeNames = payload.pinnedEnvelopeNames;
+      user.markModified('preferences');
+    }
+    if (payload.defaultBudgetSubView !== undefined) {
+      user.preferences.defaultBudgetSubView = payload.defaultBudgetSubView;
+    }
+    if (payload.language !== undefined) {
+      user.preferences.language = payload.language;
     }
 
     await user.save();

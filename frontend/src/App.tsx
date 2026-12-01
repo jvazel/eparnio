@@ -215,7 +215,16 @@ export function App() {
     root.style.colorScheme = activeTheme;
   }, [activeTheme]);
 
-  const [budgetSubView, setBudgetSubView] = useState<'synthese' | 'calendrier' | 'patrimoine'>('synthese');
+  const activeLanguage = user?.preferences?.language;
+  useEffect(() => {
+    if (activeLanguage === 'fr' || activeLanguage === 'en') {
+      void import('./i18n').then(({ changeLanguage }) => changeLanguage(activeLanguage));
+    }
+  }, [activeLanguage]);
+
+  const [budgetSubView, setBudgetSubView] = useState<
+    import('./types/budget.types').BudgetSubViewId
+  >(() => user?.preferences?.defaultBudgetSubView ?? 'aujourdhui');
   const [coverTargetEnvelope, setCoverTargetEnvelope] = useState<EnvelopeItem | null>(null);
   const { isPrivacyMode, togglePrivacyMode } = usePrivacyMode();
   const [isActivityOpen, setIsActivityOpen] = useState(false);
@@ -976,6 +985,14 @@ export function App() {
         onAutoBalanceToGoal={handleAutoBalanceToGoal}
         onNavigateToTab={setActiveTab}
         onSelectTag={setSelectedTag}
+        onSelectEnvelopeForExpense={(envelope) => {
+          setSelectedEnvelopeId(envelope.id);
+          setExpenseEditorState({ isOpen: true, transaction: null });
+        }}
+        onToggleFixedChargePaid={async (envelope) => {
+          handleTogglePaid(envelope);
+        }}
+        onOpenQuickAdd={() => setIsQuickAddExpenseOpen(true)}
       />
     );
   };

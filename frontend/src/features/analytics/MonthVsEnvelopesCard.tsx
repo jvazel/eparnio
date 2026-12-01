@@ -1,4 +1,5 @@
 import { Card } from '../../components/ui/Card';
+import { useTranslation } from '../../i18n';
 
 export interface MonthVsEnvelopesCardProps {
   totalDays: number;
@@ -16,6 +17,7 @@ export function MonthVsEnvelopesCard({
   spentVariables,
   plannedEnvelopes
 }: MonthVsEnvelopesCardProps) {
+  const { t } = useTranslation('analyticsDomain');
   const safeTotalDays = Math.max(1, totalDays);
   const elapsedDays = Math.min(safeTotalDays, Math.max(1, safeTotalDays - Math.max(0, daysRemaining)));
   const monthProgress = Math.round((elapsedDays / safeTotalDays) * 100);
@@ -28,7 +30,7 @@ export function MonthVsEnvelopesCard({
     <Card>
       <div className="mb-3 flex items-center justify-between">
         <h3 className="text-sm font-bold text-slate-900 dark:text-slate-50">
-          Avancement du mois vs Enveloppes
+          {t('monthVsEnvTitle')}
         </h3>
         <span
           className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${
@@ -37,14 +39,14 @@ export function MonthVsEnvelopesCard({
               : 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300'
           }`}
         >
-          {isAheadOfPace ? 'Rythme élevé' : 'Maîtrisé'}
+          {isAheadOfPace ? t('monthVsEnvHighPace') : t('monthVsEnvControlled')}
         </span>
       </div>
 
       <div className="space-y-3">
         <div>
           <div className="mb-1 flex justify-between text-xs text-slate-600 dark:text-slate-300">
-            <span>Mois écoulé</span>
+            <span>{t('monthVsEnvMonthElapsed')}</span>
             <span className="font-bold tabular-nums">{monthProgress}%</span>
           </div>
           <div className="h-2 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
@@ -57,7 +59,7 @@ export function MonthVsEnvelopesCard({
 
         <div>
           <div className="mb-1 flex justify-between text-xs text-slate-600 dark:text-slate-300">
-            <span>Enveloppes consommées</span>
+            <span>{t('monthVsEnvConsumed')}</span>
             <span
               className={`font-bold tabular-nums ${
                 isAheadOfPace ? 'text-amber-600 dark:text-amber-400' : 'text-violet-600 dark:text-violet-400'

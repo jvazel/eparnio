@@ -1,5 +1,6 @@
 import { CreditCard, Landmark, Mail, PiggyBank, Wallet } from 'lucide-react';
 import { Card } from '../../components/ui/Card';
+import { useTranslation } from '../../i18n';
 import type { CashFlowAnalytics } from '../../types/budget.types';
 import { formatCurrency } from '../../utils/format';
 
@@ -38,10 +39,11 @@ export function CashFlowSummaryCard({
   activeBalance,
   upcomingFixedCharges = 0
 }: CashFlowSummaryCardProps) {
+  const { t } = useTranslation('analytics');
   const rows = [
     {
       id: 'income',
-      label: 'Revenus',
+      label: t('cashFlow.income'),
       amount: cashFlow.plannedIncome,
       badgeClass: 'bg-blue-50 text-blue-600',
       Icon: Wallet,
@@ -50,7 +52,7 @@ export function CashFlowSummaryCard({
     },
     {
       id: 'fixed',
-      label: 'Dépenses fixes',
+      label: t('cashFlow.fixed'),
       amount: cashFlow.plannedFixedCharges,
       badgeClass: 'bg-violet-50 text-violet-600',
       Icon: CreditCard,
@@ -59,7 +61,7 @@ export function CashFlowSummaryCard({
     },
     {
       id: 'variable',
-      label: 'Dépenses variables',
+      label: t('cashFlow.variable'),
       amount: cashFlow.spentVariables,
       badgeClass: 'bg-indigo-50 text-indigo-600',
       Icon: Mail,
@@ -68,7 +70,7 @@ export function CashFlowSummaryCard({
     },
     {
       id: 'savings',
-      label: 'Epargne',
+      label: t('cashFlow.savings'),
       amount: cashFlow.plannedSavings,
       badgeClass: 'bg-sky-50 text-sky-600',
       Icon: PiggyBank,
@@ -77,7 +79,7 @@ export function CashFlowSummaryCard({
     },
     {
       id: 'remaining',
-      label: 'Restant',
+      label: t('cashFlow.remaining'),
       amount: cashFlow.remainingToLive,
       badgeClass: 'bg-emerald-50 text-emerald-600',
       Icon: MoneyBagIcon,
@@ -89,7 +91,7 @@ export function CashFlowSummaryCard({
   return (
     <Card>
       <h2 className="mb-2 text-sm font-bold text-slate-900 dark:text-slate-50">
-        Entrées et sorties d&apos;argent
+        {t('cashFlow.title')}
       </h2>
       <ul className="divide-y divide-slate-100 dark:divide-slate-800">
         {rows.map(({ id, label, amount, badgeClass, Icon, isBold, amountClass }) => (

@@ -2,6 +2,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { Button } from '../../../components/ui/Button';
+import { useTranslation } from '../../../i18n';
 import { getApiErrorMessage } from '../../../services/api';
 import { deleteMyAccount } from '../../../services/auth.service';
 import { useAuthStore } from '../../../store/useAuthStore';
@@ -15,6 +16,7 @@ export interface ProfileDangerZoneProps {
  * Zone de suppression de compte RGPD isolée de `ProfileSheet.tsx`.
  */
 export function ProfileDangerZone({ onClose }: ProfileDangerZoneProps) {
+  const { t } = useTranslation('authDomain');
   const queryClient = useQueryClient();
   const clearSession = useAuthStore((state) => state.clearSession);
   const setActiveBudgetId = useBudgetStore((state) => state.setActiveBudgetId);
@@ -29,11 +31,10 @@ export function ProfileDangerZone({ onClose }: ProfileDangerZoneProps) {
     <div className="rounded-2xl border border-red-200/80 bg-red-50/50 p-3.5 dark:border-red-900/60 dark:bg-red-950/30">
       <h3 className="flex items-center gap-1.5 text-sm font-bold text-red-700 dark:text-red-300">
         <Trash2 className="h-4 w-4" aria-hidden="true" />
-        Supprimer mon compte
+        {t('dangerZoneHeading')}
       </h3>
       <p className="mt-1 text-xs leading-relaxed text-red-800/80 dark:text-red-200/80">
-        Suppression définitive (RGPD) de votre compte et de vos budgets personnels. Les budgets
-        partagés avec d’autres membres leur sont automatiquement transférés.
+        {t('dangerZoneDesc')}
       </p>
 
       {!showDeleteAccount ? (
@@ -50,7 +51,7 @@ export function ProfileDangerZone({ onClose }: ProfileDangerZoneProps) {
             }}
           >
             <Trash2 className="h-4 w-4" aria-hidden="true" />
-            Supprimer définitivement mon compte
+            {t('dangerZoneOpenButton')}
           </Button>
         </div>
       ) : (
@@ -60,7 +61,7 @@ export function ProfileDangerZone({ onClose }: ProfileDangerZoneProps) {
               htmlFor="delete-account-password"
               className="mb-1 block text-xs font-semibold text-red-900 dark:text-red-200"
             >
-              Mot de passe actuel pour supprimer
+              {t('dangerZonePasswordLabel')}
             </label>
             <input
               id="delete-account-password"
@@ -76,7 +77,7 @@ export function ProfileDangerZone({ onClose }: ProfileDangerZoneProps) {
               htmlFor="delete-account-confirmation"
               className="mb-1 block text-xs font-semibold text-red-900 dark:text-red-200"
             >
-              Tapez SUPPRIMER pour confirmer
+              {t('dangerZoneConfirmLabel')}
             </label>
             <input
               id="delete-account-confirmation"
@@ -102,7 +103,7 @@ export function ProfileDangerZone({ onClose }: ProfileDangerZoneProps) {
               disabled={isDeletingAccount}
               onClick={() => setShowDeleteAccount(false)}
             >
-              Annuler
+              {t('dangerZoneCancel')}
             </Button>
             <Button
               type="button"
@@ -128,14 +129,14 @@ export function ProfileDangerZone({ onClose }: ProfileDangerZoneProps) {
                   onClose();
                 } catch (err) {
                   setDeleteError(
-                    getApiErrorMessage(err, 'Impossible de supprimer votre compte.')
+                    getApiErrorMessage(err, t('dangerZoneDeleteError'))
                   );
                 } finally {
                   setIsDeletingAccount(false);
                 }
               }}
             >
-              {isDeletingAccount ? 'Suppression…' : 'Confirmer la suppression définitive'}
+              {isDeletingAccount ? t('dangerZoneDeleting') : t('dangerZoneConfirmButton')}
             </Button>
           </div>
         </div>

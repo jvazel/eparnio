@@ -1,5 +1,6 @@
 import { ChevronRight, Sparkles, TrendingDown, TrendingUp } from 'lucide-react';
 import { Card } from '../../components/ui/Card';
+import { useTranslation } from '../../i18n';
 import type { SerenityLevelKey, SerenityScoreAnalytics } from '../../types/budget.types';
 
 export interface SerenityScoreCardProps {
@@ -39,6 +40,7 @@ export function SerenityScoreCard({
   serenityScore,
   onOpenDetail
 }: SerenityScoreCardProps) {
+  const { t } = useTranslation('analyticsDomain');
   const isReady = serenityScore.status === 'ready' && serenityScore.score !== null;
   const score = serenityScore.score ?? 0;
   const style = serenityScore.level
@@ -63,7 +65,7 @@ export function SerenityScoreCard({
       <button
         type="button"
         onClick={onOpenDetail}
-        aria-label="Ouvrir le détail de l'indice de sérénité budgétaire"
+        aria-label={t('serenityOpenDetailAria')}
         className="flex w-full items-center gap-3.5 p-4 text-left transition hover:bg-slate-50/70 dark:hover:bg-slate-800/40"
       >
         {/* Mini jauge circulaire */}
@@ -108,7 +110,7 @@ export function SerenityScoreCard({
         <div className="min-w-0 flex-1 space-y-1">
           <div className="flex flex-wrap items-center gap-1.5">
             <h3 className="text-sm font-bold text-slate-900 dark:text-slate-50">
-              Indice de sérénité
+              {t('serenityTitle')}
             </h3>
             <span
               className={`inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-semibold ${style.badgeCls}`}
@@ -125,8 +127,10 @@ export function SerenityScoreCard({
                 <TrendingDown className="h-3.5 w-3.5 text-amber-500" aria-hidden="true" />
               )}
               <span className="tabular-nums">
-                {serenityScore.deltaFromPreviousMonth >= 0 ? '+' : ''}
-                {serenityScore.deltaFromPreviousMonth} pts vs mois dernier
+                {t('serenityDeltaVsLastMonth', {
+                  sign: serenityScore.deltaFromPreviousMonth >= 0 ? '+' : '',
+                  delta: serenityScore.deltaFromPreviousMonth
+                })}
               </span>
             </p>
           ) : (

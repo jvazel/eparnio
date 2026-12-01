@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { FormEvent } from 'react';
 import { TagInput } from '../../components/ui/TagInput';
 import { useSpeechRecognition } from '../../hooks/useSpeechRecognition';
+import { useTranslation } from '../../i18n';
 import { triggerHaptic } from '../../utils/haptics';
 import {
   parseNaturalExpense,
@@ -74,6 +75,7 @@ export function QuickAddExpenseSheet({
   anomalyThresholds = {},
   onSubmit
 }: QuickAddExpenseSheetProps) {
+  const { t } = useTranslation('transactionsDomain');
   const [selectedEnvelopeId, setSelectedEnvelopeId] = useState<string>(envelopes[0]?.id ?? '');
   const [amountInput, setAmountInput] = useState('');
   const [label, setLabel] = useState('');
@@ -290,15 +292,15 @@ export function QuickAddExpenseSheet({
   const handleSubmit = async (event: FormEvent) => {
     event.preventDefault();
     if (!selectedEnvelope) {
-      setError('Veuillez sélectionner une enveloppe.');
+      setError(t('errorSelectEnvelope'));
       return;
     }
     if (parsedAmount <= 0) {
-      setError('Veuillez saisir un montant supérieur à 0 €.');
+      setError(t('errorAmountPositive'));
       return;
     }
     if (!label.trim()) {
-      setError('Veuillez saisir un libellé.');
+      setError(t('errorNameRequired'));
       return;
     }
 
@@ -310,11 +312,11 @@ export function QuickAddExpenseSheet({
           .filter((p) => p.envelopeId && p.amount > 0);
         const distinctEnvelopes = new Set(validParts.map((p) => p.envelopeId));
         if (distinctEnvelopes.size < 2) {
-          setError('Veuillez répartir sur au moins 2 enveloppes distinctes.');
+          setError(t('errorSplitMinEnvelopes'));
           return;
         }
         if (Math.abs(splitRemainingToAllocate) >= 0.01) {
-          setError('Le reste à répartir doit être égal à 0,00 €.');
+          setError(t('errorSplitRemainingZero'));
           return;
         }
         await onSplitSubmit({
@@ -344,12 +346,12 @@ export function QuickAddExpenseSheet({
       triggerHaptic('success');
       onClose();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Impossible d’enregistrer la dépense');
+      setError(err instanceof Error ? err.message : t('errorSaveExpense'));
     }
   };
 
   return (
-    <BottomSheet isOpen={isOpen} onClose={onClose} title="Ajouter une dépense rapide">
+    <BottomSheet isOpen={isOpen} onClose={onClose} title={t('quickAddTitle')}>
       <form onSubmit={handleSubmit} className="space-y-4">
         <ReceiptScanButton
           disabled={isSubmitting}
@@ -368,7 +370,7 @@ export function QuickAddExpenseSheet({
             >
               <Sparkles className="h-3.5 w-3.5 shrink-0 text-blue-600 dark:text-blue-400" aria-hidden="true" />
               <span className="truncate">
-                {speech.isSupported ? 'Saisie express (voix ou texte)' : 'Saisie express'}
+                {speech.isSupported ? t('expressInputVoiceOrText') : t('expressInputTextOnly')}
               </span>
             </label>
             {(naturalInput || parsedPreview) && !speech.isListening && (
@@ -380,7 +382,7 @@ export function QuickAddExpenseSheet({
                 }}
                 className="shrink-0 text-[11px] font-semibold text-blue-700 hover:underline dark:text-blue-300"
               >
-                Effacer
+                {t('clearButton')}
               </button>
             )}
           </div>
@@ -404,9 +406,7 @@ export function QuickAddExpenseSheet({
                 }
               }}
               placeholder={
-                speech.isListening
-                  ? 'Parlez maintenant…'
-                  : 'Ex. 42,50 € Carrefour courses hier'
+                speech.isListening ? t('speakNowPlaceholder') : t('expressInputPlaceholder')
               }
               className="min-h-[44px] w-full min-w-0 flex-1 bg-transparent px-2.5 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none dark:text-slate-100"
             />
@@ -421,7 +421,9 @@ export function QuickAddExpenseSheet({
                     speech.startListening();
                   }
                 }}
-                aria-label={speech.isListening ? 'Arrêter la dictée vocale' : 'Dicter une dépense'}
+                aria-label={
+                  speech.isListening ? t('stopVoiceDictationAria') : t('startVoiceDictationAria')
+                }
                 aria-pressed={speech.isListening}
                 className={`inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl transition-all ${
                   speech.isListening
@@ -445,7 +447,7 @@ export function QuickAddExpenseSheet({
               className="flex min-h-[40px] w-full items-center justify-center gap-1.5 rounded-xl bg-[#1D7DFA] px-3 py-2 text-xs font-semibold text-white shadow-sm transition-colors hover:bg-blue-700 active:scale-[0.99]"
             >
               <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>Appliquer la saisie</span>
+              <span>{t('applyExpressInputButton')}</span>
             </button>
           )}
 
@@ -456,9 +458,7 @@ export function QuickAddExpenseSheet({
                   <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-red-400 opacity-75" />
                   <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-red-500" />
                 </span>
-                <span className="min-w-0">
-                  Écoute en cours… Dites par ex. « 18,50 € boulangerie courses »
-                </span>
+                <span className="min-w-0">{t('listeningHint')}</span>
               </div>
             )}
             {speech.error && (
@@ -468,7 +468,7 @@ export function QuickAddExpenseSheet({
             )}
             {parsedPreview && (
               <div className="flex flex-wrap items-center gap-1.5 pt-0.5 text-[11px] font-semibold">
-                <span className="text-blue-700 dark:text-blue-300">Détecté :</span>
+                <span className="text-blue-700 dark:text-blue-300">{t('detectedPrefix')}</span>
                 {parsedPreview.amount !== undefined && (
                   <span className="rounded-full bg-white px-2.5 py-0.5 text-slate-800 shadow-sm dark:bg-slate-800 dark:text-slate-100">
                     {formatCurrency(parsedPreview.amount)}
@@ -491,7 +491,7 @@ export function QuickAddExpenseSheet({
                 )}
                 {parsedPreview.paidByName && (
                   <span className="rounded-full bg-amber-100 px-2.5 py-0.5 text-amber-800 dark:bg-amber-950/70 dark:text-amber-200">
-                    Payé par {parsedPreview.paidByName}
+                    {t('paidByPreview', { name: parsedPreview.paidByName })}
                   </span>
                 )}
               </div>
@@ -501,7 +501,9 @@ export function QuickAddExpenseSheet({
 
         {quickTemplates.length > 0 && (
           <div className="space-y-1.5">
-            <p className="text-xs font-semibold text-slate-600 dark:text-slate-300">Favoris</p>
+            <p className="text-xs font-semibold text-slate-600 dark:text-slate-300">
+              {t('favoritesHeading')}
+            </p>
             <div className="flex gap-2 overflow-x-auto pb-1">
               {quickTemplates.map((tpl) => (
                 <div
@@ -525,7 +527,7 @@ export function QuickAddExpenseSheet({
                     <button
                       type="button"
                       onClick={() => void onDeleteQuickTemplate(tpl.id)}
-                      aria-label={`Supprimer le favori ${tpl.label}`}
+                      aria-label={t('deleteFavoriteAria', { label: tpl.label })}
                       className="ml-1 rounded-full p-0.5 text-amber-700 hover:bg-amber-200/60 dark:text-amber-300 dark:hover:bg-amber-900/60"
                     >
                       <X className="h-3 w-3" />
@@ -538,7 +540,7 @@ export function QuickAddExpenseSheet({
         )}
 
         <DropdownSelect
-          label="Enveloppe concernée"
+          label={t('targetEnvelopeLabel')}
           value={selectedEnvelope?.id ?? ''}
           onChange={setSelectedEnvelopeId}
           options={envelopes.map((env) => {
@@ -565,7 +567,10 @@ export function QuickAddExpenseSheet({
                   : 'text-slate-500 dark:text-slate-400'
               }`}
             >
-              Restant dans {selectedEnvelope.name} : {formatCurrency(liveRemaining)}
+              {t('remainingInNamedEnvelope', {
+                name: selectedEnvelope.name,
+                amount: formatCurrency(liveRemaining)
+              })}
             </p>
           )}
           {!isSplitMode &&
@@ -576,8 +581,9 @@ export function QuickAddExpenseSheet({
                 role="status"
                 className="mt-2 rounded-xl bg-amber-50 px-2.5 py-1.5 text-xs font-medium text-amber-800 dark:bg-amber-950/50 dark:text-amber-200"
               >
-                Montant inhabituel : supérieur à la médiane habituelle (
-                {formatCurrency(anomalyThresholds[selectedEnvelope.id]!.median)})
+                {t('unusualAmountWarning', {
+                  median: formatCurrency(anomalyThresholds[selectedEnvelope.id]!.median)
+                })}
               </p>
             )}
         </div>
@@ -596,13 +602,15 @@ export function QuickAddExpenseSheet({
                   : 'border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300'
               }`}
             >
-              ✂️ Répartir sur plusieurs enveloppes
+              {t('splitAcrossEnvelopes')}
             </button>
 
             {isSplitMode && (
               <div className="space-y-2 rounded-2xl border border-violet-200 bg-violet-50/40 p-3 dark:border-violet-900/60 dark:bg-violet-950/20">
                 <div className="flex items-center justify-between text-xs font-semibold">
-                  <span className="text-slate-600 dark:text-slate-300">Reste à répartir :</span>
+                  <span className="text-slate-600 dark:text-slate-300">
+                    {t('splitRemainingLabel')}
+                  </span>
                   <span
                     className={
                       Math.abs(splitRemainingToAllocate) < 0.01
@@ -641,7 +649,7 @@ export function QuickAddExpenseSheet({
                         )
                       }
                       placeholder="0,00"
-                      aria-label={`Montant part ${idx + 1}`}
+                      aria-label={t('splitAmountAria', { index: idx + 1 })}
                       className="w-24 rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-right text-xs font-semibold tabular-nums text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
                     />
                     {idx === splitParts.length - 1 && splitRemainingToAllocate > 0 && (
@@ -663,7 +671,7 @@ export function QuickAddExpenseSheet({
                         }
                         className="rounded-xl bg-violet-600 px-2 py-1.5 text-[11px] font-semibold text-white hover:bg-violet-700"
                       >
-                        Compléter
+                        {t('splitCompleteButton')}
                       </button>
                     )}
                   </div>
@@ -678,21 +686,21 @@ export function QuickAddExpenseSheet({
             type="text"
             value={label}
             onChange={(e) => setLabel(e.target.value)}
-            placeholder="Libellé (ex: Carrefour)"
-            aria-label="Libellé de la dépense"
+            placeholder={t('quickLabelPlaceholder')}
+            aria-label={t('expenseLabelAria')}
             className="w-full rounded-2xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm font-medium text-slate-900 outline-none focus:border-blue-500 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
           />
           <input
             type="date"
             value={date}
             onChange={(e) => setDate(e.target.value)}
-            aria-label="Date de la dépense"
+            aria-label={t('expenseDateAria')}
             className="w-full rounded-2xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm font-medium text-slate-900 outline-none focus:border-blue-500 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
           />
         </div>
 
         {filteredSuggestions.length > 0 && (
-          <div className="flex flex-wrap gap-1.5" aria-label="Suggestions de libellés">
+          <div className="flex flex-wrap gap-1.5" aria-label={t('labelSuggestionsAria')}>
             {filteredSuggestions.map((s) => (
               <button
                 key={`${s.label}-${s.envelopeName}`}
@@ -715,7 +723,7 @@ export function QuickAddExpenseSheet({
               className="inline-flex items-center gap-1 rounded-xl px-2.5 py-1 text-xs font-semibold text-amber-700 hover:bg-amber-50 dark:text-amber-300 dark:hover:bg-amber-950/40"
             >
               <Star className="h-3.5 w-3.5" />
-              Enregistrer en favori
+              {t('saveAsFavoriteButton')}
             </button>
           </div>
         )}
@@ -724,14 +732,14 @@ export function QuickAddExpenseSheet({
 
         {isSharedBudget && members.length > 0 && (
           <DropdownSelect
-            label="Payé par"
+            label={t('paidByLabel')}
             value={paidByUserId}
             onChange={setPaidByUserId}
             options={members.map((m) => ({
               value: m.userId,
-              label: m.displayName || 'Membre',
+              label: m.displayName || t('memberFallback'),
               icon: m.avatarEmoji || '👤',
-              sublabel: m.userId === currentUserId ? 'Moi' : undefined
+              sublabel: m.userId === currentUserId ? t('meLabel') : undefined
             }))}
           />
         )}
@@ -747,7 +755,7 @@ export function QuickAddExpenseSheet({
           disabled={isSubmitting || !selectedEnvelope}
           className="w-full rounded-2xl bg-blue-600 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
         >
-          {isSubmitting ? 'Enregistrement...' : 'Enregistrer la dépense'}
+          {isSubmitting ? t('savingButton') : t('saveExpenseButton')}
         </button>
       </form>
     </BottomSheet>

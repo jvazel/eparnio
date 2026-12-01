@@ -1,4 +1,5 @@
 import { Bell, CreditCard, Eye, EyeOff, Search } from 'lucide-react';
+import { useTranslation } from '../../i18n';
 
 export interface TopHeaderProps {
   firstName: string;
@@ -28,6 +29,8 @@ export function TopHeader({
   hasUnreadActivity = false,
   onBudgetSwitcherClick
 }: TopHeaderProps) {
+  const { t } = useTranslation('common');
+
   return (
     <header className="flex items-center justify-between gap-2 px-4 pt-4 pb-2">
       <button
@@ -44,7 +47,7 @@ export function TopHeader({
         </span>
         <div className="flex min-w-0 flex-col">
           <span className="truncate text-sm font-medium text-slate-900 dark:text-slate-100 sm:text-base">
-            Bonjour {firstName}
+            {t('greeting', { name: firstName })}
           </span>
           {activeBudgetName ? (
             <span className="truncate text-[11px] font-medium text-slate-500 dark:text-slate-400">

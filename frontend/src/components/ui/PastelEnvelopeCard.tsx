@@ -1,3 +1,4 @@
+import { useTranslation } from '../../i18n';
 import type { EnvelopeItem } from '../../types/budget.types';
 import { formatCurrency } from '../../utils/format';
 
@@ -55,6 +56,7 @@ export function PastelEnvelopeCard({
   onSelect,
   onCoverOverspend
 }: PastelEnvelopeCardProps) {
+  const { t } = useTranslation('envelopes');
   const theme = resolvePastelTheme(envelope.color);
   const rollover = envelope.rolloverAmount ?? 0;
   const available = Math.round((envelope.allocatedAmount + rollover) * 100) / 100;
@@ -159,7 +161,7 @@ export function PastelEnvelopeCard({
       <div className="space-y-1 text-xs">
         <div className="flex items-center gap-1.5 text-slate-700">
           <span className="h-2 w-2 shrink-0 rounded-full bg-[#3B82F6]" aria-hidden="true" />
-          <span className="truncate">Montant :</span>
+          <span className="truncate">{t('amount')} :</span>
           <span className="ml-auto font-bold tabular-nums text-slate-900">
             {formatCurrency(envelope.allocatedAmount)}
           </span>
@@ -167,7 +169,7 @@ export function PastelEnvelopeCard({
 
         <div className="flex items-center gap-1.5 text-slate-700">
           <span className="h-2 w-2 shrink-0 rounded-full bg-[#EF4444]" aria-hidden="true" />
-          <span className="truncate">Restant :</span>
+          <span className="truncate">{t('remaining')} :</span>
           <span
             className={`ml-auto font-bold tabular-nums ${
               isOverBudget ? 'text-red-600' : 'text-slate-900'

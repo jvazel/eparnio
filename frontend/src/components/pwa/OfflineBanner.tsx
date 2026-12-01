@@ -1,10 +1,12 @@
 import { RefreshCw, WifiOff } from 'lucide-react';
 import { useOfflineSync } from '../../hooks/useOfflineSync';
+import { useTranslation } from '../../i18n';
 
 /**
  * Bandeau discret affiché hors-ligne ou lorsque des actions locales attendent une synchronisation.
  */
 export function OfflineBanner() {
+  const { t } = useTranslation('common');
   const { isOnline, pendingCount, isSyncing, syncQueue } = useOfflineSync();
 
   if (isOnline && pendingCount === 0) {
@@ -22,9 +24,9 @@ export function OfflineBanner() {
         <span className="truncate">
           {!isOnline
             ? pendingCount > 0
-              ? `Mode hors-ligne — ${pendingCount} action(s) en attente`
-              : 'Mode hors-ligne'
-            : `${pendingCount} action(s) en attente de synchronisation`}
+              ? t('pwa.offlinePending', { count: pendingCount })
+              : t('pwa.offline')
+            : t('pwa.pendingSync', { count: pendingCount })}
         </span>
       </div>
 
@@ -38,7 +40,7 @@ export function OfflineBanner() {
           className="inline-flex shrink-0 items-center gap-1 rounded-xl bg-amber-600 px-2.5 py-1 text-[11px] font-semibold text-white transition-colors hover:bg-amber-700 disabled:opacity-60"
         >
           <RefreshCw className={`h-3 w-3 ${isSyncing ? 'animate-spin' : ''}`} aria-hidden="true" />
-          <span>{isSyncing ? 'Synchro...' : 'Synchroniser'}</span>
+          <span>{isSyncing ? t('pwa.syncing') : t('pwa.syncNow')}</span>
         </button>
       ) : null}
     </div>

@@ -1,22 +1,22 @@
-const currencyFormatter = new Intl.NumberFormat('fr-FR', {
-  style: 'currency',
-  currency: 'EUR',
-  minimumFractionDigits: 2,
-  maximumFractionDigits: 2
-});
+import { getIntlLocale } from '../i18n';
 
 /**
- * Formate un montant numérique en euros selon les conventions françaises (tabular-nums recommandé côté UI).
+ * Formate un montant numérique en euros selon la locale active (`fr-FR` ou `en-US`).
  */
 export function formatCurrency(amount: number): string {
-  return currencyFormatter.format(amount);
+  return new Intl.NumberFormat(getIntlLocale(), {
+    style: 'currency',
+    currency: 'EUR',
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2
+  }).format(amount);
 }
 
 /**
- * Formate un mois (ex. "Décembre 2025") à partir d'une date de référence.
+ * Formate un mois (ex. "Décembre 2025" / "December 2025") à partir d'une date de référence.
  */
 export function formatMonthLabel(date: Date): string {
-  const formatted = new Intl.DateTimeFormat('fr-FR', {
+  const formatted = new Intl.DateTimeFormat(getIntlLocale(), {
     month: 'long',
     year: 'numeric'
   }).format(date);
@@ -24,11 +24,11 @@ export function formatMonthLabel(date: Date): string {
 }
 
 /**
- * Formate une date courte lisible en liste (ex. "10 déc.").
+ * Formate une date courte lisible en liste (ex. "10 déc." / "Dec 10").
  */
 export function formatShortDate(dateInput: string | Date): string {
   const date = typeof dateInput === 'string' ? new Date(dateInput) : dateInput;
-  return new Intl.DateTimeFormat('fr-FR', {
+  return new Intl.DateTimeFormat(getIntlLocale(), {
     day: 'numeric',
     month: 'short',
     timeZone: 'UTC'
@@ -36,11 +36,11 @@ export function formatShortDate(dateInput: string | Date): string {
 }
 
 /**
- * Formate une date complète en français (ex. "10 décembre 2025").
+ * Formate une date complète selon la locale active (ex. "10 décembre 2025").
  */
 export function formatFullDate(dateInput: string | Date): string {
   const date = typeof dateInput === 'string' ? new Date(dateInput) : dateInput;
-  return new Intl.DateTimeFormat('fr-FR', {
+  return new Intl.DateTimeFormat(getIntlLocale(), {
     day: 'numeric',
     month: 'long',
     year: 'numeric',

@@ -1,0 +1,90 @@
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
+import { BudgetDashboardConfigSheet } from '../features/analytics/BudgetDashboardConfigSheet';
+import {
+  ALL_DASHBOARD_WIDGET_IDS,
+  isDashboardWidgetVisible,
+  resolveDashboardLayout
+} from '../features/analytics/dashboardWidgets';
+
+describe('Étape 90 — Dashboard modulable (dashboardWidgets & BudgetDashboardConfigSheet)', () => {
+  it('résout les presets par défaut selon budgetViewMode et intègre les nouveaux widgets', () => {
+    const essential = resolveDashboardLayout(undefined, 'essential');
+    expect(essential.isCustom).toBe(false);
+    expect(essential.visibleOrder).toContain('cash_flow');
+    expect(essential.visibleOrder).not.toContain('trends');
+
+    const advanced = resolveDashboardLayout(undefined, 'advanced');
+    expect(advanced.isCustom).toBe(false);
+    expect(advanced.visibleOrder.length).toBe(ALL_DASHBOARD_WIDGET_IDS.length);
+
+    const custom = resolveDashboardLayout(
+      {
+        order: ['daily_budget', 'cash_flow', 'daily_budget'],
+        hidden: ['trends'],
+        hiddenSubViews: ['patrimoine']
+      },
+      'essential'
+    );
+    expect(custom.isCustom).toBe(true);
+    expect(custom.order[0]).toBe('daily_budget');
+    expect(custom.order[1]).toBe('cash_flow');
+    expect(custom.order.length).toBe(ALL_DASHBOARD_WIDGET_IDS.length);
+    expect(isDashboardWidgetVisible('trends', { hidden: ['trends'] }, 'advanced')).toBe(false);
+    expect(isDashboardWidgetVisible('cash_flow', { hidden: ['trends'] }, 'advanced')).toBe(true);
+  });
+
+  it('permet de masquer une carte, réordonner, masquer Patrimoine et enregistrer', async () => {
+    const onSave = vi.fn().mockResolvedValue(undefined);
+    const onClose = vi.fn();
+
+    render(
+      <BudgetDashboardConfigSheet
+        isOpen
+        onClose={onClose}
+        budgetViewMode="advanced"
+        isSharedBudget={false}
+        onSave={onSave}
+      />
+    );
+
+    // Masquer le sous-onglet Patrimoine
+    fireEvent.click(screen.getByRole('switch', { name: 'Patrimoine' }));
+
+    // Masquer "Tendances multi-mois"
+    fireEvent.click(screen.getByRole('switch', { name: /Masquer Tendances multi-mois/i }));
+
+    // Monter "Budget quotidien" en 1re position
+    fireEvent.click(screen.getByRole('button', { name: 'Monter Budget quotidien' }));
+
+    // Enregistrer
+    fireEvent.click(screen.getByRole('button', { name: /Enregistrer la disposition/i }));
+
+    await waitFor(() => expect(onSave).toHaveBeenCalledTimes(1));
+    const saved = onSave.mock.calls[0]?.[0];
+    expect(saved.order[0]).toBe('daily_budget');
+    expect(saved.hidden).toContain('trends');
+    expect(saved.hiddenSubViews).toEqual(['patrimoine']);
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('permet de réinitialiser la disposition par défaut', async () => {
+    const onSave = vi.fn().mockResolvedValue(undefined);
+    const onClose = vi.fn();
+
+    render(
+      <BudgetDashboardConfigSheet
+        isOpen
+        onClose={onClose}
+        budgetViewMode="essential"
+        isSharedBudget={false}
+        onSave={onSave}
+      />
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: /Réinitialiser par défaut/i }));
+
+    await waitFor(() => expect(onSave).toHaveBeenCalledWith(null));
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+});

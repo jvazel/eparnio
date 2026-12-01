@@ -1,6 +1,7 @@
 import { RefreshCw, ShieldCheck, UserMinus, Users } from 'lucide-react';
 import { Badge } from '../../components/ui/Badge';
 import { Button } from '../../components/ui/Button';
+import { useTranslation } from '../../i18n';
 import type { BudgetMember, BudgetMemberRole } from '../../types/budget.types';
 import { formatCurrency } from '../../utils/format';
 
@@ -15,10 +16,10 @@ export interface MembersListProps {
   onRegenerateInvite?: () => Promise<void> | void;
 }
 
-const ROLE_LABELS: Record<BudgetMemberRole, string> = {
-  owner: 'Propriétaire',
-  editor: 'Éditeur',
-  viewer: 'Lecteur'
+const ROLE_LABEL_KEYS: Record<BudgetMemberRole, string> = {
+  owner: 'roleOwner',
+  editor: 'roleEditor',
+  viewer: 'roleViewer'
 };
 
 const ROLE_TONES: Record<BudgetMemberRole, 'violet' | 'blue' | 'neutral'> = {
@@ -40,22 +41,23 @@ export function MembersList({
   onRemoveMember,
   onRegenerateInvite
 }: MembersListProps) {
+  const { t } = useTranslation('savingsSharedDomain');
   const isOwner = Boolean(currentUserId && ownerId === currentUserId);
   const currentMember = members.find((m) => m.userId === currentUserId);
 
   return (
-    <section aria-label="Membres de l’espace budget" className="space-y-3">
+    <section aria-label={t('membersSectionAria')} className="space-y-3">
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-violet-50 text-violet-600">
             <Users className="h-4 w-4" aria-hidden="true" />
           </span>
           <h3 className="text-sm font-bold text-slate-900">
-            Membres ({members.length})
+            {t('membersHeading', { count: members.length })}
           </h3>
         </div>
         {inviteCode ? (
-          <Badge tone="violet">Code : {inviteCode}</Badge>
+          <Badge tone="violet">{t('membersCodeBadge', { code: inviteCode })}</Badge>
         ) : null}
       </div>
 
@@ -64,7 +66,7 @@ export function MembersList({
           const isMe = member.userId === currentUserId;
           const isMemberOwner = member.userId === ownerId || member.role === 'owner';
           const name =
-            member.displayName?.trim() || (isMe ? 'Moi' : `Membre ${index + 1}`);
+            member.displayName?.trim() || (isMe ? t('me') : t('memberFallback', { index: index + 1 }));
 
           return (
             <li
@@ -83,17 +85,19 @@ export function MembersList({
                   <div className="flex items-center gap-1.5">
                     <span className="text-sm font-bold text-slate-900">{name}</span>
                     {isMe ? (
-                      <span className="text-[11px] font-semibold text-violet-600">(Vous)</span>
+                      <span className="text-[11px] font-semibold text-violet-600">
+                        {t('membersYouTag')}
+                      </span>
                     ) : null}
                   </div>
                   <div className="mt-0.5 flex flex-wrap items-center gap-1.5">
                     <Badge tone={ROLE_TONES[member.role]}>
                       {isMemberOwner ? <ShieldCheck className="h-3 w-3" aria-hidden="true" /> : null}
-                      {ROLE_LABELS[member.role]}
+                      {t(ROLE_LABEL_KEYS[member.role])}
                     </Badge>
                     {member.declaredMonthlyIncome > 0 ? (
                       <span className="text-[11px] font-medium tabular-nums text-slate-500">
-                        Revenu : {formatCurrency(member.declaredMonthlyIncome)}
+                        {t('membersIncomeLabel', { amount: formatCurrency(member.declaredMonthlyIncome) })}
                       </span>
                     ) : null}
                   </div>
@@ -104,13 +108,13 @@ export function MembersList({
                 <div className="flex items-center gap-1.5">
                   {onChangeMemberRole ? (
                     <label className="sr-only" htmlFor={`role-${member.userId}`}>
-                      Rôle de {name}
+                      {t('membersRoleAria', { name })}
                     </label>
                   ) : null}
                   {onChangeMemberRole ? (
                     <select
                       id={`role-${member.userId}`}
-                      aria-label={`Rôle de ${name}`}
+                      aria-label={t('membersRoleAria', { name })}
                       value={member.role === 'viewer' ? 'viewer' : 'editor'}
                       disabled={isBusy}
                       onChange={(event) => {
@@ -119,8 +123,8 @@ export function MembersList({
                       }}
                       className="min-h-11 rounded-xl border border-slate-200 bg-white px-2.5 text-xs font-semibold text-slate-700 focus:border-violet-500 focus:outline-none"
                     >
-                      <option value="editor">Éditeur</option>
-                      <option value="viewer">Lecteur</option>
+                      <option value="editor">{t('roleEditor')}</option>
+                      <option value="viewer">{t('roleViewer')}</option>
                     </select>
                   ) : null}
 
@@ -128,12 +132,12 @@ export function MembersList({
                     <button
                       type="button"
                       disabled={isBusy}
-                      aria-label={`Retirer ${name}`}
+                      aria-label={t('membersRemoveAria', { name })}
                       onClick={() => void onRemoveMember(member.userId)}
                       className="inline-flex min-h-11 items-center gap-1 rounded-xl bg-red-50 px-3 text-xs font-semibold text-red-600 transition-colors hover:bg-red-100 disabled:opacity-50"
                     >
                       <UserMinus className="h-3.5 w-3.5" aria-hidden="true" />
-                      <span>Retirer</span>
+                      <span>{t('membersRemoveButton')}</span>
                     </button>
                   ) : null}
                 </div>
@@ -152,7 +156,7 @@ export function MembersList({
           onClick={() => void onRegenerateInvite()}
         >
           <RefreshCw className={`h-4 w-4 ${isBusy ? 'animate-spin' : ''}`} aria-hidden="true" />
-          {inviteCode ? 'Régénérer le code (révoquer l’ancien lien)' : 'Générer un lien d’invitation'}
+          {inviteCode ? t('membersRegenerateCode') : t('membersGenerateInviteLink')}
         </Button>
       ) : null}
 
@@ -165,7 +169,7 @@ export function MembersList({
           onClick={() => void onRemoveMember(currentUserId)}
         >
           <UserMinus className="h-4 w-4" aria-hidden="true" />
-          Quitter cet espace partagé
+          {t('membersLeaveSpace')}
         </Button>
       ) : null}
     </section>

@@ -1,5 +1,6 @@
 import { Bell, Send } from 'lucide-react';
 import { useState } from 'react';
+import { useTranslation } from '../../i18n';
 import {
   getNotificationPermission,
   sendTestPushNotification,
@@ -26,6 +27,7 @@ const DEFAULT_PREFS: NotificationPreferences = {
 export function NotificationsSettingsSection({
   initialPreferences,
 }: NotificationsSettingsSectionProps) {
+  const { t } = useTranslation('authDomain');
   const [prefs, setPrefs] = useState<NotificationPreferences>(
     initialPreferences ?? DEFAULT_PREFS
   );
@@ -56,7 +58,7 @@ export function NotificationsSettingsSection({
       const ok = await subscribeToPushNotifications();
       setPermission(getNotificationPermission());
       if (!ok) {
-        setStatusMsg('Permission notifications refusée ou non supportée.');
+        setStatusMsg(t('notifPermissionDeniedOrUnsupported'));
       }
     }
 
@@ -67,7 +69,7 @@ export function NotificationsSettingsSection({
       setPrefs(updated);
       syncUserNotificationPrefs(updated);
     } catch {
-      setStatusMsg('Impossible de sauvegarder vos préférences.');
+      setStatusMsg(t('notifSavePrefsError'));
     }
   };
 
@@ -78,7 +80,7 @@ export function NotificationsSettingsSection({
       setPrefs(updated);
       syncUserNotificationPrefs(updated);
     } catch {
-      setStatusMsg('Impossible de sauvegarder l’heure.');
+      setStatusMsg(t('notifSaveHourError'));
     }
   };
 
@@ -89,7 +91,7 @@ export function NotificationsSettingsSection({
       setPrefs(updated);
       syncUserNotificationPrefs(updated);
     } catch {
-      setStatusMsg('Impossible de sauvegarder l’heure du Point du dimanche.');
+      setStatusMsg(t('notifSaveWeeklyHourError'));
     }
   };
 
@@ -100,19 +102,17 @@ export function NotificationsSettingsSection({
       const subscribed = await subscribeToPushNotifications();
       setPermission(getNotificationPermission());
       if (!subscribed) {
-        setStatusMsg(
-          'Impossible d’abonner ce navigateur (vérifiez que le Service Worker PWA est actif).'
-        );
+        setStatusMsg(t('notifSubscribeError'));
         return;
       }
       const res = await sendTestPushNotification();
       setStatusMsg(
         res.sent > 0
-          ? 'Notification test envoyée !'
-          : 'Aucun appareil abonné (ou VAPID non configuré).'
+          ? t('notifTestSent')
+          : t('notifNoSubscribedDevice')
       );
     } catch {
-      setStatusMsg('Erreur lors de l’envoi de la notification test.');
+      setStatusMsg(t('notifTestSendError'));
     } finally {
       setIsSendingTest(false);
     }
@@ -120,12 +120,12 @@ export function NotificationsSettingsSection({
 
   const permissionLabel =
     permission === 'granted'
-      ? 'Accordée'
+      ? t('notifPermissionGranted')
       : permission === 'denied'
-        ? 'Refusée'
+        ? t('notifPermissionDenied')
         : permission === 'unsupported'
-          ? 'Non supportée'
-          : 'À autoriser';
+          ? t('notifPermissionUnsupported')
+          : t('notifPermissionDefault');
 
   return (
     <div className="rounded-2xl bg-slate-50 dark:bg-slate-800/80 border border-slate-100 dark:border-slate-700 p-4 space-y-3">
@@ -133,7 +133,7 @@ export function NotificationsSettingsSection({
         <div className="flex items-center gap-2">
           <Bell className="w-4 h-4 text-violet-600 dark:text-violet-400" />
           <span className="text-sm font-bold text-slate-900 dark:text-slate-100">
-            Notifications &amp; Rappels Push
+            {t('notifHeading')}
           </span>
         </div>
         <span
@@ -155,13 +155,13 @@ export function NotificationsSettingsSection({
           htmlFor="toggle-daily-reminder"
           className="text-xs font-medium text-slate-700 dark:text-slate-300"
         >
-          Rappel quotidien de saisie
+          {t('notifDailyReminderLabel')}
         </label>
         <div className="flex items-center gap-2">
           {prefs.dailyReminderEnabled && (
             <input
               type="time"
-              aria-label="Heure du rappel quotidien"
+              aria-label={t('notifDailyReminderHourAriaLabel')}
               value={prefs.dailyReminderHour}
               onChange={(e) => void handleHourChange(e.target.value)}
               className="text-xs rounded-lg border border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200 px-2 py-1"
@@ -183,13 +183,13 @@ export function NotificationsSettingsSection({
           htmlFor="toggle-weekly-digest"
           className="text-xs font-medium text-slate-700 dark:text-slate-300"
         >
-          Point du dimanche (résumé hebdo)
+          {t('notifWeeklyDigestLabel')}
         </label>
         <div className="flex items-center gap-2">
           {prefs.weeklyDigestEnabled && (
             <input
               type="time"
-              aria-label="Heure du Point du dimanche"
+              aria-label={t('notifWeeklyDigestHourAriaLabel')}
               value={prefs.weeklyDigestHour ?? '18:00'}
               onChange={(e) => void handleWeeklyDigestHourChange(e.target.value)}
               className="text-xs rounded-lg border border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200 px-2 py-1"
@@ -211,7 +211,7 @@ export function NotificationsSettingsSection({
           htmlFor="toggle-due-alert"
           className="text-xs font-medium text-slate-700 dark:text-slate-300"
         >
-          Alerte échéances fixes à J-2
+          {t('notifDueAlertLabel')}
         </label>
         <input
           id="toggle-due-alert"
@@ -228,7 +228,7 @@ export function NotificationsSettingsSection({
           htmlFor="toggle-threshold-alert"
           className="text-xs font-medium text-slate-700 dark:text-slate-300"
         >
-          Alerte seuil d’enveloppe (≥ {prefs.envelopeThresholdPercent ?? 80} %)
+          {t('notifThresholdAlertLabel', { percent: prefs.envelopeThresholdPercent ?? 80 })}
         </label>
         <input
           id="toggle-threshold-alert"
@@ -244,7 +244,7 @@ export function NotificationsSettingsSection({
       {prefs.envelopeThresholdAlertEnabled && (
         <div className="flex items-center justify-between gap-2 pl-2">
           <span className="text-[11px] text-slate-500 dark:text-slate-400">
-            Seuil d’alerte
+            {t('notifThresholdLabel')}
           </span>
           <div className="flex gap-1">
             {([75, 80, 90] as const).map((pct) => {
@@ -281,7 +281,7 @@ export function NotificationsSettingsSection({
         className="w-full py-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-semibold text-violet-600 dark:text-violet-400 flex items-center justify-center gap-1.5"
       >
         <Send className="w-3.5 h-3.5" />
-        {isSendingTest ? 'Envoi...' : 'Envoyer une notification test'}
+        {isSendingTest ? t('notifSendingTest') : t('notifSendTestButton')}
       </button>
 
       {statusMsg && (

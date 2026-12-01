@@ -2,8 +2,44 @@ import mongoose, { type Document, Schema } from 'mongoose';
 
 export type CurrencyCode = 'EUR';
 export type ThemeMode = 'light' | 'dark';
+export type LanguageCode = 'fr' | 'en';
 export type DefaultTabId = 'revenus' | 'depenses' | 'enveloppes' | 'epargne' | 'budget';
 export type BudgetViewMode = 'essential' | 'advanced';
+
+export const DASHBOARD_WIDGET_IDS = [
+  'cash_flow',
+  'daily_budget',
+  'allocation_donut',
+  'zero_based_banner',
+  'serenity_score',
+  'envelope_breakdown',
+  'envelope_recalibration',
+  'envelopes_at_risk',
+  'pace_projection',
+  'trends',
+  'anomalies',
+  'tags',
+  'member_breakdown',
+  'shared_activity',
+  'weekly_digest',
+  'habit_milestones',
+  'checking_account',
+  'export_actions'
+] as const;
+
+export type DashboardWidgetId = (typeof DASHBOARD_WIDGET_IDS)[number];
+
+export const DASHBOARD_SUB_VIEW_IDS = ['calendrier', 'patrimoine'] as const;
+export type DashboardSubViewId = (typeof DASHBOARD_SUB_VIEW_IDS)[number];
+
+export const BUDGET_SUB_VIEW_IDS = ['aujourdhui', 'synthese', 'calendrier', 'patrimoine'] as const;
+export type BudgetSubViewId = (typeof BUDGET_SUB_VIEW_IDS)[number];
+
+export interface IDashboardLayout {
+  order?: DashboardWidgetId[];
+  hidden?: DashboardWidgetId[];
+  hiddenSubViews?: DashboardSubViewId[];
+}
 
 export interface IUserPreferences {
   currency: CurrencyCode;
@@ -11,6 +47,10 @@ export interface IUserPreferences {
   theme: ThemeMode;
   defaultTab?: DefaultTabId;
   budgetViewMode?: BudgetViewMode;
+  dashboardLayout?: IDashboardLayout;
+  pinnedEnvelopeNames?: string[];
+  defaultBudgetSubView?: BudgetSubViewId;
+  language?: LanguageCode;
 }
 
 export interface NotificationPreferences {
@@ -94,6 +134,43 @@ const userPreferencesSchema = new Schema<IUserPreferences>(
       type: String,
       enum: ['essential', 'advanced'],
       default: 'essential'
+    },
+    dashboardLayout: {
+      type: new Schema<IDashboardLayout>(
+        {
+          order: {
+            type: [String],
+            enum: DASHBOARD_WIDGET_IDS,
+            default: undefined
+          },
+          hidden: {
+            type: [String],
+            enum: DASHBOARD_WIDGET_IDS,
+            default: undefined
+          },
+          hiddenSubViews: {
+            type: [String],
+            enum: DASHBOARD_SUB_VIEW_IDS,
+            default: undefined
+          }
+        },
+        { _id: false }
+      ),
+      default: undefined
+    },
+    pinnedEnvelopeNames: {
+      type: [String],
+      default: undefined
+    },
+    defaultBudgetSubView: {
+      type: String,
+      enum: BUDGET_SUB_VIEW_IDS,
+      default: 'aujourdhui'
+    },
+    language: {
+      type: String,
+      enum: ['fr', 'en'],
+      default: 'fr'
     }
   },
   { _id: false }
@@ -220,7 +297,27 @@ export function toUserResponse(user: IUser): UserResponse {
       budgetStartDay: user.preferences.budgetStartDay,
       theme: user.preferences.theme,
       defaultTab: user.preferences.defaultTab ?? 'depenses',
-      budgetViewMode: user.preferences.budgetViewMode ?? 'essential'
+      budgetViewMode: user.preferences.budgetViewMode ?? 'essential',
+      ...(user.preferences.dashboardLayout
+        ? {
+            dashboardLayout: {
+              ...(user.preferences.dashboardLayout.order
+                ? { order: user.preferences.dashboardLayout.order }
+                : {}),
+              ...(user.preferences.dashboardLayout.hidden
+                ? { hidden: user.preferences.dashboardLayout.hidden }
+                : {}),
+              ...(user.preferences.dashboardLayout.hiddenSubViews
+                ? { hiddenSubViews: user.preferences.dashboardLayout.hiddenSubViews }
+                : {})
+            }
+          }
+        : {}),
+      ...(user.preferences.pinnedEnvelopeNames
+        ? { pinnedEnvelopeNames: user.preferences.pinnedEnvelopeNames }
+        : {}),
+      defaultBudgetSubView: user.preferences.defaultBudgetSubView ?? 'aujourdhui',
+      language: user.preferences.language ?? 'fr'
     },
     ...(user.notificationPreferences
       ? { notificationPreferences: user.notificationPreferences }

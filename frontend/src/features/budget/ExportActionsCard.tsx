@@ -1,6 +1,7 @@
 import { Download, FileSpreadsheet, FileText, ShieldCheck, Upload } from 'lucide-react';
 import { useState } from 'react';
 import { Card } from '../../components/ui/Card';
+import { useTranslation } from '../../i18n';
 import { getApiErrorMessage } from '../../services/api';
 
 type ExportKind = 'csv' | 'pdf' | 'json';
@@ -21,13 +22,16 @@ export interface ExportActionsCardProps {
  */
 export function ExportActionsCard({
   variant = 'card',
-  title = 'Exports & Souveraineté des données',
-  subtitle = 'Vos données vous appartiennent : exportez-les à tout moment en 1 clic, sans frais ni verrouillage.',
+  title,
+  subtitle,
   onExportCsv,
   onExportPdf,
   onExportJson,
   onImportJson
 }: ExportActionsCardProps) {
+  const { t } = useTranslation('budgetToolsDomain');
+  const resolvedTitle = title ?? t('exportDefaultTitle');
+  const resolvedSubtitle = subtitle ?? t('exportDefaultSubtitle');
   const [busyKind, setBusyKind] = useState<ExportKind | null>(null);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -49,13 +53,11 @@ export function ExportActionsCard({
       const filename = await handler();
       setStatusMessage(
         typeof filename === 'string' && filename
-          ? `Fichier téléchargé : ${filename}`
+          ? t('exportFileDownloaded', { filename })
           : defaultSuccessLabel
       );
     } catch (error) {
-      setErrorMessage(
-        getApiErrorMessage(error, 'Impossible de générer cet export pour le moment.')
-      );
+      setErrorMessage(getApiErrorMessage(error, t('exportErrorFallback')));
     } finally {
       setBusyKind(null);
     }
@@ -66,9 +68,9 @@ export function ExportActionsCard({
       <div>
         <div className="flex items-center gap-1.5">
           <ShieldCheck className="h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
-          <h3 className="text-sm font-bold text-slate-900 dark:text-slate-50">{title}</h3>
+          <h3 className="text-sm font-bold text-slate-900 dark:text-slate-50">{resolvedTitle}</h3>
         </div>
-        <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">{subtitle}</p>
+        <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">{resolvedSubtitle}</p>
       </div>
 
       <div className="space-y-2">
@@ -77,7 +79,7 @@ export function ExportActionsCard({
             type="button"
             disabled={busyKind !== null}
             onClick={() => {
-              void handleRun('csv', 'Export CSV prêt.', onExportCsv);
+              void handleRun('csv', t('exportCsvReady'), onExportCsv);
             }}
             className="flex min-h-11 w-full items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50/90 px-3.5 py-2 text-left text-xs font-semibold text-slate-800 transition-colors hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500 disabled:cursor-not-allowed disabled:opacity-60 dark:border-slate-700 dark:bg-slate-800/80 dark:text-slate-100 dark:hover:bg-slate-800"
           >
@@ -87,7 +89,7 @@ export function ExportActionsCard({
                 aria-hidden="true"
               />
               <span>
-                {busyKind === 'csv' ? 'Préparation du CSV…' : 'Exporter en CSV (Excel)'}
+                {busyKind === 'csv' ? t('exportCsvBusy') : t('exportCsvButton')}
               </span>
             </span>
           </button>
@@ -98,7 +100,7 @@ export function ExportActionsCard({
             type="button"
             disabled={busyKind !== null}
             onClick={() => {
-              void handleRun('pdf', 'Bilan PDF prêt.', onExportPdf);
+              void handleRun('pdf', t('exportPdfReady'), onExportPdf);
             }}
             className="flex min-h-11 w-full items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50/90 px-3.5 py-2 text-left text-xs font-semibold text-slate-800 transition-colors hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500 disabled:cursor-not-allowed disabled:opacity-60 dark:border-slate-700 dark:bg-slate-800/80 dark:text-slate-100 dark:hover:bg-slate-800"
           >
@@ -108,7 +110,7 @@ export function ExportActionsCard({
                 aria-hidden="true"
               />
               <span>
-                {busyKind === 'pdf' ? 'Génération du PDF…' : 'Télécharger le bilan PDF'}
+                {busyKind === 'pdf' ? t('exportPdfBusy') : t('exportPdfButton')}
               </span>
             </span>
           </button>
@@ -119,7 +121,7 @@ export function ExportActionsCard({
             type="button"
             disabled={busyKind !== null}
             onClick={() => {
-              void handleRun('json', 'Sauvegarde JSON prête.', onExportJson);
+              void handleRun('json', t('exportJsonReady'), onExportJson);
             }}
             className="flex min-h-11 w-full items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50/90 px-3.5 py-2 text-left text-xs font-semibold text-slate-800 transition-colors hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500 disabled:cursor-not-allowed disabled:opacity-60 dark:border-slate-700 dark:bg-slate-800/80 dark:text-slate-100 dark:hover:bg-slate-800"
           >
@@ -129,7 +131,7 @@ export function ExportActionsCard({
                 aria-hidden="true"
               />
               <span>
-                {busyKind === 'json' ? 'Téléchargement JSON…' : 'Sauvegarde complète (.json)'}
+                {busyKind === 'json' ? t('exportJsonBusy') : t('exportJsonButton')}
               </span>
             </span>
           </button>
@@ -147,7 +149,7 @@ export function ExportActionsCard({
                 className="h-4 w-4 shrink-0 text-indigo-600 dark:text-indigo-400"
                 aria-hidden="true"
               />
-              <span>Importer / Restaurer une sauvegarde (.json)</span>
+              <span>{t('exportImportJsonButton')}</span>
             </span>
           </button>
         ) : null}

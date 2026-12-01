@@ -2,6 +2,7 @@ import { Eye, Fingerprint, EyeOff, KeyRound, Lock, Mail, ShieldCheck, Sparkles, 
 import { type FormEvent, useEffect, useState } from 'react';
 import { Button } from '../../components/ui/Button';
 import { Card } from '../../components/ui/Card';
+import { useTranslation } from '../../i18n';
 import { getApiErrorMessage } from '../../services/api';
 import {
   browserSupportsWebAuthn,
@@ -35,6 +36,7 @@ const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
  * Écran Mobile-First d'authentification (Connexion, Création de compte et Mise à jour du mot de passe).
  */
 export function AuthScreen() {
+  const { t } = useTranslation('authDomain');
   const setSession = useAuthStore((state) => state.setSession);
   const setLastRecoveryKey = useAuthStore((state) => state.setLastRecoveryKey);
   const setActiveBudgetId = useBudgetStore((state) => state.setActiveBudgetId);
@@ -96,28 +98,28 @@ export function AuthScreen() {
   const validateSingleField = (field: keyof FieldErrors, value: string): string | undefined => {
     if (field === 'displayName') {
       if (value.trim().length === 0) {
-        return 'Veuillez saisir votre prénom ou pseudo.';
+        return t('authDisplayNameRequired');
       }
       return undefined;
     }
 
     if (field === 'email') {
       const trimmed = value.trim();
-      if (!trimmed) return 'L’adresse e-mail est requise.';
-      if (!EMAIL_REGEX.test(trimmed)) return 'Veuillez saisir une adresse e-mail valide.';
+      if (!trimmed) return t('authEmailRequired');
+      if (!EMAIL_REGEX.test(trimmed)) return t('authEmailInvalid');
       return undefined;
     }
 
     if (field === 'recoveryKey') {
       if (!value.trim()) {
-        return 'Veuillez saisir votre clé (EPAR-XXXX-XXXX), votre code e-mail à 6 chiffres ou votre mot de passe actuel.';
+        return t('authRecoveryKeyRequired');
       }
       return undefined;
     }
 
     if (field === 'password') {
       if (!value) {
-        return 'Le mot de passe est requis.';
+        return t('authPasswordRequired');
       }
       if (mode !== 'login') {
         return validateStrongPassword(value);
@@ -199,14 +201,14 @@ export function AuthScreen() {
               : { currentPassword: recoveryOrCurrent }),
           newPassword: password
         });
-        setSuccessMessage('Mot de passe mis à jour avec succès. Vous pouvez vous connecter.');
+        setSuccessMessage(t('authPasswordUpdatedSuccess'));
         setMode('login');
         setRecoveryOrCurrent('');
         setPassword('');
         setFieldErrors({});
       }
     } catch (error) {
-      setSubmitError(getApiErrorMessage(error, 'Impossible de valider votre demande.'));
+      setSubmitError(getApiErrorMessage(error, t('authSubmitErrorFallback')));
     } finally {
       setIsSubmitting(false);
     }
@@ -227,7 +229,7 @@ export function AuthScreen() {
       setSuccessMessage(res.message);
     } catch (error) {
       setSubmitError(
-        getApiErrorMessage(error, 'Impossible d’envoyer le code par e-mail pour le moment.')
+        getApiErrorMessage(error, t('authEmailCodeErrorFallback'))
       );
     } finally {
       setIsRequestingEmailCode(false);
@@ -249,7 +251,7 @@ export function AuthScreen() {
         />
         <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-50">Eparnio</h1>
         <p className="mt-1 text-sm text-slate-500">
-          Reprenez le contrôle de chaque euro avec le Budget Base Zéro
+          {t('authTagline')}
         </p>
       </div>
 
@@ -257,7 +259,7 @@ export function AuthScreen() {
         {mode !== 'reset-password' ? (
           <div
             role="tablist"
-            aria-label="Choix d’authentification"
+            aria-label={t('authTablistAriaLabel')}
             className="mb-5 grid grid-cols-2 rounded-2xl bg-slate-100 p-1"
           >
             <button
@@ -271,7 +273,7 @@ export function AuthScreen() {
                   : 'text-slate-600 hover:text-slate-900'
               }`}
             >
-              Connexion
+              {t('authTabLogin')}
             </button>
             <button
               type="button"
@@ -284,21 +286,21 @@ export function AuthScreen() {
                   : 'text-slate-600 hover:text-slate-900'
               }`}
             >
-              Créer un compte
+              {t('authTabRegister')}
             </button>
           </div>
         ) : (
           <div className="mb-5 flex items-center justify-between gap-2">
             <h2 className="flex items-center gap-2 text-lg font-bold text-slate-900 dark:text-slate-50">
               <KeyRound className="h-5 w-5 text-violet-600" aria-hidden="true" />
-              Mettre à jour le mot de passe
+              {t('authResetPasswordHeading')}
             </h2>
             <button
               type="button"
               onClick={() => switchMode('login')}
               className="min-h-11 px-2 text-sm font-semibold text-violet-600 hover:underline"
             >
-              Retour
+              {t('authBackButton')}
             </button>
           </div>
         )}
@@ -327,15 +329,15 @@ export function AuthScreen() {
           {mode === 'register' ? (
             <>
               <div>
-                <p className="mb-2 text-sm font-medium text-slate-700">Votre avatar</p>
-                <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Avatar">
+                <p className="mb-2 text-sm font-medium text-slate-700">{t('authYourAvatar')}</p>
+                <div className="flex flex-wrap gap-2" role="radiogroup" aria-label={t('authAvatarAriaLabel')}>
                   {AVATAR_EMOJIS.map((emoji) => (
                     <button
                       key={emoji}
                       type="button"
                       role="radio"
                       aria-checked={avatarEmoji === emoji}
-                      aria-label={`Avatar ${emoji}`}
+                      aria-label={t('authAvatarEmojiAriaLabel', { emoji })}
                       onClick={() => setAvatarEmoji(emoji)}
                       className={`flex h-11 w-11 items-center justify-center rounded-full text-xl transition-transform ${
                         avatarEmoji === emoji
@@ -354,7 +356,7 @@ export function AuthScreen() {
                   htmlFor="display-name"
                   className="mb-1.5 block text-sm font-semibold text-slate-700"
                 >
-                  Prénom ou pseudo
+                  {t('authDisplayNameLabel')}
                 </label>
                 <div className="relative">
                   <User
@@ -376,7 +378,7 @@ export function AuthScreen() {
                     onBlur={() => handleFieldBlur('displayName', displayName)}
                     aria-invalid={Boolean(fieldErrors.displayName)}
                     aria-describedby={fieldErrors.displayName ? 'display-name-error' : undefined}
-                    placeholder="Ex. Camille"
+                    placeholder={t('authDisplayNamePlaceholder')}
                     className="min-h-12 w-full rounded-2xl border border-slate-200 bg-slate-50 pl-10 pr-4 text-base text-slate-900 placeholder:text-slate-400 focus:border-violet-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-violet-200"
                   />
                 </div>
@@ -394,7 +396,7 @@ export function AuthScreen() {
               htmlFor={emailInputId}
               className="mb-1.5 block text-sm font-semibold text-slate-700"
             >
-              Adresse e-mail
+              {t('authEmailLabel')}
             </label>
             <div className="relative">
               <Mail
@@ -416,7 +418,7 @@ export function AuthScreen() {
                 onBlur={() => handleFieldBlur('email', email)}
                 aria-invalid={Boolean(fieldErrors.email)}
                 aria-describedby={fieldErrors.email ? 'email-error' : undefined}
-                placeholder="camille@exemple.fr"
+                placeholder={t('authEmailPlaceholder')}
                 className="min-h-12 w-full rounded-2xl border border-slate-200 bg-slate-50 pl-10 pr-4 text-base text-slate-900 placeholder:text-slate-400 focus:border-violet-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-violet-200"
               />
             </div>
@@ -433,7 +435,7 @@ export function AuthScreen() {
                 htmlFor="register-invite-code"
                 className="mb-1.5 block text-sm font-semibold text-slate-700"
               >
-                Code d’accès d’inscription
+                {t('authInviteCodeLabel')}
               </label>
               <div className="relative">
                 <KeyRound
@@ -451,7 +453,7 @@ export function AuthScreen() {
                     setInviteCode(e.target.value);
                     if (submitError) setSubmitError(null);
                   }}
-                  placeholder="Code fourni par l’administrateur"
+                  placeholder={t('authInviteCodePlaceholder')}
                   className="min-h-12 w-full rounded-2xl border border-slate-200 bg-slate-50 pl-10 pr-4 text-base text-slate-900 placeholder:text-slate-400 focus:border-violet-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-violet-200"
                 />
               </div>
@@ -464,7 +466,7 @@ export function AuthScreen() {
                 htmlFor="reset-recovery-key"
                 className="mb-1.5 block text-sm font-semibold text-slate-700"
               >
-                Clé de récupération ou mot de passe actuel
+                {t('authRecoveryKeyLabel')}
               </label>
               <div className="relative">
                 <ShieldCheck
@@ -488,13 +490,12 @@ export function AuthScreen() {
                   aria-describedby={
                     fieldErrors.recoveryKey ? 'recovery-key-error' : 'recovery-key-hint'
                   }
-                  placeholder="Ex. EPAR-XXXX-XXXX ou 123456"
+                  placeholder={t('authRecoveryKeyPlaceholder')}
                   className="min-h-12 w-full rounded-2xl border border-slate-200 bg-slate-50 pl-10 pr-4 text-base text-slate-900 placeholder:text-slate-400 focus:border-violet-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-violet-200"
                 />
               </div>
               <p id="recovery-key-hint" className="mt-1 text-xs text-slate-500">
-                Saisissez votre clé (EPAR-XXXX-XXXX), un code reçu par e-mail (6 chiffres) ou votre
-                mot de passe actuel.
+                {t('authRecoveryKeyHint')}
               </p>
               <button
                 type="button"
@@ -503,8 +504,8 @@ export function AuthScreen() {
                 className="mt-1.5 inline-flex min-h-9 items-center text-xs font-semibold text-violet-600 hover:underline disabled:opacity-50"
               >
                 {isRequestingEmailCode
-                  ? 'Envoi du code par e-mail...'
-                  : 'Recevoir un code par e-mail (gratuit)'}
+                  ? t('authSendingEmailCode')
+                  : t('authRequestEmailCode')}
               </button>
               {fieldErrors.recoveryKey ? (
                 <p id="recovery-key-error" className="mt-1 text-xs font-medium text-red-600">
@@ -519,7 +520,7 @@ export function AuthScreen() {
               htmlFor={passwordInputId}
               className="mb-1.5 block text-sm font-semibold text-slate-700"
             >
-              {mode === 'reset-password' ? 'Nouveau mot de passe' : 'Mot de passe'}
+              {mode === 'reset-password' ? t('authNewPasswordLabel') : t('authPasswordLabel')}
             </label>
             <div className="relative">
               <Lock
@@ -555,7 +556,7 @@ export function AuthScreen() {
                 type="button"
                 aria-pressed={showPassword}
                 aria-label={
-                  showPassword ? 'Masquer le mot de passe' : 'Afficher le mot de passe'
+                  showPassword ? t('authHidePasswordAriaLabel') : t('authShowPasswordAriaLabel')
                 }
                 onClick={() => setShowPassword((prev) => !prev)}
                 className="absolute right-1 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-xl text-slate-500 hover:bg-slate-200/60"
@@ -565,7 +566,7 @@ export function AuthScreen() {
             </div>
             {mode !== 'login' ? (
               <p id="password-constraints" className="mt-1 text-xs text-slate-500">
-                8 caractères minimum, avec au moins 1 majuscule, 1 minuscule et 1 chiffre.
+                {t('authPasswordConstraints')}
               </p>
             ) : null}
             {fieldErrors.password ? (
@@ -582,19 +583,19 @@ export function AuthScreen() {
                 onClick={() => switchMode('reset-password')}
                 className="min-h-11 px-1 text-xs font-semibold text-violet-600 hover:underline"
               >
-                Mot de passe oublié / Mettre à jour
+                {t('authForgotPasswordLink')}
               </button>
             </div>
           ) : null}
 
           <Button type="submit" fullWidth disabled={isSubmitting}>
             {isSubmitting
-              ? 'Validation en cours...'
+              ? t('authSubmitting')
               : mode === 'login'
-                ? 'Se connecter'
+                ? t('authSubmitLogin')
                 : mode === 'register'
-                  ? 'Créer mon compte'
-                  : 'Mettre à jour mon mot de passe'}
+                  ? t('authSubmitRegister')
+                  : t('authSubmitResetPassword')}
           </Button>
 
           {mode === 'login' && typeof browserSupportsWebAuthn === 'function' && browserSupportsWebAuthn() ? (
@@ -605,7 +606,7 @@ export function AuthScreen() {
               disabled={isSubmitting}
               onClick={async () => {
                 if (!email.trim()) {
-                  setFieldErrors({ email: 'Saisissez votre e-mail pour la biométrie' });
+                  setFieldErrors({ email: t('authBiometricsEmailRequired') });
                   return;
                 }
                 setSubmitError(null);
@@ -614,14 +615,14 @@ export function AuthScreen() {
                   const response = await loginWithBiometrics(email.trim());
                   setSession(response.token, response.user);
                 } catch (err) {
-                  setSubmitError(getApiErrorMessage(err, 'Connexion biométrique annulée ou échouée'));
+                  setSubmitError(getApiErrorMessage(err, t('authBiometricsErrorFallback')));
                 } finally {
                   setIsSubmitting(false);
                 }
               }}
             >
               <Fingerprint className="h-4 w-4 text-violet-600" aria-hidden="true" />
-              Se connecter avec Face ID / Empreinte
+              {t('authBiometricsLoginButton')}
             </Button>
           ) : null}
         </form>
@@ -629,7 +630,7 @@ export function AuthScreen() {
 
       <p className="mt-5 flex items-center justify-center gap-1.5 text-center text-xs text-slate-500">
         <Sparkles className="h-3.5 w-3.5 text-violet-500" aria-hidden="true" />
-        100 % gratuit, sans connexion bancaire obligatoire
+        {t('authFooterTagline')}
       </p>
     </div>
   );

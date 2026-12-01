@@ -1,5 +1,6 @@
 import { AlertTriangle, CheckCircle2, Info, TrendingDown } from 'lucide-react';
 import { Card } from '../../components/ui/Card';
+import { getIntlLocale, useTranslation } from '../../i18n';
 import { formatCurrency } from '../../utils/format';
 
 export type PaceStatus = 'no_data' | 'already_negative' | 'warning' | 'healthy';
@@ -94,6 +95,7 @@ export function PaceProjectionCard({
   startDate,
   today
 }: PaceProjectionCardProps) {
+  const { t, language } = useTranslation('analyticsDomain');
   const projection = computePaceProjection({
     remainingToLive,
     spentVariables,
@@ -103,7 +105,7 @@ export function PaceProjectionCard({
   });
 
   const formattedNegativeDate = projection.negativeDate
-    ? new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'short' }).format(
+    ? new Intl.DateTimeFormat(getIntlLocale(language), { day: 'numeric', month: 'short' }).format(
         projection.negativeDate
       )
     : '';
@@ -139,7 +141,7 @@ export function PaceProjectionCard({
   return (
     <Card className={`border ${currentStyle.border}`}>
       <h3 className="mb-3 text-sm font-bold text-slate-900 dark:text-slate-50">
-        Projection de fin de mois
+        {t('paceTitle')}
       </h3>
 
       <div className="flex items-center gap-3">
@@ -151,43 +153,43 @@ export function PaceProjectionCard({
 
         <p className="text-sm leading-snug text-slate-700 dark:text-slate-200">
           {projection.status === 'no_data' ? (
-            <>Pas encore assez de dépenses pour estimer ton rythme.</>
+            <>{t('paceNoData')}</>
           ) : projection.status === 'already_negative' ? (
             <>
-              Ton reste à vivre est déjà dépassé de{' '}
+              {t('paceAlreadyNegPrefix')}
               <span className="font-bold text-red-600 dark:text-red-400">
                 {formatCurrency(remainingToLive)}
-              </span>{' '}
-              sur ce cycle.
+              </span>
+              {t('paceAlreadyNegSuffix')}
             </>
           ) : projection.status === 'warning' ? (
             <>
-              À l&apos;allure actuelle (
+              {t('paceWarningPrefix')}
               <span className="font-semibold tabular-nums">
-                {formatCurrency(projection.burnRate)}/jour
+                {t('pacePerDay', { amount: formatCurrency(projection.burnRate) })}
               </span>
-              ), tu passeras en négatif à partir du{' '}
+              {t('paceWarningMid')}
               <span className="font-bold text-amber-600 dark:text-amber-400">
                 {formattedNegativeDate}
               </span>{' '}
-              (dans{' '}
+              {t('paceWarningIn')}
               <span className="font-bold">
                 {projection.daysUntilNegative}{' '}
-                {projection.daysUntilNegative === 1 ? 'jour' : 'jours'}
+                {projection.daysUntilNegative === 1 ? t('paceDaySingular') : t('paceDayPlural')}
               </span>
               ).
             </>
           ) : (
             <>
-              À ce rythme (
+              {t('paceHealthyPrefix')}
               <span className="font-semibold tabular-nums">
-                {formatCurrency(projection.burnRate)}/jour
+                {t('pacePerDay', { amount: formatCurrency(projection.burnRate) })}
               </span>
-              ), tu termineras le cycle avec{' '}
+              {t('paceHealthyMid')}
               <span className="font-bold text-emerald-600 dark:text-emerald-400">
                 +{formatCurrency(projection.projectedEndBalance)}
-              </span>{' '}
-              d&apos;avance.
+              </span>
+              {t('paceHealthySuffix')}
             </>
           )}
         </p>

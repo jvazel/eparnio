@@ -1,5 +1,6 @@
 import { Check, Pencil, RotateCcw, StickyNote, Trash2, X } from 'lucide-react';
 import { useState } from 'react';
+import { useTranslation } from '../../i18n';
 import type { BudgetMember, TransactionItem } from '../../types/budget.types';
 import { formatCurrency, formatFullDate } from '../../utils/format';
 
@@ -26,6 +27,7 @@ export function TransactionHistory({
   onEditTransaction,
   onDeleteTransaction
 }: TransactionHistoryProps) {
+  const { t } = useTranslation('transactionsDomain');
   const [confirmingId, setConfirmingId] = useState<string | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
 
@@ -33,25 +35,25 @@ export function TransactionHistory({
     return (
       <div className="rounded-2xl border border-dashed border-slate-200 bg-slate-50/70 px-4 py-6 text-center dark:border-slate-700 dark:bg-slate-800/50">
         <p className="text-sm font-medium text-slate-600 dark:text-slate-300">
-          Aucune dépense saisie dans cette enveloppe.
+          {t('emptyTransactionsTitle')}
         </p>
         <p className="mt-1 text-xs text-slate-400 dark:text-slate-400">
-          Appuyez sur « Ajouter une dépense » pour enregistrer votre premier achat.
+          {t('emptyTransactionsHint')}
         </p>
       </div>
     );
   }
 
   return (
-    <ul className="space-y-2" aria-label="Historique des dépenses de l’enveloppe">
+    <ul className="space-y-2" aria-label={t('envelopeHistoryAria')}>
       {transactions.map((tx) => {
         const payerIndex = members.findIndex((member) => member.userId === tx.paidByUserId);
         const payerMember = payerIndex >= 0 ? members[payerIndex] : undefined;
         const payerLabel =
           tx.paidByUserId === currentUserId
-            ? 'Moi'
+            ? t('meLabel')
             : payerIndex >= 0
-              ? `Membre ${payerIndex + 1}`
+              ? t('memberNumber', { index: payerIndex + 1 })
               : null;
         const isConfirming = confirmingId === tx.id;
         const isSelected = selectedId === tx.id;
@@ -79,7 +81,7 @@ export function TransactionHistory({
                   {isRefund ? (
                     <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300">
                       <RotateCcw className="h-3 w-3" aria-hidden="true" />
-                      Remboursement
+                      {t('refundOption')}
                     </span>
                   ) : null}
                 </div>
@@ -98,7 +100,7 @@ export function TransactionHistory({
                 </div>
                 {tx.splitGroupId ? (
                   <span className="mt-1 inline-flex items-center gap-1 rounded-full bg-violet-50 px-2 py-0.5 text-[11px] font-semibold text-violet-700 dark:bg-violet-950/50 dark:text-violet-300">
-                    ✂️ Ticket partagé
+                    {t('splitTicketBadge')}
                   </span>
                 ) : null}
                 {tx.notes ? (
@@ -128,7 +130,7 @@ export function TransactionHistory({
                 <button
                   type="button"
                   onClick={() => onEditTransaction(tx)}
-                  aria-label={`Modifier ${tx.label}`}
+                  aria-label={t('editItemAria', { label: tx.label })}
                   className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl bg-slate-100 text-slate-700 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
                 >
                   <Pencil className="h-4 w-4" aria-hidden="true" />
@@ -136,7 +138,7 @@ export function TransactionHistory({
                 <button
                   type="button"
                   onClick={() => setConfirmingId(tx.id)}
-                  aria-label={`Supprimer ${tx.label}`}
+                  aria-label={t('deleteItemAria', { label: tx.label })}
                   className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl bg-red-50 text-red-600 hover:bg-red-100 dark:bg-red-950/40 dark:text-red-400 dark:hover:bg-red-900/50"
                 >
                   <Trash2 className="h-4 w-4" aria-hidden="true" />
@@ -154,7 +156,7 @@ export function TransactionHistory({
                     setConfirmingId(null);
                     setSelectedId(null);
                   }}
-                  aria-label={`Confirmer la suppression de ${tx.label}`}
+                  aria-label={t('confirmDeleteItemAria', { label: tx.label })}
                   className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl bg-red-600 text-white hover:bg-red-700"
                 >
                   <Check className="h-4 w-4" aria-hidden="true" />
@@ -163,7 +165,7 @@ export function TransactionHistory({
                   type="button"
                   disabled={isDeleting}
                   onClick={() => setConfirmingId(null)}
-                  aria-label={`Annuler la suppression de ${tx.label}`}
+                  aria-label={t('cancelDeleteItemAria', { label: tx.label })}
                   className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl bg-slate-100 text-slate-700 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
                 >
                   <X className="h-4 w-4" aria-hidden="true" />

@@ -4,6 +4,7 @@ import { type FormEvent, useEffect, useMemo, useState } from 'react';
 import { Badge } from '../../components/ui/Badge';
 import { BottomSheet } from '../../components/ui/BottomSheet';
 import { Button } from '../../components/ui/Button';
+import { useTranslation } from '../../i18n';
 import { getApiErrorMessage } from '../../services/api';
 import { updateContributionSplit } from '../../services/budget.service';
 import type { BudgetSpace, ContributionMode } from '../../types/budget.types';
@@ -105,6 +106,7 @@ export function ContributionCalculatorSheet({
   onClose,
   onApplied
 }: ContributionCalculatorSheetProps) {
+  const { t } = useTranslation('savingsSharedDomain');
   const queryClient = useQueryClient();
   const [mode, setMode] = useState<'equal_50_50' | 'income_prorata'>('equal_50_50');
   const [targetInput, setTargetInput] = useState('0');
@@ -142,7 +144,7 @@ export function ContributionCalculatorSheet({
         const numericIncome = Number(rawIncome);
         const label =
           member.displayName?.trim() ||
-          (member.userId === currentUserId ? 'Moi' : `Membre ${index + 1}`);
+          (member.userId === currentUserId ? t('me') : t('memberFallback', { index: index + 1 }));
         return {
           userId: member.userId,
           label,
@@ -181,7 +183,7 @@ export function ContributionCalculatorSheet({
       onApplied?.();
       onClose();
     } catch (err) {
-      setError(getApiErrorMessage(err, 'Impossible de calculer et enregistrer la répartition.'));
+      setError(getApiErrorMessage(err, t('calculatorSaveError')));
     } finally {
       setIsSaving(false);
     }
@@ -190,17 +192,17 @@ export function ContributionCalculatorSheet({
   if (!budget) return null;
 
   return (
-    <BottomSheet isOpen={isOpen} onClose={onClose} title="Calculateur 50/50 & Prorata">
+    <BottomSheet isOpen={isOpen} onClose={onClose} title={t('calculatorTitle')}>
       <form onSubmit={handleSubmit} className="space-y-4 pb-2">
         <p className="text-xs leading-relaxed text-slate-500">
-          Répartissez automatiquement les charges et enveloppes communes de{' '}
-          <strong className="font-semibold text-slate-800">{budget.name}</strong> pour équilibrer
-          votre Budget Base Zéro à <span className="font-semibold text-emerald-600">0 €</span>.
+          {t('calculatorIntroStart')}{' '}
+          <strong className="font-semibold text-slate-800">{budget.name}</strong>{' '}
+          {t('calculatorIntroMiddle')} <span className="font-semibold text-emerald-600">0 €</span>.
         </p>
 
         <fieldset>
           <legend className="mb-1.5 text-xs font-semibold text-slate-600">
-            Méthode de répartition
+            {t('calculatorMethodLegend')}
           </legend>
           <div className="grid grid-cols-2 gap-2">
             <button
@@ -214,7 +216,7 @@ export function ContributionCalculatorSheet({
               }`}
             >
               <Users className="h-4 w-4" aria-hidden="true" />
-              Égalitaire (50/50)
+              {t('calculatorEqualMode')}
             </button>
             <button
               type="button"
@@ -227,7 +229,7 @@ export function ContributionCalculatorSheet({
               }`}
             >
               <Scale className="h-4 w-4" aria-hidden="true" />
-              Prorata des salaires
+              {t('calculatorProrataMode')}
             </button>
           </div>
         </fieldset>
@@ -237,7 +239,7 @@ export function ContributionCalculatorSheet({
             htmlFor="calc-target-amount"
             className="mb-1 block text-xs font-semibold text-slate-600"
           >
-            Total des besoins communs à couvrir (€)
+            {t('calculatorTargetLabel')}
           </label>
           <input
             id="calc-target-amount"
@@ -275,7 +277,9 @@ export function ContributionCalculatorSheet({
                   </div>
 
                   <div className="text-right">
-                    <p className="text-[11px] font-medium text-slate-500">Apport conseillé</p>
+                    <p className="text-[11px] font-medium text-slate-500">
+                      {t('calculatorRecommendedContribution')}
+                    </p>
                     <p className="text-base font-bold tabular-nums text-blue-600">
                       {formatCurrency(member.recommendedContribution)}
                     </p>
@@ -288,7 +292,7 @@ export function ContributionCalculatorSheet({
                       htmlFor={incomeInputId}
                       className="mb-1 block text-[11px] font-semibold text-slate-500"
                     >
-                      Revenu net mensuel de {member.label} (€)
+                      {t('calculatorMemberIncomeLabel', { name: member.label })}
                     </label>
                     <input
                       id={incomeInputId}
@@ -321,7 +325,7 @@ export function ContributionCalculatorSheet({
               className="h-5 w-5 rounded border-slate-300 text-violet-600 focus:ring-violet-500"
             />
             <span className="text-xs font-semibold text-slate-700">
-              Mettre à jour automatiquement les apports du mois dans Revenus
+              {t('calculatorApplyToPeriod')}
             </span>
           </label>
         ) : null}
@@ -336,12 +340,12 @@ export function ContributionCalculatorSheet({
           {isSaving ? (
             <>
               <Calculator className="h-4 w-4" aria-hidden="true" />
-              Enregistrement...
+              {t('saving')}
             </>
           ) : (
             <>
               <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
-              Appliquer cette répartition
+              {t('calculatorApplyButton')}
             </>
           )}
         </Button>

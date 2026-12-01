@@ -1922,3 +1922,111 @@
 - [x] **3. Tests & Documentation :**
   * **Nouveaux tests Frontend (`frontend/src/__tests__/goalForecast.test.tsx`) :** tests unitaires sur `computeGoalForecast` (rythme normal, simulation avec gain de mois, objectif déjà atteint, rythme nul, échéance en avance/retard) + tests UI sur `SavingsGoalCard` et `GoalForecastSheet` (interaction curseur, modes clair/sombre et Mode Discret).
   * **Non-régression & Documentation :** Exécuter `npm run typecheck && npm run test:coverage && npm run build` et mettre à jour `ROADMAP.md`, `README.md`, `ARCHITECTURE.md` et `USER_GUIDE.md`.
+
+
+---
+
+## Étape 90 : Dashboard Modulable dans l'Onglet « Budget » *(Maîtrise de la Charge Cognitive — 100 % Web/Backend, Zéro Recompilation Android)*
+
+> **Objectif :** Permettre à chaque utilisateur de personnaliser finement son onglet **Budget** (activer, masquer et réordonner les cartes d'analyse, ainsi que masquer les sous-vues optionnelles *Calendrier* / *Patrimoine*) afin de garder une interface légère et pertinente tout en conservant la puissance analytique d'Eparnio, et d'éviter les requêtes réseau inutiles pour les widgets masqués.
+
+- [x] **1. Backend — Persistance des Préférences de Dashboard (`User.model.ts`, `auth.controller.ts`, validation Zod) :**
+  * Définir un type strict `DashboardWidgetId` regroupant les cartes configurables de `Budget → Synthèse` (`cash_flow`, `daily_budget`, `allocation_donut`, `zero_based_banner`, `serenity_score`, `envelope_breakdown`, `envelope_recalibration`, `envelopes_at_risk`, `pace_projection`, `trends`, `anomalies`, `tags`, `member_breakdown`, `shared_activity`, `weekly_digest`, `habit_milestones`, `checking_account`, `export_actions`) ainsi que `DashboardSubViewId` (`'calendrier' | 'patrimoine'`).
+  * Étendre `IUserPreferences` dans `backend/src/models/User.model.ts` avec un sous-objet optionnel `dashboardLayout` :
+    * `order?: DashboardWidgetId[]` (ordre personnalisé des cartes),
+    * `hidden?: DashboardWidgetId[]` (cartes masquées),
+    * `hiddenSubViews?: DashboardSubViewId[]` (sous-vues masquées dans le sélecteur de `BudgetTab`).
+  * Étendre le schéma Zod de `PATCH /api/auth/me` pour valider `preferences.dashboardLayout` (valeurs strictement dans les enums autorisés, dédoublonnage automatique, taille bornée) et le retourner dans `GET /api/auth/me` et `formatUserResponse`.
+  * Préserver la rétrocompatibilité totale : si `dashboardLayout` est absent, appliquer automatiquement le preset correspondant à `budgetViewMode` (`essential` ou `advanced`).
+- [x] **2. Frontend — Registre Centralisé des Widgets & Préréglages (`frontend/src/features/analytics/dashboardWidgets.ts`) :**
+  * Créer un registre `DASHBOARD_WIDGET_REGISTRY` listant pour chaque `DashboardWidgetId` : `id`, `label`, `description`, `category` (`'essential' | 'pilotage' | 'advanced'`), `requiresSharedBudget?`, et `defaultVisibleInEssential`.
+  * Définir **3 profils prêts à l'emploi (Presets)** applicables en 1 tap :
+    * **`Essentiel`** : `cash_flow`, `daily_budget`, `allocation_donut`, `zero_based_banner` (+ `member_breakdown` si budget partagé).
+    * **`Pilotage`** : `Essentiel` + `serenity_score`, `envelope_breakdown`, `envelope_recalibration`, `trends`, `anomalies`.
+    * **`Complet`** : tous les widgets actifs dans l'ordre standard.
+  * Créer un helper pur `resolveDashboardLayout(dashboardLayout, budgetViewMode)` garantissant que tout nouveau widget ajouté à l'application est proprement intégré sans casser les configurations existantes.
+- [x] **3. Frontend — Tiroir de Personnalisation (`BudgetDashboardConfigSheet.tsx`) & Refactorisation de `BudgetTab.tsx` / `MonthlyInsights.tsx` :**
+  * Ajouter un bouton discret **`Personnaliser` (`🎛️`)** dans l'en-tête de la vue `Synthèse` de `BudgetTab.tsx`.
+  * Créer `BudgetDashboardConfigSheet.tsx` basé sur `BottomSheet` (`dialog.eparnio-sheet`), monté **hors de tout conteneur `space-y-*`** avec espace respirant en bas (`pb-6`) :
+    * Sélecteur de **3 presets en 1 tap** (`Essentiel`, `Pilotage`, `Complet`).
+    * Liste des widgets groupés ou ordonnés avec **interrupteur `on/off`** (cibles tactiles ≥ `44px`) et **boutons `↑` / `↓`** pour réordonner facilement au pouce sur mobile (accessible clavier/lecteur d'écran).
+    * Section **« Sous-onglets affichés »** permettant de masquer/afficher `Calendrier` et `Patrimoine` (avec repli automatique sur `Synthèse` si la sous-vue active est masquée).
+    * Bouton **`Réinitialiser par défaut`** et sauvegarde optimiste via `PATCH /api/auth/me` (avec mise à jour immédiate du store `useAuthStore`).
+  * Refactoriser `MonthlyInsights.tsx` et `BudgetTab.tsx` pour rendre dynamiquement les cartes selon `visibleOrder` au lieu de l'empilement JSX statique.
+  * **Optimisation réseau :** dans `useBudgetQueries.ts`, conditionner les requêtes secondaires (`trends`, `anomalies`, `tags`, `weeklyDigest`, `milestones`) à la visibilité effective de leur widget (`enabled: isWidgetVisible(...)`) afin de réduire la consommation réseau et accélérer le chargement.
+  * Supporter intégralement les **modes clair et sombre** et le **Mode Discret**.
+- [x] **4. Tests & Documentation :**
+  * **Tests Backend (`backend/src/__tests__/dashboardLayout.test.ts`) :** validation Zod de `PATCH /api/auth/me` avec `dashboardLayout` valide/invalide, persistance dans `GET /api/auth/me` et rétrocompatibilité sans `dashboardLayout`.
+  * **Tests Frontend (`frontend/src/__tests__/dashboardLayout.test.tsx`) :** tests unitaires de `resolveDashboardLayout` (presets, nouveaux widgets, dédoublonnage) + tests UI sur `BudgetDashboardConfigSheet` (masquage d'une carte, réordonnancement `↑`/`↓`, masquage de `Patrimoine`, réinitialisation, modes clair/sombre).
+  * **Non-régression & Documentation :** Exécuter `npm run typecheck && npm run test:coverage && npm run build` (0 erreur, 0 régression) et mettre à jour `ROADMAP.md`, `README.md`, `ARCHITECTURE.md` et `USER_GUIDE.md`.
+
+---
+
+## Étape 91 : Vue « Aujourd'hui » Ultra-Courte *(Écran d'Accueil Orienté Action — 1 Écran, 0 Scroll, 100 % Web/Backend)*
+
+> **Objectif :** Offrir aux utilisateurs pressés une vue quotidienne ultra-épurée tenant sur **un seul écran mobile (sans scroll infini)** répondant instantanément à la question *« Combien puis-je dépenser aujourd'hui ? »*, sans surcharger la `BottomNav` à 5 onglets.
+
+- [x] **1. Backend — Préférence d'Enveloppes Épinglées & Sous-Vue par Défaut (`User.model.ts`, `Envelope.model.ts` ou `User.preferences`) :**
+  * Étendre `IUserPreferences` dans `backend/src/models/User.model.ts` avec :
+    * `pinnedEnvelopeNames?: string[]` (jusqu'à 3 noms d'enveloppes épinglées pour la vue *Aujourd'hui*, afin de survivre automatiquement au rollover mensuel sans dépendre d'un `_id` de période),
+    * `defaultBudgetSubView?: 'aujourdhui' | 'synthese' | 'calendrier' | 'patrimoine'` (défaut `'synthese'`, configurable en `'aujourdhui'` pour ouvrir directement la vue quotidienne).
+  * Valider ces deux champs dans `PATCH /api/auth/me` (Zod : `pinnedEnvelopeNames` tableau de 0 à 3 chaînes non vides ; `defaultBudgetSubView` enum strict).
+- [x] **2. Frontend — Sélection Intelligente des Données Quotidiennes (`frontend/src/utils/todayView.ts`) :**
+  * Créer des fonctions pures pour alimenter la vue *Aujourd'hui* à partir des données déjà chargées (zéro nouvel endpoint requis) :
+    * `selectTopDailyEnvelopes(variableEnvelopes, pinnedNames, limit = 3)` : retourne les enveloppes épinglées par l'utilisateur en priorité, puis complète automatiquement jusqu'à 3 avec les enveloppes les plus actives / proches du plafond (ou les plus dotées si début de mois).
+    * `getNextUpcomingFixedCharge(fixedCharges, referenceDate, windowDays = 5)` : retourne la prochaine charge fixe non payée (`isPaid === false`) dont l'échéance tombe dans les 5 prochains jours (ou en retard), sinon `null`.
+- [x] **3. Frontend — Composant `BudgetTodayView.tsx` & Intégration dans `BudgetTab.tsx` :**
+  * Intégrer **`Aujourd'hui`** comme 1re sous-vue du sélecteur segmenté de `BudgetTab.tsx` (`Aujourd'hui | Synthèse | Calendrier | Patrimoine`), sans ajouter d'onglet à la `BottomNav`.
+  * Concevoir `BudgetTodayView.tsx` pour tenir confortablement sur un écran mobile standard (`375×667` / `390×844`) sans scroll excessif :
+    * **Bloc 1 — Hero « Aujourd'hui » :** montant disponible par jour en grand (`tabular-nums`, `data-sensitive-amount="true"`), sous-titre discret `J-X avant la fin du cycle`, et pilule cliquable d'état Base Zéro (`Équilibre 0 € ✓` ou `X € à répartir →`).
+    * **Bloc 2 — Mes 3 enveloppes du quotidien :** 3 cartes compactes horizontales affichant emoji, nom, barre de progression fine et **Restant** ; un tap ouvre directement `AddExpenseSheet` pré-sélectionné sur l'enveloppe ; icône `📌` discrète permettant de choisir/modifier ses 3 enveloppes épinglées.
+    * **Bloc 3 — Prochaine échéance fixe (conditionnel, 1 ligne) :** affiché uniquement si une charge fixe arrive sous 5 jours (*« Dans 2 j : Loyer — 850 € »*), avec pastille `✓` pour la pointer payée en 1 tap.
+    * **Bloc 4 — CTA Principal :** bouton pleine largeur bleu vif **`+ Saisir une dépense`** ouvrant `QuickAddExpenseSheet` (pavé numérique, saisie vocale, scan ticket).
+  * Ajouter dans `ProfileSheet` une option rapide **« Ouvrir sur la vue Aujourd'hui »** (qui règle `defaultTab: 'budget'` et `defaultBudgetSubView: 'aujourdhui'` en 1 tap).
+  * Supporter intégralement les **modes clair et sombre**, le **Mode Discret (`data-sensitive-amount="true"`)** et les cibles tactiles ≥ `44px`.
+- [x] **4. Tests & Documentation :**
+  * **Tests Backend (`backend/src/__tests__/todayViewPreferences.test.ts`) :** validation et persistance de `pinnedEnvelopeNames` (limite max 3) et `defaultBudgetSubView` via `PATCH /api/auth/me`.
+  * **Tests Frontend (`frontend/src/__tests__/todayView.test.tsx`) :** tests unitaires sur `selectTopDailyEnvelopes` et `getNextUpcomingFixedCharge` + tests UI sur `BudgetTodayView` (affichage Hero, tap sur une enveloppe ouvrant `AddExpenseSheet`, pointage 1-tap de la prochaine charge fixe, ouverture `QuickAddExpenseSheet`, modes clair/sombre et Mode Discret).
+  * **Non-régression & Documentation :** Exécuter `npm run typecheck && npm run test:coverage && npm run build` (0 erreur, 0 régression) et mettre à jour `ROADMAP.md`, `README.md`, `ARCHITECTURE.md` et `USER_GUIDE.md`.
+
+
+---
+
+## Étape 92 : Internationalisation (i18n) — Socle Multilingue (`FR` / `EN`) & Migration Progressive *(Ouverture Internationale — 100 % Web/Backend, Zéro Recompilation Android)*
+
+> **Objectif :** Mettre en place une architecture d'internationalisation complète, typée et sans régression (Français par défaut + Anglais) couvrant l'interface React, le formatage des dates/montants, la saisie vocale/OCR locale, ainsi que les e-mails, notifications Push et erreurs API côté backend.
+
+- [x] **1. Backend — Préférence de Langue, E-mails, Notifications Push & Codes d'Erreur (`User.model.ts`, `auth.controller.ts`, `email.service.ts`) :**
+  * Ajouter `export type LanguageCode = 'fr' | 'en'` et le champ `language?: LanguageCode` (défaut `'fr'`) dans `IUserPreferences` de `backend/src/models/User.model.ts`.
+  * Valider `preferences.language` dans `PATCH /api/auth/me` (enum Zod strict `['fr', 'en']`) et le retourner dans `GET /api/auth/me` et `formatUserResponse`.
+  * Internationaliser les communications backend selon `user.preferences.language` :
+    * **E-mails SMTP (`email.service.ts`) :** templates FR et EN pour les codes de réinitialisation de mot de passe (objet, corps texte et HTML).
+    * **Notifications Web Push (`pushNotification.service.ts`) :** textes des rappels quotidiens, alertes de seuil d'enveloppe, échéances à venir et activité en budget commun en FR et EN.
+  * Introduire un champ optionnel `code` stable dans les réponses d'erreur API les plus courantes (ex. `AUTH_INVALID_CREDENTIALS`, `AUTH_EMAIL_EXISTS`, `INVITE_EXPIRED`, `RATE_LIMIT_EXCEEDED`) afin de permettre leur traduction propre côté frontend sans casser le champ `message` existant.
+- [x] **2. Frontend — Socle `i18next` / `react-i18next` Typé & Formatage Dynamique (`frontend/src/i18n/`, `format.ts`) :**
+  * Installer `i18next` et `react-i18next`, configurer l'initialisation dans `frontend/src/i18n/index.ts` avec détection initiale (`user.preferences.language` → `localStorage` → `navigator.language`, repli sur `'fr'`) et mise à jour automatique de `<html lang="...">`.
+  * Structurer les dictionnaires par **namespaces métier** dans `frontend/src/locales/{fr,en}/` :
+    * `common.json` (actions génériques, navigation `BottomNav`, jours/mois, états vides, erreurs API par `code`),
+    * `auth.json` (connexion, inscription, biométrie, clé de récupération, onboarding),
+    * `budget.json` (revenus, charges fixes, Base Zéro, clôture de mois, simulateur *Et si… ?*, calendrier, patrimoine),
+    * `envelopes.json` (enveloppes, transactions, Quick-Add, import CSV, scan ticket, règles marchands),
+    * `savings.json` (objectifs, *Sinking Funds*, retraits, projections),
+    * `analytics.json` (cartes de `Budget → Synthèse`, Indice de Sérénité, Recalibrage, Wrapped),
+    * `settings.json` (`ProfileSheet`, partage, membres, notifications, dashboard modulable).
+  * Activer le **typage TypeScript strict** (`i18next.d.ts` basé sur les ressources `fr`) pour garantir qu'aucune clé manquante ou erronée ne passe `npm run typecheck`.
+  * Refactoriser `frontend/src/utils/format.ts` pour remplacer les locales `'fr-FR'` codées en dur par la locale active (`fr-FR` / `en-US` selon `i18n.language`) dans `formatCurrency`, `formatMonthLabel`, `formatShortDate` et `formatFullDate`.
+  * Ajouter un **sélecteur de langue (`Français` / `English`)** dans `ProfileSheet` (avec sauvegarde via `PATCH /api/auth/me` et bascule instantanée sans rechargement).
+- [x] **3. Frontend — Extraction Progressive des Chaînes & Outils Locaux Multilingues (`useSpeechRecognition.ts`, `parseNaturalExpense.ts`, `parseReceiptText.ts`) :**
+  * **Lot A (Squelette & Auth) :** `MobileShell`, `TopHeader`, `BottomNav`, `PeriodSelector`, `AuthScreen`, `OnboardingWizard`, `ProfileSheet`, `BudgetSwitcherOverlay`.
+  * **Lot B (Cœur Budgétaire) :** onglets `Revenus`, `Dépenses fixes`, `Enveloppes`, `Épargne`, formulaires (`CreationFormModal`, `AddExpenseSheet`, `QuickAddExpenseSheet`, `EnvelopeDetailPage`, `GoalFormSheet`, `GoalForecastSheet`).
+  * **Lot C (Analytics, Partage & Outils Avancés) :** `BudgetTab`, `MonthlyInsights`, toutes les cartes de `frontend/src/features/analytics/`, `shared-budget/`, `BudgetCalendarView`, `BudgetPatrimoineView`, `MonthClosingWizard`, `WhatIfSimulatorSheet`, `WrappedModal`.
+  * **Outils locaux multilingues :**
+    * `useSpeechRecognition.ts` : adapter `recognition.lang` dynamiquement (`fr-FR` / `en-US`).
+    * `parseNaturalExpense.ts` : supporter les expressions temporelles et connecteurs anglais (`yesterday`, `today`, `last monday`, séparateur décimal `.` et `,`).
+    * `parseReceiptText.ts` : ajouter les mots-clés de totaux anglophones (`Total due`, `Amount due`, `Subtotal`, `Balance due`).
+- [x] **4. Tests & Documentation :**
+  * **Compatibilité des tests existants :** initialiser `i18next` en `'fr'` par défaut dans `frontend/src/test/setup.ts` pour garantir **0 régression** sur l'ensemble des suites React Testing Library existantes.
+  * **Tests de parité des clés (`frontend/src/__tests__/i18nParity.test.ts`) :** vérifier automatiquement que tous les namespaces `fr` et `en` possèdent exactement le même ensemble de clés (aucune clé orpheline ou non traduite).
+  * **Tests Backend (`backend/src/__tests__/i18nPreferences.test.ts`) :** validation/persistance de `preferences.language` via `PATCH /api/auth/me` et génération des e-mails SMTP en `fr` et `en`.
+  * **Tests Frontend (`frontend/src/__tests__/i18n.test.tsx`) :** changement de langue depuis `ProfileSheet`, formatage dynamique `format.ts` (`fr-FR` vs `en-US`), parsing vocal/ticket en anglais.
+  * **Non-régression & Documentation :** Exécuter `npm run typecheck && npm run test:coverage && npm run build` (0 erreur, 0 régression) et mettre à jour `ROADMAP.md`, `README.md`, `ARCHITECTURE.md` et `USER_GUIDE.md`.

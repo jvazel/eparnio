@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Card } from '../../components/ui/Card';
+import { useTranslation } from '../../i18n';
 import type { BudgetTrendItem } from '../../services/analytics.service';
 import { formatCurrency } from '../../utils/format';
 
@@ -14,6 +15,7 @@ export interface TrendsCardProps {
  * Graphique en barres SVG léger avec filtre (Tout / Variables / Épargne).
  */
 export function TrendsCard({ items }: TrendsCardProps) {
+  const { t } = useTranslation('analytics');
   const [filter, setFilter] = useState<TrendFilter>('all');
 
   if (items.length === 0) {
@@ -39,18 +41,18 @@ export function TrendsCard({ items }: TrendsCardProps) {
     <Card>
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-sm font-bold text-slate-900 dark:text-slate-50">
-          Évolution sur {items.length} mois
+          {t('trends.title', { count: items.length })}
         </h2>
         <div
           className="inline-flex rounded-xl bg-slate-100 p-0.5 text-[11px] font-semibold dark:bg-slate-800"
           role="group"
-          aria-label="Filtrer les tendances"
+          aria-label={t('trends.filterAria')}
         >
           {(
             [
-              { id: 'all', label: 'Tout' },
-              { id: 'variables', label: 'Variables' },
-              { id: 'savings', label: 'Épargne' }
+              { id: 'all', label: t('trends.all') },
+              { id: 'variables', label: t('trends.variables') },
+              { id: 'savings', label: t('trends.savings') }
             ] as const
           ).map((tab) => (
             <button

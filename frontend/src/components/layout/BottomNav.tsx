@@ -1,4 +1,5 @@
 import { CreditCard, Mail, PieChart, PiggyBank, Wallet, type LucideIcon } from 'lucide-react';
+import { useTranslation } from '../../i18n';
 
 export type TabId = 'revenus' | 'depenses' | 'enveloppes' | 'epargne' | 'budget';
 
@@ -25,6 +26,8 @@ export interface BottomNavProps {
  * Barre de navigation inférieure fixe à 5 onglets (onglet actif en violet #7C3AED).
  */
 export function BottomNav({ activeTab, onChange }: BottomNavProps) {
+  const { t } = useTranslation('common');
+
   return (
     <nav
       aria-label="Navigation principale"
@@ -48,7 +51,7 @@ export function BottomNav({ activeTab, onChange }: BottomNavProps) {
                 }`}
               >
                 <Icon className="h-5 w-5" strokeWidth={isActive ? 2.4 : 2} />
-                <span>{item.label}</span>
+                <span>{t(`nav.${item.id}`)}</span>
               </button>
             </li>
           );

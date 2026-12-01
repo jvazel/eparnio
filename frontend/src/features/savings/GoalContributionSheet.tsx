@@ -7,6 +7,7 @@ import {
   NumericKeypad,
   parseAmountString
 } from "../../components/ui/NumericKeypad";
+import { useTranslation } from "../../i18n";
 import type { CreateEnvelopePayload } from "../../services/envelope.service";
 import type { BudgetMember, EnvelopeItem, SavingsGoalItem } from "../../types/budget.types";
 import { formatCurrency, toDateInputValue } from "../../utils/format";
@@ -49,6 +50,7 @@ export function GoalContributionSheet({
   onSubmit,
   onDelete
 }: GoalContributionSheetProps) {
+  const { t } = useTranslation('savingsSharedDomain');
   const isEditing = Boolean(initialContribution);
   const resolvedDefaultDate = useMemo(
     () => defaultDate ?? toDateInputValue(new Date()),
@@ -77,7 +79,7 @@ export function GoalContributionSheet({
       setMemberId(initialContribution.memberId ?? currentUserId);
     } else {
       setAmountInput('');
-      setName(`Versement ${goal.name}`);
+      setName(t('contributionDefaultName', { name: goal.name }));
       setDateValue(resolvedDefaultDate);
       setIsRecurring(false);
       setMemberId(currentUserId);
@@ -103,13 +105,13 @@ export function GoalContributionSheet({
     setErrorMessage(null);
 
     if (numericAmount <= 0) {
-      setErrorMessage('Veuillez saisir un montant supérieur à 0 €.');
+      setErrorMessage(t('amountMustBePositive'));
       return;
     }
 
     const trimmedName = name.trim();
     if (!trimmedName) {
-      setErrorMessage('Veuillez saisir un libellé de versement.');
+      setErrorMessage(t('contributionNameRequired'));
       return;
     }
 
@@ -131,7 +133,7 @@ export function GoalContributionSheet({
       setErrorMessage(
         error instanceof Error
           ? error.message
-          : 'Impossible d’enregistrer ce versement pour le moment.'
+          : t('contributionSaveError')
       );
     }
   };
@@ -146,7 +148,7 @@ export function GoalContributionSheet({
       setErrorMessage(
         error instanceof Error
           ? error.message
-          : 'Impossible de supprimer ce versement pour le moment.'
+          : t('contributionDeleteError')
       );
     }
   };
@@ -155,7 +157,7 @@ export function GoalContributionSheet({
     <BottomSheet
       isOpen={isOpen}
       onClose={onClose}
-      title={isEditing ? 'Modifier le versement' : `Ajouter un versement · ${goal.name}`}
+      title={isEditing ? t('contributionEditTitle') : t('contributionAddTitle', { name: goal.name })}
     >
       <form
         method="post"
@@ -177,7 +179,7 @@ export function GoalContributionSheet({
         <AmountHeroField
           value={amountInput}
           onChange={setAmountInput}
-          subtitle={`Restant à répartir : ${formatCurrency(projectedRemainingToAllocate)}`}
+          subtitle={t('remainingToAllocate', { amount: formatCurrency(projectedRemainingToAllocate) })}
           subtitleTone={
             projectedRemainingToAllocate < 0
               ? 'red'
@@ -193,7 +195,7 @@ export function GoalContributionSheet({
         <div className="space-y-3">
           <div className="rounded-2xl border border-slate-100 bg-white px-4 py-3 shadow-card dark:border-slate-800 dark:bg-slate-900">
             <label htmlFor={nameInputId} className="block text-xs font-semibold text-slate-500">
-              Nom
+              {t('nameLabel')}
             </label>
             <input
               id={nameInputId}
@@ -201,7 +203,7 @@ export function GoalContributionSheet({
               maxLength={80}
               value={name}
               onChange={(event) => setName(event.target.value)}
-              placeholder={`Versement ${goal.name}`}
+              placeholder={t('contributionDefaultName', { name: goal.name })}
               className="mt-1 min-h-11 w-full bg-transparent text-base font-semibold text-slate-900 placeholder:font-normal placeholder:text-slate-400 focus:outline-none dark:text-slate-50"
             />
           </div>
@@ -217,8 +219,8 @@ export function GoalContributionSheet({
                 <RefreshCw className="h-4 w-4" aria-hidden="true" />
               </span>
               <div>
-                <p className="text-sm font-semibold text-slate-900 dark:text-slate-50">Ajouter chaque mois</p>
-                <p className="text-xs text-slate-500">Versement automatique · Inclus gratuitement</p>
+                <p className="text-sm font-semibold text-slate-900 dark:text-slate-50">{t('addEveryMonth')}</p>
+                <p className="text-xs text-slate-500">{t('automaticContributionFree')}</p>
               </div>
             </div>
             <input
@@ -232,7 +234,7 @@ export function GoalContributionSheet({
 
           {isSharedBudget && (
             <MemberPayerSelector
-              label="Versé par"
+              label={t('contributedBy')}
               members={members}
               selectedMemberId={memberId}
               currentUserId={currentUserId}
@@ -252,7 +254,7 @@ export function GoalContributionSheet({
 
         <div className="space-y-2 pt-1">
           <Button type="submit" variant="primary" fullWidth disabled={isSubmitting}>
-            {isSubmitting ? 'Enregistrement...' : isEditing ? 'Enregistrer' : 'Ajouter'}
+            {isSubmitting ? t('saving') : isEditing ? t('save') : t('add')}
           </Button>
 
           {isEditing && onDelete && (
@@ -266,7 +268,7 @@ export function GoalContributionSheet({
                   onClick={() => setIsConfirmingDelete(true)}
                 >
                   <Trash2 className="h-4 w-4" aria-hidden="true" />
-                  Supprimer
+                  {t('delete')}
                 </Button>
               ) : (
                 <div className="flex gap-2">
@@ -277,7 +279,7 @@ export function GoalContributionSheet({
                     disabled={isSubmitting}
                     onClick={() => setIsConfirmingDelete(false)}
                   >
-                    Annuler
+                    {t('cancel')}
                   </Button>
                   <Button
                     type="button"
@@ -286,7 +288,7 @@ export function GoalContributionSheet({
                     disabled={isSubmitting}
                     onClick={handleConfirmDelete}
                   >
-                    Confirmer la suppression
+                    {t('confirmDelete')}
                   </Button>
                 </div>
               )}

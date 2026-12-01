@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { BottomSheet } from '../../components/ui/BottomSheet';
 import { Button } from '../../components/ui/Button';
 import { Card } from '../../components/ui/Card';
+import { useTranslation } from '../../i18n';
 import { getApiErrorMessage } from '../../services/api';
 import { updateCheckingAccountBalance } from '../../services/netWorth.service';
 
@@ -35,6 +36,7 @@ export function CheckingAccountCard({
   currentBalance,
   updatedAt
 }: CheckingAccountCardProps) {
+  const { t } = useTranslation('budgetToolsDomain');
   const queryClient = useQueryClient();
   const [isOpen, setIsOpen] = useState(false);
   const [step, setStep] = useState<'input' | 'confirm'>('input');
@@ -56,7 +58,7 @@ export function CheckingAccountCard({
     const cleaned = balanceInput.replace(/\s+/g, '').replace(',', '.').trim();
     const numeric = Number(cleaned);
     if (!cleaned || !Number.isFinite(numeric)) {
-      setErrorMessage('Veuillez saisir un montant valide (ex. 1240,50).');
+      setErrorMessage(t('checkingInvalidAmountError'));
       return;
     }
     setParsedBalance(Math.round(numeric * 100) / 100);
@@ -81,9 +83,7 @@ export function CheckingAccountCard({
       ]);
       setIsOpen(false);
     } catch (err) {
-      setErrorMessage(
-        getApiErrorMessage(err, 'Impossible de mettre à jour le solde du compte courant.')
-      );
+      setErrorMessage(getApiErrorMessage(err, t('checkingUpdateError')));
     } finally {
       setIsSaving(false);
     }
@@ -110,14 +110,14 @@ export function CheckingAccountCard({
             </span>
             <div className="min-w-0">
               <p className="text-xs font-semibold text-slate-500 dark:text-slate-400">
-                {budgetName ? `Solde · ${budgetName}` : 'Compte courant'}
+                {budgetName ? t('checkingBalanceWithBudget', { budgetName }) : t('checkingTitle')}
               </p>
               <p className="truncate text-lg font-bold tabular-nums text-slate-900 dark:text-slate-50">
-                {currentBalance !== null ? formatEuro(currentBalance) : 'Non renseigné'}
+                {currentBalance !== null ? formatEuro(currentBalance) : t('checkingNotSet')}
               </p>
               {formattedUpdatedAt ? (
                 <p className="text-[11px] text-slate-400 dark:text-slate-500">
-                  Mis à jour le {formattedUpdatedAt}
+                  {t('checkingUpdatedAt', { date: formattedUpdatedAt })}
                 </p>
               ) : null}
             </div>
@@ -129,7 +129,7 @@ export function CheckingAccountCard({
             className="inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-xl border border-blue-200 bg-blue-50 px-3 py-2 text-xs font-semibold text-blue-700 transition-colors hover:bg-blue-100 dark:border-blue-800/70 dark:bg-blue-950/50 dark:text-blue-300 dark:hover:bg-blue-950"
           >
             <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
-            Mettre à jour
+            {t('checkingUpdateButton')}
           </button>
         </div>
       </Card>
@@ -139,8 +139,8 @@ export function CheckingAccountCard({
         onClose={() => !isSaving && setIsOpen(false)}
         title={
           step === 'input'
-            ? 'Mettre à jour le compte courant'
-            : 'Confirmer la mise à jour'
+            ? t('checkingSheetTitleInput')
+            : t('checkingSheetTitleConfirm')
         }
       >
         <div className="space-y-4 pb-2">
@@ -148,7 +148,9 @@ export function CheckingAccountCard({
             <>
               {currentBalance !== null ? (
                 <div className="rounded-2xl bg-slate-50 p-3 text-xs dark:bg-slate-800/70">
-                  <span className="text-slate-500 dark:text-slate-400">Solde actuel enregistré</span>
+                  <span className="text-slate-500 dark:text-slate-400">
+                    {t('checkingCurrentBalanceLabel')}
+                  </span>
                   <p className="mt-0.5 text-base font-bold tabular-nums text-slate-900 dark:text-slate-50">
                     {formatEuro(currentBalance)}
                   </p>
@@ -160,7 +162,7 @@ export function CheckingAccountCard({
                   htmlFor="checking-balance-input"
                   className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-200"
                 >
-                  Nouveau solde de votre compte courant (€)
+                  {t('checkingNewBalanceLabel')}
                 </label>
                 <input
                   id="checking-balance-input"
@@ -168,7 +170,7 @@ export function CheckingAccountCard({
                   inputMode="decimal"
                   value={balanceInput}
                   onChange={(e) => setBalanceInput(e.target.value)}
-                  placeholder="Ex. 1240,50"
+                  placeholder={t('checkingNewBalancePlaceholder')}
                   className="min-h-12 w-full rounded-2xl border border-slate-200 bg-white px-4 text-lg font-bold tabular-nums text-slate-900 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-200 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-50"
                 />
               </div>
@@ -180,7 +182,7 @@ export function CheckingAccountCard({
               ) : null}
 
               <Button type="button" variant="primary" fullWidth onClick={handleRequestConfirm}>
-                Continuer
+                {t('checkingContinueButton')}
               </Button>
             </>
           ) : (
@@ -193,10 +195,10 @@ export function CheckingAccountCard({
                   />
                   <div className="space-y-1 text-xs">
                     <p className="font-bold text-amber-900 dark:text-amber-200">
-                      Confirmez-vous la mise à jour du solde ?
+                      {t('checkingConfirmQuestion')}
                     </p>
                     <p className="tabular-nums text-amber-800 dark:text-amber-300">
-                      {currentBalance !== null ? formatEuro(currentBalance) : 'Non renseigné'} →{' '}
+                      {currentBalance !== null ? formatEuro(currentBalance) : t('checkingNotSet')} →{' '}
                       <strong>{parsedBalance !== null ? formatEuro(parsedBalance) : ''}</strong>
                       {delta !== null
                         ? ` (${delta >= 0 ? '+' : ''}${formatEuro(delta)})`
@@ -220,7 +222,7 @@ export function CheckingAccountCard({
                   disabled={isSaving}
                   onClick={() => setStep('input')}
                 >
-                  Modifier
+                  {t('checkingEditButton')}
                 </Button>
                 <Button
                   type="button"
@@ -232,7 +234,7 @@ export function CheckingAccountCard({
                   }}
                 >
                   <Check className="h-4 w-4" aria-hidden="true" />
-                  {isSaving ? 'Enregistrement…' : 'Confirmer la mise à jour'}
+                  {isSaving ? t('checkingSavingButton') : t('checkingConfirmButton')}
                 </Button>
               </div>
             </>
