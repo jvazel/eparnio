@@ -15,6 +15,8 @@ export const en: DeepString<TranslationSchema> = {
     edit: 'Edit',
     add: 'Add',
     close: 'Close',
+    closeSheet: 'Close drawer',
+    advancedOptions: 'Advanced options',
     reset: 'Reset to default',
     nav: {
       revenus: 'Income',

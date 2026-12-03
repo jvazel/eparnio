@@ -9,6 +9,8 @@ export const fr = {
     edit: 'Modifier',
     add: 'Ajouter',
     close: 'Fermer',
+    closeSheet: 'Fermer le tiroir',
+    advancedOptions: 'Options avancées',
     reset: 'Réinitialiser par défaut',
     nav: {
       revenus: 'Revenus',

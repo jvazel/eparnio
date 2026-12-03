@@ -121,6 +121,7 @@ export function CreationFormModal({
   onDelete
 }: CreationFormModalProps) {
   const { t } = useTranslation('transactionsDomain');
+  const { t: tCommon } = useTranslation('common');
   const config = PILLAR_FORM_CONFIG[pillar];
   const isEditing = Boolean(initialItem);
   const { defaultIcon, defaultColor, headerIcons, emojis: emojiChoices, showScheduleCards } = config;
@@ -569,7 +570,9 @@ export function CreationFormModal({
                 onClick={() => setShowAdvancedOptions((prev) => !prev)}
                 className="flex w-full items-center justify-between text-left text-xs font-semibold text-slate-600 transition-colors hover:text-violet-600 dark:text-slate-300 dark:hover:text-violet-300"
               >
-                <span>{showAdvancedOptions ? '▾' : '▸'} Options avancées</span>
+                <span>
+                  {showAdvancedOptions ? '▾' : '▸'} {tCommon('advancedOptions')}
+                </span>
                 <span className="text-[11px] font-normal text-slate-400">
                   {rolloverEnabled ? t('rolloverTitle') : 'Rollover'}
                 </span>

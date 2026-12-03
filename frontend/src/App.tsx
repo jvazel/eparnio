@@ -13,6 +13,7 @@ import { ActionToast } from './components/ui/ActionToast';
 import { BottomSheet } from './components/ui/BottomSheet';
 import { Button } from './components/ui/Button';
 import { Card } from './components/ui/Card';
+import { TabSkeleton } from './components/ui/TabSkeleton';
 import { computeEmergencyFundAmount } from './features/analytics/SavingsHealthCard';
 import { useAndroidWidgetSync } from './hooks/useAndroidWidgetSync';
 import { useQuickAddDeepLink } from './hooks/useQuickAddDeepLink';
@@ -1128,7 +1129,7 @@ export function App() {
             </Card>
           </div>
         ) : (
-          renderTabContent()
+          <Suspense fallback={<TabSkeleton />}>{renderTabContent()}</Suspense>
         )}
 
       </MobileShell>

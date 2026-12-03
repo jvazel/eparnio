@@ -1,7 +1,8 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { SlidersHorizontal } from 'lucide-react';
-import { lazy, useEffect, useMemo, useState, type ComponentProps } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useState, type ComponentProps } from 'react';
 import type { TabId } from '../../components/layout/BottomNav';
+import { TabSkeleton } from '../../components/ui/TabSkeleton';
 import { useTranslation } from '../../i18n';
 import { updateMe } from '../../services/auth.service';
 import { updateBudget } from '../../services/budget.service';
@@ -335,6 +336,7 @@ export function BudgetTab({
       )}
 
       <div key={effectiveBudgetSubView} className="animate-eparnio-fade-in space-y-4">
+        <Suspense fallback={<TabSkeleton />}>
         {effectiveBudgetSubView === 'aujourdhui' ? (
           <BudgetTodayView
             dailyBudget={resolvedAnalytics.dailyBudget}
@@ -451,6 +453,7 @@ export function BudgetTab({
           </div>
         </>
       )}
+        </Suspense>
       </div>
 
       {activePeriod && (

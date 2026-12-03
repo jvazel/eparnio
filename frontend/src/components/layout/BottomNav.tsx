@@ -44,13 +44,19 @@ export function BottomNav({ activeTab, onChange }: BottomNavProps) {
                 type="button"
                 onClick={() => onChange(item.id)}
                 aria-current={isActive ? 'page' : undefined}
-                className={`flex min-h-14 w-full flex-col items-center justify-center gap-1 px-1 py-2 text-[11px] font-medium transition-colors ${
+                className={`flex min-h-14 w-full flex-col items-center justify-center gap-0.5 px-1 py-1.5 text-[11px] font-medium transition-all active:scale-95 ${
                   isActive
                     ? 'font-semibold text-[#7C3AED] dark:text-violet-400'
                     : 'text-slate-400 hover:text-slate-600 dark:hover:text-slate-200'
                 }`}
               >
-                <Icon className="h-5 w-5" strokeWidth={isActive ? 2.4 : 2} />
+                <span
+                  className={`inline-flex items-center justify-center rounded-full px-3 py-0.5 transition-colors ${
+                    isActive ? 'bg-violet-50 dark:bg-violet-950/50' : ''
+                  }`}
+                >
+                  <Icon className="h-5 w-5" strokeWidth={isActive ? 2.4 : 2} />
+                </span>
                 <span>{t(`nav.${item.id}`)}</span>
               </button>
             </li>
