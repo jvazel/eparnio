@@ -22,7 +22,7 @@ import { HabitMilestonesCard } from '../analytics/HabitMilestonesCard';
 import { MonthlyInsights } from '../analytics/MonthlyInsights';
 import { TagAnalyticsCard } from '../analytics/TagAnalyticsCard';
 import { WeeklyDigestCard } from '../analytics/WeeklyDigestCard';
-import { BudgetTodayView } from '../budget/BudgetTodayView';
+import { BudgetTodayView, type BudgetTodayViewProps } from '../budget/BudgetTodayView';
 import { CheckingAccountCard } from '../budget/CheckingAccountCard';
 
 const BudgetCalendarView = lazy(() =>
@@ -74,6 +74,7 @@ export interface BudgetTabProps {
   onDismissAnomaly?: MonthlyInsightsProps['onDismissAnomaly'];
   onExportCsv?: MonthlyInsightsProps['onExportCsv'];
   onExportPdf?: MonthlyInsightsProps['onExportPdf'];
+  onExportAnnualPdf?: MonthlyInsightsProps['onExportAnnualPdf'];
   onExportJson?: MonthlyInsightsProps['onExportJson'];
   onOpenCalculator?: () => void;
   onAutoBalanceToEnvelope: MonthlyInsightsProps['onAutoBalanceToEnvelope'];
@@ -82,6 +83,9 @@ export interface BudgetTabProps {
   onSelectTag: (tag: string) => void;
   onSelectEnvelopeForExpense?: (envelope: EnvelopeItem) => void;
   onToggleFixedChargePaid?: (envelope: EnvelopeItem) => Promise<void> | void;
+  quickTemplates?: BudgetTodayViewProps['quickTemplates'];
+  onInstantQuickAdd?: BudgetTodayViewProps['onInstantQuickAdd'];
+  onUndoInstantQuickAdd?: BudgetTodayViewProps['onUndoInstantQuickAdd'];
   onOpenQuickAdd?: () => void;
 }
 
@@ -119,6 +123,7 @@ export function BudgetTab({
   onDismissAnomaly,
   onExportCsv,
   onExportPdf,
+  onExportAnnualPdf,
   onExportJson,
   onOpenCalculator,
   onAutoBalanceToEnvelope,
@@ -127,6 +132,9 @@ export function BudgetTab({
   onSelectTag,
   onSelectEnvelopeForExpense,
   onToggleFixedChargePaid,
+  quickTemplates,
+  onInstantQuickAdd,
+  onUndoInstantQuickAdd,
   onOpenQuickAdd
 }: BudgetTabProps) {
   const queryClient = useQueryClient();
@@ -241,15 +249,6 @@ export function BudgetTab({
             </button>
           ))}
         </div>
-        <button
-          type="button"
-          onClick={() => setIsDashboardConfigOpen(true)}
-          aria-label={tAnalytics('customizeDashboard')}
-          title={tAnalytics('customizeDashboard')}
-          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl border border-slate-200 bg-white text-slate-600 shadow-sm transition-colors hover:border-violet-300 hover:text-violet-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:border-violet-500 dark:hover:text-violet-300"
-        >
-          <SlidersHorizontal className="h-4 w-4" aria-hidden="true" />
-        </button>
       </div>
 
       {activePeriod && budgetViewMode === 'advanced' && (
@@ -281,6 +280,7 @@ export function BudgetTab({
             variableEnvelopes={variableEnvelopes}
             fixedCharges={fixedCharges}
             pinnedEnvelopeNames={user?.preferences?.pinnedEnvelopeNames}
+            quickTemplates={quickTemplates ?? []}
             onSavePinnedEnvelopes={async (names) => {
               const updatedUser = await updateMe({ pinnedEnvelopeNames: names });
               updateUser(updatedUser);
@@ -289,6 +289,8 @@ export function BudgetTab({
               onSelectEnvelopeForExpense ?? (() => onNavigateToTab('enveloppes'))
             }
             onToggleFixedChargePaid={onToggleFixedChargePaid}
+            onInstantQuickAdd={onInstantQuickAdd}
+            onUndoInstantQuickAdd={onUndoInstantQuickAdd}
             onOpenQuickAdd={onOpenQuickAdd}
             onGoToSynthese={() => onChangeSubView('synthese')}
           />
@@ -325,6 +327,9 @@ export function BudgetTab({
             onDismissAnomaly={onDismissAnomaly}
             onExportCsv={onExportCsv}
             onExportPdf={onExportPdf}
+            onExportAnnualPdf={onExportAnnualPdf}
+            milestones={milestones}
+            showMilestones={showMilestones}
             onExportJson={onExportJson}
             onOpenCalculator={onOpenCalculator}
             goals={goals}
@@ -348,9 +353,6 @@ export function BudgetTab({
             }}
           />
           {showTags ? <TagAnalyticsCard tags={tags} onSelectTag={onSelectTag} /> : null}
-          {milestones && showMilestones ? (
-            <HabitMilestonesCard milestones={milestones} />
-          ) : null}
           {activeBudget && activePeriod && showCheckingAccount && (
             <CheckingAccountCard
               budgetId={activeBudget.id}
@@ -359,6 +361,16 @@ export function BudgetTab({
               currentBalance={activeBalance}
             />
           )}
+          <div className="flex justify-center pt-1 pb-2">
+            <button
+              type="button"
+              onClick={() => setIsDashboardConfigOpen(true)}
+              className="inline-flex min-h-10 items-center gap-2 rounded-full border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-600 shadow-sm transition-colors hover:border-violet-300 hover:text-violet-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:border-violet-500 dark:hover:text-violet-300"
+            >
+              <SlidersHorizontal className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>{tAnalytics('customizeDashboard')}</span>
+            </button>
+          </div>
         </>
       )}
       </div>

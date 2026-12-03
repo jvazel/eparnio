@@ -69,6 +69,7 @@ const envelopeImportSchema = z.object({
   previousEnvelopeId: z.string().nullable().optional(),
   date: isoDateStringSchema.optional(),
   isRecurring: z.boolean().optional(),
+  isSubscription: z.boolean().optional(),
   recurrenceFrequency: z.enum(['monthly', 'quarterly', 'semiannual', 'yearly']).optional(),
   recurrenceEndDate: isoDateStringSchema.nullable().optional(),
   recurrenceRemainingCount: z.number().int().min(0).nullable().optional(),
@@ -565,6 +566,7 @@ export async function importJsonBackup(params: {
             ...(mappedPrevId ? { previousEnvelopeId: mappedPrevId } : {}),
             date: e.date ? new Date(e.date) : new Date(),
             isRecurring: e.isRecurring ?? false,
+            isSubscription: e.pillar === 'fixed_charge' ? (e.isSubscription ?? false) : false,
             recurrenceFrequency: (e.recurrenceFrequency ?? 'monthly') as RecurrenceFrequency,
             ...(e.recurrenceEndDate ? { recurrenceEndDate: new Date(e.recurrenceEndDate) } : {}),
             ...(e.recurrenceRemainingCount !== undefined && e.recurrenceRemainingCount !== null

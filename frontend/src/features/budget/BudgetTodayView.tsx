@@ -1,10 +1,10 @@
-import { Check, Pin, Plus, Sparkles } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { Check, Pin, Plus, RotateCcw, Sparkles, Zap } from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
 import { BottomSheet } from '../../components/ui/BottomSheet';
 import { Button } from '../../components/ui/Button';
 import { Card } from '../../components/ui/Card';
-import { useTranslation } from '../../i18n';
-import type { EnvelopeItem, PeriodAnalytics } from '../../types/budget.types';
+import { getLanguage, useTranslation } from '../../i18n';
+import type { EnvelopeItem, PeriodAnalytics, QuickTemplateItem } from '../../types/budget.types';
 import { formatCurrency } from '../../utils/format';
 import { getNextUpcomingFixedCharge, selectTopDailyEnvelopes } from '../../utils/todayView';
 
@@ -14,9 +14,15 @@ export interface BudgetTodayViewProps {
   variableEnvelopes: EnvelopeItem[];
   fixedCharges: EnvelopeItem[];
   pinnedEnvelopeNames?: string[];
+  quickTemplates?: QuickTemplateItem[];
   onSavePinnedEnvelopes?: (names: string[]) => Promise<void> | void;
   onSelectEnvelopeForExpense?: (envelope: EnvelopeItem) => void;
   onToggleFixedChargePaid?: (envelope: EnvelopeItem) => Promise<void> | void;
+  onInstantQuickAdd?: (
+    template: QuickTemplateItem,
+    envelope: EnvelopeItem
+  ) => Promise<{ transactionId?: string } | void> | void;
+  onUndoInstantQuickAdd?: (transactionId: string) => Promise<void> | void;
   onOpenQuickAdd?: () => void;
   onGoToSynthese?: () => void;
 }
@@ -27,17 +33,76 @@ export function BudgetTodayView({
   variableEnvelopes,
   fixedCharges,
   pinnedEnvelopeNames = [],
+  quickTemplates = [],
   onSavePinnedEnvelopes,
   onSelectEnvelopeForExpense,
   onToggleFixedChargePaid,
+  onInstantQuickAdd,
+  onUndoInstantQuickAdd,
   onOpenQuickAdd,
   onGoToSynthese
 }: BudgetTodayViewProps) {
   const { t } = useTranslation('budget');
   const { t: tCommon } = useTranslation('common');
+  const isEn = getLanguage() === 'en';
   const [isPinSheetOpen, setIsPinSheetOpen] = useState(false);
   const [draftPinned, setDraftPinned] = useState<string[]>(pinnedEnvelopeNames);
   const [isSavingPins, setIsSavingPins] = useState(false);
+  const [busyTemplateId, setBusyTemplateId] = useState<string | null>(null);
+  const [instantToast, setInstantToast] = useState<{
+    label: string;
+    amount: number;
+    transactionId?: string;
+  } | null>(null);
+
+  useEffect(() => {
+    if (!instantToast) return;
+    const timer = window.setTimeout(() => setInstantToast(null), 5000);
+    return () => window.clearTimeout(timer);
+  }, [instantToast]);
+
+  const instantFavorites = useMemo(() => {
+    if (!onInstantQuickAdd || quickTemplates.length === 0) return [];
+    const normalize = (v: string) =>
+      v.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+    return quickTemplates
+      .filter((tpl) => typeof tpl.defaultAmount === 'number' && tpl.defaultAmount > 0)
+      .map((tpl) => {
+        const matched = variableEnvelopes.find(
+          (env) => normalize(env.name) === normalize(tpl.envelopeName)
+        );
+        return matched ? { template: tpl, envelope: matched } : null;
+      })
+      .filter(
+        (entry): entry is { template: QuickTemplateItem; envelope: EnvelopeItem } => entry !== null
+      )
+      .slice(0, 4);
+  }, [onInstantQuickAdd, quickTemplates, variableEnvelopes]);
+
+  const handleInstantTap = async (template: QuickTemplateItem, envelope: EnvelopeItem) => {
+    if (!onInstantQuickAdd || busyTemplateId) return;
+    setBusyTemplateId(template.id);
+    try {
+      const result = await onInstantQuickAdd(template, envelope);
+      setInstantToast({
+        label: template.label,
+        amount: template.defaultAmount ?? 0,
+        transactionId: result?.transactionId
+      });
+    } finally {
+      setBusyTemplateId(null);
+    }
+  };
+
+  const handleUndoInstant = async () => {
+    if (!instantToast?.transactionId || !onUndoInstantQuickAdd) {
+      setInstantToast(null);
+      return;
+    }
+    const txId = instantToast.transactionId;
+    setInstantToast(null);
+    await onUndoInstantQuickAdd(txId);
+  };
 
   const topEnvelopes = useMemo(
     () => selectTopDailyEnvelopes(variableEnvelopes, pinnedEnvelopeNames, 3),
@@ -122,6 +187,56 @@ export function BudgetTodayView({
             </button>
           </div>
         </Card>
+
+        {/* Bloc 1 bis — Favoris 1-Tap Instantanés */}
+        {instantFavorites.length > 0 && (
+          <div className="space-y-1.5">
+            <p className="flex items-center gap-1 px-1 text-[11px] font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+              <Zap className="h-3 w-3 text-amber-500" aria-hidden="true" />
+              {isEn ? '1-Tap Favorites' : 'Favoris 1-Tap'}
+            </p>
+            <div className="flex flex-wrap gap-1.5">
+              {instantFavorites.map(({ template, envelope }) => (
+                <button
+                  key={template.id}
+                  type="button"
+                  disabled={busyTemplateId !== null}
+                  onClick={() => void handleInstantTap(template, envelope)}
+                  className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-800 shadow-xs transition-colors hover:border-violet-300 hover:bg-violet-50/70 disabled:opacity-60 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:hover:border-violet-600 dark:hover:bg-violet-950/50"
+                >
+                  <span aria-hidden="true">{envelope.icon}</span>
+                  <span>{template.label}</span>
+                  <span className="tabular-nums text-violet-600 dark:text-violet-400" data-sensitive-amount="true">
+                    {formatCurrency(template.defaultAmount ?? 0)}
+                  </span>
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {instantToast && (
+          <div
+            role="status"
+            className="flex items-center justify-between gap-2 rounded-2xl border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-xs font-semibold text-emerald-800 dark:border-emerald-800/70 dark:bg-emerald-950/60 dark:text-emerald-200"
+          >
+            <span>
+              {isEn
+                ? `Added: ${instantToast.label} (${formatCurrency(instantToast.amount)})`
+                : `Dépense ajoutée : ${instantToast.label} (${formatCurrency(instantToast.amount)})`}
+            </span>
+            {instantToast.transactionId && onUndoInstantQuickAdd && (
+              <button
+                type="button"
+                onClick={() => void handleUndoInstant()}
+                className="inline-flex shrink-0 items-center gap-1 rounded-full bg-emerald-600 px-2.5 py-1 text-[11px] font-bold text-white hover:bg-emerald-700"
+              >
+                <RotateCcw className="h-3 w-3" aria-hidden="true" />
+                {isEn ? 'Undo' : 'Annuler'}
+              </button>
+            )}
+          </div>
+        )}
 
         {/* Bloc 2 — Mes 3 enveloppes du quotidien */}
         <Card className="space-y-2.5">

@@ -1,6 +1,6 @@
 {
   "name": "eparnio",
-  "version": "0.18.0",
+  "version": "0.18.1",
   "private": true,
   "description": "Orchestrateur racine pour l'application Eparnio (Frontend React + Backend Express/MongoDB)",
   "scripts": {
@@ -8,9 +8,12 @@
     "build": "npm run build --prefix backend && npm run build --prefix frontend",
     "typecheck": "npm run typecheck --prefix backend && npm run typecheck --prefix frontend",
     "test": "npm run test --prefix backend && npm run test --prefix frontend",
-    "test:coverage": "npm run test:coverage --prefix backend && npm run test:coverage --prefix frontend"
+    "test:coverage": "npm run test:coverage --prefix backend && npm run test:coverage --prefix frontend",
+    "test:e2e": "playwright test",
+    "test:e2e:ui": "playwright test --ui"
   },
   "devDependencies": {
+    "@playwright/test": "^1.65.2",
     "concurrently": "^9.1.2"
   }
 }

@@ -19,6 +19,7 @@ export interface IEnvelope extends Document {
   previousEnvelopeId?: Types.ObjectId;
   date: Date;
   isRecurring: boolean;
+  isSubscription?: boolean;
   recurrenceFrequency: RecurrenceFrequency;
   recurrenceEndDate?: Date;
   recurrenceRemainingCount?: number;
@@ -48,6 +49,7 @@ export interface EnvelopeResponse {
   previousEnvelopeId?: string;
   date: string;
   isRecurring: boolean;
+  isSubscription?: boolean;
   recurrenceFrequency: RecurrenceFrequency;
   recurrenceEndDate?: string;
   recurrenceRemainingCount?: number;
@@ -125,6 +127,10 @@ const envelopeSchema = new Schema<IEnvelope>(
       type: Boolean,
       default: false
     },
+    isSubscription: {
+      type: Boolean,
+      default: false
+    },
     recurrenceFrequency: {
       type: String,
       enum: ['monthly', 'quarterly', 'semiannual', 'yearly'],
@@ -192,6 +198,7 @@ export function toEnvelopeResponse(envelope: IEnvelope): EnvelopeResponse {
       : {}),
     date: envelope.date.toISOString(),
     isRecurring: envelope.isRecurring,
+    isSubscription: envelope.isSubscription ?? false,
     recurrenceFrequency: envelope.recurrenceFrequency ?? 'monthly',
     ...(envelope.recurrenceEndDate
       ? { recurrenceEndDate: envelope.recurrenceEndDate.toISOString() }

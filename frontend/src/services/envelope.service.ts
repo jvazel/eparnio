@@ -15,6 +15,7 @@ export interface CreateEnvelopePayload {
   color?: string;
   date?: string;
   isRecurring?: boolean;
+  isSubscription?: boolean;
   recurrenceFrequency?: RecurrenceFrequency;
   recurrenceEndDate?: string | null;
   recurrenceRemainingCount?: number | null;
@@ -32,6 +33,7 @@ export interface UpdateEnvelopePayload {
   color?: string;
   date?: string;
   isRecurring?: boolean;
+  isSubscription?: boolean;
   recurrenceFrequency?: RecurrenceFrequency;
   recurrenceEndDate?: string | null;
   recurrenceRemainingCount?: number | null;

@@ -184,6 +184,7 @@ export interface EnvelopeItem {
   previousEnvelopeId?: string;
   date: string;
   isRecurring: boolean;
+  isSubscription?: boolean;
   recurrenceFrequency?: RecurrenceFrequency;
   recurrenceEndDate?: string;
   recurrenceRemainingCount?: number;

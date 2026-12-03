@@ -53,6 +53,7 @@ export const createEnvelopeBodySchema = z.object({
   color: z.string().trim().min(1).max(32).optional(),
   date: z.coerce.date().optional(),
   isRecurring: z.boolean().optional(),
+  isSubscription: z.boolean().optional(),
   recurrenceFrequency: recurrenceFrequencyEnum.optional(),
   recurrenceEndDate: z.coerce.date().nullable().optional(),
   recurrenceRemainingCount: z.coerce.number().int().min(1).max(600).nullable().optional(),
@@ -70,6 +71,7 @@ export const updateEnvelopeBodySchema = z.object({
   color: z.string().trim().min(1).max(32).optional(),
   date: z.coerce.date().optional(),
   isRecurring: z.boolean().optional(),
+  isSubscription: z.boolean().optional(),
   recurrenceFrequency: recurrenceFrequencyEnum.optional(),
   recurrenceEndDate: z.coerce.date().nullable().optional(),
   recurrenceRemainingCount: z.coerce.number().int().min(1).max(600).nullable().optional(),
@@ -172,6 +174,7 @@ export async function createEnvelope(
       color: payload.color ?? '#38BDF8',
       date: payload.date ?? new Date(),
       isRecurring,
+      isSubscription: payload.pillar === 'fixed_charge' ? (payload.isSubscription ?? false) : false,
       recurrenceFrequency: supportsAdvancedRecurrence
         ? (payload.recurrenceFrequency ?? 'monthly')
         : 'monthly',
@@ -262,7 +265,10 @@ export async function updateEnvelope(
       envelope.recurrenceEndDate = undefined;
       envelope.recurrenceRemainingCount = undefined;
     } else {
-      if (payload.recurrenceFrequency !== undefined) {
+      if (payload.isSubscription !== undefined && envelope.pillar === 'fixed_charge') {
+      envelope.isSubscription = payload.isSubscription;
+    }
+    if (payload.recurrenceFrequency !== undefined) {
         envelope.recurrenceFrequency = payload.recurrenceFrequency;
       }
       if (payload.recurrenceEndDate !== undefined) {

@@ -1,4 +1,4 @@
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQueryClient } from '@tanstack/react-query';
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import { useAppModals } from './hooks/useAppModals';
 import { usePrivacyMode } from './hooks/usePrivacyMode';
@@ -17,7 +17,6 @@ import { Card } from './components/ui/Card';
 import { computeEmergencyFundAmount } from './features/analytics/SavingsHealthCard';
 import { useAndroidWidgetSync } from './hooks/useAndroidWidgetSync';
 import { useQuickAddDeepLink } from './hooks/useQuickAddDeepLink';
-import { fetchBudgetNetWorth } from './services/netWorth.service';
 import { createQuickTemplate, deleteQuickTemplate } from './services/budget.service';
 import {
   dismissTransactionAnomaly,
@@ -108,10 +107,7 @@ const InvitePartnerSheet = lazy(() =>
     default: m.InvitePartnerSheet
   }))
 );
-import {
-  buildClientPeriodAnalytics
-} from './services/analytics.service';
-import { listBudgetActivity, type BudgetActivityItem } from './services/activity.service';
+import { buildClientPeriodAnalytics } from './services/analytics.service';
 import {
   extractInviteCodeFromInput,
   generateBudgetInvite
@@ -129,8 +125,7 @@ import {
   syncRecurringFromPrevious
 } from './services/period.service';
 import {
-  createTransaction,
-  listTransactions
+  createTransaction
 } from './services/transaction.service';
 import { useAuthStore } from './store/useAuthStore';
 import { useBudgetStore } from './store/useBudgetStore';
@@ -141,11 +136,9 @@ import type {
   SavingsGoalItem,
   TransactionItem
 } from './types/budget.types';
-import {
-  downloadBudgetCsv,
-  downloadBudgetJsonBackup,
-  downloadPeriodPdfReport
-} from './utils/exportReport';
+import { changeLanguage } from './i18n';
+import { useAppActivityFeed } from './hooks/useAppActivityFeed';
+import { useAppExportHandlers } from './hooks/useAppExportHandlers';
 import { formatMonthLabel } from './utils/format';
 
 interface TabMetadata {
@@ -218,7 +211,7 @@ export function App() {
   const activeLanguage = user?.preferences?.language;
   useEffect(() => {
     if (activeLanguage === 'fr' || activeLanguage === 'en') {
-      void import('./i18n').then(({ changeLanguage }) => changeLanguage(activeLanguage));
+      changeLanguage(activeLanguage);
     }
   }, [activeLanguage]);
 
@@ -227,12 +220,7 @@ export function App() {
   >(() => user?.preferences?.defaultBudgetSubView ?? 'aujourdhui');
   const [coverTargetEnvelope, setCoverTargetEnvelope] = useState<EnvelopeItem | null>(null);
   const { isPrivacyMode, togglePrivacyMode } = usePrivacyMode();
-  const [isActivityOpen, setIsActivityOpen] = useState(false);
-  const [extraActivityItems, setExtraActivityItems] = useState<BudgetActivityItem[]>([]);
-  const [activityCursor, setActivityCursor] = useState<string | null>(null);
-  const [activityHasMore, setActivityHasMore] = useState(false);
-  const [isLoadingMoreActivity, setIsLoadingMoreActivity] = useState(false);
-  const [activitySeenTick, setActivitySeenTick] = useState(0);
+
   const {
     toast: actionToast,
     showMessage: showToastMessage,
@@ -418,66 +406,32 @@ export function App() {
     setReferenceDate
   });
 
-  const isSharedBudgetActive = Boolean(canLoadApp && activeBudget?.type === 'shared');
-  const activityQuery = useQuery({
-    queryKey: ['budget-activity', activeBudget?.id],
-    queryFn: ({ signal }) => listBudgetActivity(activeBudget!.id, { limit: 25 }, signal),
-    enabled: isSharedBudgetActive,
-    staleTime: 30_000
+  const {
+    isActivityOpen,
+    setIsActivityOpen,
+    isSharedBudgetActive,
+    activityQuery,
+    combinedActivityItems,
+    effectiveActivityHasMore,
+    isLoadingMoreActivity,
+    hasUnreadActivity,
+    handleOpenActivity,
+    handleLoadMoreActivity
+  } = useAppActivityFeed({
+    canLoadApp,
+    activeBudget,
+    userId: user?.id
   });
 
-  const combinedActivityItems = useMemo(() => {
-    const base = activityQuery.data?.items ?? [];
-    if (extraActivityItems.length === 0) return base;
-    const seen = new Set(base.map((item) => item.id));
-    return [...base, ...extraActivityItems.filter((item) => !seen.has(item.id))];
-  }, [activityQuery.data?.items, extraActivityItems]);
-
-  const effectiveActivityHasMore =
-    extraActivityItems.length > 0 ? activityHasMore : Boolean(activityQuery.data?.hasMore);
-  const effectiveActivityCursor =
-    extraActivityItems.length > 0 ? activityCursor : (activityQuery.data?.nextCursor ?? null);
-
-  const hasUnreadActivity = useMemo(() => {
-    void activitySeenTick;
-    if (!isSharedBudgetActive || !activeBudget || !user) return false;
-    const seenKey = `eparnio_activity_seen_${activeBudget.id}`;
-    const lastSeenRaw = localStorage.getItem(seenKey);
-    const lastSeenTs = lastSeenRaw ? new Date(lastSeenRaw).getTime() : 0;
-    return combinedActivityItems.some(
-      (item) =>
-        item.actorUserId !== user.id && new Date(item.createdAt).getTime() > lastSeenTs
-    );
-  }, [isSharedBudgetActive, activeBudget, user, combinedActivityItems, activitySeenTick]);
-
-  const handleOpenActivity = () => {
-    if (activeBudget) {
-      localStorage.setItem(`eparnio_activity_seen_${activeBudget.id}`, new Date().toISOString());
-      setActivitySeenTick((t) => t + 1);
-    }
-    setExtraActivityItems([]);
-    setActivityCursor(null);
-    setIsActivityOpen(true);
-    void activityQuery.refetch();
-  };
-
-  const handleLoadMoreActivity = async () => {
-    if (!activeBudget || !effectiveActivityCursor || isLoadingMoreActivity) return;
-    setIsLoadingMoreActivity(true);
-    try {
-      const next = await listBudgetActivity(activeBudget.id, {
-        limit: 25,
-        before: effectiveActivityCursor
-      });
-      setExtraActivityItems((prev) => [...prev, ...next.items]);
-      setActivityHasMore(next.hasMore);
-      setActivityCursor(next.nextCursor);
-    } finally {
-      setIsLoadingMoreActivity(false);
-    }
-  };
-
   const periodLabel = useMemo(() => formatMonthLabel(referenceDate), [referenceDate]);
+  const exportHandlers = useAppExportHandlers({
+    activeBudget,
+    activePeriod,
+    periodLabel,
+    resolvedAnalytics: analyticsQuery.data?.analytics ?? null,
+    envelopes,
+    goals
+  });
   const defaultEntryDate = useMemo(() => {
     const now = new Date();
     const isCurrentCalendarMonth =
@@ -945,41 +899,7 @@ export function App() {
               }
             : undefined
         }
-        onExportCsv={
-          activeBudget
-            ? () =>
-                downloadBudgetCsv(activeBudget.id, {
-                  budgetName: activeBudget.name,
-                  periodId: activePeriod?.id,
-                  periodLabel
-                })
-            : undefined
-        }
-        onExportPdf={
-          activeBudget
-            ? async () => {
-                const netWorthData = await fetchBudgetNetWorth(activeBudget.id).catch(() => undefined);
-                const txs = activePeriod
-                  ? (await listTransactions(activePeriod.id).catch(() => ({ transactions: [] })))
-                      .transactions
-                  : [];
-                return downloadPeriodPdfReport({
-                  budgetName: activeBudget.name,
-                  periodLabel,
-                  analytics: resolvedAnalytics,
-                  envelopes,
-                  goals,
-                  transactions: txs,
-                  netWorth: netWorthData
-                });
-              }
-            : undefined
-        }
-        onExportJson={
-          activeBudget
-            ? () => downloadBudgetJsonBackup(activeBudget.id, activeBudget.name)
-            : undefined
-        }
+        {...exportHandlers}
         onOpenCalculator={activeBudget ? () => setCalculatorBudget(activeBudget) : undefined}
         onAutoBalanceToEnvelope={handleAutoBalanceToEnvelope}
         onAutoBalanceToGoal={handleAutoBalanceToGoal}
@@ -992,6 +912,34 @@ export function App() {
         onToggleFixedChargePaid={async (envelope) => {
           handleTogglePaid(envelope);
         }}
+        quickTemplates={activeBudget?.quickTemplates ?? []}
+        onInstantQuickAdd={
+          activePeriod
+            ? async (template, envelope) => {
+                const res = await createTransactionMutation.mutateAsync({
+                  periodId: activePeriod.id,
+                  payload: {
+                    type: 'expense',
+                    envelopeId: envelope.id,
+                    label: template.label,
+                    amount: template.defaultAmount ?? 0,
+                    date: new Date().toISOString()
+                  }
+                });
+                return { transactionId: res?.transaction?.id };
+              }
+            : undefined
+        }
+        onUndoInstantQuickAdd={
+          activePeriod
+            ? async (transactionId) => {
+                await deleteTransactionMutation.mutateAsync({
+                  periodId: activePeriod.id,
+                  transactionId
+                });
+              }
+            : undefined
+        }
         onOpenQuickAdd={() => setIsQuickAddExpenseOpen(true)}
       />
     );

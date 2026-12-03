@@ -1,0 +1,38 @@
+import { defineConfig, devices } from '@playwright/test';
+
+export default defineConfig({
+  testDir: './e2e',
+  fullyParallel: false,
+  forbidOnly: !!process.env.CI,
+  retries: process.env.CI ? 1 : 0,
+  workers: 1,
+  reporter: [['list'], ['html', { open: 'never' }]],
+  timeout: 45_000,
+  expect: {
+    timeout: 10_000,
+  },
+  use: {
+    baseURL: 'http://127.0.0.1:5174',
+    trace: 'on-first-retry',
+    screenshot: 'only-on-failure',
+    locale: 'fr-FR',
+    ...devices['iPhone 13'],
+    browserName: 'chromium',
+  },
+  webServer: [
+    {
+      command: 'PORT=4100 npx tsx src/e2eServer.ts',
+      cwd: './backend',
+      url: 'http://127.0.0.1:4100/api/health',
+      reuseExistingServer: !process.env.CI,
+      timeout: 30_000,
+    },
+    {
+      command: 'VITE_PORT=5174 VITE_API_PROXY_TARGET=http://127.0.0.1:4100 npm run dev -- --host 127.0.0.1',
+      cwd: './frontend',
+      url: 'http://127.0.0.1:5174',
+      reuseExistingServer: !process.env.CI,
+      timeout: 30_000,
+    },
+  ],
+});

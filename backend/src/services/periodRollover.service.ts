@@ -417,6 +417,7 @@ export async function cloneRolloverEnvelopes(
         ...(isVariable ? { previousEnvelopeId: item._id } : {}),
         date: buildTargetItemDate(item.date, targetPeriod.year, targetPeriod.month),
         isRecurring: item.isRecurring,
+        isSubscription: item.pillar === 'fixed_charge' ? (item.isSubscription ?? false) : false,
         recurrenceFrequency: isVariable ? 'monthly' : (item.recurrenceFrequency ?? 'monthly'),
         ...(!isVariable && item.recurrenceEndDate
           ? { recurrenceEndDate: item.recurrenceEndDate }
@@ -536,6 +537,7 @@ export async function propagateRecurringEnvelopeToFuturePeriods(
     allocatedAmount: number;
     date: Date;
     isRecurring: boolean;
+    isSubscription?: boolean;
     recurrenceFrequency?: string;
     recurrenceEndDate?: Date | null;
     recurrenceRemainingCount?: number | null;
@@ -594,6 +596,7 @@ export async function propagateRecurringEnvelopeToFuturePeriods(
       spentOrPaidAmount: 0,
       date: targetDate,
       isRecurring: true,
+      isSubscription: envelope.pillar === 'fixed_charge' ? (envelope.isSubscription ?? false) : false,
       recurrenceFrequency: envelope.recurrenceFrequency ?? 'monthly',
       recurrenceEndDate: envelope.recurrenceEndDate ?? null,
       recurrenceRemainingCount: envelope.recurrenceRemainingCount ?? null,
@@ -669,6 +672,7 @@ export async function syncMissingRecurringFromPreviousPeriod(
       spentOrPaidAmount: 0,
       date: targetDate,
       isRecurring: true,
+      isSubscription: item.pillar === 'fixed_charge' ? (item.isSubscription ?? false) : false,
       recurrenceFrequency: item.recurrenceFrequency ?? 'monthly',
       recurrenceEndDate: item.recurrenceEndDate ?? null,
       recurrenceRemainingCount: item.recurrenceRemainingCount ?? null,

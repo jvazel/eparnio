@@ -4,7 +4,7 @@ import { Card } from '../../components/ui/Card';
 import { useTranslation } from '../../i18n';
 import { getApiErrorMessage } from '../../services/api';
 
-type ExportKind = 'csv' | 'pdf' | 'json';
+type ExportKind = 'csv' | 'pdf' | 'annualPdf' | 'json';
 
 export interface ExportActionsCardProps {
   variant?: 'card' | 'embedded';
@@ -12,12 +12,13 @@ export interface ExportActionsCardProps {
   subtitle?: string;
   onExportCsv?: () => Promise<string | void> | string | void;
   onExportPdf?: () => Promise<string | void> | string | void;
+  onExportAnnualPdf?: () => Promise<string | void> | string | void;
   onExportJson?: () => Promise<string | void> | string | void;
   onImportJson?: () => void;
 }
 
 /**
- * Carte sobre regroupant les actions d'export CSV (Excel), Bilan PDF client
+ * Carte sobre regroupant les actions d'export CSV (Excel), Bilan PDF mensuel/annuel
  * et Sauvegarde complète JSON, compatible modes clair et sombre.
  */
 export function ExportActionsCard({
@@ -26,6 +27,7 @@ export function ExportActionsCard({
   subtitle,
   onExportCsv,
   onExportPdf,
+  onExportAnnualPdf,
   onExportJson,
   onImportJson
 }: ExportActionsCardProps) {
@@ -36,7 +38,7 @@ export function ExportActionsCard({
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
-  if (!onExportCsv && !onExportPdf && !onExportJson && !onImportJson) {
+  if (!onExportCsv && !onExportPdf && !onExportAnnualPdf && !onExportJson && !onImportJson) {
     return null;
   }
 
@@ -111,6 +113,27 @@ export function ExportActionsCard({
               />
               <span>
                 {busyKind === 'pdf' ? t('exportPdfBusy') : t('exportPdfButton')}
+              </span>
+            </span>
+          </button>
+        ) : null}
+
+        {onExportAnnualPdf ? (
+          <button
+            type="button"
+            disabled={busyKind !== null}
+            onClick={() => {
+              void handleRun('annualPdf', t('exportAnnualPdfReady'), onExportAnnualPdf);
+            }}
+            className="flex min-h-11 w-full items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50/90 px-3.5 py-2 text-left text-xs font-semibold text-slate-800 transition-colors hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500 disabled:cursor-not-allowed disabled:opacity-60 dark:border-slate-700 dark:bg-slate-800/80 dark:text-slate-100 dark:hover:bg-slate-800"
+          >
+            <span className="flex items-center gap-2.5">
+              <FileText
+                className="h-4 w-4 shrink-0 text-indigo-600 dark:text-indigo-400"
+                aria-hidden="true"
+              />
+              <span>
+                {busyKind === 'annualPdf' ? t('exportAnnualPdfBusy') : t('exportAnnualPdfButton')}
               </span>
             </span>
           </button>

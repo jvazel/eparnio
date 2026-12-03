@@ -371,3 +371,22 @@ En local, les 3 briques restent strictement découplées tout en offrant un pilo
   * **Backend (`User.model.ts`, `auth.controller.ts`, `email.service.ts`) :** extension de `User.preferences` avec `dashboardLayout` (`order`, `hidden`, `hiddenSubViews`), `pinnedEnvelopeNames` (max 3), `defaultBudgetSubView` (défaut `'aujourdhui'`) et `language` (`'fr' | 'en'`), validés par Zod sur `PATCH /api/auth/me`, et génération bilingue des e-mails de réinitialisation (`buildPasswordResetEmailContent`).
   * **Frontend (`dashboardWidgets.ts`, `BudgetDashboardConfigSheet.tsx`, `todayView.ts`, `BudgetTodayView.tsx`) :** registre centralisé de widgets avec 3 presets, requêtes TanStack Query conditionnées à la visibilité effective (`useBudgetQueries.ts`) et vue quotidienne 1 écran.
   * **Frontend i18n (`frontend/src/i18n/index.ts`, `locales/fr.ts`, `locales/en.ts`, `locales/domains/*.ts`) :** moteur i18n React réactif (`useSyncExternalStore`) zéro dépendance, 5 dictionnaires modulaires par domaine (**1 060+ clés** à parité stricte FR/EN vérifiée par `i18n.test.tsx`), locales dynamiques dans `format.ts` et `useSpeechRecognition.ts`.
+
+
+---
+
+## Évolutions Techniques (Étapes 93 à 95)
+
+* **Tests E2E Playwright (Étape 93) :**
+  * `playwright.config.ts`, `e2e/critical-flows.spec.ts` et `backend/src/e2eServer.ts` (Express + `MongoMemoryServer` éphémère sur le port `4100`, Vite sur le port `5174`, viewport mobile iPhone 13).
+* **Export PDF Enrichi & Annuel (Étape 94) :**
+  * `frontend/src/utils/exportReport.ts` : moteur `assemblePdfDocument` partagé entre `generatePeriodPdfBytes` (mensuel) et `generateAnnualPdfBytes` (annuel 12 mois), localisation `FR`/`EN` via `getLanguage()`, intégration de `serenity` et pagination `Page X / Y`.
+* **Vue Abonnements (Étape 95) :**
+  * Champ `isSubscription: boolean` sur `EnvelopeModel`, validé dans `envelope.controller.ts`, reconduit dans tous les chemins de `periodRollover.service.ts` et sauvegardé/restauré dans `jsonImport.service.ts`.
+  * Utilitaires purs `frontend/src/utils/subscriptionUtils.ts` (`isLikelySubscriptionName`, `computeAnnualizedCost`, `summarizeSubscriptions`) et composant `frontend/src/features/budget/SubscriptionsSummaryCard.tsx` intégré dans `FixedChargesList.tsx`.
+
+* **Favoris 1-Tap Instantanés (Étape 96) :**
+  * `BudgetTodayView.tsx` affiche jusqu'à 4 favoris 1-tap issus des `quickTemplates` (avec montant par défaut) déclenchant une création immédiate + bandeau de confirmation 5s avec bouton `Annuler`.
+* **Refactorisation Modulaire & Lazy-Loading PDF (Étape 97) :**
+  * `frontend/src/utils/exportReport.ts` découpé en `utils/pdf/pdfEngine.ts`, `utils/pdf/periodPdfReport.ts`, `utils/pdf/annualPdfReport.ts` + façade rétrocompatible `exportReport.ts` (61 lignes).
+  * `frontend/src/hooks/useAppExportHandlers.ts` (chargement dynamique `import('../utils/exportReport')` au clic) et `frontend/src/hooks/useAppActivityFeed.ts` extraits d'`App.tsx`, avec import statique `changeLanguage` supprimant le warning Vite.

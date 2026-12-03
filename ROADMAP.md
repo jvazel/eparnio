@@ -613,7 +613,7 @@
   * **`BudgetPatrimoineView.tsx` :** Carte Hero **« Patrimoine Net »** (`Actifs − Passifs = X €`) avec **Donut de répartition** par classe d'actifs, **courbe d'évolution Recharts** et liste des comptes (avec badge des projets d'épargne rattachés et bouton rapide **« Mettre à jour »** via `NumericKeypad`).
   * **`GoalFormModal.tsx` :** Ajouter un sélecteur optionnel **« Compte de placement (optionnel) »** (*ex. Livret A*) pour lier un projet d'épargne à un compte patrimonial.
   * Supporter intégralement les **modes clair et sombre**.
-- [ ] **Tests (Nouveaux tests & Non-régression) & Documentation :**
+- [x] **Tests (Nouveaux tests & Non-régression) & Documentation :**
   * **Nouveaux tests Backend :** Tests unitaires sur `netWorth.service.ts` (calcul `Actifs − Passifs`, relation `N → 1` avec `SavingsGoal`, mise à jour d'historique) + tests API Supertest sur `/api/budgets/:budgetId/net-worth` et `/assets`.
   * **Nouveaux tests Frontend :** Tests de rendu et d'interaction sur `BudgetPatrimoineView` (affichage patrimoine net, mise à jour de solde, modes clair et sombre).
   * **Non-régression & Documentation :** Exécuter `npm run typecheck && npm run test:coverage && npm run build`, vérifier zéro régression et mettre à jour `ROADMAP.md`, `README.md`, `ARCHITECTURE.md` et `USER_GUIDE.md`.
@@ -633,7 +633,7 @@
 - [x] **Frontend (`netWorth.service.ts`, `BudgetPatrimoineView.tsx`, `App.tsx`) :**
   * Dans le tiroir d'un compte patrimonial, ajouter le champ **Libellé**, le sélecteur **Source / Destination** (*Externe*, *Autre compte*, *Objectif d'épargne*, *Budget du mois*) et la liste **Historique des opérations** (`DD/MM/YYYY`, libellé, montant, contrepartie, solde après).
   * Invalider les caches TanStack Query (`['net-worth']`, `['goals']`, `['period']`, `['envelopes']`, `['analytics']`) après opération.
-- [ ] **Tests & Documentation :**
+- [x] **Tests & Documentation :**
   * Tests Backend sur `POST /assets/:assetId/operations` (`asset ↔ asset`, `savings_goal ↔ asset`, `budget_period ↔ asset`).
   * Vérification `npm run typecheck` et mise à jour de `ROADMAP.md`.
 
@@ -663,7 +663,7 @@
     * **Mode Avancé :** Afficher en plus les cartes d'analyse approfondie (*Dépenses atypiques* `AnomalousExpensesCard`, *Enveloppes à risque* `EnvelopesAtRiskCard`, *Projection de rythme* `PaceProjectionCard`, *Tendances* `TrendsCard`, *Écarts d'abonnements* `FixedChargesVarianceCard`, *Tags* `TagAnalyticsCard`, *Simulateur What-If*, *Export*, etc.) dans une section dédiée ou un tiroir dépliable **« Analyses avancées »** avec compteur de cartes/alertes actives.
   * **Persistance hybride :** Synchroniser immédiatement en local (`localStorage` / Zustand) pour un basculement sans latence, puis persister côté serveur via l'API.
   * Supporter intégralement les **modes clair et sombre**.
-- [ ] **Tests (Nouveaux tests & Non-régression) & Documentation :**
+- [x] **Tests (Nouveaux tests & Non-régression) & Documentation :**
   * **Nouveaux tests Backend :** Tests sur `UserModel` (valeur par défaut `'essential'`) et `PATCH /api/auth/me` (validation `'essential' | 'advanced'`).
   * **Nouveaux tests Frontend :** Tests de rendu sur l'onglet Budget vérifiant qu'en mode `essential` seules les 3 cartes clés + bandeau Base Zéro sont visibles, et qu'en mode `advanced` (ou après clic sur *Analyses avancées*) les cartes analytiques s'affichent, en modes clair et sombre.
   * **Non-régression & Documentation :** Exécuter `npm run typecheck && npm run test:coverage && npm run build`, vérifier zéro régression et mettre à jour `ROADMAP.md`, `README.md`, `ARCHITECTURE.md` et `USER_GUIDE.md`.
@@ -685,7 +685,7 @@
   * **Feedback célébratoire :** Dès que `remainingToAllocate === 0` à l'issue de l'onboarding (ou lors de la toute première validation à `0 €`), déclencher une **micro-animation / pluie de confettis** légère (CSS/Canvas sans dépendance lourde) et un écran de félicitations (*« Bravo ! Ton premier Budget Base Zéro est prêt »*) redirigeant vers l'onglet **Budget** en mode `Essentiel`.
   * **Option « Passer » :** Conserver un bouton discret *« Configurer plus tard »* pour ne jamais bloquer l'utilisateur.
   * Supporter intégralement les **modes clair et sombre**.
-- [ ] **Tests (Nouveaux tests & Non-régression) & Documentation :**
+- [x] **Tests (Nouveaux tests & Non-régression) & Documentation :**
   * **Nouveaux tests Frontend :** Tests d'intégration sur `OnboardingWizard.tsx` (enchaînement des 4 étapes, calcul en direct du `Restant à répartir`, raccourci *Mettre le reste en Épargne* pour atteindre `0 €`, déclenchement de l'état célébratoire, bouton *Passer*, modes clair et sombre).
   * **Non-régression & Documentation :** Exécuter `npm run typecheck && npm run test:coverage && npm run build`, vérifier zéro régression et mettre à jour `ROADMAP.md`, `README.md`, `ARCHITECTURE.md` et `USER_GUIDE.md`.
 
@@ -703,7 +703,7 @@
   * **`StreakBadgeCard.tsx` :** Petit badge/carte motivante et bienveillante (sans rouge punitif ni perte brutale de score ; en cas de dépassement, afficher un message constructif *« Nouveau départ cette semaine »*).
   * **`WeeklyRecapSheet.tsx` :** Tiroir de bilan hebdomadaire accessible au tap sur le badge de série, affichant le résumé de la semaine écoulée et les encouragements.
   * Supporter intégralement les **modes clair et sombre**.
-- [ ] **Tests (Nouveaux tests & Non-régression) & Documentation :**
+- [x] **Tests (Nouveaux tests & Non-régression) & Documentation :**
   * **Nouveaux tests Backend :** Tests unitaires sur `streak.service.ts` (calcul des semaines consécutives, mois respectés, cas limites sans transactions) + test API Supertest sur `GET /api/budgets/:budgetId/streak`.
   * **Nouveaux tests Frontend :** Tests de rendu et d'interaction sur `StreakBadgeCard` et `WeeklyRecapSheet` (modes clair et sombre).
   * **Non-régression & Documentation :** Exécuter `npm run typecheck && npm run test:coverage && npm run build`, vérifier zéro régression et mettre à jour `ROADMAP.md`, `README.md`, `ARCHITECTURE.md` et `USER_GUIDE.md`.
@@ -721,7 +721,7 @@
   * Mettre en avant la **souveraineté des données** dans `ExportActionsCard.tsx` et dans les paramètres du profil/budget avec un message rassurant (*« Vos données vous appartiennent — Exportez-les à tout moment sans frais »*).
   * Proposer deux boutons d'action directs en **1 clic** : **`Exporter en CSV (Excel)`** et **`Exporter en JSON (Sauvegarde complète)`**, avec feedback visuel de téléchargement réussi.
   * Supporter intégralement les **modes clair et sombre**.
-- [ ] **Tests (Nouveaux tests & Non-régression) & Documentation :**
+- [x] **Tests (Nouveaux tests & Non-régression) & Documentation :**
   * **Nouveaux tests Backend :** Tests API Supertest sur `GET /api/budgets/:budgetId/export?format=csv` et `?format=json` (vérification des en-têtes `Content-Disposition`, `Content-Type`, structure JSON et échappement CSV).
   * **Nouveaux tests Frontend :** Tests de rendu et de déclenchement du téléchargement sur `ExportActionsCard` (modes clair et sombre).
   * **Non-régression & Documentation :** Exécuter `npm run typecheck && npm run test:coverage && npm run build`, vérifier zéro régression et mettre à jour `ROADMAP.md`, `README.md`, `ARCHITECTURE.md` et `USER_GUIDE.md`.
@@ -2030,3 +2030,104 @@
   * **Tests Backend (`backend/src/__tests__/i18nPreferences.test.ts`) :** validation/persistance de `preferences.language` via `PATCH /api/auth/me` et génération des e-mails SMTP en `fr` et `en`.
   * **Tests Frontend (`frontend/src/__tests__/i18n.test.tsx`) :** changement de langue depuis `ProfileSheet`, formatage dynamique `format.ts` (`fr-FR` vs `en-US`), parsing vocal/ticket en anglais.
   * **Non-régression & Documentation :** Exécuter `npm run typecheck && npm run test:coverage && npm run build` (0 erreur, 0 régression) et mettre à jour `ROADMAP.md`, `README.md`, `ARCHITECTURE.md` et `USER_GUIDE.md`.
+
+
+---
+
+## Étape 93 : Tests E2E (Playwright) & Rattrapage Tests/Docs (Étapes 43 à 49) *(Qualité & Non-Régression — Zéro Recompilation Android)*
+
+- [x] **Rattrapage des tests manquants (Étapes 43 à 49) :**
+  * Ajout des tests Backend sur `POST /api/budgets/:budgetId/assets/:assetId/operations` (`asset ↔ asset`, `savings_goal ↔ asset`, `budget_period ↔ asset`) dans `backend/src/__tests__/netWorth.test.ts`.
+  * Ajout des tests Backend sur `preferences.budgetViewMode` (`essential` par défaut + validation Zod `'essential' | 'advanced'`) dans `backend/src/__tests__/displayModePreferences.test.ts`.
+  * Validation et clôture des cases de tests/docs des étapes 43 à 49 dans `ROADMAP.md`.
+- [x] **Socle E2E Playwright (`playwright.config.ts`, `backend/src/e2eServer.ts`, `package.json`) :**
+  * Serveur E2E autonome `backend/src/e2eServer.ts` (Express + `MongoMemoryServer` éphémère sur le port `4100`, sans dépendance Docker) couplé au frontend Vite sur le port `5174` (viewport mobile iPhone 13).
+  * Scripts racine `npm run test:e2e` et `npm run test:e2e:ui`.
+- [x] **Parcours Critiques E2E (`e2e/critical-flows.spec.ts`) :**
+  1. Inscription via UI & Onboarding interactif (clé de récupération, 3 étapes, arrivée sur `MobileShell`).
+  2. Enveloppes & saisie de dépense avec mise à jour temps réel du restant (`400 € → 355 €`).
+  3. Reconduction mensuelle automatique via `PeriodSelector` (`>`).
+  4. Partage de budget commun (création espace partagé, code d'invitation, adhésion d'un 2e membre et affichage dans `BudgetSwitcherOverlay`).
+- [x] **Validation :** `npm run typecheck`, nouveaux tests Backend et suite Playwright (`4/4` passés) validés.
+
+
+---
+
+## Étape 94 : Export PDF Enrichi — Bilan Annuel, Multilingue (`FR` / `EN`) & Indicateurs Clés *(100 % Frontend, Zéro Recompilation Android)*
+
+> **Objectif :** Faire évoluer le générateur PDF natif (`frontend/src/utils/exportReport.ts`) pour proposer un **bilan annuel complet (12 mois)**, adapter automatiquement la langue du document (`FR` / `EN`) et intégrer les nouveaux indicateurs de pilotage (**Indice de Sérénité** et **Patrimoine Net**).
+
+- [x] **1. Lifting UI/UX Pro & Internationalisation du PDF mensuel (`exportReport.ts`, `locales/{fr,en}/analytics.json`) :**
+  * Bandeau d'en-tête Eparnio (violet `#7C3AED` + métadonnées) et **4 cartes KPI côte à côte** (*Revenus*, *Dépenses*, *Épargne*, *Reste à vivre*).
+  * Unification complète du tableau *Entrées et sorties d'argent* (plus de mélange tableau/puces), vrais accents français (`é, è, ê, à, ç…`), troncature propre (`…`), tableau formaté pour le *Patrimoine Net* (catégories traduites) et **pied de page paginé** (*« Eparnio · Page X / Y »*).
+  * Support bilingue **`FR` / `EN`** selon `i18n.language` (libellés, catégories et formatage des dates/montants), en conservant la compatibilité WinAnsi sans dépendance externe.
+- [x] **2. Intégration des indicateurs récents dans le PDF mensuel (`exportReport.ts`, `App.tsx`) :**
+  * Ajouter dans la synthèse du PDF mensuel :
+    * **Indice de Sérénité Budgétaire** (`score / 100` + statut),
+    * **Patrimoine Net** (`Actifs − Passifs = X €`) lorsque des comptes patrimoniaux existent.
+- [x] **3. Générateur de Bilan Annuel PDF (`buildAnnualPdfReport` dans `exportReport.ts` & `ExportActionsCard.tsx`) :**
+  * Exploiter les données annuelles (`GET /api/budgets/:budgetId/trends?months=12` ou `wrapped`) pour générer un PDF récapitulatif de l'année :
+    * Tableau mois par mois (`Mois`, `Revenus`, `Fixes`, `Variables`, `Épargne`, `Solde`),
+    * Cumuls annuels (`Total Revenus`, `Total Dépenses`, `Total Épargne`, `Taux d'épargne moyen`),
+    * Résumé du Patrimoine Net et des Objectifs d'épargne.
+  * Ajouter le bouton **« Bilan annuel PDF »** dans `ExportActionsCard.tsx` (compatible modes clair et sombre).
+- [x] **4. Tests & Documentation :**
+  * Étendre `frontend/src/__tests__/exportReport.test.tsx` (PDF mensuel en `FR` et `EN`, présence de l'Indice de Sérénité & Patrimoine Net, génération du PDF annuel).
+  * Valider `npm run typecheck && npm run test:coverage && npm run build` et mettre à jour `ROADMAP.md` et `USER_GUIDE.md`.
+
+
+---
+
+## Étape 95 : Vue Dédiée « Abonnements » *(Coût Annuel Projeté & Simulateur de Résiliation — 100 % Web/Backend, Zéro Recompilation Android)*
+
+> **Objectif :** Permettre d'identifier facilement les abonnements récurrents parmi les dépenses fixes afin de visualiser leur **coût mensuel cumulé**, leur **coût annuel projeté** et l'**économie potentielle** en cas de résiliation, sans alourdir la navigation principale.
+
+- [x] **1. Backend — Champ `isSubscription`, Reconduction & Sauvegarde (`Envelope.model.ts`, `envelope.controller.ts`, `periodRollover.service.ts`, `export.controller.ts`) :**
+  * Ajouter `isSubscription?: boolean` (défaut `false`) sur `EnvelopeModel` (applicable au pilier `fixed_charge`) et l'exposer dans `formatEnvelopeResponse`.
+  * Valider `isSubscription` dans les schémas Zod de création/édition (`POST` / `PATCH /api/periods/:periodId/envelopes`).
+  * Reconduire automatiquement `isSubscription` lors du passage au mois suivant (`periodRollover.service.ts`) et l'inclure dans l'export/import JSON complet (`export.controller.ts` / `jsonImport.service.ts`).
+- [x] **2. Frontend — Saisie & Auto-Détection Locale (`CreationFormModal.tsx`, `subscriptionUtils.ts`) :**
+  * Ajouter sous `Dépense récurrente` un toggle **`Abonnement (streaming, télécom, sport…)`** pour les dépenses fixes.
+  * Créer un utilitaire 100 % local `subscriptionUtils.ts` :
+    * Détection suggestive par mots-clés courants (*Netflix, Spotify, Disney, Amazon Prime, Canal, Free, Orange, SFR, Bouygues, iCloud, ChatGPT, Basic-Fit, Fitness…*) pré-cochant le toggle lors de la saisie (modifiable en 1 tap).
+    * Calcul exact du coût annuel selon `recurrenceFrequency` (`monthly × 12`, `quarterly × 4`, `annual × 1`) et aperçu en direct sous le montant (`13,49 € / mois → 161,88 € / an`).
+- [x] **3. Frontend — Filtre « Abonnements », Carte Synthèse & Simulateur de Résiliation (`FixedChargesList.tsx`, `SubscriptionsSummaryCard.tsx`, `locales/{fr,en}/`) :**
+  * Ajouter le filtre **`Abonnements (N)`** dans `FixedChargesList.tsx` (à côté de `Toutes / À venir / Payées`) ainsi qu'un badge discret `Abo` sur les lignes concernées.
+  * Créer `SubscriptionsSummaryCard.tsx` (compatible **modes clair et sombre** + **i18n FR/EN** + **Mode Discret**) affichant :
+    * **Total mensuel cumulé**, **Coût annuel projeté** et **Part des revenus mensuels (`%`)**,
+    * **Simulateur de résiliation rapide** : cocher/décocher temporairement un ou plusieurs abonnements pour visualiser en direct l'économie potentielle (`+X € / mois · +Y € / an`) sans rien supprimer.
+- [x] **4. Tests & Documentation :**
+  * Tests Backend sur `isSubscription` (création, édition, reconduction mensuelle, export JSON).
+  * Tests Frontend (`subscriptions.test.tsx`) sur l'auto-détection, le calcul annuel par fréquence, le filtre `Abonnements`, la carte synthèse et le simulateur de résiliation (modes clair et sombre).
+  * Valider `npm run typecheck && npm run test:coverage && npm run build` et mettre à jour `ROADMAP.md` et `USER_GUIDE.md`.
+
+
+---
+
+## Étape 96 : Favoris 1-Tap Instantanés sur la Vue « Aujourd'hui » *(Saisie Zéro Friction & Toast Annuler — 100 % Frontend, Zéro Recompilation Android)*
+
+- [x] **Barre « Favoris 1-Tap » sur `BudgetTodayView.tsx` :**
+  * Affiche jusqu'à 4 pilules tactiles issues des `quickTemplates` du budget ayant un montant par défaut et correspondant à une enveloppe variable active (ex. `🛒 Boulangerie · 4,50 €`).
+  * Un tap enregistre immédiatement la dépense sans ouvrir le pavé numérique, puis affiche un bandeau de confirmation pendant 5 secondes avec un bouton **`Annuler`** (suppression immédiate de la transaction créée).
+  * Compatible **modes clair et sombre**, **FR / EN** et **Mode Discret**.
+- [x] **Intégration (`BudgetTab.tsx`, `App.tsx`) & Tests (`todayView.test.tsx`) :**
+  * Branchement sur `createTransactionMutation` / `deleteTransactionMutation`, validation `npm run typecheck`, `todayView.test.tsx` et `npm run build`.
+
+
+---
+
+## Étape 97 : Refactorisation Modulaire de `exportReport.ts` & `App.tsx` *(Maintenabilité & Lazy-Loading PDF — 100 % Frontend, Zéro Recompilation Android)*
+
+> **Objectif :** Découper les deux fichiers frontend les plus volumineux (`exportReport.ts` et `App.tsx`) en modules ciblés et réutilisables, sans aucune régression fonctionnelle, tout en chargeant le moteur PDF à la demande (`import()` dynamique) pour alléger le bundle initial.
+
+- [x] **1. Découpage modulaire de `frontend/src/utils/exportReport.ts` (`frontend/src/utils/pdf/`) :**
+  * `pdfEngine.ts` : encodage WinAnsi, primitives vectorielles (`drawFilledRect`, `drawTextAt`, `drawPieChart`, `buildPdfPageContentBytes`, `assemblePdfDocument`), dictionnaire `PDF_COPY` (`FR` / `EN`), `sanitizeFilenamePart` et `triggerBlobDownload`.
+  * `periodPdfReport.ts` : `PeriodPdfReportInput`, `buildReportLineSpecs`, `generatePeriodPdfBytes` et `downloadPeriodPdfReport`.
+  * `annualPdfReport.ts` : `AnnualPdfReportInput`, `generateAnnualPdfBytes` et `downloadAnnualPdfReport`.
+  * Conserver `exportReport.ts` comme façade rétrocompatible (ré-exports + `downloadBudgetCsv` / `downloadBudgetJsonBackup`) afin de ne casser aucun import existant.
+- [x] **2. Découpage de `frontend/src/App.tsx` en hooks dédiés (`frontend/src/hooks/`) :**
+  * `useAppExportHandlers.ts` : extraction de `onExportCsv`, `onExportPdf`, `onExportAnnualPdf` et `onExportJson` avec chargement dynamique `import('../utils/exportReport')` au clic (réduction du chunk principal `index-*.js`).
+  * `useAppActivityFeed.ts` : extraction de `activityQuery`, `handleOpenActivity`, `handleLoadMoreActivity` et du compteur de notifications non lues.
+  * Passage de l'import `changeLanguage` (`./i18n`) en statique dans `App.tsx` pour éliminer le warning Vite au build.
+- [x] **3. Validation de non-régression & Documentation :**
+  * Exécuter `npm run typecheck`, `npm test`, `npm run build` (0 régression, 0 warning Vite `i18n`) et mettre à jour `ROADMAP.md` et `ARCHITECTURE.md`.

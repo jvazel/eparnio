@@ -140,3 +140,12 @@ Pour garantir l'envoi des notifications Web Push et éviter la mise en veille Re
 - [Roadmap de développement](./ROADMAP.md)
 - [Guide de déploiement (Render + Vercel + MongoDB Atlas)](./DEPLOY_GUIDE.md)
 - [Guide de création & partage de l'APK Android (macOS + Widgets)](./ANDROID_APK_GUIDE.md)
+
+
+---
+
+## Nouveautés récentes (Étapes 93 à 95)
+
+* **Tests E2E Playwright (`npm run test:e2e`) :** Suite autonome sans Docker (`backend/src/e2eServer.ts` + `MongoMemoryServer` + Vite) couvrant l'inscription/onboarding, la saisie de dépenses dans les enveloppes, la reconduction mensuelle (`PeriodSelector`) et le partage de budget commun.
+* **Export PDF Enrichi & Bilan Annuel (`FR` / `EN`) :** Générateur PDF natif (`frontend/src/utils/exportReport.ts`) avec tableau unifié, vrais accents français, support bilingue `FR`/`EN`, Indice de Sérénité, Patrimoine Net en tableau, pagination `Page X / Y` et nouveau **Bilan Annuel PDF (12 mois)**.
+* **Vue Dédiée « Abonnements » :** Champ `isSubscription` sur les dépenses fixes (reconduit automatiquement d'un mois sur l'autre), auto-détection locale, coût annuel projeté par fréquence, onglet `Abonnements (N)` dans `FixedChargesList` et **simulateur de résiliation** sans suppression.

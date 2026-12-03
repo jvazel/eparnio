@@ -153,3 +153,22 @@ Dans l'onglet **Budget**, utilisez le sélecteur **Synthèse | Calendrier** en h
 - **Dashboard Modulable (`Budget`, bouton `🎛️`) :** personnalisez à tout moment votre onglet **Budget** en choisissant un profil rapide (**Essentiel**, **Pilotage**, **Complet**), en masquant ou réordonnant vos cartes d'analyse (`↑`/`↓`) et en masquant si besoin les sous-onglets *Calendrier* ou *Patrimoine*.
 - **Vue « Aujourd'hui » par défaut (`Budget > Aujourd'hui`) :** ouvrez l'onglet **Budget** sur un écran d'action ultra-court (budget disponible du jour, état Base Zéro, vos 3 enveloppes du quotidien épinglables via **`Épingler`**, prochaine charge fixe à échéance sous 5 jours pointable en 1 tap et bouton **`+ Saisir une dépense`**).
 - **Application Multilingue (`Français` / `English`) :** changez la langue de toute l'application en 1 tap depuis **Mon profil → Langue** (interface, dates, montants, dictée vocale et e-mails de réinitialisation s'adaptent instantanément).
+
+
+---
+
+## Bilan PDF Mensuel & Annuel (FR / EN)
+
+Depuis l'onglet **Budget** (carte *Exports & Souveraineté des données*) :
+* **Télécharger le bilan PDF** : génère localement un relevé mensuel complet (cartes KPI, tableau unifié *Entrées et sorties d'argent*, Indice de Sérénité, détail des enveloppes, objectifs d'épargne, Patrimoine Net et pagination).
+* **Télécharger le bilan annuel PDF** : génère un récapitulatif mois par mois sur 12 mois avec totaux annuels, taux d'épargne moyen, objectifs et patrimoine net.
+* La langue du PDF s'adapte automatiquement à votre langue active (**Français** ou **English**).
+
+## Vue « Abonnements » & Simulateur de Résiliation
+
+Dans l'onglet **Dépenses** (dépenses fixes) :
+1. Lors de la création ou de l'édition d'une dépense fixe, cochez **« Abonnement (streaming, télécom, sport…) »** (la case est automatiquement suggérée pour les services courants comme Netflix, Spotify, Basic-Fit, Free, Orange, iCloud…).
+2. Cette option est **reconduite automatiquement** chaque mois suivant.
+3. Basculez sur l'onglet **Abonnements (N)** pour visualiser :
+   * le **coût annuel projeté** et l'**équivalent mensuel** (plus la part de vos revenus),
+   * le **Simulateur de résiliation** : touchez un ou plusieurs abonnements pour simuler immédiatement l'économie mensuelle et annuelle potentielle, sans rien supprimer.

@@ -1,4 +1,4 @@
-import { CalendarClock, CheckCheck, ListFilter, Plus } from 'lucide-react';
+import { CalendarClock, CheckCheck, ListFilter, Plus, Repeat } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from '../../i18n';
 import { BottomSheet } from '../../components/ui/BottomSheet';
@@ -14,6 +14,7 @@ import {
   SectionManageHeader,
   sortEnvelopesByOrder
 } from './SectionManageHeader';
+import { SubscriptionsSummaryCard } from './SubscriptionsSummaryCard';
 import { ZeroBasedBanner, type ZeroBasedQuickActions } from './ZeroBasedBanner';
 
 type ChargeFilter = 'all' | 'upcoming' | 'paid';
@@ -54,7 +55,7 @@ export function FixedChargesList({
   const [isBreakdownOpen, setIsBreakdownOpen] = useState(false);
   const [filter, setFilter] = useState<ChargeFilter>('all');
   const { t } = useTranslation('budget');
-  const [viewMode, setViewMode] = useState<'list' | 'schedule'>('list');
+  const [viewMode, setViewMode] = useState<'list' | 'schedule' | 'subscriptions'>('list');
   const [includePaidInSchedule, setIncludePaidInSchedule] = useState(false);
   const [isBulkSheetOpen, setIsBulkSheetOpen] = useState(false);
   const [selectedBulkIds, setSelectedBulkIds] = useState<string[]>([]);
@@ -153,6 +154,10 @@ export function FixedChargesList({
   );
 
   const paidCount = useMemo(() => sortedItems.filter((item) => item.isPaid).length, [sortedItems]);
+  const subscriptionsCount = useMemo(
+    () => sortedItems.filter((item) => Boolean(item.isSubscription)).length,
+    [sortedItems]
+  );
 
   const scheduleGroups = useMemo(() => {
     const query = searchQuery.trim().toLowerCase();
@@ -358,13 +363,13 @@ export function FixedChargesList({
           <div
             role="group"
             aria-label="Mode d’affichage des dépenses fixes"
-            className="grid grid-cols-2 gap-1 rounded-2xl bg-slate-100 p-1 dark:bg-slate-800/90"
+            className="grid grid-cols-3 gap-1 rounded-2xl bg-slate-100 p-1 dark:bg-slate-800/90"
           >
             <button
               type="button"
               aria-pressed={viewMode === 'list'}
               onClick={() => setViewMode('list')}
-              className={`inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl px-3 text-xs font-semibold transition-colors ${
+              className={`inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl px-2 text-xs font-semibold transition-colors ${
                 viewMode === 'list'
                   ? 'bg-white text-[#7C3AED] shadow-sm dark:bg-slate-900 dark:text-violet-300'
                   : 'text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-slate-50'
@@ -377,7 +382,7 @@ export function FixedChargesList({
               type="button"
               aria-pressed={viewMode === 'schedule'}
               onClick={() => setViewMode('schedule')}
-              className={`inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl px-3 text-xs font-semibold transition-colors ${
+              className={`inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl px-2 text-xs font-semibold transition-colors ${
                 viewMode === 'schedule'
                   ? 'bg-white text-[#7C3AED] shadow-sm dark:bg-slate-900 dark:text-violet-300'
                   : 'text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-slate-50'
@@ -386,8 +391,28 @@ export function FixedChargesList({
               <CalendarClock className="h-3.5 w-3.5" aria-hidden="true" />
               <span>Échéancier</span>
             </button>
+            <button
+              type="button"
+              aria-pressed={viewMode === 'subscriptions'}
+              onClick={() => setViewMode('subscriptions')}
+              className={`inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl px-2 text-xs font-semibold transition-colors ${
+                viewMode === 'subscriptions'
+                  ? 'bg-white text-[#7C3AED] shadow-sm dark:bg-slate-900 dark:text-violet-300'
+                  : 'text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-slate-50'
+              }`}
+            >
+              <Repeat className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Abonnements{subscriptionsCount > 0 ? ` (${subscriptionsCount})` : ''}</span>
+            </button>
           </div>
         )}
+
+        {sortedItems.length > 0 && viewMode === 'subscriptions' ? (
+          <SubscriptionsSummaryCard
+            fixedCharges={sortedItems}
+            plannedIncome={summary.plannedIncome}
+          />
+        ) : null}
 
         {sortedItems.length > 0 && viewMode === 'list' ? (
           <ListFilterBar

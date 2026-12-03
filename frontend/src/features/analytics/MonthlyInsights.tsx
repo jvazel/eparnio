@@ -28,6 +28,7 @@ import { DailyBudgetCard } from './DailyBudgetCard';
 import { EnvelopeBreakdownCard } from './EnvelopeBreakdownCard';
 import { EnvelopesAtRiskCard } from './EnvelopesAtRiskCard';
 import { EnvelopeComparisonCard } from './EnvelopeComparisonCard';
+import { HabitMilestonesCard } from './HabitMilestonesCard';
 import { EnvelopeRecalibrationCard } from './EnvelopeRecalibrationCard';
 import { MemberBreakdownCard } from './MemberBreakdownCard';
 import { MonthVsEnvelopesCard } from './MonthVsEnvelopesCard';
@@ -89,6 +90,9 @@ export interface MonthlyInsightsProps
   onOpenMonthClosing?: () => void;
   onExportCsv?: () => Promise<string | void> | string | void;
   onExportPdf?: () => Promise<string | void> | string | void;
+  onExportAnnualPdf?: () => Promise<string | void> | string | void;
+  milestones?: import('../../services/weeklyHabit.service').HabitMilestoneItem[] | null;
+  showMilestones?: boolean;
   onExportJson?: () => Promise<string | void> | string | void;
   onOpenCalculator?: () => void;
   onOpenCsvImport?: () => void;
@@ -122,6 +126,9 @@ export function MonthlyInsights({
   onOpenMonthClosing,
   onExportCsv,
   onExportPdf,
+  onExportAnnualPdf,
+  milestones,
+  showMilestones = true,
   onExportJson,
   onOpenCalculator,
   onOpenCsvImport,
@@ -354,6 +361,7 @@ export function MonthlyInsights({
             key={widgetId}
             onExportCsv={onExportCsv}
             onExportPdf={onExportPdf}
+            onExportAnnualPdf={onExportAnnualPdf}
             onExportJson={onExportJson}
           />
         ) : null;
@@ -610,6 +618,7 @@ export function MonthlyInsights({
               variant="card"
               onExportCsv={onExportCsv}
               onExportPdf={onExportPdf}
+            onExportAnnualPdf={onExportAnnualPdf}
               onExportJson={onExportJson}
             />
           </>
@@ -661,6 +670,10 @@ export function MonthlyInsights({
             />
 
             <EnvelopeBreakdownCard envelopes={envelopes} />
+
+            {milestones && showMilestones ? (
+              <HabitMilestonesCard milestones={milestones} />
+            ) : null}
           </>
         )}
 

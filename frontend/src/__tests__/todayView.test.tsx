@@ -121,4 +121,41 @@ describe("Étape 91 — Vue Aujourd'hui (todayView & BudgetTodayView)", () => {
     fireEvent.click(screen.getByRole('button', { name: /Saisir une dépense/i }));
     expect(onOpenQuickAdd).toHaveBeenCalledTimes(1);
   });
+
+  it('affiche les Favoris 1-Tap sur la Vue Aujourd’hui et permet la saisie instantanée + Annuler', async () => {
+    const onInstantQuickAdd = vi.fn().mockResolvedValue({ transactionId: 'tx-99' });
+    const onUndoInstantQuickAdd = vi.fn().mockResolvedValue(undefined);
+    const coursesEnv = makeEnvelope({ id: 'env-1', name: 'Courses', icon: '🛒', allocatedAmount: 400, spentOrPaidAmount: 100 });
+
+    render(
+      <BudgetTodayView
+        dailyBudget={{
+          startDate: '2026-12-01T00:00:00.000Z',
+          endDate: '2026-12-31T23:59:59.999Z',
+          referenceDate: '2026-12-10T12:00:00.000Z',
+          totalDays: 31,
+          daysRemaining: 21,
+          remainingToLive: 630,
+          dailyAmount: 30
+        }}
+        remainingToAllocate={0}
+        variableEnvelopes={[coursesEnv]}
+        fixedCharges={[]}
+        quickTemplates={[
+          { id: 'tpl-1', label: 'Boulangerie', envelopeName: 'Courses', defaultAmount: 4.5, order: 0 }
+        ]}
+        onInstantQuickAdd={onInstantQuickAdd}
+        onUndoInstantQuickAdd={onUndoInstantQuickAdd}
+      />
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: /Boulangerie/i }));
+    expect(onInstantQuickAdd).toHaveBeenCalledTimes(1);
+
+    const toast = await screen.findByRole('status');
+    expect(toast).toHaveTextContent(/Boulangerie/);
+
+    fireEvent.click(screen.getByRole('button', { name: /Annuler/i }));
+    expect(onUndoInstantQuickAdd).toHaveBeenCalledWith('tx-99');
+  });
 });

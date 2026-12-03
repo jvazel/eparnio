@@ -13,9 +13,11 @@ import type {
   SavingsGoalItem
 } from '../types/budget.types';
 import {
+  downloadAnnualPdfReport,
   downloadBudgetCsv,
   downloadBudgetJsonBackup,
   downloadPeriodPdfReport,
+  generateAnnualPdfBytes,
   generatePeriodPdfBytes,
   sanitizeFilenamePart
 } from '../utils/exportReport';
@@ -185,7 +187,7 @@ describe('Étape 29 — Exports CSV / Bilan PDF & Sauvegarde JSON', () => {
     expect(pdfText.startsWith('%PDF-1.4\n')).toBe(true);
     expect(pdfText).toContain('/Type /Pages');
     expect(pdfText).toContain('/Count 2'); // Pagination multi-pages (18 enveloppes + objectifs + membres)
-    expect(pdfText).toContain('EPARNIO - Bilan budgetaire');
+    expect(pdfText).toContain('Bilan budgétaire');
     expect(pdfText).toContain('Bilan par membre');
     expect(pdfText).toContain('xref\n');
     expect(pdfText.trim().endsWith('%%EOF')).toBe(true);
@@ -237,6 +239,7 @@ describe('Étape 29 — Exports CSV / Bilan PDF & Sauvegarde JSON', () => {
         onExportCsv={onExportCsv}
         onExportPdf={onExportPdf}
         onExportJson={onExportJson}
+        budgetViewMode="advanced"
       />
     );
 
@@ -286,8 +289,48 @@ describe('Étape 29 — Exports CSV / Bilan PDF & Sauvegarde JSON', () => {
       </QueryClientProvider>
     );
 
-    expect(screen.getAllByRole('button', { name: 'Exporter en CSV (Excel)' }).length).toBeGreaterThanOrEqual(2);
-    expect(screen.getAllByRole('button', { name: 'Télécharger le bilan PDF' }).length).toBeGreaterThanOrEqual(2);
-    expect(screen.getAllByRole('button', { name: 'Sauvegarde complète (.json)' }).length).toBeGreaterThanOrEqual(2);
+    expect(screen.getAllByRole('button', { name: 'Exporter en CSV (Excel)' }).length).toBeGreaterThanOrEqual(1);
+    expect(screen.getAllByRole('button', { name: 'Télécharger le bilan PDF' }).length).toBeGreaterThanOrEqual(1);
+    expect(screen.getAllByRole('button', { name: 'Sauvegarde complète (.json)' }).length).toBeGreaterThanOrEqual(1);
+  });
+
+  it('génère le PDF mensuel en anglais avec Indice de Sérénité et pagination, ainsi que le Bilan Annuel PDF', () => {
+    const enBytes = generatePeriodPdfBytes({
+      budgetName: 'Household Budget',
+      periodLabel: 'November 2026',
+      analytics: sampleAnalytics,
+      envelopes: sampleEnvelopes.slice(0, 3),
+      goals: sampleGoals,
+      language: 'en',
+      serenity: { score: 84, status: 'Serene' }
+    });
+    const enText = new TextDecoder('latin1').decode(enBytes);
+    expect(enText).toContain('Monthly Budget Report');
+    expect(enText).toContain('Budget Serenity Index');
+    expect(enText).toContain('84 / 100');
+    expect(enText).toContain('Page 1 /');
+
+    const annualBytes = generateAnnualPdfBytes({
+      budgetName: 'Budget Perso',
+      year: 2026,
+      language: 'fr',
+      months: [
+        { label: 'Janvier', plannedIncome: 3000, plannedFixedCharges: 1100, spentVariables: 900, plannedSavings: 500 },
+        { label: 'Février', plannedIncome: 3000, plannedFixedCharges: 1100, spentVariables: 850, plannedSavings: 550 }
+      ],
+      goals: sampleGoals
+    });
+    const annualText = new TextDecoder('latin1').decode(annualBytes);
+    expect(annualText.startsWith('%PDF-1.4')).toBe(true);
+    expect(annualText).toContain('Bilan annuel 2026');
+    expect(annualText).toContain('Total annuel');
+    expect(annualText).toContain('Page 1 /');
+
+    const filename = downloadAnnualPdfReport({
+      budgetName: 'Budget Perso',
+      year: 2026,
+      months: [{ label: 'Janvier', plannedIncome: 3000, plannedFixedCharges: 1100, spentVariables: 900, plannedSavings: 500 }]
+    });
+    expect(filename).toBe('eparnio-bilan-annuel-budget-perso-2026.pdf');
   });
 });

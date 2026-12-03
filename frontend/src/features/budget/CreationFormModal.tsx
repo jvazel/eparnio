@@ -17,6 +17,7 @@ import type {
   RecurrenceFrequency
 } from '../../types/budget.types';
 import { formatCurrency, toDateInputValue } from '../../utils/format';
+import { computeAnnualizedCost, isLikelySubscriptionName } from '../../utils/subscriptionUtils';
 import { RECURRENCE_FREQUENCY_OPTIONS } from './recurrence';
 import {
   AmountHeroField,
@@ -131,6 +132,8 @@ export function CreationFormModal({
   const [name, setName] = useState('');
   const [dateValue, setDateValue] = useState(resolvedDefaultDate);
   const [isRecurring, setIsRecurring] = useState(false);
+  const [isSubscription, setIsSubscription] = useState(false);
+  const [hasTouchedSubscription, setHasTouchedSubscription] = useState(false);
   const [recurrenceFrequency, setRecurrenceFrequency] = useState<RecurrenceFrequency>('monthly');
   const [recurrenceLimitMode, setRecurrenceLimitMode] = useState<'none' | 'count' | 'end_date'>('none');
   const [remainingCountInput, setRemainingCountInput] = useState('3');
@@ -158,6 +161,8 @@ export function CreationFormModal({
       setName(initialItem.name);
       setDateValue(toDateInputValue(initialItem.date));
       setIsRecurring(initialItem.isRecurring);
+      setIsSubscription(Boolean(initialItem.isSubscription));
+      setHasTouchedSubscription(true);
       setRecurrenceFrequency(initialItem.recurrenceFrequency ?? 'monthly');
       if (typeof initialItem.recurrenceRemainingCount === 'number') {
         setRecurrenceLimitMode('count');
@@ -182,6 +187,8 @@ export function CreationFormModal({
       setName('');
       setDateValue(resolvedDefaultDate);
       setIsRecurring(false);
+      setIsSubscription(false);
+      setHasTouchedSubscription(false);
       setRecurrenceFrequency('monthly');
       setRecurrenceLimitMode('none');
       setRemainingCountInput('3');
@@ -197,6 +204,14 @@ export function CreationFormModal({
   }, [isOpen, initialItem, resolvedDefaultDate, defaultIcon, defaultColor, currentUserId]);
 
   const numericAmount = parseAmountString(amountInput);
+
+  useEffect(() => {
+    if (!isOpen || initialItem || pillar !== 'fixed_charge' || hasTouchedSubscription) return;
+    if (isLikelySubscriptionName(name)) {
+      setIsSubscription(true);
+      setIsRecurring(true);
+    }
+  }, [hasTouchedSubscription, initialItem, isOpen, name, pillar]);
 
   const projectedRemainingToAllocate = useMemo(() => {
     const previousContribution = initialItem
@@ -255,6 +270,7 @@ export function CreationFormModal({
         allocatedAmount: numericAmount,
         date: new Date(`${dateValue}T12:00:00.000Z`).toISOString(),
         isRecurring: pillar === 'variable_envelope' ? true : isRecurring,
+        ...(pillar === 'fixed_charge' ? { isSubscription } : {}),
         ...(showScheduleCards
           ? {
               recurrenceFrequency: isRecurring ? recurrenceFrequency : 'monthly',
@@ -375,6 +391,34 @@ export function CreationFormModal({
                     className="h-5 w-5 rounded border-slate-300 text-violet-600 focus:ring-violet-500 dark:border-slate-600 dark:bg-slate-800"
                   />
                 </label>
+
+                {pillar === 'fixed_charge' && (
+                  <label className="flex cursor-pointer items-center justify-between gap-3 border-t border-slate-100 pt-3 dark:border-slate-800">
+                    <div>
+                      <p className="text-sm font-semibold text-slate-800 dark:text-slate-100">
+                        Abonnement (streaming, télécom, sport…)
+                      </p>
+                      <p className="text-xs text-slate-500 dark:text-slate-400">
+                        {numericAmount > 0
+                          ? `Coût annuel projeté : ${formatCurrency(computeAnnualizedCost(numericAmount, isRecurring ? recurrenceFrequency : 'monthly'))} / an`
+                          : 'Suivez le coût annuel cumulé dans la vue Abonnements'}
+                      </p>
+                    </div>
+                    <input
+                      type="checkbox"
+                      aria-label="Marquer comme abonnement"
+                      checked={isSubscription}
+                      onChange={(event) => {
+                        setHasTouchedSubscription(true);
+                        setIsSubscription(event.target.checked);
+                        if (event.target.checked && !isRecurring) {
+                          setIsRecurring(true);
+                        }
+                      }}
+                      className="h-5 w-5 rounded border-slate-300 text-violet-600 focus:ring-violet-500 dark:border-slate-600 dark:bg-slate-800"
+                    />
+                  </label>
+                )}
 
                 {isRecurring && (
                   <div className="space-y-3 border-t border-slate-100 pt-3 dark:border-slate-800">
