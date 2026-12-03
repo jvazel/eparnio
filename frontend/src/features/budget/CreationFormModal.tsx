@@ -18,6 +18,7 @@ import type {
 } from '../../types/budget.types';
 import { formatCurrency, toDateInputValue } from '../../utils/format';
 import { computeAnnualizedCost, isLikelySubscriptionName } from '../../utils/subscriptionUtils';
+import { loadProgressiveDisclosureState } from '../../utils/progressiveDisclosure';
 import { RECURRENCE_FREQUENCY_OPTIONS } from './recurrence';
 import {
   AmountHeroField,
@@ -140,6 +141,7 @@ export function CreationFormModal({
   const [endDateValue, setEndDateValue] = useState('');
   const [rolloverEnabled, setRolloverEnabled] = useState(false);
   const [rolloverMode, setRolloverMode] = useState<'positive_only' | 'both'>('positive_only');
+  const [showAdvancedOptions, setShowAdvancedOptions] = useState(false);
   const [icon, setIcon] = useState(defaultIcon);
   const [color, setColor] = useState<string>(defaultColor);
   const [memberId, setMemberId] = useState<string | undefined>(currentUserId);
@@ -179,6 +181,10 @@ export function CreationFormModal({
       }
       setRolloverEnabled(initialItem.rolloverEnabled ?? false);
       setRolloverMode(initialItem.rolloverMode ?? 'positive_only');
+      setShowAdvancedOptions(
+        Boolean(initialItem.rolloverEnabled) ||
+          loadProgressiveDisclosureState().alwaysShowAdvancedFormOptions
+      );
       setIcon(initialItem.icon || defaultIcon);
       setColor(initialItem.color || defaultColor);
       setMemberId(initialItem.memberId ?? currentUserId);
@@ -188,6 +194,7 @@ export function CreationFormModal({
       setDateValue(resolvedDefaultDate);
       setIsRecurring(false);
       setIsSubscription(false);
+      setShowAdvancedOptions(loadProgressiveDisclosureState().alwaysShowAdvancedFormOptions);
       setHasTouchedSubscription(false);
       setRecurrenceFrequency('monthly');
       setRecurrenceLimitMode('none');
@@ -556,47 +563,63 @@ export function CreationFormModal({
 
           {pillar === 'variable_envelope' && showRolloverOption && (
             <div className="space-y-2 rounded-2xl bg-white p-4 shadow-sm dark:bg-slate-900">
-              <label className="flex cursor-pointer items-center justify-between gap-3">
-                <div>
-                  <p className="text-sm font-semibold text-slate-900 dark:text-slate-50">
-                    {t('rolloverTitle')}
-                  </p>
-                  <p className="text-xs text-slate-500">
-                    {t('rolloverSubtitle')}
-                  </p>
-                </div>
-                <input
-                  type="checkbox"
-                  checked={rolloverEnabled}
-                  onChange={(event) => setRolloverEnabled(event.target.checked)}
-                  className="h-5 w-5 rounded border-slate-300 text-violet-600 focus:ring-violet-500"
-                />
-              </label>
+              <button
+                type="button"
+                aria-expanded={showAdvancedOptions}
+                onClick={() => setShowAdvancedOptions((prev) => !prev)}
+                className="flex w-full items-center justify-between text-left text-xs font-semibold text-slate-600 transition-colors hover:text-violet-600 dark:text-slate-300 dark:hover:text-violet-300"
+              >
+                <span>{showAdvancedOptions ? '▾' : '▸'} Options avancées</span>
+                <span className="text-[11px] font-normal text-slate-400">
+                  {rolloverEnabled ? t('rolloverTitle') : 'Rollover'}
+                </span>
+              </button>
 
-              {rolloverEnabled && (
-                <div className="flex gap-2 pt-2">
-                  <button
-                    type="button"
-                    onClick={() => setRolloverMode('positive_only')}
-                    className={`flex-1 rounded-xl px-3 py-2 text-xs font-semibold transition ${
-                      rolloverMode === 'positive_only'
-                        ? 'bg-violet-600 text-white'
-                        : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300'
-                    }`}
-                  >
-                    {t('rolloverPositiveOnly')}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setRolloverMode('both')}
-                    className={`flex-1 rounded-xl px-3 py-2 text-xs font-semibold transition ${
-                      rolloverMode === 'both'
-                        ? 'bg-violet-600 text-white'
-                        : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300'
-                    }`}
-                  >
-                    {t('rolloverBoth')}
-                  </button>
+              {showAdvancedOptions && (
+                <div className="space-y-2 pt-2 border-t border-slate-100 dark:border-slate-800">
+                  <label className="flex cursor-pointer items-center justify-between gap-3">
+                    <div>
+                      <p className="text-sm font-semibold text-slate-900 dark:text-slate-50">
+                        {t('rolloverTitle')}
+                      </p>
+                      <p className="text-xs text-slate-500">
+                        {t('rolloverSubtitle')}
+                      </p>
+                    </div>
+                    <input
+                      type="checkbox"
+                      checked={rolloverEnabled}
+                      onChange={(event) => setRolloverEnabled(event.target.checked)}
+                      className="h-5 w-5 rounded border-slate-300 text-violet-600 focus:ring-violet-500"
+                    />
+                  </label>
+
+                  {rolloverEnabled && (
+                    <div className="flex gap-2 pt-2">
+                      <button
+                        type="button"
+                        onClick={() => setRolloverMode('positive_only')}
+                        className={`flex-1 rounded-xl px-3 py-2 text-xs font-semibold transition ${
+                          rolloverMode === 'positive_only'
+                            ? 'bg-violet-600 text-white'
+                            : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300'
+                        }`}
+                      >
+                        {t('rolloverPositiveOnly')}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setRolloverMode('both')}
+                        className={`flex-1 rounded-xl px-3 py-2 text-xs font-semibold transition ${
+                          rolloverMode === 'both'
+                            ? 'bg-violet-600 text-white'
+                            : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300'
+                        }`}
+                      >
+                        {t('rolloverBoth')}
+                      </button>
+                    </div>
+                  )}
                 </div>
               )}
             </div>

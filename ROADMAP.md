@@ -2131,3 +2131,63 @@
   * Passage de l'import `changeLanguage` (`./i18n`) en statique dans `App.tsx` pour éliminer le warning Vite au build.
 - [x] **3. Validation de non-régression & Documentation :**
   * Exécuter `npm run typecheck`, `npm test`, `npm run build` (0 régression, 0 warning Vite `i18n`) et mettre à jour `ROADMAP.md` et `ARCHITECTURE.md`.
+
+
+---
+
+## Étape 98 : Dévoilement Progressif (*Progressive Disclosure*) & Expérience Premier Lancement *(100 % Frontend, Zéro Recompilation Android)*
+
+> **Objectif :** Préserver la simplicité et la légèreté d'Eparnio dès le premier lancement (zéro surcharge cognitive), tout en faisant découvrir les outils avancés au moment où les données de l'utilisateur les rendent réellement utiles — sans aucune régression pour les utilisateurs existants.
+
+- [x] **1. Utilitaire de Maturité & Nudges Contextuels (`frontend/src/utils/progressiveDisclosure.ts`) :**
+  * Créer un module de fonctions pures évaluant l'état d'avancement du budget actif à partir des données déjà chargées (zéro nouvel endpoint requis) :
+    * `computeGettingStartedChecklist({ envelopes, variableEnvelopes, summary })` : calcule les 4 étapes de démarrage (`1. Ajouter un premier revenu`, `2. Ajouter une charge fixe`, `3. Créer au moins 2 enveloppes`, `4. Équilibrer le budget à 0 €`) et retourne `isComplete`, `completedCount`, `totalCount` et la liste des items avec l'onglet cible pour chaque action.
+    * `selectContextualNudge({ trendsCount, remainingDays, isPeriodClosed, totalVariableTransactions, budgetViewMode, dismissedIds })` : sélectionne **au maximum 1 seul nudge pertinent à la fois** selon la maturité réelle :
+      * Fin du 1er cycle (`remainingDays <= 2` et `!isPeriodClosed`) → suggérer l'assistant de **Clôture de mois** (`MonthClosingWizard`).
+      * Historique suffisant (`trendsCount >= 3` et `budgetViewMode === 'essential'`) → suggérer l'activation en 1 tap du preset **`Pilotage`** (*Tendances & Recalibrage prêts*).
+      * Utilisation régulière (`totalVariableTransactions >= 5` et aucun `quickTemplate`) → astuce **Favoris 1-Tap**.
+    * Persistance locale des nudges ignorés/complétés (`localStorage`, clé versionnée `eparnio_progressive_disclosure_v1`) afin de ne jamais réafficher une carte fermée.
+- [x] **2. Mode `Essentiel` Épuré au Premier Lancement (`dashboardWidgets.ts`, `BudgetTab.tsx`) :**
+  * Dans `resolveDashboardLayout` (`dashboardWidgets.ts`), affiner le comportement par défaut du mode `essential` lorsqu'aucun `dashboardLayout` personnalisé n'a encore été enregistré :
+    * Conserver uniquement les sous-vues **`Aujourd'hui`** et **`Synthèse`** visibles par défaut (masquer `Calendrier` et `Patrimoine` tant que l'utilisateur n'active pas `Pilotage`/`Complet` ou ne les coche pas dans `BudgetDashboardConfigSheet`).
+    * Préserver intacte la configuration de tout utilisateur ayant déjà un `dashboardLayout` personnalisé ou `budgetViewMode === 'advanced'`.
+  * Regrouper les actions expertes de `BudgetTab.tsx` (*Simulateur « Et si… ? »*, *Import CSV*, *Réconciliation*, *Wrapped*) dans un tiroir/menu discret **« Outils avancés »** lorsque `budgetViewMode === 'essential'`, afin de garder l'écran `Synthèse` aéré.
+- [x] **3. Allègement des Formulaires de Saisie (`CreationFormModal.tsx`, `AddExpenseSheet.tsx`) :**
+  * Appliquer un affichage en 2 niveaux dans les formulaires de création/saisie :
+    * **Niveau 1 (visible par défaut) :** `Montant`, `Nom`, `Date`, `Icône / Couleur`, `Récurrente` (sur revenus/fixes) et bouton bleu `Ajouter`.
+    * **Niveau 2 (replié sous un accordéon discret `▸ Options avancées`) :** `Rollover d'enveloppe` (`positive_only` / `both`), `Fréquence trimestrielle/annuelle`, `Tags #`, `Split multi-enveloppes`, `Règle marchand`.
+  * **Ouverture intelligente :** ouvrir automatiquement la section `Options avancées` en mode édition si l'élément édité utilise déjà l'une de ces options, ou si l'utilisateur a activé la préférence locale *« Toujours afficher les options avancées »*.
+- [x] **4. Composants UI « Premiers pas » & Nudges Bienveillants (`GettingStartedCard.tsx`, `ContextualNudgeBanner.tsx`, `locales/{fr,en}/`) :**
+  * Créer `GettingStartedCard.tsx` (affichée en haut de `Budget → Synthèse` uniquement tant que les 4 étapes ne sont pas complétées et non masquée par l'utilisateur) :
+    * Barre de progression fine (`X / 4`), 4 lignes cliquables redirigeant vers l'onglet correspondant (`Revenus`, `Dépenses`, `Enveloppes`, ou `AutoBalanceSheet`), et bouton discret `Masquer`.
+    * Disparition définitive dès que les 4 étapes sont cochées (avec court message de félicitation).
+  * Créer `ContextualNudgeBanner.tsx` (bandeau discret non intrusif, 1 ligne + CTA 1 tap + bouton `✕` pour ignorer définitivement).
+  * Supporter intégralement les **modes clair et sombre**, l'**i18n `FR` / `EN`** (parité des clés) et le **Mode Discret**.
+- [x] **5. Tests & Documentation :**
+  * **Tests unitaires & UI (`frontend/src/__tests__/progressiveDisclosure.test.tsx`) :**
+    * Calcul de `computeGettingStartedChecklist` (0/4 → 4/4), sélection prioritaire et non-répétition de `selectContextualNudge`.
+    * Rendu et masquage de `GettingStartedCard`, clic sur une étape, rendu et action 1-tap de `ContextualNudgeBanner`, accordéon `Options avancées` dans `CreationFormModal` / `AddExpenseSheet` (fermé par défaut en création, ouvert automatiquement en édition si option active).
+    * Non-régression sur `dashboardLayout.test.tsx` et `i18nParity.test.ts`.
+  * **Validation & Documentation :** Exécuter `npm run typecheck && npm run test:coverage && npm run build` (0 erreur, 0 régression) et mettre à jour `ROADMAP.md`, `ARCHITECTURE.md` et `USER_GUIDE.md`.
+
+
+---
+
+## Étape 99 : Code-Splitting Avancé & Réduction du Bundle Initial Mobile *(100 % Frontend, Zéro Recompilation Android)*
+
+> **Objectif :** Réduire drastiquement la taille du chunk principal (`index-*.js`, actuellement ~484 kB) et éviter le chargement de `vendor-charts` (`recharts`, ~406 kB) au démarrage lorsque l'utilisateur ouvre l'application sur *Aujourd'hui* ou *Enveloppes*, pour un temps d'interactivité quasi instantané sur mobile.
+
+- [x] **1. Lazy-Loading des 5 Onglets & Vues Plein Écran (`frontend/src/App.tsx`) :**
+  * Passer les 5 onglets (`RevenuesTab`, `FixedChargesTab`, `EnvelopesTab`, `SavingsTab`, `BudgetTab`) ainsi que `EnvelopeDetailPage` en `React.lazy()` avec un fallback skeleton discret (`TabLoadingFallback`) dans `<Suspense>`.
+  * Ne charger au démarrage que le chunk correspondant à l'onglet actif (`defaultTab`).
+- [x] **2. Lazy-Loading des Modales & Écrans Secondaires encore Statiques (`frontend/src/App.tsx`) :**
+  * Passer `AuthScreen` (inutile une fois authentifié), `BudgetSwitcherOverlay` (ouvert uniquement au tap sur le bouton portefeuille), ainsi que `GoalFormSheet`, `GoalContributionSheet` et `GoalWithdrawalSheet` en `React.lazy()`.
+  * Retirer tout import statique inutile de `features/analytics/` ou `features/savings/` dans `App.tsx` (extraire les helpers purs comme `computeEmergencyFundAmount` dans un module utilitaire léger si nécessaire).
+- [x] **3. Différer le Chargement de `vendor-charts` (`recharts`, ~406 kB) (`BudgetTab.tsx`, `MonthlyInsights.tsx`) :**
+  * Passer `MonthlyInsights` en `React.lazy()` dans `BudgetTab.tsx` afin que la sous-vue **`Aujourd'hui`** s'affiche sans jamais télécharger `recharts` ni les cartes d'analytics avancées.
+  * Vérifier via `vite build` que `vendor-charts-*.js` n'est plus préchargé dans le chemin critique de démarrage.
+- [ ] **4. Chargement à la Demande du Dictionnaire Secondaire (`frontend/src/i18n/`) :**
+  * Conserver le français (`fr`) en chargement immédiat par défaut et charger dynamiquement les ressources anglaises (`en`) via `import()` uniquement lorsque la langue active passe à `'en'`, tout en conservant la compatibilité totale avec `i18nParity.test.ts`.
+- [x] **5. Mesure Avant/Après, Tests & Documentation :**
+  * Comparer les tailles de chunks (`index-*.js`, `vendor-charts-*.js`) avant et après `npm run build --prefix frontend`.
+  * Exécuter `npm run typecheck && npm run test:coverage && npm run build` (0 erreur, 0 régression, 0 warning Vite sur les imports mixtes statiques/dynamiques) et mettre à jour `ROADMAP.md` et `ARCHITECTURE.md`.

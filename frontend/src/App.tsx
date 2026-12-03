@@ -6,7 +6,6 @@ import { useUndoableAction } from './hooks/useUndoableAction';
 import { useBudgetMutations } from './hooks/useBudgetMutations';
 import { useBudgetQueries } from './hooks/useBudgetQueries';
 import type { TabId } from './components/layout/BottomNav';
-import { BudgetSwitcherOverlay } from './components/layout/BudgetSwitcher';
 import { OfflineBanner } from './components/pwa/OfflineBanner';
 import { PwaInstallBanner } from './components/pwa/PwaInstallBanner';
 import { MobileShell } from './components/layout/MobileShell';
@@ -22,23 +21,51 @@ import {
   dismissTransactionAnomaly,
   splitTransaction
 } from './services/transaction.service';
-import { AuthScreen } from './features/auth/AuthScreen';
 import type { GlobalSearchItem } from './services/search.service';
 import type { ZeroBasedQuickActions } from './features/budget/ZeroBasedBanner';
 import type { AddExpensePayload } from './features/transactions/AddExpenseSheet';
-import {
-  BudgetTab,
-  EnvelopesTab,
-  FixedChargesTab,
-  RevenuesTab,
-  SavingsTab
-} from './features/tabs';
-import { EnvelopeDetailPage } from './features/transactions/EnvelopeDetailPage';
-import {
-  GoalContributionSheet,
-  GoalFormSheet,
-  GoalWithdrawalSheet
-} from './features/savings/GoalDetailSheet';
+
+const AuthScreen = lazy(() =>
+  import('./features/auth/AuthScreen').then((m) => ({ default: m.AuthScreen }))
+);
+const BudgetSwitcherOverlay = lazy(() =>
+  import('./components/layout/BudgetSwitcher').then((m) => ({
+    default: m.BudgetSwitcherOverlay
+  }))
+);
+const RevenuesTab = lazy(() =>
+  import('./features/tabs/RevenuesTab').then((m) => ({ default: m.RevenuesTab }))
+);
+const FixedChargesTab = lazy(() =>
+  import('./features/tabs/FixedChargesTab').then((m) => ({ default: m.FixedChargesTab }))
+);
+const EnvelopesTab = lazy(() =>
+  import('./features/tabs/EnvelopesTab').then((m) => ({ default: m.EnvelopesTab }))
+);
+const SavingsTab = lazy(() =>
+  import('./features/tabs/SavingsTab').then((m) => ({ default: m.SavingsTab }))
+);
+const BudgetTab = lazy(() =>
+  import('./features/tabs/BudgetTab').then((m) => ({ default: m.BudgetTab }))
+);
+const EnvelopeDetailPage = lazy(() =>
+  import('./features/transactions/EnvelopeDetailPage').then((m) => ({
+    default: m.EnvelopeDetailPage
+  }))
+);
+const GoalFormSheet = lazy(() =>
+  import('./features/savings/GoalFormSheet').then((m) => ({ default: m.GoalFormSheet }))
+);
+const GoalContributionSheet = lazy(() =>
+  import('./features/savings/GoalContributionSheet').then((m) => ({
+    default: m.GoalContributionSheet
+  }))
+);
+const GoalWithdrawalSheet = lazy(() =>
+  import('./features/savings/GoalWithdrawalSheet').then((m) => ({
+    default: m.GoalWithdrawalSheet
+  }))
+);
 
 const QuickAddExpenseSheet = lazy(() =>
   import('./features/transactions/QuickAddExpenseSheet').then((m) => ({
@@ -442,7 +469,11 @@ export function App() {
   const currentConfig = TAB_CONFIG[activeTab];
 
   if (!isAuthenticated || !user || !token) {
-    return <AuthScreen />;
+    return (
+      <Suspense fallback={null}>
+        <AuthScreen />
+      </Suspense>
+    );
   }
 
   if (!user.hasCompletedOnboarding) {

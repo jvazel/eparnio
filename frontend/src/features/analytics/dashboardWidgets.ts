@@ -183,7 +183,7 @@ export const DASHBOARD_PRESETS: Record<
     layout: {
       order: [...ALL_DASHBOARD_WIDGET_IDS],
       hidden: ALL_DASHBOARD_WIDGET_IDS.filter((id) => !ESSENTIAL_VISIBLE_IDS.includes(id)),
-      hiddenSubViews: []
+      hiddenSubViews: ['calendrier', 'patrimoine']
     }
   },
   pilotage: {
@@ -255,7 +255,9 @@ export function resolveDashboardLayout(
   const rawHidden = dashboardLayout?.hidden ?? basePreset.hidden;
   const hiddenSet = new Set<DashboardWidgetId>(rawHidden.filter((id) => validSet.has(id)));
   const visibleOrder = dedupedOrder.filter((id) => !hiddenSet.has(id));
-  const hiddenSubViews = Array.from(new Set(dashboardLayout?.hiddenSubViews ?? []));
+  const hiddenSubViews = Array.from(
+    new Set(dashboardLayout?.hiddenSubViews ?? basePreset.hiddenSubViews)
+  );
 
   return {
     order: dedupedOrder,

@@ -20,6 +20,7 @@ import {
   MemberPayerSelector
 } from '../budget/SharedFormFields';
 import type { ParsedReceipt } from '../../utils/parseReceiptText';
+import { loadProgressiveDisclosureState } from '../../utils/progressiveDisclosure';
 import { ReceiptScanButton } from './ReceiptScanButton';
 
 export interface AddExpensePayload {
@@ -93,6 +94,7 @@ export function AddExpenseSheet({
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [isSplitMode, setIsSplitMode] = useState(false);
   const [splitParts, setSplitParts] = useState<Array<{ envelopeId: string; amount: string }>>([]);
+  const [showAdvancedOptions, setShowAdvancedOptions] = useState(false);
 
   const splitAllocatedSum = useMemo(
     () =>
@@ -117,6 +119,11 @@ export function AddExpenseSheet({
       setLabel(initialTransaction.label);
       setNotes(initialTransaction.notes ?? '');
       setTags(initialTransaction.tags ?? []);
+      setShowAdvancedOptions(
+        Boolean(initialTransaction.notes?.trim()) ||
+          (initialTransaction.tags?.length ?? 0) > 0 ||
+          loadProgressiveDisclosureState().alwaysShowAdvancedFormOptions
+      );
       setDateValue(toDateInputValue(initialTransaction.date));
       setPaidByUserId(initialTransaction.paidByUserId ?? currentUserId);
     } else {
@@ -125,6 +132,7 @@ export function AddExpenseSheet({
       setLabel('');
       setNotes('');
       setTags([]);
+      setShowAdvancedOptions(loadProgressiveDisclosureState().alwaysShowAdvancedFormOptions);
       setDateValue(resolvedDefaultDate);
       setPaidByUserId(currentUserId);
     }
@@ -507,33 +515,51 @@ export function AddExpenseSheet({
 
           <DateCardField value={dateValue} onChange={setDateValue} />
 
-          <div className="rounded-2xl border border-slate-100 bg-white px-4 py-3 shadow-card dark:border-slate-800 dark:bg-slate-900">
-            <label
-              htmlFor={notesInputId}
-              className="block text-xs font-semibold text-slate-500 dark:text-slate-400"
+          <div className="space-y-3 rounded-2xl border border-slate-100 bg-white px-4 py-3 shadow-card dark:border-slate-800 dark:bg-slate-900">
+            <button
+              type="button"
+              aria-expanded={showAdvancedOptions}
+              onClick={() => setShowAdvancedOptions((prev) => !prev)}
+              className="flex w-full items-center justify-between text-left text-xs font-semibold text-slate-600 transition-colors hover:text-violet-600 dark:text-slate-300 dark:hover:text-violet-300"
             >
-              {t('notesOptionalLabel')}
-            </label>
-            <textarea
-              id={notesInputId}
-              name="notes"
-              rows={2}
-              maxLength={300}
-              value={notes}
-              aria-describedby={notesHintId}
-              onChange={(event) => setNotes(event.target.value)}
-              placeholder={t('notesPlaceholder')}
-              className="mt-1 w-full resize-y bg-transparent text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none dark:text-slate-50"
-            />
-            <p
-              id={notesHintId}
-              className="mt-1 text-right text-[11px] font-medium tabular-nums text-slate-400 dark:text-slate-500"
-            >
-              {notes.length} / 300
-            </p>
-          </div>
+              <span>{showAdvancedOptions ? '▾' : '▸'} Options avancées</span>
+              <span className="text-[11px] font-normal text-slate-400">
+                Notes, tags #
+              </span>
+            </button>
 
-          <TagInput tags={tags} onChange={setTags} />
+            {showAdvancedOptions && (
+              <div className="space-y-3 pt-2 border-t border-slate-100 dark:border-slate-800">
+                <div>
+                  <label
+                    htmlFor={notesInputId}
+                    className="block text-xs font-semibold text-slate-500 dark:text-slate-400"
+                  >
+                    {t('notesOptionalLabel')}
+                  </label>
+                  <textarea
+                    id={notesInputId}
+                    name="notes"
+                    rows={2}
+                    maxLength={300}
+                    value={notes}
+                    aria-describedby={notesHintId}
+                    onChange={(event) => setNotes(event.target.value)}
+                    placeholder={t('notesPlaceholder')}
+                    className="mt-1 w-full resize-y bg-transparent text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none dark:text-slate-50"
+                  />
+                  <p
+                    id={notesHintId}
+                    className="mt-1 text-right text-[11px] font-medium tabular-nums text-slate-400 dark:text-slate-500"
+                  >
+                    {notes.length} / 300
+                  </p>
+                </div>
+
+                <TagInput tags={tags} onChange={setTags} />
+              </div>
+            )}
+          </div>
 
           {isSharedBudget && (
             <MemberPayerSelector

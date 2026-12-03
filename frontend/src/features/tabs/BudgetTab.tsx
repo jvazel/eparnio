@@ -17,13 +17,27 @@ import type {
   SavingsGoalItem
 } from '../../types/budget.types';
 import { BudgetDashboardConfigSheet } from '../analytics/BudgetDashboardConfigSheet';
-import { resolveDashboardLayout } from '../analytics/dashboardWidgets';
+import { ContextualNudgeBanner } from '../analytics/ContextualNudgeBanner';
+import { DASHBOARD_PRESETS, resolveDashboardLayout } from '../analytics/dashboardWidgets';
+import { GettingStartedCard } from '../analytics/GettingStartedCard';
+import {
+  computeGettingStartedChecklist,
+  dismissChecklist,
+  dismissNudge,
+  loadProgressiveDisclosureState,
+  selectContextualNudge,
+  type ContextualNudgeId
+} from '../../utils/progressiveDisclosure';
 import { HabitMilestonesCard } from '../analytics/HabitMilestonesCard';
-import { MonthlyInsights } from '../analytics/MonthlyInsights';
+import type { MonthlyInsights as MonthlyInsightsComponent } from '../analytics/MonthlyInsights';
 import { TagAnalyticsCard } from '../analytics/TagAnalyticsCard';
 import { WeeklyDigestCard } from '../analytics/WeeklyDigestCard';
 import { BudgetTodayView, type BudgetTodayViewProps } from '../budget/BudgetTodayView';
 import { CheckingAccountCard } from '../budget/CheckingAccountCard';
+
+const MonthlyInsights = lazy(() =>
+  import('../analytics/MonthlyInsights').then((m) => ({ default: m.MonthlyInsights }))
+);
 
 const BudgetCalendarView = lazy(() =>
   import('../budget/BudgetCalendarView').then((m) => ({ default: m.BudgetCalendarView }))
@@ -38,7 +52,7 @@ const WrappedModal = lazy(() =>
   import('../budget/WrappedModal').then((m) => ({ default: m.WrappedModal }))
 );
 
-type MonthlyInsightsProps = ComponentProps<typeof MonthlyInsights>;
+type MonthlyInsightsProps = ComponentProps<typeof MonthlyInsightsComponent>;
 
 export interface BudgetTabProps {
   budgetSubView: BudgetSubViewId;
@@ -143,6 +157,7 @@ export function BudgetTab({
   const user = useAuthStore((state) => state.user);
   const updateUser = useAuthStore((state) => state.updateUser);
   const [isDashboardConfigOpen, setIsDashboardConfigOpen] = useState(false);
+  const [disclosureState, setDisclosureState] = useState(() => loadProgressiveDisclosureState());
 
   const dashboardLayout = user?.preferences?.dashboardLayout;
   const resolvedLayout = useMemo(
@@ -229,6 +244,53 @@ export function BudgetTab({
     ? !resolvedLayout.hiddenSet.has('checking_account')
     : budgetViewMode === 'advanced';
 
+  const gettingStartedChecklist = useMemo(
+    () =>
+      computeGettingStartedChecklist({
+        envelopes,
+        variableEnvelopes,
+        summary
+      }),
+    [envelopes, variableEnvelopes, summary]
+  );
+
+  const activeNudge = useMemo(
+    () =>
+      gettingStartedChecklist.isComplete || disclosureState.checklistDismissed
+        ? selectContextualNudge({
+            trendsCount: trends.length,
+            remainingDays: resolvedAnalytics.dailyBudget.daysRemaining,
+            isPeriodClosed: Boolean(activePeriod?.closedAt),
+            totalVariableSpent: summary.spentVariables,
+            hasQuickTemplates: (quickTemplates?.length ?? 0) > 0,
+            budgetViewMode,
+            dismissedIds: disclosureState.dismissedNudges
+          })
+        : null,
+    [
+      gettingStartedChecklist.isComplete,
+      disclosureState.checklistDismissed,
+      disclosureState.dismissedNudges,
+      trends.length,
+      resolvedAnalytics.dailyBudget.daysRemaining,
+      activePeriod?.closedAt,
+      summary.spentVariables,
+      quickTemplates?.length,
+      budgetViewMode
+    ]
+  );
+
+  const handleNudgeAction = async (nudgeId: ContextualNudgeId) => {
+    setDisclosureState(dismissNudge(nudgeId));
+    if (nudgeId === 'month_closing') {
+      onOpenMonthClosing?.();
+    } else if (nudgeId === 'pilotage_preset') {
+      await updateDashboardLayoutMutation.mutateAsync(DASHBOARD_PRESETS.pilotage.layout);
+    } else if (nudgeId === 'quick_templates') {
+      onOpenQuickAdd?.();
+    }
+  };
+
   return (
     <>
     <div className="space-y-4">
@@ -307,6 +369,22 @@ export function BudgetTab({
         />
       ) : (
         <>
+          {!disclosureState.checklistDismissed && !gettingStartedChecklist.isComplete ? (
+            <GettingStartedCard
+              checklist={gettingStartedChecklist}
+              onNavigateToTab={onNavigateToTab}
+              onDismiss={() => setDisclosureState(dismissChecklist())}
+            />
+          ) : null}
+          {activeNudge ? (
+            <ContextualNudgeBanner
+              nudgeId={activeNudge}
+              onAction={(id) => {
+                void handleNudgeAction(id);
+              }}
+              onDismiss={(id) => setDisclosureState(dismissNudge(id))}
+            />
+          ) : null}
           {weeklyDigest && showWeeklyDigest ? (
             <WeeklyDigestCard digest={weeklyDigest} onOpenDigest={onOpenWeeklyDigest} />
           ) : null}
