@@ -1,11 +1,10 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { MonthlyInsights } from '../features/analytics/MonthlyInsights';
 import { ProfileSheet } from '../features/auth/ProfileSheet';
 import { BudgetSettingsSheet } from '../features/budget/BudgetSettingsSheet';
 import { CreationFormModal } from '../features/budget/CreationFormModal';
-import * as authService from '../services/auth.service';
 import { useAuthStore } from '../store/useAuthStore';
 import type { BudgetSpace, PeriodAnalytics, UserProfile } from '../types/budget.types';
 
