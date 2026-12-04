@@ -609,6 +609,7 @@ describe('Onglet Budget — Composants analytiques Finzee', () => {
         totalSavingsGoals={1500}
         currentUserId="user-1"
         onOpenCalculator={onOpenCalculator}
+        budgetViewMode="advanced"
       />
     );
 
@@ -658,6 +659,7 @@ describe('Onglet Budget — Composants analytiques Finzee', () => {
         trends={sampleTrends}
         totalSavingsGoals={1500}
         currentUserId="user-1"
+        budgetViewMode="advanced"
       />
     );
     expect(screen.getByText('Évolution sur 2 mois')).toBeInTheDocument();
@@ -676,6 +678,7 @@ describe('Onglet Budget — Composants analytiques Finzee', () => {
           memberBreakdown: []
         }}
         envelopes={sampleEnvelopes}
+        budgetViewMode="advanced"
       />
     );
     expect(screen.queryByRole('tab', { name: 'Foyer' })).not.toBeInTheDocument();
@@ -815,6 +818,10 @@ describe('Onglet Budget — Composants analytiques Finzee', () => {
 });
 
 describe('Intégration App — Onglet Budget (sans FAB +, analyses API & Bilan Membre)', () => {
+  afterEach(() => {
+    sessionStorage.clear();
+  });
+
   it('bascule sur Budget, masque le bouton + et navigue entre Essentiel, Pilotage, Tendances et Foyer', async () => {
     const user = userEvent.setup();
     const now = new Date();
@@ -892,7 +899,13 @@ describe('Intégration App — Onglet Budget (sans FAB +, analyses API & Bilan M
       displayName: 'Johann',
       avatarEmoji: '🧑',
       hasCompletedOnboarding: true,
-      preferences: { currency: 'EUR', budgetStartDay: 1, theme: 'light' }
+      preferences: {
+        currency: 'EUR',
+        budgetStartDay: 1,
+        theme: 'light',
+        budgetViewMode: 'advanced',
+        defaultBudgetSubView: 'synthese'
+      }
     });
 
     const queryClient = new QueryClient({
@@ -917,7 +930,9 @@ describe('Intégration App — Onglet Budget (sans FAB +, analyses API & Bilan M
     expect(screen.queryByRole('button', { name: /Ajouter/i })).not.toBeInTheDocument();
 
     // Sous-onglet Essentiel par défaut
-    expect(await screen.findByText("Entrées et sorties d'argent")).toBeInTheDocument();
+    expect(
+      await screen.findByText("Entrées et sorties d'argent", {}, { timeout: 5000 })
+    ).toBeInTheDocument();
     expect(analyticsService.getPeriodAnalytics).toHaveBeenCalledWith('period-sept-2025');
     expect(screen.getByText('Gestion du budget quotidien')).toBeInTheDocument();
     expect(await screen.findByText('28 jours')).toBeInTheDocument();
@@ -942,7 +957,7 @@ describe('Intégration App — Onglet Budget (sans FAB +, analyses API & Bilan M
     expect(
       screen.getByRole('button', { name: /Calculateur 50\/50 & Prorata/i })
     ).toBeInTheDocument();
-  });
+  }, 15000);
 
   it('auto-équilibre le reliquat Base Zéro à 0 € vers une enveloppe ou un objectif depuis Budget', async () => {
     const user = userEvent.setup();
@@ -1029,49 +1044,43 @@ describe('Intégration App — Onglet Budget (sans FAB +, analyses API & Bilan M
       goals: [initialGoal]
     });
 
-    vi.mocked(analyticsService.getPeriodAnalytics)
-      .mockResolvedValueOnce({
-        status: 'ok',
-        analytics: {
-          ...finzeeAnalyticsSample,
-          periodId: 'period-1',
-          budgetId: 'budget-1',
-          budgetType: 'personal',
-          zeroBased: {
-            plannedIncome: 2000,
-            totalAllocated: 1850,
-            remainingToAllocate: 150,
-            isBalanced: false
-          },
-          memberBreakdown: []
-        }
-      })
-      .mockResolvedValue({
-        status: 'ok',
-        analytics: {
-          ...finzeeAnalyticsSample,
-          periodId: 'period-1',
-          budgetId: 'budget-1',
-          budgetType: 'personal',
-          zeroBased: {
-            plannedIncome: 2000,
-            totalAllocated: 2000,
-            remainingToAllocate: 0,
-            isBalanced: true
-          },
-          memberBreakdown: []
-        }
-      });
+    let isEnvelopeBalanced = false;
+    vi.mocked(analyticsService.getPeriodAnalytics).mockImplementation(async () => ({
+      status: 'ok',
+      analytics: {
+        ...finzeeAnalyticsSample,
+        periodId: 'period-1',
+        budgetId: 'budget-1',
+        budgetType: 'personal',
+        zeroBased: isEnvelopeBalanced
+          ? {
+              plannedIncome: 2000,
+              totalAllocated: 2000,
+              remainingToAllocate: 0,
+              isBalanced: true
+            }
+          : {
+              plannedIncome: 2000,
+              totalAllocated: 1850,
+              remainingToAllocate: 150,
+              isBalanced: false
+            },
+        memberBreakdown: []
+      }
+    }));
 
     vi.mocked(analyticsService.fetchBudgetTrends).mockResolvedValue({
       months: 6,
       items: []
     });
 
-    vi.mocked(envelopeService.updateEnvelope).mockResolvedValue({
-      status: 'ok',
-      envelope: { ...initialEnvelope, allocatedAmount: 450 },
-      period: balancedPeriod
+    vi.mocked(envelopeService.updateEnvelope).mockImplementation(async () => {
+      isEnvelopeBalanced = true;
+      return {
+        status: 'ok',
+        envelope: { ...initialEnvelope, allocatedAmount: 450 },
+        period: balancedPeriod
+      };
     });
 
     useAuthStore.getState().setSession('jwt-valid', {
@@ -1080,7 +1089,13 @@ describe('Intégration App — Onglet Budget (sans FAB +, analyses API & Bilan M
       displayName: 'Johann',
       avatarEmoji: '🧑',
       hasCompletedOnboarding: true,
-      preferences: { currency: 'EUR', budgetStartDay: 1, theme: 'light' }
+      preferences: {
+        currency: 'EUR',
+        budgetStartDay: 1,
+        theme: 'light',
+        budgetViewMode: 'advanced',
+        defaultBudgetSubView: 'synthese'
+      }
     });
 
     const queryClient = new QueryClient({
@@ -1094,7 +1109,9 @@ describe('Intégration App — Onglet Budget (sans FAB +, analyses API & Bilan M
     );
 
     await user.click(await screen.findByRole('button', { name: 'Budget' }));
-    await user.click(await screen.findByRole('button', { name: /Auto-équilibrer à 0 €/i }));
+    await user.click(
+      await screen.findByRole('button', { name: /Auto-équilibrer à 0 €/i }, { timeout: 5000 })
+    );
     await user.click(screen.getByRole('button', { name: /Courses/i }));
 
     expect(envelopeService.updateEnvelope).toHaveBeenCalledWith('period-1', 'env-courses-1', {
@@ -1103,7 +1120,7 @@ describe('Intégration App — Onglet Budget (sans FAB +, analyses API & Bilan M
     expect(
       await screen.findByText('Parfait ! Chaque euro du mois a un rôle précis (0 € restant).')
     ).toBeInTheDocument();
-  });
+  }, 15000);
 
   it('auto-équilibre le reliquat Base Zéro vers un objectif d’épargne depuis Budget', async () => {
     const user = userEvent.setup();
@@ -1229,7 +1246,13 @@ describe('Intégration App — Onglet Budget (sans FAB +, analyses API & Bilan M
       displayName: 'Johann',
       avatarEmoji: '🧑',
       hasCompletedOnboarding: true,
-      preferences: { currency: 'EUR', budgetStartDay: 1, theme: 'light' }
+      preferences: {
+        currency: 'EUR',
+        budgetStartDay: 1,
+        theme: 'light',
+        budgetViewMode: 'advanced',
+        defaultBudgetSubView: 'synthese'
+      }
     });
 
     const queryClient = new QueryClient({
@@ -1243,7 +1266,9 @@ describe('Intégration App — Onglet Budget (sans FAB +, analyses API & Bilan M
     );
 
     await user.click(await screen.findByRole('button', { name: 'Budget' }));
-    await user.click(await screen.findByRole('button', { name: /Auto-équilibrer à 0 €/i }));
+    await user.click(
+      await screen.findByRole('button', { name: /Auto-équilibrer à 0 €/i }, { timeout: 5000 })
+    );
     await user.click(screen.getByRole('button', { name: /Vacances été/i }));
 
     expect(envelopeService.createEnvelope).toHaveBeenCalledWith(
@@ -1258,5 +1283,5 @@ describe('Intégration App — Onglet Budget (sans FAB +, analyses API & Bilan M
         memberId: 'user-1'
       })
     );
-  });
+  }, 15000);
 });

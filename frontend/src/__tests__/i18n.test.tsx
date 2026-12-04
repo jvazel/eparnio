@@ -1,7 +1,14 @@
-import { act, render, screen } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { BottomNav } from '../components/layout/BottomNav';
-import { changeLanguage, getIntlLocale, resources, translate } from '../i18n';
+import {
+  changeLanguage,
+  getIntlLocale,
+  isLanguageLoaded,
+  loadLanguageResources,
+  resources,
+  translate
+} from '../i18n';
 import { formatMonthLabel } from '../utils/format';
 
 function collectKeys(obj: Record<string, unknown>, prefix = ''): string[] {
@@ -17,19 +24,27 @@ function collectKeys(obj: Record<string, unknown>, prefix = ''): string[] {
   return keys.sort();
 }
 
-describe('Étape 92 — Internationalisation (i18n FR/EN)', () => {
+describe('Étape 92 & 99.4 — Internationalisation (i18n FR/EN & Lazy-Loading EN)', () => {
   afterEach(() => {
     changeLanguage('fr');
   });
 
-  it('garantit une parité stricte de toutes les clés entre FR et EN', () => {
+  it('charge le dictionnaire FR par défaut et charge EN à la demande', async () => {
+    expect(isLanguageLoaded('fr')).toBe(true);
+    await loadLanguageResources('en');
+    expect(isLanguageLoaded('en')).toBe(true);
+  });
+
+  it('garantit une parité stricte de toutes les clés entre FR et EN', async () => {
+    await loadLanguageResources('en');
     const frKeys = collectKeys(resources.fr);
     const enKeys = collectKeys(resources.en);
     expect(enKeys).toEqual(frKeys);
     expect(frKeys.length).toBeGreaterThan(1000);
   });
 
-  it('interpole les variables et adapte le formatage des dates selon la langue active', () => {
+  it('interpole les variables et adapte le formatage des dates selon la langue active', async () => {
+    await loadLanguageResources('en');
     expect(translate('common.greeting', { name: 'Alex' }, 'fr')).toBe('Bonjour Alex');
     expect(translate('common.greeting', { name: 'Alex' }, 'en')).toBe('Hello Alex');
 
@@ -42,7 +57,7 @@ describe('Étape 92 — Internationalisation (i18n FR/EN)', () => {
     expect(formatMonthLabel(new Date('2025-12-15T12:00:00.000Z'))).toBe('December 2025');
   });
 
-  it('met à jour dynamiquement les libellés de BottomNav au changement de langue', () => {
+  it('met à jour dynamiquement les libellés de BottomNav au changement de langue', async () => {
     render(<BottomNav activeTab="budget" onChange={vi.fn()} />);
 
     expect(screen.getByText('Revenus')).toBeInTheDocument();
@@ -52,8 +67,10 @@ describe('Étape 92 — Internationalisation (i18n FR/EN)', () => {
       changeLanguage('en');
     });
 
-    expect(screen.getByText('Income')).toBeInTheDocument();
-    expect(screen.getByText('Envelopes')).toBeInTheDocument();
+    await waitFor(() => {
+      expect(screen.getByText('Income')).toBeInTheDocument();
+      expect(screen.getByText('Envelopes')).toBeInTheDocument();
+    });
     expect(document.documentElement.lang).toBe('en');
   });
 });

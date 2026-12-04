@@ -282,6 +282,7 @@ describe('Étape 28 — MonthClosingWizard & Clôture guidée (modes clair & som
           analytics={sampleAnalytics}
           envelopes={sampleEnvelopes}
           onOpenMonthClosing={onOpenMonthClosing}
+          budgetViewMode="advanced"
         />
       </div>
     );
@@ -305,6 +306,7 @@ describe('Étape 28 — MonthClosingWizard & Clôture guidée (modes clair & som
           isPeriodClosed
           periodClosedAt="2026-11-30T20:00:00.000Z"
           onOpenMonthClosing={onOpenMonthClosing}
+          budgetViewMode="advanced"
         />
       </div>
     );

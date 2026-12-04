@@ -70,6 +70,7 @@ describe('Étape 12 — Connexion Biométrique Mobile (WebAuthn)', () => {
       </QueryClientProvider>
     );
 
+    fireEvent.click(screen.getByRole('tab', { name: /sécurité/i }));
     fireEvent.click(screen.getByRole('button', { name: /activer face id \/ empreinte/i }));
     await waitFor(() => {
       expect(registerBioSpy).toHaveBeenCalledTimes(1);

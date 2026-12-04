@@ -609,7 +609,7 @@ describe('Intégration App — Nouveau compte à 0,00 € et ajout réel Base Z�
     expect(await screen.findByText('Aucun revenu enregistré sur cette période.')).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: 'Ajouter un revenu' }));
-    await user.type(screen.getByLabelText('Montant en euros'), '3000');
+    await user.type(await screen.findByLabelText('Montant en euros'), '3000');
     await user.type(screen.getByLabelText('Nom'), 'Salaire test');
     await user.click(screen.getByRole('button', { name: 'Ajouter' }));
 

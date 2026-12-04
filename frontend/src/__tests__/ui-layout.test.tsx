@@ -244,9 +244,9 @@ describe('Layout MobileShell, BottomNav et App', () => {
     expect(screen.getByText(currentMonthLabel)).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: 'Ajouter une dépense fixe' }));
-    expect(screen.getByRole('dialog', { name: 'Ajouter une dépense fixe' })).toHaveAttribute(
-      'open'
-    );
+    expect(
+      await screen.findByRole('dialog', { name: 'Ajouter une dépense fixe' })
+    ).toHaveAttribute('open');
     await user.click(screen.getByRole('button', { name: 'Fermer le tiroir' }));
 
     await user.click(screen.getByRole('button', { name: 'Budget' }));
@@ -492,7 +492,7 @@ describe('Non-régression du Thème Clair par défaut (Light Mode)', () => {
     expect(toggleUnpaidBtn.querySelector('span')).toHaveClass('border-slate-300', 'bg-white', 'text-slate-300');
 
     const envBtn = screen.getByRole('button', { name: 'Ouvrir l’enveloppe Courses' });
-    expect(envBtn).toHaveStyle({ backgroundColor: '#CBEAD6' });
+    expect(envBtn.parentElement).toHaveStyle({ backgroundColor: '#CBEAD6' });
     expect(envBtn.querySelector('span.bg-white')).toBeInTheDocument();
     expect(envBtn.querySelector('.bg-\\[\\#3B82F6\\]')).toBeInTheDocument();
     expect(envBtn.querySelector('.bg-\\[\\#EF4444\\]')).toBeInTheDocument();

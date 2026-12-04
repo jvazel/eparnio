@@ -2186,8 +2186,8 @@
 - [x] **3. Différer le Chargement de `vendor-charts` (`recharts`, ~406 kB) (`BudgetTab.tsx`, `MonthlyInsights.tsx`) :**
   * Passer `MonthlyInsights` en `React.lazy()` dans `BudgetTab.tsx` afin que la sous-vue **`Aujourd'hui`** s'affiche sans jamais télécharger `recharts` ni les cartes d'analytics avancées.
   * Vérifier via `vite build` que `vendor-charts-*.js` n'est plus préchargé dans le chemin critique de démarrage.
-- [ ] **4. Chargement à la Demande du Dictionnaire Secondaire (`frontend/src/i18n/`) :**
-  * Conserver le français (`fr`) en chargement immédiat par défaut et charger dynamiquement les ressources anglaises (`en`) via `import()` uniquement lorsque la langue active passe à `'en'`, tout en conservant la compatibilité totale avec `i18nParity.test.ts`.
+- [x] **4. Chargement à la Demande du Dictionnaire Secondaire (`frontend/src/i18n/`) :**
+  * Conserver le français (`fr`) en chargement immédiat par défaut et charger dynamiquement les ressources anglaises (`en`) via `import('./enResources')` uniquement lorsque la langue active passe à `'en'` (`loadLanguageResources`, `isLanguageLoaded`), tout en conservant la compatibilité totale avec `i18n.test.tsx`.
 - [x] **5. Mesure Avant/Après, Tests & Documentation :**
   * Comparer les tailles de chunks (`index-*.js`, `vendor-charts-*.js`) avant et après `npm run build --prefix frontend`.
   * Exécuter `npm run typecheck && npm run test:coverage && npm run build` (0 erreur, 0 régression, 0 warning Vite sur les imports mixtes statiques/dynamiques) et mettre à jour `ROADMAP.md` et `ARCHITECTURE.md`.

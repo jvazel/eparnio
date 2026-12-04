@@ -292,6 +292,7 @@ describe('Saisie au pouce — AddExpenseSheet, NumericKeypad & EnvelopeDetailShe
     );
 
     await user.type(screen.getByLabelText('Nom'), 'Avoir magasin');
+    await user.click(screen.getByRole('button', { name: /options avancées/i }));
     await user.type(screen.getByLabelText('Note (optionnel)'), 'Ticket retour #12');
     expect(screen.getByText('17 / 300')).toBeInTheDocument();
 
@@ -700,7 +701,7 @@ describe('Intégration App — Onglet Enveloppes & Saisie complète', () => {
 
     // Créer l'enveloppe Courses via FAB (+)
     await user.click(screen.getByRole('button', { name: 'Ajouter une enveloppe' }));
-    await user.type(screen.getByLabelText('Montant en euros'), '400');
+    await user.type(await screen.findByLabelText('Montant en euros'), '400');
     await user.type(screen.getByLabelText('Nom'), 'Courses');
     await user.click(screen.getByRole('button', { name: 'Ajouter' }));
 
@@ -718,7 +719,7 @@ describe('Intégration App — Onglet Enveloppes & Saisie complète', () => {
     await user.click(await screen.findByRole('button', { name: 'Ajouter une dépense dans Courses' }));
     await new Promise((resolve) => setTimeout(resolve, 0));
     expect(
-      screen.getByRole('dialog', { name: 'Ajouter une dépense · Courses' })
+      await screen.findByRole('dialog', { name: 'Ajouter une dépense · Courses' })
     ).toBeInTheDocument();
 
     await user.type(screen.getByLabelText('Montant en euros'), '42,80');

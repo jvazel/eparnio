@@ -35,7 +35,7 @@ describe('NotificationsSettingsSection', () => {
 
   it('gère le refus de permission et le bouton de notification test', async () => {
     vi.spyOn(notificationService, 'getNotificationPermission').mockReturnValue('denied');
-    vi.spyOn(notificationService, 'subscribeToPushNotifications').mockResolvedValue(false);
+    vi.spyOn(notificationService, 'subscribeToPushNotifications').mockResolvedValue(true);
     const testSpy = vi
       .spyOn(notificationService, 'sendTestPushNotification')
       .mockResolvedValue({ sent: 1 });

@@ -34,6 +34,7 @@ describe('Étape 14 — Rappels & Notifications PWA', () => {
       </QueryClientProvider>
     );
 
+    fireEvent.click(screen.getByRole('tab', { name: /alertes/i }));
     const enableBtn = screen.getByRole('button', { name: /activer les rappels/i });
     fireEvent.click(enableBtn);
 

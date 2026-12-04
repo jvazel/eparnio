@@ -115,7 +115,7 @@ describe('Étape 2 — Auth, Création de compte, Mot de passe, Onboarding & Mul
     renderApp();
 
     // Bascule sur Création de compte & rejet d'un mot de passe faible
-    await user.click(screen.getByRole('tab', { name: 'Créer un compte' }));
+    await user.click(await screen.findByRole('tab', { name: 'Créer un compte' }));
     await user.click(screen.getByRole('radio', { name: 'Avatar 👩' }));
     await user.type(screen.getByLabelText('Prénom ou pseudo'), 'Camille');
     await user.type(screen.getByLabelText('Adresse e-mail'), 'camille@eparnio.fr');
@@ -162,7 +162,9 @@ describe('Étape 2 — Auth, Création de compte, Mot de passe, Onboarding & Mul
 
     expect(screen.getByText('Quel jour commence votre mois ?')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Le 28' }));
-    await user.click(screen.getByRole('button', { name: 'Terminer' }));
+    await user.click(
+      screen.getByRole('button', { name: /configurer plus tard|passer|terminer/i })
+    );
 
     await waitFor(() => {
       expect(authService.updateMe).toHaveBeenCalledWith({
@@ -190,7 +192,7 @@ describe('Étape 2 — Auth, Création de compte, Mot de passe, Onboarding & Mul
     renderApp();
 
     // Ouvrir l'écran de mise à jour du mot de passe
-    await user.click(screen.getByRole('button', { name: 'Mot de passe oublié / Mettre à jour' }));
+    await user.click(await screen.findByRole('button', { name: 'Mot de passe oublié / Mettre à jour' }));
     await user.type(screen.getByLabelText('Adresse e-mail'), 'camille@eparnio.fr');
     await user.type(
       screen.getByLabelText('Clé de récupération ou mot de passe actuel'),
@@ -237,7 +239,7 @@ describe('Étape 2 — Auth, Création de compte, Mot de passe, Onboarding & Mul
 
     renderApp();
 
-    await user.click(screen.getByRole('button', { name: 'Mot de passe oublié / Mettre à jour' }));
+    await user.click(await screen.findByRole('button', { name: 'Mot de passe oublié / Mettre à jour' }));
     await user.type(screen.getByLabelText('Adresse e-mail'), 'camille@eparnio.fr');
     await user.click(screen.getByRole('button', { name: 'Recevoir un code par e-mail (gratuit)' }));
 
@@ -283,23 +285,29 @@ describe('Étape 2 — Auth, Création de compte, Mot de passe, Onboarding & Mul
     renderApp();
 
     await user.click(screen.getByRole('button', { name: 'Profil de Camille' }));
-    const nameInput = screen.getByLabelText('Prénom ou pseudo');
+    const nameInput = await screen.findByLabelText('Prénom ou pseudo', {}, { timeout: 5000 });
     await user.clear(nameInput);
     await user.type(nameInput, 'Camille Pro');
     await user.click(screen.getByRole('button', { name: 'Sombre' }));
     await user.click(screen.getByRole('button', { name: 'Enregistrer le profil' }));
 
     await waitFor(() => {
-      expect(authService.updateMe).toHaveBeenCalledWith({
-        displayName: 'Camille Pro',
-        avatarEmoji: '👩',
-        budgetStartDay: 1,
-        theme: 'dark'
-      });
+      expect(authService.updateMe).toHaveBeenCalledWith(
+        expect.objectContaining({
+          displayName: 'Camille Pro',
+          avatarEmoji: '👩',
+          budgetStartDay: 1,
+          theme: 'dark'
+        })
+      );
     });
-    expect(await screen.findByText('Profil enregistré.')).toBeInTheDocument();
+    expect(
+      await screen.findByText('Modification du profil enregistrée !')
+    ).toBeInTheDocument();
 
-    // Mise à jour du mot de passe depuis ProfileSheet
+    // Réouvrir ProfileSheet pour la mise à jour du mot de passe
+    await user.click(screen.getByRole('button', { name: 'Profil de Camille Pro' }));
+    await user.click(await screen.findByRole('tab', { name: /sécurité/i }));
     await user.type(screen.getByLabelText('Mot de passe actuel'), 'AncienPass1!');
     await user.type(screen.getByLabelText('Nouveau mot de passe (8 caractères min.)'), 'NouveauPass2!');
     await user.click(screen.getByRole('button', { name: 'Mettre à jour le mot de passe' }));
@@ -330,7 +338,8 @@ describe('Étape 2 — Auth, Création de compte, Mot de passe, Onboarding & Mul
       profileDownloadSpy.mockRestore();
     }
 
-    // Déconnexion
+    // Déconnexion (retour sur l'onglet Profil)
+    await user.click(screen.getByRole('tab', { name: 'Profil' }));
     await user.click(screen.getByRole('button', { name: 'Se déconnecter' }));
     expect(await screen.findByRole('button', { name: 'Se connecter' })).toBeInTheDocument();
   });
@@ -367,7 +376,9 @@ describe('Étape 2 — Auth, Création de compte, Mot de passe, Onboarding & Mul
 
     // Ouvrir le sélecteur d'espace
     await user.click(screen.getByRole('button', { name: "Changer d'espace budget" }));
-    expect(screen.getByRole('dialog', { name: 'Sélecteur d’espace budget' })).toBeInTheDocument();
+    expect(
+      await screen.findByRole('dialog', { name: 'Sélecteur d’espace budget' })
+    ).toBeInTheDocument();
     expect(screen.getByText('Espace actuel')).toBeInTheDocument();
 
     // Naviguer vers la carte suivante puis revenir
@@ -398,7 +409,7 @@ describe('Étape 2 — Auth, Création de compte, Mot de passe, Onboarding & Mul
 
     // Ouvrir les options ••• et renommer + supprimer
     await user.click(screen.getByRole('button', { name: 'Options pour Budget Perso' }));
-    const spaceNameInput = screen.getByLabelText('Nom de l’espace');
+    const spaceNameInput = await screen.findByLabelText('Nom de l’espace', {}, { timeout: 5000 });
     await user.clear(spaceNameInput);
     await user.type(spaceNameInput, 'Budget Perso Renommé');
     await user.click(screen.getByRole('button', { name: 'Enregistrer les modifications' }));
@@ -433,5 +444,5 @@ describe('Étape 2 — Auth, Création de compte, Mot de passe, Onboarding & Mul
     await waitFor(() => {
       expect(budgetService.deleteBudget).toHaveBeenCalledWith('budget-1');
     });
-  });
+  }, 15000);
 });

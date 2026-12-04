@@ -574,44 +574,48 @@ export function BudgetSettingsSheet({
           onClose();
         }}
       />
-      <BudgetTemplatesSheet
-        isOpen={isTemplatesOpen}
-        onClose={() => setIsTemplatesOpen(false)}
-        budgetId={currentBudget?.id ?? null}
-        activePeriodId={
-          activePeriod && currentBudget && activePeriod.budgetId === currentBudget.id
-            ? activePeriod.id
-            : null
-        }
-        activePeriodLabel={
-          activePeriod && currentBudget && activePeriod.budgetId === currentBudget.id
-            ? activePeriod.label
-            : undefined
-        }
-        availableEnvelopes={activeEnvelopes
-          .filter((e) => e.pillar === 'variable_envelope' || e.pillar === 'savings')
-          .map((e) => ({
-            id: e.id,
-            pillar: e.pillar as 'variable_envelope' | 'savings',
-            name: e.name,
-            icon: e.icon,
-            color: e.color,
-            allocatedAmount: e.allocatedAmount,
-            ...(e.linkedGoalId ? { linkedGoalId: e.linkedGoalId } : {})
-          }))}
-      />
-      <PayeeRulesSheet
-        isOpen={isPayeeRulesOpen}
-        onClose={() => setIsPayeeRulesOpen(false)}
-        budgetId={currentBudget?.id ?? null}
-        availableEnvelopes={activeEnvelopes
-          .filter((e) => e.pillar === 'variable_envelope')
-          .map((e) => ({ id: e.id, name: e.name, icon: e.icon }))}
-      />
-      <ApplePayShortcutGuideSheet
-        isOpen={isApplePayGuideOpen}
-        onClose={() => setIsApplePayGuideOpen(false)}
-      />
+      {isAdvancedMode ? (
+        <>
+          <BudgetTemplatesSheet
+            isOpen={isTemplatesOpen}
+            onClose={() => setIsTemplatesOpen(false)}
+            budgetId={currentBudget?.id ?? null}
+            activePeriodId={
+              activePeriod && currentBudget && activePeriod.budgetId === currentBudget.id
+                ? activePeriod.id
+                : null
+            }
+            activePeriodLabel={
+              activePeriod && currentBudget && activePeriod.budgetId === currentBudget.id
+                ? activePeriod.label
+                : undefined
+            }
+            availableEnvelopes={activeEnvelopes
+              .filter((e) => e.pillar === 'variable_envelope' || e.pillar === 'savings')
+              .map((e) => ({
+                id: e.id,
+                pillar: e.pillar as 'variable_envelope' | 'savings',
+                name: e.name,
+                icon: e.icon,
+                color: e.color,
+                allocatedAmount: e.allocatedAmount,
+                ...(e.linkedGoalId ? { linkedGoalId: e.linkedGoalId } : {})
+              }))}
+          />
+          <PayeeRulesSheet
+            isOpen={isPayeeRulesOpen}
+            onClose={() => setIsPayeeRulesOpen(false)}
+            budgetId={currentBudget?.id ?? null}
+            availableEnvelopes={activeEnvelopes
+              .filter((e) => e.pillar === 'variable_envelope')
+              .map((e) => ({ id: e.id, name: e.name, icon: e.icon }))}
+          />
+          <ApplePayShortcutGuideSheet
+            isOpen={isApplePayGuideOpen}
+            onClose={() => setIsApplePayGuideOpen(false)}
+          />
+        </>
+      ) : null}
     </BottomSheet>
   );
 }

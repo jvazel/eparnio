@@ -1,5 +1,18 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen, within } from '@testing-library/react';
+import type { ReactElement } from 'react';
+import { render as rtlRender, screen, within } from '@testing-library/react';
+
+function render(ui: ReactElement) {
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false } }
+  });
+  const result = rtlRender(<QueryClientProvider client={client}>{ui}</QueryClientProvider>);
+  return {
+    ...result,
+    rerender: (nextUi: ReactElement) =>
+      result.rerender(<QueryClientProvider client={client}>{nextUi}</QueryClientProvider>)
+  };
+}
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { computeSinkingFundInfo } from '../features/savings/sinkingFund';
@@ -531,7 +544,7 @@ describe('Intégration App — Onglet Epargne complet', () => {
 
     // Créer l'objectif via le FAB (+)
     await user.click(screen.getByRole('button', { name: 'Ajouter un objectif d’épargne' }));
-    await user.type(screen.getByLabelText('Montant en euros'), '5000');
+    await user.type(await screen.findByLabelText('Montant en euros'), '5000');
     await user.type(screen.getByLabelText('Épargne déjà constituée (optionnel)'), '300');
     await user.type(screen.getByLabelText('Nom'), 'Voyage Bali');
     await user.click(screen.getByRole('button', { name: 'Ajouter' }));

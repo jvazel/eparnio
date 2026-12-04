@@ -73,7 +73,7 @@ describe('Étape 50 — QuickAddExpenseSheet (Saisie Vocale & Langage Naturel)',
 
     const input = screen.getByLabelText(/Saisie express/i);
     await user.type(input, '42,50 € Carrefour courses');
-    await user.click(screen.getByRole('button', { name: 'Appliquer' }));
+    await user.click(screen.getByRole('button', { name: /appliquer/i }));
 
     expect(screen.getByText('Détecté :')).toBeInTheDocument();
     expect(screen.getByDisplayValue('Carrefour')).toBeInTheDocument();

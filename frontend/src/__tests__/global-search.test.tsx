@@ -50,7 +50,7 @@ describe('GlobalSearchModal', () => {
       expect(searchSpy).toHaveBeenCalledWith('budget-1', {
         q: 'Garantie',
         type: 'all',
-        limit: 30
+        limit: 50
       });
     });
 

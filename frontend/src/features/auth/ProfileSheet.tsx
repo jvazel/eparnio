@@ -97,8 +97,13 @@ export function ProfileSheet({ isOpen, onClose, onProfileSaved }: ProfileSheetPr
   const [activeSection, setActiveSection] = useState<'profile' | 'security' | 'alerts'>('profile');
 
   useEffect(() => {
-    if (isOpen && user) {
+    if (isOpen) {
       setActiveSection('profile');
+    }
+  }, [isOpen]);
+
+  useEffect(() => {
+    if (isOpen && user) {
       setDisplayName(user.displayName);
       setAvatarEmoji(user.avatarEmoji);
       setBudgetStartDay(user.preferences.budgetStartDay);

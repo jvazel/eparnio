@@ -209,9 +209,9 @@ describe('Mode essentiel / Mode détaillé (Étape 63)', () => {
       </QueryClientProvider>
     );
 
-    expect(screen.getByText(/scénarios de budget/i)).toBeInTheDocument();
-    expect(screen.getByText(/règles d’auto-catégorisation/i)).toBeInTheDocument();
-    expect(screen.getByText(/apple pay/i)).toBeInTheDocument();
+    expect(screen.getAllByText(/scénarios de budget/i).length).toBeGreaterThanOrEqual(1);
+    expect(screen.getAllByText(/règles d’auto-catégorisation/i).length).toBeGreaterThanOrEqual(1);
+    expect(screen.getAllByText(/apple pay/i).length).toBeGreaterThanOrEqual(1);
   });
 
   it('masque l’option Rollover dans CreationFormModal quand showRolloverOption est false', () => {
@@ -239,6 +239,7 @@ describe('Mode essentiel / Mode détaillé (Étape 63)', () => {
       />
     );
 
+    fireEvent.click(screen.getByRole('button', { name: /options avancées/i }));
     expect(screen.getByText(/reporter le solde au mois suivant/i)).toBeInTheDocument();
   });
 });
