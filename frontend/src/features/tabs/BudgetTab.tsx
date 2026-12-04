@@ -241,15 +241,8 @@ export function BudgetTab({
     }
   });
 
-  const showWeeklyDigest = resolvedLayout.isCustom
-    ? !resolvedLayout.hiddenSet.has('weekly_digest')
-    : true;
-  const showTags = resolvedLayout.isCustom ? !resolvedLayout.hiddenSet.has('tags') : true;
   const showMilestones = resolvedLayout.isCustom
     ? !resolvedLayout.hiddenSet.has('habit_milestones')
-    : budgetViewMode === 'advanced';
-  const showCheckingAccount = resolvedLayout.isCustom
-    ? !resolvedLayout.hiddenSet.has('checking_account')
     : budgetViewMode === 'advanced';
 
   const gettingStartedChecklist = useMemo(
@@ -324,27 +317,6 @@ export function BudgetTab({
         </div>
       </div>
 
-      {activePeriod && budgetViewMode === 'advanced' && (
-        <div className="grid grid-cols-2 gap-2">
-          <button
-            type="button"
-            onClick={onOpenWhatIf}
-            className="py-2.5 px-3 rounded-2xl bg-gradient-to-r from-violet-600 to-blue-600 text-white text-xs font-semibold shadow-sm flex items-center justify-center gap-1.5"
-          >
-            <span>✨</span>
-            <span>Simuler un achat</span>
-          </button>
-          <button
-            type="button"
-            onClick={onOpenWrapped}
-            className="py-2.5 px-3 rounded-2xl bg-gradient-to-r from-fuchsia-600 to-cyan-500 text-white text-xs font-semibold shadow-sm flex items-center justify-center gap-1.5"
-          >
-            <span>🎉</span>
-            <span>Bilan annuel</span>
-          </button>
-        </div>
-      )}
-
       <div key={effectiveBudgetSubView} className="animate-eparnio-fade-in space-y-4">
         <Suspense fallback={<TabSkeleton />}>
         {effectiveBudgetSubView === 'aujourdhui' ? (
@@ -397,9 +369,6 @@ export function BudgetTab({
               onDismiss={(id) => setDisclosureState(dismissNudge(id))}
             />
           ) : null}
-          {weeklyDigest && showWeeklyDigest ? (
-            <WeeklyDigestCard digest={weeklyDigest} onOpenDigest={onOpenWeeklyDigest} />
-          ) : null}
           <MonthlyInsights
             analytics={resolvedAnalytics}
             envelopes={envelopes}
@@ -413,6 +382,8 @@ export function BudgetTab({
             onOpenMonthClosing={onOpenMonthClosing}
             onOpenCsvImport={onOpenCsvImport}
             onOpenBalanceReconcile={onOpenBalanceReconcile}
+            onOpenWhatIf={activePeriod ? onOpenWhatIf : undefined}
+            onOpenWrapped={activeBudget ? onOpenWrapped : undefined}
             anomalies={anomalies}
             onDismissAnomaly={onDismissAnomaly}
             onExportCsv={onExportCsv}
@@ -441,16 +412,22 @@ export function BudgetTab({
             onApplyRecalibration={async (envelopeId, suggestedAllocated) => {
               await applyRecalibrationMutation.mutateAsync({ envelopeId, suggestedAllocated });
             }}
+            weeklyDigest={weeklyDigest}
+            onOpenWeeklyDigest={onOpenWeeklyDigest}
+            tags={tags}
+            onSelectTag={onSelectTag}
+            activeBalance={activeBalance}
+            checkingAccountNode={
+              activeBudget && activePeriod ? (
+                <CheckingAccountCard
+                  budgetId={activeBudget.id}
+                  periodId={activePeriod.id}
+                  budgetName={activeBudget.name}
+                  currentBalance={activeBalance}
+                />
+              ) : undefined
+            }
           />
-          {showTags ? <TagAnalyticsCard tags={tags} onSelectTag={onSelectTag} /> : null}
-          {activeBudget && activePeriod && showCheckingAccount && (
-            <CheckingAccountCard
-              budgetId={activeBudget.id}
-              periodId={activePeriod.id}
-              budgetName={activeBudget.name}
-              currentBalance={activeBalance}
-            />
-          )}
           <ViewModeSwitchCard
             budgetViewMode={budgetViewMode}
             isSwitching={updateDashboardLayoutMutation.isPending}

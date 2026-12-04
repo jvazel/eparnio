@@ -2267,3 +2267,35 @@
 - [x] **3. Tests & Documentation :**
   * Mettre à jour `frontend/src/__tests__/dashboardLayout.test.tsx` (vérifier que `resolveDashboardLayout(undefined, 'essential')` masque bien `serenity_score` et `allocation_donut`, tandis que `pilotage` et `complete` les affichent).
   * Exécuter `npm run typecheck && npm run test:coverage && npm run build` (0 erreur, 0 régression) et mettre à jour `ROADMAP.md`, `ARCHITECTURE.md` et `USER_GUIDE.md`.
+
+
+---
+
+## Étape 103 : Simplification de `Budget → Synthèse` — Ruban KPI Horizontal & Sections Pliables *(100 % Frontend — Zéro Recompilation Android)*
+
+> **Objectif :** Supprimer la double navigation imbriquée et l'effet de scroll vertical interminable en mode **Détaillé** sur `Budget → Synthèse`, en remplaçant la 2e barre de sous-onglets (`Essentiel / Pilotage / Tendances / Foyer`) par un **ruban KPI horizontal scannable en 2 secondes** et **4 sections pliables** avec résumés dynamiques et badges d'alerte, tout en préservant à 100 % la simplicité du mode **Essentiel** et la compatibilité avec `BudgetDashboardConfigSheet`.
+
+- [x] **1. Catégorisation par Section dans le Registre (`frontend/src/features/analytics/dashboardWidgets.ts`) :**
+  * Ajouter un champ `section: 'essential' | 'health' | 'trends' | 'tools'` à `DashboardWidgetDefinition` dans `DASHBOARD_WIDGET_REGISTRY` :
+    * `essential` (*L'essentiel du mois*) : `cash_flow`, `daily_budget`, `zero_based_banner`, `member_breakdown`, `shared_activity`.
+    * `health` (*Santé & Enveloppes*) : `envelopes_at_risk`, `anomalies`, `envelope_breakdown`, `envelope_recalibration`, `allocation_donut`, `serenity_score`.
+    * `trends` (*Tendances & Habitudes*) : `pace_projection`, `trends`, `tags`, `weekly_digest`, `habit_milestones`.
+    * `tools` (*Outils & Actions*) : `checking_account`, `export_actions`.
+  * Conserver intégralement la compatibilité ascendante avec `dashboardLayout` (`order`, `hidden`, `hiddenSubViews`) et les 3 presets (`Essentiel`, `Pilotage`, `Complet`).
+- [x] **2. Ruban KPI Horizontal (`frontend/src/features/analytics/BudgetKpiStrip.tsx`) :**
+  * Créer un carrousel horizontal tactile (`overflow-x-auto snap-x snap-mandatory`, sans barre de défilement visible) affiché en haut de `Budget → Synthèse` avec des tuiles compactes (`min-w-[136px]`, `tabular-nums`) :
+    1. **Reste à vivre** (`remainingToLive`),
+    2. **Budget / jour** (`dailyBudget.amountPerDay` + jours restants),
+    3. **Base Zéro** (`0 € équilibré ✓` ou `X € à répartir` ouvrant l'équilibrage rapide),
+    4. **Sérénité** (`score / 100`, ouvrant directement `SerenityDetailSheet` en mode Détaillé),
+    5. **Solde estimé** (`checkingBalance`, ouvrant la réconciliation si le widget `checking_account` est actif).
+  * Supporter le **Mode Discret**, les **modes clair et sombre**, l'**i18n `FR` / `EN`** et les cibles tactiles ≥ `44px`.
+- [x] **3. Composant `CollapsibleSection` & Refonte de `BudgetTab` / `MonthlyInsights` (`CollapsibleSection.tsx`, `MonthlyInsights.tsx`, `BudgetTab.tsx`) :**
+  * Créer un composant accessible `CollapsibleSection.tsx` (`button` `aria-expanded`, `min-h-[48px]`, icône, titre, résumé dynamique ou badge d'alerte lorsque la section est pliée, chevron animé), avec mémorisation de l'état ouvert/plié dans `sessionStorage`.
+  * Supprimer la 2e barre de sous-onglets (`Essentiel / Pilotage / Tendances / Foyer`) dans `MonthlyInsights.tsx` et regrouper les widgets visibles par section :
+    * **En mode `Essentiel` :** afficher directement la section *L'essentiel du mois* sans en-tête d'accordéon superflu (conserve la sobriété de l'étape 102).
+    * **En mode `Détaillé` / `Pilotage` :** *L'essentiel du mois* ouverte par défaut ; *Santé & Enveloppes* pliée par défaut (ou badge rouge `N alerte(s)` si enveloppes sous tension / anomalies) ; *Tendances & Habitudes* et *Outils & Actions* pliées par défaut.
+  * Rapatrier `WeeklyDigestCard`, `TagAnalyticsCard`, `CheckingAccountCard` ainsi que les actions **✨ Simuler un achat** (`What-If`) et **🎉 Bilan annuel** (`Wrapped`) dans leurs sections respectives de `Budget → Synthèse` afin qu'ils n'encombrent plus les sous-vues *Calendrier* et *Patrimoine*.
+- [x] **4. Tests (Nouveaux tests & Non-régression) & Documentation :**
+  * **Tests Frontend (`frontend/src/__tests__/budgetCollapsibleSections.test.tsx`) :** rendu de `BudgetKpiStrip` (mode essentiel vs détaillé, mode discret, clics d'action), ouverture/fermeture et persistance `sessionStorage` de `CollapsibleSection`, affichage du badge d'alerte sur *Santé & Enveloppes*, absence des boutons `What-If`/`Wrapped` sur *Calendrier* et *Patrimoine*, et parité i18n `FR`/`EN` (`i18nParity.test.ts`).
+  * **Non-régression & Documentation :** Exécuter `npm run typecheck && npm run test:coverage && npm run build` (0 erreur, 0 régression) et mettre à jour `ROADMAP.md`, `ARCHITECTURE.md` et `USER_GUIDE.md`.

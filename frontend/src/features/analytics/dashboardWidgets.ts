@@ -7,14 +7,24 @@ import type {
 
 export type DashboardPresetId = 'essential' | 'pilotage' | 'complete';
 
+export type DashboardSectionId = 'essential' | 'health' | 'trends' | 'tools';
+
 export interface DashboardWidgetDefinition {
   id: DashboardWidgetId;
   label: string;
   description: string;
   category: 'essential' | 'pilotage' | 'advanced';
+  section: DashboardSectionId;
   requiresSharedBudget?: boolean;
   defaultVisibleInEssential: boolean;
 }
+
+export const DASHBOARD_SECTION_ORDER: readonly DashboardSectionId[] = [
+  'essential',
+  'health',
+  'trends',
+  'tools'
+] as const;
 
 export const DASHBOARD_WIDGET_REGISTRY: readonly DashboardWidgetDefinition[] = [
   {
@@ -22,6 +32,7 @@ export const DASHBOARD_WIDGET_REGISTRY: readonly DashboardWidgetDefinition[] = [
     label: 'Entrées et sorties',
     description: 'Synthèse Revenus, Fixes, Variables, Épargne et Restant',
     category: 'essential',
+    section: 'essential',
     defaultVisibleInEssential: true
   },
   {
@@ -29,6 +40,7 @@ export const DASHBOARD_WIDGET_REGISTRY: readonly DashboardWidgetDefinition[] = [
     label: 'Budget quotidien',
     description: 'Jours restants et montant disponible par jour',
     category: 'essential',
+    section: 'essential',
     defaultVisibleInEssential: true
   },
   {
@@ -36,6 +48,7 @@ export const DASHBOARD_WIDGET_REGISTRY: readonly DashboardWidgetDefinition[] = [
     label: 'Équilibre Base Zéro',
     description: 'Reste à attribuer et assistant d’équilibrage 1 tap',
     category: 'essential',
+    section: 'essential',
     defaultVisibleInEssential: true
   },
   {
@@ -43,6 +56,7 @@ export const DASHBOARD_WIDGET_REGISTRY: readonly DashboardWidgetDefinition[] = [
     label: 'Répartition 50/30/20',
     description: 'Part des dépenses par rapport aux revenus et cibles',
     category: 'pilotage',
+    section: 'health',
     defaultVisibleInEssential: false
   },
   {
@@ -50,6 +64,7 @@ export const DASHBOARD_WIDGET_REGISTRY: readonly DashboardWidgetDefinition[] = [
     label: 'Indice de Sérénité',
     description: 'Score budgétaire 0–100 et conseils bienveillants',
     category: 'pilotage',
+    section: 'health',
     defaultVisibleInEssential: false
   },
   {
@@ -57,6 +72,7 @@ export const DASHBOARD_WIDGET_REGISTRY: readonly DashboardWidgetDefinition[] = [
     label: 'Détails des enveloppes',
     description: 'Répartition du budget consommé par enveloppe',
     category: 'pilotage',
+    section: 'health',
     defaultVisibleInEssential: false
   },
   {
@@ -64,6 +80,7 @@ export const DASHBOARD_WIDGET_REGISTRY: readonly DashboardWidgetDefinition[] = [
     label: 'Recalibrage intelligent',
     description: 'Suggestions d’ajustement basées sur les 3 derniers mois',
     category: 'pilotage',
+    section: 'health',
     defaultVisibleInEssential: false
   },
   {
@@ -71,6 +88,7 @@ export const DASHBOARD_WIDGET_REGISTRY: readonly DashboardWidgetDefinition[] = [
     label: 'Enveloppes sous tension',
     description: 'Alertes sur les enveloppes proches du plafond',
     category: 'pilotage',
+    section: 'health',
     defaultVisibleInEssential: false
   },
   {
@@ -78,6 +96,7 @@ export const DASHBOARD_WIDGET_REGISTRY: readonly DashboardWidgetDefinition[] = [
     label: 'Projection fin de mois',
     description: 'Rythme de dépense (burn rate) et atterrissage estimé',
     category: 'pilotage',
+    section: 'trends',
     defaultVisibleInEssential: false
   },
   {
@@ -85,6 +104,7 @@ export const DASHBOARD_WIDGET_REGISTRY: readonly DashboardWidgetDefinition[] = [
     label: 'Tendances multi-mois',
     description: 'Évolution des flux sur les derniers mois',
     category: 'pilotage',
+    section: 'trends',
     defaultVisibleInEssential: false
   },
   {
@@ -92,6 +112,7 @@ export const DASHBOARD_WIDGET_REGISTRY: readonly DashboardWidgetDefinition[] = [
     label: 'Dépenses atypiques',
     description: 'Détection préventive des écarts inhabituels',
     category: 'pilotage',
+    section: 'health',
     defaultVisibleInEssential: false
   },
   {
@@ -99,6 +120,7 @@ export const DASHBOARD_WIDGET_REGISTRY: readonly DashboardWidgetDefinition[] = [
     label: 'Suivi par tags',
     description: 'Croisement multi-enveloppes par étiquettes #',
     category: 'advanced',
+    section: 'trends',
     defaultVisibleInEssential: false
   },
   {
@@ -106,6 +128,7 @@ export const DASHBOARD_WIDGET_REGISTRY: readonly DashboardWidgetDefinition[] = [
     label: 'Bilan par membre',
     description: 'Apports et dépenses de chacun en budget commun',
     category: 'essential',
+    section: 'essential',
     requiresSharedBudget: true,
     defaultVisibleInEssential: true
   },
@@ -114,6 +137,7 @@ export const DASHBOARD_WIDGET_REGISTRY: readonly DashboardWidgetDefinition[] = [
     label: 'Activité partagée',
     description: 'Dernières actions du foyer en budget commun',
     category: 'essential',
+    section: 'essential',
     requiresSharedBudget: true,
     defaultVisibleInEssential: true
   },
@@ -122,6 +146,7 @@ export const DASHBOARD_WIDGET_REGISTRY: readonly DashboardWidgetDefinition[] = [
     label: 'Point du dimanche',
     description: 'Bilan hebdomadaire bienveillant',
     category: 'advanced',
+    section: 'trends',
     defaultVisibleInEssential: false
   },
   {
@@ -129,6 +154,7 @@ export const DASHBOARD_WIDGET_REGISTRY: readonly DashboardWidgetDefinition[] = [
     label: 'Jalons de régularité',
     description: 'Suivi de vos habitudes de saisie',
     category: 'advanced',
+    section: 'trends',
     defaultVisibleInEssential: false
   },
   {
@@ -136,6 +162,7 @@ export const DASHBOARD_WIDGET_REGISTRY: readonly DashboardWidgetDefinition[] = [
     label: 'Solde du compte courant',
     description: 'Réconciliation manuelle avec votre compte',
     category: 'advanced',
+    section: 'tools',
     defaultVisibleInEssential: false
   },
   {
@@ -143,9 +170,19 @@ export const DASHBOARD_WIDGET_REGISTRY: readonly DashboardWidgetDefinition[] = [
     label: 'Export & sauvegarde',
     description: 'Export CSV, PDF et sauvegarde JSON',
     category: 'advanced',
+    section: 'tools',
     defaultVisibleInEssential: false
   }
 ] as const;
+
+export const WIDGET_SECTION_MAP: Record<DashboardWidgetId, DashboardSectionId> =
+  DASHBOARD_WIDGET_REGISTRY.reduce(
+    (acc, widget) => {
+      acc[widget.id] = widget.section;
+      return acc;
+    },
+    {} as Record<DashboardWidgetId, DashboardSectionId>
+  );
 
 export const ALL_DASHBOARD_WIDGET_IDS: readonly DashboardWidgetId[] =
   DASHBOARD_WIDGET_REGISTRY.map((item) => item.id);

@@ -184,7 +184,30 @@ export const analyticsDomainFr = {
   milestonesTitle: 'Mes jalons de régularité',
   milestonesSubtitle: 'Progresse à ton rythme, sans remise à zéro',
   milestonesNext: 'Prochain palier : {{title}}',
-  milestonesAllUnlocked: 'Bravo ! Tous les jalons de régularité sont atteints.'
+  milestonesAllUnlocked: 'Bravo ! Tous les jalons de régularité sont atteints.',
+
+  // BudgetKpiStrip & CollapsibleSection (Étape 103)
+  kpiStripAria: 'Indicateurs clés du mois',
+  kpiRemainingToLive: 'Reste à vivre',
+  kpiDailyBudget: 'Budget / jour',
+  kpiOneDayLeft: '1 jour restant',
+  kpiDaysLeft: '{{days}} j restants',
+  kpiZeroBased: 'Base Zéro',
+  kpiBalancedOk: '0 € ✓',
+  kpiSerenity: 'Sérénité',
+  kpiCheckingBalance: 'Solde estimé',
+  sectionEssentialTitle: "L'essentiel du mois",
+  sectionEssentialSummary: 'Restant : {{amount}}',
+  sectionHealthTitle: 'Santé & Enveloppes',
+  sectionHealthSummary: 'Répartition, enveloppes et sérénité',
+  sectionHealthAlertSingle: '1 alerte',
+  sectionHealthAlertPlural: '{{count}} alertes',
+  sectionTrendsTitle: 'Tendances & Habitudes',
+  sectionTrendsSummary: 'Projections, historique et tags',
+  sectionToolsTitle: 'Outils & Actions',
+  sectionToolsSummary: 'Simulateur, Bilan annuel, Exports',
+  whatIfQuickBtn: 'Simuler un achat',
+  wrappedQuickBtn: 'Bilan annuel'
 } as const;
 
 export const analyticsDomainEn: Record<keyof typeof analyticsDomainFr, string> = {
@@ -370,5 +393,28 @@ export const analyticsDomainEn: Record<keyof typeof analyticsDomainFr, string> =
   milestonesTitle: 'My consistency milestones',
   milestonesSubtitle: 'Progress at your own pace, never reset',
   milestonesNext: 'Next milestone: {{title}}',
-  milestonesAllUnlocked: 'Well done! All consistency milestones are unlocked.'
+  milestonesAllUnlocked: 'Well done! All consistency milestones are unlocked.',
+
+  // BudgetKpiStrip & CollapsibleSection (Étape 103)
+  kpiStripAria: 'Key monthly indicators',
+  kpiRemainingToLive: 'Left to live',
+  kpiDailyBudget: 'Daily budget',
+  kpiOneDayLeft: '1 day left',
+  kpiDaysLeft: '{{days}} days left',
+  kpiZeroBased: 'Zero-Based',
+  kpiBalancedOk: '€0 ✓',
+  kpiSerenity: 'Serenity',
+  kpiCheckingBalance: 'Est. balance',
+  sectionEssentialTitle: 'Monthly essentials',
+  sectionEssentialSummary: 'Remaining: {{amount}}',
+  sectionHealthTitle: 'Health & Envelopes',
+  sectionHealthSummary: 'Breakdown, envelopes & serenity',
+  sectionHealthAlertSingle: '1 alert',
+  sectionHealthAlertPlural: '{{count}} alerts',
+  sectionTrendsTitle: 'Trends & Habits',
+  sectionTrendsSummary: 'Projections, history & tags',
+  sectionToolsTitle: 'Tools & Actions',
+  sectionToolsSummary: 'Simulator, Annual Wrapped, Exports',
+  whatIfQuickBtn: 'Simulate a purchase',
+  wrappedQuickBtn: 'Annual Wrapped'
 };

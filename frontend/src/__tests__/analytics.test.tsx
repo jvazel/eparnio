@@ -7,10 +7,7 @@ import { AllocationDonutCard } from '../features/analytics/AllocationDonut';
 import { CashFlowSummaryCard } from '../features/analytics/CashFlowSummaryCard';
 import { DailyBudgetCard } from '../features/analytics/DailyBudgetCard';
 import { MemberBreakdownCard } from '../features/analytics/MemberBreakdownCard';
-import {
-  BUDGET_SUBTAB_STORAGE_KEY,
-  MonthlyInsights
-} from '../features/analytics/MonthlyInsights';
+import { MonthlyInsights } from '../features/analytics/MonthlyInsights';
 import { TrendsCard } from '../features/analytics/TrendsCard';
 import { EnvelopeBreakdownCard } from '../features/analytics/EnvelopeBreakdownCard';
 import { ZeroBasedBanner } from '../features/budget/ZeroBasedBanner';
@@ -613,39 +610,36 @@ describe('Onglet Budget — Composants analytiques Finzee', () => {
       />
     );
 
-    const tablist = screen.getByRole('tablist', { name: 'Sections du budget' });
-    expect(tablist).toHaveClass('dark:bg-slate-800/90');
+    // La 2e barre d'onglets a été remplacée par le ruban KPI + sections pliables
+    expect(screen.queryByRole('tablist', { name: 'Sections du budget' })).not.toBeInTheDocument();
+    expect(screen.getByTestId('budget-kpi-strip')).toBeInTheDocument();
 
-    const essentielTab = screen.getByRole('tab', { name: 'Essentiel' });
-    const pilotageTab = screen.getByRole('tab', { name: 'Pilotage' });
-    const tendancesTab = screen.getByRole('tab', { name: 'Tendances' });
-    const foyerTab = screen.getByRole('tab', { name: 'Foyer' });
+    const essentialBtn = screen.getByRole('button', { name: /L'essentiel du mois/i });
+    const healthBtn = screen.getByRole('button', { name: /Santé & Enveloppes/i });
+    const trendsBtn = screen.getByRole('button', { name: /Tendances & Habitudes/i });
 
-    expect(essentielTab).toHaveAttribute('aria-selected', 'true');
-    expect(essentielTab).toHaveClass('dark:bg-slate-900', 'dark:text-violet-300');
+    expect(essentialBtn).toHaveAttribute('aria-expanded', 'true');
+    expect(healthBtn).toHaveAttribute('aria-expanded', 'false');
+    expect(trendsBtn).toHaveAttribute('aria-expanded', 'false');
+
     expect(screen.getByText("Entrées et sorties d'argent")).toBeInTheDocument();
+    expect(screen.getByText('Bilan par membre')).toBeInTheDocument();
     expect(screen.queryByText('Projection de fin de mois')).not.toBeInTheDocument();
 
-    // Navigation clavier (ArrowRight -> Pilotage, End -> Foyer, Home -> Essentiel)
-    essentielTab.focus();
-    fireEvent.keyDown(essentielTab, { key: 'ArrowRight' });
-    expect(pilotageTab).toHaveAttribute('aria-selected', 'true');
-    expect(document.activeElement).toBe(pilotageTab);
-    expect(screen.getByText('Projection de fin de mois')).toBeInTheDocument();
-    expect(screen.getByText('Avancement du mois vs Enveloppes')).toBeInTheDocument();
-    expect(screen.getByText("Santé de l'épargne")).toBeInTheDocument();
-    expect(screen.getByText('Détails des enveloppes')).toBeInTheDocument();
-    expect(sessionStorage.getItem(BUDGET_SUBTAB_STORAGE_KEY)).toBe('pilotage');
-
-    fireEvent.keyDown(pilotageTab, { key: 'End' });
-    expect(foyerTab).toHaveAttribute('aria-selected', 'true');
-    expect(document.activeElement).toBe(foyerTab);
-    expect(screen.getByText('Bilan par membre')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: /Calculateur 50\/50 & Prorata/i }));
     expect(onOpenCalculator).toHaveBeenCalledTimes(1);
 
-    fireEvent.keyDown(foyerTab, { key: 'ArrowLeft' });
-    expect(tendancesTab).toHaveAttribute('aria-selected', 'true');
+    // Ouverture de Santé & Enveloppes
+    await user.click(healthBtn);
+    expect(healthBtn).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByText('Détails des enveloppes')).toBeInTheDocument();
+
+    // Ouverture de Tendances & Habitudes
+    await user.click(trendsBtn);
+    expect(trendsBtn).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByText('Projection de fin de mois')).toBeInTheDocument();
+    expect(screen.getByText('Avancement du mois vs Enveloppes')).toBeInTheDocument();
+    expect(screen.getByText("Santé de l'épargne")).toBeInTheDocument();
     expect(
       screen.getByText(
         'Vos tendances apparaîtront dès que plusieurs mois budgétaires seront enregistrés.'
@@ -664,11 +658,7 @@ describe('Onglet Budget — Composants analytiques Finzee', () => {
     );
     expect(screen.getByText('Évolution sur 2 mois')).toBeInTheDocument();
 
-    fireEvent.keyDown(tendancesTab, { key: 'ArrowRight' });
-    expect(foyerTab).toHaveAttribute('aria-selected', 'true');
-    expect(sessionStorage.getItem(BUDGET_SUBTAB_STORAGE_KEY)).toBe('foyer');
-
-    // Remontage : conserve 'foyer' en budget partagé, mais retombe sur 'essentiel' en budget perso
+    // En budget personnel, le bilan par membre n'est pas affiché
     unmount();
     render(
       <MonthlyInsights
@@ -681,9 +671,7 @@ describe('Onglet Budget — Composants analytiques Finzee', () => {
         budgetViewMode="advanced"
       />
     );
-    expect(screen.queryByRole('tab', { name: 'Foyer' })).not.toBeInTheDocument();
-    expect(screen.getByRole('tab', { name: 'Essentiel' })).toHaveAttribute('aria-selected', 'true');
-    expect(sessionStorage.getItem(BUDGET_SUBTAB_STORAGE_KEY)).toBe('essentiel');
+    expect(screen.queryByText('Bilan par membre')).not.toBeInTheDocument();
   });
 
   it('affiche ZeroBasedBanner interactif (Auto-équilibrer à 0 €, sur-allocation et modes clair/sombre)', async () => {
@@ -929,31 +917,28 @@ describe('Intégration App — Onglet Budget (sans FAB +, analyses API & Bilan M
     // Vérifier absence de bouton flottant + sur l'onglet Budget
     expect(screen.queryByRole('button', { name: /Ajouter/i })).not.toBeInTheDocument();
 
-    // Sous-onglet Essentiel par défaut
+    // Section Essentiel ouverte par défaut + Bilan par membre (budget partagé)
     expect(
       await screen.findByText("Entrées et sorties d'argent", {}, { timeout: 5000 })
     ).toBeInTheDocument();
     expect(analyticsService.getPeriodAnalytics).toHaveBeenCalledWith('period-sept-2025');
     expect(screen.getByText('Gestion du budget quotidien')).toBeInTheDocument();
     expect(await screen.findByText('28 jours')).toBeInTheDocument();
+    expect(screen.getByText('Bilan par membre')).toBeInTheDocument();
+    expect(screen.getAllByText('Camille').length).toBeGreaterThanOrEqual(1);
+
+    // Section Santé & Enveloppes (pliable)
+    await user.click(screen.getByRole('button', { name: /Santé & Enveloppes/i }));
     expect(screen.getByText('Part des dépenses par rapport aux revenus')).toBeInTheDocument();
     expect(screen.getByText('83.7%')).toBeInTheDocument();
+    expect(screen.getByText('Détails des enveloppes')).toBeInTheDocument();
 
-    // Sous-onglet Pilotage
-    await user.click(screen.getByRole('tab', { name: 'Pilotage' }));
+    // Section Tendances & Habitudes (pliable)
+    await user.click(screen.getByRole('button', { name: /Tendances & Habitudes/i }));
     expect(screen.getByText('Projection de fin de mois')).toBeInTheDocument();
     expect(screen.getByText('Avancement du mois vs Enveloppes')).toBeInTheDocument();
     expect(screen.getByText("Santé de l'épargne")).toBeInTheDocument();
-    expect(screen.getByText('Détails des enveloppes')).toBeInTheDocument();
-
-    // Sous-onglet Tendances
-    await user.click(screen.getByRole('tab', { name: 'Tendances' }));
     expect(screen.getByText('Évolution multi-mois')).toBeInTheDocument();
-
-    // Sous-onglet Foyer
-    await user.click(screen.getByRole('tab', { name: 'Foyer' }));
-    expect(screen.getByText('Bilan par membre')).toBeInTheDocument();
-    expect(screen.getAllByText('Camille').length).toBeGreaterThanOrEqual(1);
     expect(
       screen.getByRole('button', { name: /Calculateur 50\/50 & Prorata/i })
     ).toBeInTheDocument();
