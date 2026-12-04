@@ -21,6 +21,7 @@ import { BudgetDashboardConfigSheet } from '../analytics/BudgetDashboardConfigSh
 import { ContextualNudgeBanner } from '../analytics/ContextualNudgeBanner';
 import { DASHBOARD_PRESETS, resolveDashboardLayout } from '../analytics/dashboardWidgets';
 import { GettingStartedCard } from '../analytics/GettingStartedCard';
+import { ViewModeSwitchCard } from '../analytics/ViewModeSwitchCard';
 import {
   computeGettingStartedChecklist,
   dismissChecklist,
@@ -193,8 +194,14 @@ export function BudgetTab({
   }, [effectiveBudgetSubView, budgetSubView, onChangeSubView]);
 
   const updateDashboardLayoutMutation = useMutation({
-    mutationFn: async (layout: DashboardLayout | null) => {
-      const updatedUser = await updateMe({ dashboardLayout: layout });
+    mutationFn: async (input: {
+      layout: DashboardLayout | null;
+      budgetViewMode?: 'essential' | 'advanced';
+    }) => {
+      const updatedUser = await updateMe({
+        dashboardLayout: input.layout,
+        ...(input.budgetViewMode ? { budgetViewMode: input.budgetViewMode } : {})
+      });
       updateUser(updatedUser);
     }
   });
@@ -441,6 +448,19 @@ export function BudgetTab({
               currentBalance={activeBalance}
             />
           )}
+          <ViewModeSwitchCard
+            budgetViewMode={budgetViewMode}
+            isSwitching={updateDashboardLayoutMutation.isPending}
+            onSwitchMode={async (nextMode) => {
+              await updateDashboardLayoutMutation.mutateAsync({
+                layout:
+                  nextMode === 'advanced'
+                    ? DASHBOARD_PRESETS.complete.layout
+                    : DASHBOARD_PRESETS.essential.layout,
+                budgetViewMode: nextMode
+              });
+            }}
+          />
           <div className="flex justify-center pt-1 pb-2">
             <button
               type="button"
@@ -480,8 +500,11 @@ export function BudgetTab({
       budgetViewMode={budgetViewMode}
       isSharedBudget={resolvedAnalytics.budgetType === 'shared'}
       isSaving={updateDashboardLayoutMutation.isPending}
-      onSave={async (layout) => {
-        await updateDashboardLayoutMutation.mutateAsync(layout);
+      onSave={async (layout, nextViewMode) => {
+        await updateDashboardLayoutMutation.mutateAsync({
+          layout,
+          budgetViewMode: nextViewMode
+        });
       }}
     />
     </>

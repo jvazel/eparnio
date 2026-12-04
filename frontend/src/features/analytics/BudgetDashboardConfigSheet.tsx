@@ -24,7 +24,10 @@ export interface BudgetDashboardConfigSheetProps {
   budgetViewMode: BudgetViewMode;
   isSharedBudget: boolean;
   isSaving?: boolean;
-  onSave: (layout: DashboardLayout | null) => Promise<void> | void;
+  onSave: (
+    layout: DashboardLayout | null,
+    nextViewMode?: BudgetViewMode
+  ) => Promise<void> | void;
 }
 
 const WIDGET_MAP = new Map(DASHBOARD_WIDGET_REGISTRY.map((item) => [item.id, item]));
@@ -44,6 +47,7 @@ export function BudgetDashboardConfigSheet({
   const [order, setOrder] = useState<DashboardWidgetId[]>([]);
   const [hidden, setHidden] = useState<DashboardWidgetId[]>([]);
   const [hiddenSubViews, setHiddenSubViews] = useState<DashboardSubViewId[]>([]);
+  const [selectedPreset, setSelectedPreset] = useState<DashboardPresetId | null>(null);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -51,6 +55,7 @@ export function BudgetDashboardConfigSheet({
     setOrder(resolved.order);
     setHidden(Array.from(resolved.hiddenSet));
     setHiddenSubViews(resolved.hiddenSubViews);
+    setSelectedPreset(null);
   }, [isOpen, dashboardLayout, budgetViewMode]);
 
   const visibleWidgetsInList = order.filter((id) => {
@@ -65,6 +70,7 @@ export function BudgetDashboardConfigSheet({
     setOrder([...preset.order]);
     setHidden([...preset.hidden]);
     setHiddenSubViews([...preset.hiddenSubViews]);
+    setSelectedPreset(presetId);
   };
 
   const toggleWidget = (id: DashboardWidgetId) => {
@@ -97,11 +103,20 @@ export function BudgetDashboardConfigSheet({
   };
 
   const handleSave = async () => {
-    await onSave({
-      order,
-      hidden,
-      hiddenSubViews
-    });
+    const nextViewMode: BudgetViewMode | undefined =
+      selectedPreset === 'essential'
+        ? 'essential'
+        : selectedPreset === 'pilotage' || selectedPreset === 'complete'
+          ? 'advanced'
+          : undefined;
+    await onSave(
+      {
+        order,
+        hidden,
+        hiddenSubViews
+      },
+      nextViewMode
+    );
     onClose();
   };
 

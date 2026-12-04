@@ -85,6 +85,13 @@ const PILLAR_FORM_CONFIG: Record<FormPillar, PillarFormConfig> = {
   }
 };
 
+export interface CreationFormPreset {
+  name: string;
+  icon: string;
+  color: string;
+  isRecurring?: boolean;
+}
+
 export interface CreationFormModalProps {
   isOpen: boolean;
   onClose: () => void;
@@ -92,6 +99,7 @@ export interface CreationFormModalProps {
   currentRemainingToAllocate: number;
   defaultDate?: string;
   initialItem?: EnvelopeItem | null;
+  initialPreset?: CreationFormPreset | null;
   members?: BudgetMember[];
   currentUserId?: string;
   isSharedBudget?: boolean;
@@ -112,6 +120,7 @@ export function CreationFormModal({
   currentRemainingToAllocate,
   defaultDate,
   initialItem,
+  initialPreset,
   members = [],
   currentUserId,
   isSharedBudget = false,
@@ -191,9 +200,9 @@ export function CreationFormModal({
       setMemberId(initialItem.memberId ?? currentUserId);
     } else {
       setAmountInput('');
-      setName('');
+      setName(initialPreset?.name ?? '');
       setDateValue(resolvedDefaultDate);
-      setIsRecurring(false);
+      setIsRecurring(Boolean(initialPreset?.isRecurring));
       setIsSubscription(false);
       setShowAdvancedOptions(loadProgressiveDisclosureState().alwaysShowAdvancedFormOptions);
       setHasTouchedSubscription(false);
@@ -203,8 +212,8 @@ export function CreationFormModal({
       setEndDateValue('');
       setRolloverEnabled(false);
       setRolloverMode('positive_only');
-      setIcon(defaultIcon);
-      setColor(defaultColor);
+      setIcon(initialPreset?.icon || defaultIcon);
+      setColor(initialPreset?.color || defaultColor);
       setMemberId(currentUserId);
     }
     setIsConfirmingDelete(false);

@@ -37,6 +37,7 @@ import {
 import { useAuthStore } from '../../store/useAuthStore';
 import { useBudgetStore } from '../../store/useBudgetStore';
 import type { BudgetViewMode, ThemeMode } from '../../types/budget.types';
+import { DASHBOARD_PRESETS } from '../analytics/dashboardWidgets';
 import { downloadRecoveryKeyFile, validateStrongPassword } from '../../utils/format';
 
 export interface ProfileSheetProps {
@@ -179,6 +180,13 @@ export function ProfileSheet({ isOpen, onClose, onProfileSaved }: ProfileSheetPr
 
     setIsSavingProfile(true);
     try {
+      const previousViewMode = user?.preferences.budgetViewMode ?? 'essential';
+      const syncedDashboardLayout =
+        budgetViewMode !== previousViewMode
+          ? budgetViewMode === 'advanced'
+            ? DASHBOARD_PRESETS.complete.layout
+            : DASHBOARD_PRESETS.essential.layout
+          : undefined;
       const updated = await updateMe({
         displayName: displayName.trim(),
         avatarEmoji,
@@ -186,6 +194,7 @@ export function ProfileSheet({ isOpen, onClose, onProfileSaved }: ProfileSheetPr
         theme,
         language,
         budgetViewMode,
+        ...(syncedDashboardLayout ? { dashboardLayout: syncedDashboardLayout } : {}),
         ...(defaultTab !== (user?.preferences.defaultTab ?? 'depenses') ? { defaultTab } : {})
       });
       updateUser(updated);

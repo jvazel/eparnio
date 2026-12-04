@@ -169,7 +169,8 @@ describe('Étape 2 — Auth, Création de compte, Mot de passe, Onboarding & Mul
     await waitFor(() => {
       expect(authService.updateMe).toHaveBeenCalledWith({
         budgetStartDay: 28,
-        hasCompletedOnboarding: true
+        hasCompletedOnboarding: true,
+        defaultTab: 'budget'
       });
     });
 

@@ -15,6 +15,8 @@ import { Card } from '../../components/ui/Card';
 import { useTranslation } from '../../i18n';
 import { getApiErrorMessage } from '../../services/api';
 import { updateMe } from '../../services/auth.service';
+import { listBudgets } from '../../services/budget.service';
+import { bootstrapCurrentPeriod } from '../../services/period.service';
 import { useAuthStore } from '../../store/useAuthStore';
 import { downloadRecoveryKeyFile } from '../../utils/format';
 
@@ -63,8 +65,7 @@ export function OnboardingWizard() {
     setDownloadedRecoveryKey(true);
   };
 
-  const handleFinish = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
+  const finishOnboarding = async (withBootstrap: boolean) => {
     setError(null);
 
     if (!Number.isInteger(budgetStartDay) || budgetStartDay < 1 || budgetStartDay > 31) {
@@ -76,16 +77,47 @@ export function OnboardingWizard() {
     try {
       const updatedUser = await updateMe({
         budgetStartDay,
-        hasCompletedOnboarding: true
+        hasCompletedOnboarding: true,
+        defaultTab: 'budget'
       });
+
+      if (withBootstrap) {
+        try {
+          const budgets = await listBudgets();
+          const primaryBudget = budgets[0];
+          if (primaryBudget) {
+            await bootstrapCurrentPeriod(primaryBudget.id, {
+              monthlyIncome,
+              fixedAmount,
+              groceriesAmount,
+              leisureAmount,
+              savingsAmount
+            });
+          }
+        } catch {
+          // Ne pas bloquer l'accès à l'application si le pré-remplissage échoue
+        }
+      }
+
       updateUser(updatedUser);
       setLastRecoveryKey(null);
-      await queryClient.invalidateQueries({ queryKey: ['budgets'] });
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['budgets'] }),
+        queryClient.invalidateQueries({ queryKey: ['period'] }),
+        queryClient.invalidateQueries({ queryKey: ['envelopes'] }),
+        queryClient.invalidateQueries({ queryKey: ['goals'] }),
+        queryClient.invalidateQueries({ queryKey: ['analytics'] })
+      ]);
     } catch (err) {
       setError(getApiErrorMessage(err, t('onboardingSaveCycleError')));
     } finally {
       setIsSaving(false);
     }
+  };
+
+  const handleFinish = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    await finishOnboarding(false);
   };
 
   return (
@@ -356,11 +388,26 @@ export function OnboardingWizard() {
                       </span>
                       {t('onboardingCelebrateDescAfter')}
                     </p>
-                    <form onSubmit={handleFinish}>
-                      <Button type="submit" fullWidth disabled={isSaving}>
-                        {isSaving ? t('onboardingOpening') : t('onboardingDiscoverBudget')}
+                    <div className="space-y-2.5">
+                      <Button
+                        type="button"
+                        fullWidth
+                        disabled={isSaving}
+                        onClick={() => void finishOnboarding(true)}
+                      >
+                        {isSaving
+                          ? t('onboardingCreatingBudget')
+                          : t('onboardingCreateWithAmounts')}
                       </Button>
-                    </form>
+                      <button
+                        type="button"
+                        disabled={isSaving}
+                        onClick={() => void finishOnboarding(false)}
+                        className="w-full py-1.5 text-center text-xs font-medium text-slate-500 underline-offset-2 hover:underline dark:text-slate-400"
+                      >
+                        {t('onboardingStartEmptyBudget')}
+                      </button>
+                    </div>
                   </div>
                 ) : (
                   <>

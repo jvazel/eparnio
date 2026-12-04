@@ -6,7 +6,7 @@ import { BudgetModel } from '../models/Budget.model';
 import { recalculatePeriodSummary } from '../services/remainingToLive.service';
 import { BudgetPeriodModel, toBudgetPeriodResponse } from '../models/BudgetPeriod.model';
 import { EnvelopeModel, toEnvelopeResponse } from '../models/Envelope.model';
-import { toSavingsGoalResponse } from '../models/SavingsGoal.model';
+import { SavingsGoalModel, toSavingsGoalResponse } from '../models/SavingsGoal.model';
 import { assertBudgetAccess } from '../services/budgetAccess.service';
 import {
   closePeriodAndRollover,
@@ -38,6 +38,14 @@ export const byMonthQuerySchema = z.object({
 export const createPeriodBodySchema = z.object({
   year: z.coerce.number().int().min(2000).max(2100),
   month: z.coerce.number().int().min(1).max(12)
+});
+
+export const bootstrapCurrentPeriodBodySchema = z.object({
+  monthlyIncome: z.coerce.number().finite().min(0).max(1_000_000).default(0),
+  fixedAmount: z.coerce.number().finite().min(0).max(1_000_000).default(0),
+  groceriesAmount: z.coerce.number().finite().min(0).max(1_000_000).default(0),
+  leisureAmount: z.coerce.number().finite().min(0).max(1_000_000).default(0),
+  savingsAmount: z.coerce.number().finite().min(0).max(1_000_000).default(0)
 });
 
 export const closePeriodBodySchema = z.object({
@@ -328,6 +336,167 @@ export async function applyAutoBalanceHandler(
     const { applyAutoBalance } = await import('../services/zeroBasedAutoBalance.service');
     const result = await applyAutoBalance(periodId, userId, targetEnvelopeId, deltaAmount);
     res.status(200).json({ status: 'ok', result });
+  } catch (err) {
+    next(err);
+  }
+}
+
+/**
+ * Pré-remplit atomiquement le premier mois d'un budget à partir des montants du simulateur d'onboarding.
+ * Idempotent : si la période courante contient déjà des enveloppes, aucune duplication n'est effectuée.
+ */
+export async function bootstrapCurrentPeriod(
+  req: Request,
+  res: Response,
+  next: NextFunction
+): Promise<void> {
+  try {
+    const { budgetId } = req.params as z.infer<typeof budgetPeriodParamsSchema>;
+    const {
+      monthlyIncome,
+      fixedAmount,
+      groceriesAmount,
+      leisureAmount,
+      savingsAmount
+    } = req.body as z.infer<typeof bootstrapCurrentPeriodBodySchema>;
+
+    const { budget } = await assertBudgetAccess(budgetId, req.user?.id, { requireWrite: true });
+    const { year, month } = resolveCycleYearMonthForDate(new Date(), budget.budgetStartDay);
+    const period = await getOrCreatePeriodWithRollover(budget, year, month);
+
+    const existingEnvelopes = await loadPeriodPayload(period._id);
+    if (existingEnvelopes.length > 0) {
+      res.status(200).json({
+        status: 'ok',
+        bootstrapped: false,
+        period: toBudgetPeriodResponse(period),
+        envelopes: existingEnvelopes.map(toEnvelopeResponse)
+      });
+      return;
+    }
+
+    const baseDate = period.startDate ?? new Date();
+    const envelopesToCreate: Array<Record<string, unknown>> = [];
+
+    if (monthlyIncome > 0) {
+      envelopesToCreate.push({
+        budgetId: budget._id,
+        budgetPeriodId: period._id,
+        pillar: 'income',
+        name: 'Salaire',
+        icon: '💵',
+        color: '#22C55E',
+        allocatedAmount: monthlyIncome,
+        spentOrPaidAmount: 0,
+        date: baseDate,
+        isRecurring: true,
+        recurrenceFrequency: 'monthly',
+        isPaid: false,
+        order: 0
+      });
+    }
+
+    if (fixedAmount > 0) {
+      envelopesToCreate.push({
+        budgetId: budget._id,
+        budgetPeriodId: period._id,
+        pillar: 'fixed_charge',
+        name: 'Charges fixes',
+        icon: '🏠',
+        color: '#8B5CF6',
+        allocatedAmount: fixedAmount,
+        spentOrPaidAmount: 0,
+        date: baseDate,
+        isRecurring: true,
+        recurrenceFrequency: 'monthly',
+        isPaid: false,
+        order: 0
+      });
+    }
+
+    let variableOrder = 0;
+    if (groceriesAmount > 0) {
+      envelopesToCreate.push({
+        budgetId: budget._id,
+        budgetPeriodId: period._id,
+        pillar: 'variable_envelope',
+        name: 'Courses',
+        icon: '🛒',
+        color: '#3B82F6',
+        allocatedAmount: groceriesAmount,
+        spentOrPaidAmount: 0,
+        date: baseDate,
+        isRecurring: false,
+        recurrenceFrequency: 'monthly',
+        isPaid: false,
+        order: variableOrder++
+      });
+    }
+
+    if (leisureAmount > 0) {
+      envelopesToCreate.push({
+        budgetId: budget._id,
+        budgetPeriodId: period._id,
+        pillar: 'variable_envelope',
+        name: 'Loisirs',
+        icon: '🎉',
+        color: '#F59E0B',
+        allocatedAmount: leisureAmount,
+        spentOrPaidAmount: 0,
+        date: baseDate,
+        isRecurring: false,
+        recurrenceFrequency: 'monthly',
+        isPaid: false,
+        order: variableOrder++
+      });
+    }
+
+    let createdGoal = null;
+    if (savingsAmount > 0) {
+      createdGoal = await SavingsGoalModel.create({
+        budgetId: budget._id,
+        name: 'Épargne de précaution',
+        icon: '🐷',
+        color: '#10B981',
+        targetAmount: Math.max(Math.round(savingsAmount * 6), 1000),
+        initialAmount: 0,
+        currentAmount: savingsAmount,
+        withdrawals: [],
+        order: 0
+      });
+
+      envelopesToCreate.push({
+        budgetId: budget._id,
+        budgetPeriodId: period._id,
+        pillar: 'savings',
+        name: 'Épargne de précaution',
+        icon: '🐷',
+        color: '#10B981',
+        allocatedAmount: savingsAmount,
+        spentOrPaidAmount: savingsAmount,
+        date: baseDate,
+        isRecurring: false,
+        recurrenceFrequency: 'monthly',
+        isPaid: true,
+        linkedGoalId: createdGoal._id,
+        order: 0
+      });
+    }
+
+    if (envelopesToCreate.length > 0) {
+      await EnvelopeModel.insertMany(envelopesToCreate);
+    }
+
+    const updatedPeriod = (await recalculatePeriodSummary(period._id)) ?? period;
+    const finalEnvelopes = await loadPeriodPayload(period._id);
+
+    res.status(201).json({
+      status: 'ok',
+      bootstrapped: true,
+      period: toBudgetPeriodResponse(updatedPeriod),
+      envelopes: finalEnvelopes.map(toEnvelopeResponse),
+      ...(createdGoal ? { goal: toSavingsGoalResponse(createdGoal) } : {})
+    });
   } catch (err) {
     next(err);
   }

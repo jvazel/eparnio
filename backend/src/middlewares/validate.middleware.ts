@@ -26,6 +26,13 @@ export function validate(schemas: RequestValidationSchemas): RequestHandler {
         for (const issue of result.error.issues) {
           errors.push({ location, path: issue.path.join('.'), message: issue.message });
         }
+      } else if (location === 'query') {
+        Object.defineProperty(req, 'query', {
+          value: result.data,
+          writable: true,
+          enumerable: true,
+          configurable: true
+        });
       } else {
         (req as unknown as Record<ValidationTarget, unknown>)[location] = result.data;
       }

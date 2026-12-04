@@ -10,10 +10,25 @@ import { formatCurrency } from '../../utils/format';
 import { sortEnvelopesByOrder } from './SectionManageHeader';
 import { ZeroBasedBanner, type ZeroBasedQuickActions } from './ZeroBasedBanner';
 
+export interface EnvelopeQuickPreset {
+  name: string;
+  icon: string;
+  color: string;
+}
+
+const ENVELOPE_EMPTY_PRESETS: readonly EnvelopeQuickPreset[] = [
+  { name: 'Courses', icon: '🛒', color: '#3B82F6' },
+  { name: 'Sorties', icon: '🍽️', color: '#EC4899' },
+  { name: 'Transports', icon: '🚗', color: '#6366F1' },
+  { name: 'Loisirs', icon: '🎉', color: '#F59E0B' },
+  { name: 'Santé', icon: '🩺', color: '#10B981' }
+];
+
 export interface EnvelopesListProps {
   items: EnvelopeItem[];
   summary: BudgetPeriodSummary;
   onAddEnvelope: () => void;
+  onAddEnvelopePreset?: (preset: EnvelopeQuickPreset) => void;
   onSelectEnvelope: (envelope: EnvelopeItem) => void;
   onCoverOverspend?: (envelope: EnvelopeItem) => void;
   zeroBasedActions?: ZeroBasedQuickActions;
@@ -27,6 +42,7 @@ export function EnvelopesList({
   items,
   summary,
   onAddEnvelope,
+  onAddEnvelopePreset,
   onSelectEnvelope,
   onCoverOverspend,
   zeroBasedActions
@@ -87,6 +103,21 @@ export function EnvelopesList({
           <Card className="text-center">
             <p className="text-sm font-medium text-slate-600">{t('emptyTitle')}</p>
             <p className="mt-1 text-xs text-slate-400">{t('emptySubtitle')}</p>
+            <div className="mt-3 flex flex-wrap justify-center gap-2">
+              {ENVELOPE_EMPTY_PRESETS.map((preset) => (
+                <button
+                  key={preset.name}
+                  type="button"
+                  onClick={() =>
+                    onAddEnvelopePreset ? onAddEnvelopePreset(preset) : onAddEnvelope()
+                  }
+                  className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-700 transition-colors hover:border-violet-300 hover:bg-violet-50 hover:text-violet-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:border-violet-500 dark:hover:bg-violet-950/50"
+                >
+                  <span aria-hidden="true">{preset.icon}</span>
+                  <span>{preset.name}</span>
+                </button>
+              ))}
+            </div>
             <div className="mt-4">
               <Button type="button" variant="primary" onClick={onAddEnvelope}>
                 <Plus className="h-4 w-4" aria-hidden="true" />

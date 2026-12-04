@@ -19,11 +19,26 @@ import { ZeroBasedBanner, type ZeroBasedQuickActions } from './ZeroBasedBanner';
 
 type ChargeFilter = 'all' | 'upcoming' | 'paid';
 
+export interface FixedChargeQuickPreset {
+  name: string;
+  icon: string;
+  color: string;
+  isRecurring: boolean;
+}
+
+const FIXED_CHARGE_EMPTY_PRESETS: readonly FixedChargeQuickPreset[] = [
+  { name: 'Loyer', icon: '🏠', color: '#8B5CF6', isRecurring: true },
+  { name: 'Électricité', icon: '⚡', color: '#F59E0B', isRecurring: true },
+  { name: 'Mobile', icon: '📱', color: '#3B82F6', isRecurring: true },
+  { name: 'Internet', icon: '🌐', color: '#06B6D4', isRecurring: true }
+];
+
 export interface FixedChargesListProps {
   items: EnvelopeItem[];
   summary: BudgetPeriodSummary;
   activeBalance?: number;
   onAddFixedCharge: () => void;
+  onAddFixedChargePreset?: (preset: FixedChargeQuickPreset) => void;
   onEditFixedCharge: (item: EnvelopeItem) => void;
   onTogglePaid: (item: EnvelopeItem) => void;
   onBulkTogglePaid?: (envelopeIds: string[], isPaid: boolean) => Promise<void> | void;
@@ -43,6 +58,7 @@ export function FixedChargesList({
   summary,
   activeBalance,
   onAddFixedCharge,
+  onAddFixedChargePreset,
   onEditFixedCharge,
   onTogglePaid,
   onBulkTogglePaid,
@@ -445,6 +461,21 @@ export function FixedChargesList({
             <p className="mt-1 text-xs text-slate-400 dark:text-slate-500">
               Ajoutez votre loyer, vos factures, abonnements ou mensualités de crédit.
             </p>
+            <div className="mt-3 flex flex-wrap justify-center gap-2">
+              {FIXED_CHARGE_EMPTY_PRESETS.map((preset) => (
+                <button
+                  key={preset.name}
+                  type="button"
+                  onClick={() =>
+                    onAddFixedChargePreset ? onAddFixedChargePreset(preset) : onAddFixedCharge()
+                  }
+                  className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-700 transition-colors hover:border-violet-300 hover:bg-violet-50 hover:text-violet-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:border-violet-500 dark:hover:bg-violet-950/50"
+                >
+                  <span aria-hidden="true">{preset.icon}</span>
+                  <span>{preset.name}</span>
+                </button>
+              ))}
+            </div>
             <div className="mt-4">
               <Button type="button" variant="primary" onClick={onAddFixedCharge}>
                 <Plus className="h-4 w-4" aria-hidden="true" />

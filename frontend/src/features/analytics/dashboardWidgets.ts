@@ -42,15 +42,15 @@ export const DASHBOARD_WIDGET_REGISTRY: readonly DashboardWidgetDefinition[] = [
     id: 'allocation_donut',
     label: 'Répartition 50/30/20',
     description: 'Part des dépenses par rapport aux revenus et cibles',
-    category: 'essential',
-    defaultVisibleInEssential: true
+    category: 'pilotage',
+    defaultVisibleInEssential: false
   },
   {
     id: 'serenity_score',
     label: 'Indice de Sérénité',
     description: 'Score budgétaire 0–100 et conseils bienveillants',
     category: 'pilotage',
-    defaultVisibleInEssential: true
+    defaultVisibleInEssential: false
   },
   {
     id: 'envelope_breakdown',
@@ -159,14 +159,14 @@ const ESSENTIAL_VISIBLE_IDS: readonly DashboardWidgetId[] = [
   'cash_flow',
   'daily_budget',
   'zero_based_banner',
-  'allocation_donut',
-  'serenity_score',
   'member_breakdown',
   'shared_activity'
 ];
 
 const PILOTAGE_VISIBLE_IDS: readonly DashboardWidgetId[] = [
   ...ESSENTIAL_VISIBLE_IDS,
+  'allocation_donut',
+  'serenity_score',
   'envelope_breakdown',
   'envelope_recalibration',
   'trends',
@@ -179,7 +179,7 @@ export const DASHBOARD_PRESETS: Record<
 > = {
   essential: {
     label: 'Essentiel',
-    description: 'Les 4 cartes clés + Sérénité',
+    description: 'Les 3 cartes clés pour piloter votre mois',
     layout: {
       order: [...ALL_DASHBOARD_WIDGET_IDS],
       hidden: ALL_DASHBOARD_WIDGET_IDS.filter((id) => !ESSENTIAL_VISIBLE_IDS.includes(id)),

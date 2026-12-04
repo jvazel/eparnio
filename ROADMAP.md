@@ -2191,3 +2191,79 @@
 - [x] **5. Mesure Avant/Après, Tests & Documentation :**
   * Comparer les tailles de chunks (`index-*.js`, `vendor-charts-*.js`) avant et après `npm run build --prefix frontend`.
   * Exécuter `npm run typecheck && npm run test:coverage && npm run build` (0 erreur, 0 régression, 0 warning Vite sur les imports mixtes statiques/dynamiques) et mettre à jour `ROADMAP.md` et `ARCHITECTURE.md`.
+
+
+---
+
+## Étape 100 : Premier Lancement & Onboarding Actionnable *(Mode Essentiel — Pré-remplissage 1-Tap, Atterrissage Guidé & États Vides — 100 % Web/Backend, Zéro Recompilation Android)*
+
+> **Objectif :** Transformer l'arrivée d'un nouvel utilisateur en mode **Essentiel** en une expérience immédiatement vivante et sans friction : réutiliser les montants saisis dans le simulateur d'onboarding pour pré-remplir réellement son premier mois équilibré à `0 €`, corriger l'écran d'atterrissage post-onboarding sur `Budget → Synthèse` avec un guidage continu, et enrichir les états vides de suggestions 1-tap.
+
+- [x] **1. Backend — Endpoint Atomique de Pré-remplissage du Premier Mois (`POST /api/budgets/:budgetId/periods/current/bootstrap`) :**
+  * Créer un endpoint protégé par JWT et `assertBudgetAccess` permettant d'initialiser en une seule requête le premier mois d'un budget à partir des montants du simulateur d'onboarding (`monthlyIncome`, `fixedAmount`, `groceriesAmount`, `leisureAmount`, `savingsAmount`) validés par Zod (nombres finis `>= 0`).
+  * Créer automatiquement dans la période courante :
+    * `💵 Salaire` (`pillar: 'income'`, `isRecurring: true`) si `monthlyIncome > 0`,
+    * `🏠 Charges fixes` (`pillar: 'fixed_charge'`, `isRecurring: true`) si `fixedAmount > 0`,
+    * `🛒 Courses` (`pillar: 'variable_envelope'`) si `groceriesAmount > 0`,
+    * `🎉 Loisirs` (`pillar: 'variable_envelope'`) si `leisureAmount > 0`,
+    * `🐷 Épargne de précaution` (`SavingsGoal`) + son allocation mensuelle (`pillar: 'savings'`, `linkedGoalId`) si `savingsAmount > 0`.
+  * **Garde-fou d'idempotence :** si la période courante contient déjà au moins une enveloppe, ne pas dupliquer les lignes et retourner proprement l'état existant (ou HTTP `409` géré côté client).
+  * Recalculer immédiatement `remainingToAllocate` et `remainingToLive` de la période.
+- [x] **2. Frontend — Pré-remplissage Réel à la Fin de l'Onboarding (`OnboardingWizard.tsx`) :**
+  * Sur l'écran de félicitations (`isCelebrating`) de l'étape 4, proposer 2 choix clairs :
+    * **Bouton principal bleu (`#1D7DFA`) : `Créer mon premier mois avec ces montants`** — appelle `POST /api/budgets/:budgetId/periods/current/bootstrap` après `updateMe({ budgetStartDay, hasCompletedOnboarding: true })`, puis invalide les caches TanStack Query (`['budgets']`, `['period']`, `['envelopes']`, `['goals']`, `['analytics']`).
+    * **Action secondaire discrète : `Partir d'un budget vide`** — conserve le comportement actuel sans pré-remplissage.
+  * Supporter les **modes clair et sombre** et l'**i18n `FR` / `EN`**.
+- [x] **3. Frontend — Atterrissage Post-Onboarding & Mini-Barre « Premiers pas » (`App.tsx`, `GettingStartedMiniBar.tsx`) :**
+  * À la fin de l'onboarding (et pour tout nouveau compte sans `defaultTab` personnalisé), ouvrir directement sur l'onglet **`Budget → Synthèse`** (où `GettingStartedCard` ou la synthèse équilibrée à `0 €` est immédiatement visible) au lieu de `Dépenses fixes`.
+  * Créer un composant compact `GettingStartedMiniBar.tsx` affiché en haut des onglets *Revenus*, *Dépenses* et *Enveloppes* uniquement tant que `checklist.isComplete === false && !checklistDismissed` (ex. `Premiers pas 1/4 · Étape suivante →` avec navigation directe vers l'onglet attendu).
+- [x] **4. Frontend — États Vides avec Suggestions 1-Tap (`EnvelopesList.tsx`, `FixedChargesList.tsx`) :**
+  * Dans l'état vide d'**Enveloppes** (`EnvelopesList.tsx`), ajouter des chips cliquables (`🛒 Courses`, `🍽️ Sorties`, `🚗 Transports`, `🎉 Loisirs`, `🩺 Santé`) ouvrant le formulaire de création pré-rempli (nom, emoji, couleur).
+  * Dans l'état vide de **Dépenses fixes** (`FixedChargesList.tsx`), ajouter des chips cliquables (`🏠 Loyer`, `⚡ Électricité`, `📱 Mobile`, `🌐 Internet`) ouvrant le formulaire pré-rempli en mode récurrent.
+- [x] **5. Tests (Nouveaux tests & Non-régression) & Documentation :**
+  * **Tests Backend (`backend/src/__tests__/onboardingBootstrap.test.ts`) :** validation Zod, création atomique des 4 piliers + objectif d'épargne, équilibre Base Zéro à `0 €`, idempotence si période déjà remplie, contrôle d'accès JWT (`401`/`403`).
+  * **Tests Frontend (`frontend/src/__tests__/onboardingActionable.test.tsx`) :** choix *Créer avec ces montants* vs *Budget vide* dans `OnboardingWizard`, atterrissage sur `Budget → Synthèse`, rendu et navigation de `GettingStartedMiniBar`, chips 1-tap dans les états vides, parité i18n `FR`/`EN` (`i18nParity.test.ts`).
+  * **Non-régression & Documentation :** Exécuter `npm run typecheck && npm run test:coverage && npm run build` (0 erreur, 0 régression) et mettre à jour `ROADMAP.md`, `ARCHITECTURE.md` et `USER_GUIDE.md`.
+
+
+---
+
+## Étape 101 : Unification & Bascule Explicite « Mode Essentiel ↔ Mode Détaillé » *(100 % Frontend — Zéro Recompilation Android)*
+
+> **Objectif :** Supprimer la confusion entre `budgetViewMode` (`Essentiel / Détaillé` dans `ProfileSheet`) et les 3 presets de `BudgetDashboardConfigSheet` (`Essentiel / Pilotage / Complet`) en les synchronisant automatiquement, et rendre la bascule directement accessible depuis le bas de l'onglet **Budget** avec un aperçu clair de ce que débloque le mode Détaillé.
+
+- [x] **1. Synchronisation Automatique `budgetViewMode` ↔ Presets de Dashboard (`ProfileSheet.tsx`, `BudgetDashboardConfigSheet.tsx`, `dashboardWidgets.ts`) :**
+  * Lors du changement de `budgetViewMode` dans `ProfileSheet` (`essential` → `advanced` ou inversement), synchroniser automatiquement `preferences.dashboardLayout` sur le preset correspondant (`DASHBOARD_PRESETS.essential.layout` ou `DASHBOARD_PRESETS.complete.layout`) afin que l'utilisateur voie immédiatement l'effet complet du changement de mode.
+  * Inversement, lorsqu'un utilisateur applique un preset dans `BudgetDashboardConfigSheet` (`Essentiel` vs `Pilotage`/`Complet`), mettre à jour `budgetViewMode` en cohérence (`essential` pour le preset `Essentiel`, `advanced` pour `Pilotage` et `Complet`) via `PATCH /api/auth/me` et le store `useAuthStore`.
+  * Conserver la possibilité de personnaliser finement l'ordre et la visibilité des cartes sans casser les layouts personnalisés existants.
+- [x] **2. Carte / Badge Discret de Bascule en Bas de l'Onglet « Budget » (`ViewModeSwitchCard.tsx`, `BudgetTab.tsx`) :**
+  * Créer un composant compact `ViewModeSwitchCard.tsx` affiché en bas de `Budget → Synthèse` :
+    * **En mode `Essentiel` :** badge discret *« Mode Essentiel actif »* + aperçu en 1 ligne de ce que débloque le mode Détaillé (*Tendances multi-mois, Calendrier, Patrimoine, Recalibrage & Outils avancés*) + bouton tactile **`Passer en mode Détaillé`** en 1 tap.
+    * **En mode `Détaillé` :** mention discrète *« Mode Détaillé actif »* + bouton léger **`Revenir au mode Essentiel`** pour simplifier l'interface en 1 tap à tout moment.
+  * Sauvegarde optimiste via `PATCH /api/auth/me` (`budgetViewMode` + `dashboardLayout` synchronisés) avec feedback visuel immédiat.
+  * Supporter intégralement les **modes clair et sombre**, l'**i18n `FR` / `EN`** (parité des clés) et les cibles tactiles ≥ `44px`.
+- [x] **3. Tests & Documentation :**
+  * **Tests Frontend (`frontend/src/__tests__/viewModeSwitch.test.tsx`) :** rendu de `ViewModeSwitchCard` en mode `essential` et `advanced`, clic de bascule 1-tap synchronisant `budgetViewMode` et `dashboardLayout`, synchronisation depuis `BudgetDashboardConfigSheet`, modes clair/sombre et parité i18n `FR`/`EN` (`i18nParity.test.ts`).
+  * **Non-régression & Documentation :** Exécuter `npm run typecheck && npm run test:coverage && npm run build` (0 erreur, 0 régression) et mettre à jour `ROADMAP.md`, `ARCHITECTURE.md` et `USER_GUIDE.md`.
+
+
+---
+
+## Étape 102 : Allègement de `Budget → Synthèse` en Mode Essentiel *(3 Cartes Clés — 100 % Frontend, Zéro Recompilation Android)*
+
+> **Objectif :** Rendre `Budget → Synthèse` immédiatement lisible sans surcharge cognitive pour un nouvel utilisateur en mode **Essentiel**, en recentrant le preset `Essentiel` sur les **3 cartes fondamentales** (`Entrées et sorties`, `Budget quotidien`, `Équilibre Base Zéro`) et en déplaçant `serenity_score` et `allocation_donut` dans le palier **Pilotage / Détaillé**.
+
+- [x] **1. Recentrer le Preset `Essentiel` (`frontend/src/features/analytics/dashboardWidgets.ts`) :**
+  * Mettre à jour `ESSENTIAL_VISIBLE_IDS` pour ne conserver par défaut que :
+    1. `cash_flow` (*Entrées et sorties*),
+    2. `daily_budget` (*Budget quotidien* — `X jours restants & Y €/jour`),
+    3. `zero_based_banner` (*Équilibre Base Zéro*),
+    *(+ `member_breakdown` et `shared_activity` uniquement lorsque le budget actif est partagé).*
+  * Passer `defaultVisibleInEssential: false` et `category: 'pilotage'` sur `allocation_donut` (*Répartition 50/30/20*) et `serenity_score` (*Indice de Sérénité*), tout en les incluant dans `PILOTAGE_VISIBLE_IDS` et `DASHBOARD_PRESETS.complete`.
+  * Mettre à jour la description du preset `Essentiel` (`« Les 3 cartes clés pour piloter votre mois »`) dans `DASHBOARD_PRESETS` et les dictionnaires i18n (`FR`/`EN`).
+  * **Garde-fou rétrocompatibilité :** ne jamais écraser un `dashboardLayout` personnalisé déjà enregistré par un utilisateur existant.
+- [x] **2. Optimisation Réseau Associée (`useBudgetQueries.ts`) :**
+  * Vérifier que la requête analytique de l'Indice de Sérénité (`serenityScore`) n'est pas déclenchée lorsque le widget `serenity_score` est masqué dans le layout résolu.
+- [ ] **3. Tests & Documentation :**
+  * Mettre à jour `frontend/src/__tests__/dashboardLayout.test.tsx` (vérifier que `resolveDashboardLayout(undefined, 'essential')` masque bien `serenity_score` et `allocation_donut`, tandis que `pilotage` et `complete` les affichent).
+  * Exécuter `npm run typecheck && npm run test:coverage && npm run build` (0 erreur, 0 régression) et mettre à jour `ROADMAP.md` et `USER_GUIDE.md`.

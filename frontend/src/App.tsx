@@ -15,6 +15,12 @@ import { Button } from './components/ui/Button';
 import { Card } from './components/ui/Card';
 import { TabSkeleton } from './components/ui/TabSkeleton';
 import { computeEmergencyFundAmount } from './features/analytics/SavingsHealthCard';
+import { GettingStartedMiniBar } from './features/analytics/GettingStartedMiniBar';
+import {
+  computeGettingStartedChecklist,
+  dismissChecklist,
+  loadProgressiveDisclosureState
+} from './utils/progressiveDisclosure';
 import { useAndroidWidgetSync } from './hooks/useAndroidWidgetSync';
 import { useQuickAddDeepLink } from './hooks/useQuickAddDeepLink';
 import { createQuickTemplate, deleteQuickTemplate } from './services/budget.service';
@@ -247,6 +253,9 @@ export function App() {
     import('./types/budget.types').BudgetSubViewId
   >(() => user?.preferences?.defaultBudgetSubView ?? 'aujourdhui');
   const [coverTargetEnvelope, setCoverTargetEnvelope] = useState<EnvelopeItem | null>(null);
+  const [isMiniBarDismissed, setIsMiniBarDismissed] = useState<boolean>(
+    () => loadProgressiveDisclosureState().checklistDismissed
+  );
   const { isPrivacyMode, togglePrivacyMode } = usePrivacyMode();
 
   const {
@@ -1018,6 +1027,12 @@ export function App() {
         100
     ) / 100;
 
+  const gettingStartedChecklist = computeGettingStartedChecklist({
+    envelopes,
+    variableEnvelopes,
+    summary
+  });
+
   return (
     <>
       {selectedEnvelope ? (
@@ -1130,7 +1145,19 @@ export function App() {
             </Card>
           </div>
         ) : (
-          <Suspense fallback={<TabSkeleton />}>{renderTabContent()}</Suspense>
+          <>
+            {activeTab !== 'budget' && !isMiniBarDismissed && !gettingStartedChecklist.isComplete ? (
+              <GettingStartedMiniBar
+                checklist={gettingStartedChecklist}
+                onNavigateToTab={setActiveTab}
+                onDismiss={() => {
+                  dismissChecklist();
+                  setIsMiniBarDismissed(true);
+                }}
+              />
+            ) : null}
+            <Suspense fallback={<TabSkeleton />}>{renderTabContent()}</Suspense>
+          </>
         )}
 
         </MobileShell>

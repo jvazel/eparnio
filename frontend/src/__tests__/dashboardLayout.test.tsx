@@ -12,6 +12,10 @@ describe('Étape 90 — Dashboard modulable (dashboardWidgets & BudgetDashboardC
     const essential = resolveDashboardLayout(undefined, 'essential');
     expect(essential.isCustom).toBe(false);
     expect(essential.visibleOrder).toContain('cash_flow');
+    expect(essential.visibleOrder).toContain('daily_budget');
+    expect(essential.visibleOrder).toContain('zero_based_banner');
+    expect(essential.visibleOrder).not.toContain('allocation_donut');
+    expect(essential.visibleOrder).not.toContain('serenity_score');
     expect(essential.visibleOrder).not.toContain('trends');
 
     const advanced = resolveDashboardLayout(undefined, 'advanced');

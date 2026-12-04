@@ -1,5 +1,7 @@
 import { Router } from 'express';
 import {
+  bootstrapCurrentPeriod,
+  bootstrapCurrentPeriodBodySchema,
   budgetPeriodParamsSchema,
   byMonthQuerySchema,
   closePeriod,
@@ -20,6 +22,11 @@ const periodRouter = Router({ mergeParams: true });
 periodRouter.use(requireAuth);
 
 periodRouter.get('/current', validate({ params: budgetPeriodParamsSchema }), getCurrentPeriod);
+periodRouter.post(
+  '/current/bootstrap',
+  validate({ params: budgetPeriodParamsSchema, body: bootstrapCurrentPeriodBodySchema }),
+  bootstrapCurrentPeriod
+);
 periodRouter.get(
   '/by-month',
   validate({ params: budgetPeriodParamsSchema, query: byMonthQuerySchema }),

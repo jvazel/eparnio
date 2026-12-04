@@ -63,6 +63,29 @@ export async function closePeriod(
   return data;
 }
 
+export interface BootstrapCurrentPeriodPayload {
+  monthlyIncome: number;
+  fixedAmount: number;
+  groceriesAmount: number;
+  leisureAmount: number;
+  savingsAmount: number;
+}
+
+export interface BootstrapCurrentPeriodResponse extends PeriodWithEnvelopesResponse {
+  bootstrapped: boolean;
+}
+
+export async function bootstrapCurrentPeriod(
+  budgetId: string,
+  payload: BootstrapCurrentPeriodPayload
+): Promise<BootstrapCurrentPeriodResponse> {
+  const { data } = await apiClient.post<BootstrapCurrentPeriodResponse>(
+    `/budgets/${budgetId}/periods/current/bootstrap`,
+    payload
+  );
+  return data;
+}
+
 export async function syncRecurringFromPrevious(
   budgetId: string,
   periodId: string
