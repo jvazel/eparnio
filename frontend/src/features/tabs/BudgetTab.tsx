@@ -293,7 +293,10 @@ export function BudgetTab({
     if (nudgeId === 'month_closing') {
       onOpenMonthClosing?.();
     } else if (nudgeId === 'pilotage_preset') {
-      await updateDashboardLayoutMutation.mutateAsync(DASHBOARD_PRESETS.pilotage.layout);
+      await updateDashboardLayoutMutation.mutateAsync({
+        layout: DASHBOARD_PRESETS.pilotage.layout,
+        budgetViewMode: 'advanced'
+      });
     } else if (nudgeId === 'quick_templates') {
       onOpenQuickAdd?.();
     }
