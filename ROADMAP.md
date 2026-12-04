@@ -2264,6 +2264,6 @@
   * **Garde-fou rétrocompatibilité :** ne jamais écraser un `dashboardLayout` personnalisé déjà enregistré par un utilisateur existant.
 - [x] **2. Optimisation Réseau Associée (`useBudgetQueries.ts`) :**
   * Vérifier que la requête analytique de l'Indice de Sérénité (`serenityScore`) n'est pas déclenchée lorsque le widget `serenity_score` est masqué dans le layout résolu.
-- [ ] **3. Tests & Documentation :**
+- [x] **3. Tests & Documentation :**
   * Mettre à jour `frontend/src/__tests__/dashboardLayout.test.tsx` (vérifier que `resolveDashboardLayout(undefined, 'essential')` masque bien `serenity_score` et `allocation_donut`, tandis que `pilotage` et `complete` les affichent).
-  * Exécuter `npm run typecheck && npm run test:coverage && npm run build` (0 erreur, 0 régression) et mettre à jour `ROADMAP.md` et `USER_GUIDE.md`.
+  * Exécuter `npm run typecheck && npm run test:coverage && npm run build` (0 erreur, 0 régression) et mettre à jour `ROADMAP.md`, `ARCHITECTURE.md` et `USER_GUIDE.md`.

@@ -104,26 +104,11 @@ describe('Mode essentiel / Mode détaillé (Étape 63)', () => {
     useAuthStore.setState({ token: 'tok', user: mockUser });
   });
 
-  it('permet de basculer Mode essentiel ↔ Mode détaillé depuis ProfileSheet et persiste via updateMe', async () => {
-    vi.mocked(authService.updateMe).mockResolvedValue({
-      ...mockUser,
-      preferences: { ...mockUser.preferences, budgetViewMode: 'advanced' }
-    });
-
+  it('n’affiche plus le réglage Mode essentiel / Mode détaillé dans ProfileSheet (déplacé dans l’onglet Budget)', () => {
     renderWithQueryClient(<ProfileSheet isOpen onClose={vi.fn()} />);
 
-    const essentialBtn = screen.getByRole('button', { name: 'Mode essentiel' });
-    const detailedBtn = screen.getByRole('button', { name: 'Mode détaillé' });
-
-    expect(essentialBtn).toHaveAttribute('aria-pressed', 'true');
-    expect(detailedBtn).toHaveAttribute('aria-pressed', 'false');
-
-    fireEvent.click(detailedBtn);
-
-    await waitFor(() => {
-      expect(authService.updateMe).toHaveBeenCalledWith({ budgetViewMode: 'advanced' });
-    });
-    expect(useAuthStore.getState().user?.preferences.budgetViewMode).toBe('advanced');
+    expect(screen.queryByRole('button', { name: 'Mode essentiel' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Mode détaillé' })).not.toBeInTheDocument();
   });
 
   it('ne rend aucun toggle Essentiel/Avancé dans MonthlyInsights et masque Pilotage/Tendances/Import CSV/Exports et Clôture (> 5 j) en mode essentiel', () => {

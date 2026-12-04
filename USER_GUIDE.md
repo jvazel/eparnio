@@ -229,3 +229,10 @@ Vérifiez que la case **Récurrent** est bien cochée sur vos charges fixes. Vou
 
 **Je suis dans les transports et je ne veux pas qu'on voie mes montants.**  
 Appuyez sur l'icône **Œil (`👁️`)** en haut à droite (ou `Alt + H` sur ordinateur) pour flouter instantanément tous les chiffres et graphiques.
+
+---
+
+### Mode Essentiel vs Mode Détaillé & Premier Lancement
+* **Démarrage en 1 tap :** à la fin de l'assistant de bienvenue, vous pouvez **créer directement votre premier mois avec les montants simulés** (revenu, charges fixes, enveloppes et épargne déjà équilibrés à `0 €`) ou partir d'un budget vide avec des suggestions 1-tap (`Courses`, `Loyer`, etc.).
+* **Mode Essentiel par défaut :** `Budget → Synthèse` affiche les 3 cartes clés (*Entrées et sorties*, *Budget quotidien*, *Équilibre Base Zéro*) pour une lecture immédiate.
+* **Passer en Mode Détaillé :** en bas de `Budget → Synthèse`, appuyez sur **« Passer en mode Détaillé »** pour débloquer en 1 tap les tendances multi-mois, le calendrier, le patrimoine, l'Indice de Sérénité, la répartition `50/30/20` et les outils avancés (et revenez au mode Essentiel à tout moment au même endroit).
