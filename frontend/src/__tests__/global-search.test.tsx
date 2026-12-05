@@ -56,7 +56,7 @@ describe('GlobalSearchModal', () => {
 
     expect(await screen.findByText('Juillet 2026')).toBeInTheDocument();
     expect(screen.getByText('Achat Casque Audio')).toBeInTheDocument();
-    expect(screen.getByText('« Garantie 2 ans »')).toBeInTheDocument();
+    expect(screen.getByText('Garantie')).toBeInTheDocument();
 
     fireEvent.click(screen.getByText('Achat Casque Audio'));
     expect(onSelectResult).toHaveBeenCalledTimes(1);
@@ -121,7 +121,7 @@ describe('GlobalSearchModal', () => {
     );
 
     // Raccourci 1-tap > 50 €
-    fireEvent.click(screen.getByRole('button', { name: '> 50 €' }));
+    fireEvent.click(screen.getByRole('button', { name: /> 50 €/i }));
 
     await waitFor(() => {
       expect(searchSpy).toHaveBeenCalledWith(

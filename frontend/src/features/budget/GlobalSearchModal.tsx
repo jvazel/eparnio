@@ -261,8 +261,7 @@ export function GlobalSearchModal({
     minAmount,
     maxAmount,
     tagFilter,
-    hasAdvancedFilter,
-    t
+    hasAdvancedFilter
   ]);
 
   const memberMap = useMemo(() => {
