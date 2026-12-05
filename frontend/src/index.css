@@ -112,8 +112,57 @@ dialog.eparnio-sheet::backdrop {
   animation: eparnio-fade-in 150ms ease-out;
 }
 
+/* Transitions spring légères pour tiroirs, vues détail et overlays (Étape 105) */
+@keyframes eparnio-sheet-up {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes eparnio-page-push {
+  from {
+    opacity: 0;
+    transform: translateX(18px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes eparnio-overlay-in {
+  from {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.animate-eparnio-sheet-up {
+  animation: eparnio-sheet-up 240ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.animate-eparnio-page-push {
+  animation: eparnio-page-push 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.animate-eparnio-overlay-in {
+  animation: eparnio-overlay-in 200ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .animate-eparnio-fade-in {
+  .animate-eparnio-fade-in,
+  .animate-eparnio-sheet-up,
+  .animate-eparnio-page-push,
+  .animate-eparnio-overlay-in {
     animation: none;
   }
 }

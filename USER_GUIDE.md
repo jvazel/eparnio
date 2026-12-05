@@ -124,9 +124,10 @@ Idéale pour un coup d'œil de 10 secondes chaque matin :
 * Vos **3 enveloppes du quotidien** (personnalisables via le bouton **`Épingler`**).
 * Votre **prochaine charge fixe** à échéance sous 5 jours (pointable en 1 tap `✓`).
 * Un bouton **`+ Saisir une dépense`** accessible immédiatement.
-* **Point du dimanche & Jalons de régularité :** chaque semaine, faites le point en 30 secondes (budget/jour, charges des 7 prochains jours, enveloppes à surveiller) et cumulez vos jalons de régularité sans remise à zéro punitive.
+* **Point du dimanche & Jalons de régularité :** chaque semaine, faites le point en 30 secondes au format **3 Stories swipables** (*1. Cap de la semaine*, *2. Charges des 7 prochains jours* pointables en 1 tap `✓`, *3. Enveloppes à surveiller*) et cumulez vos jalons de régularité sans remise à zéro punitive.
 
 ### 4.2. Vue « Synthèse » (bilan du mois)
+* **Ruban KPI horizontal & Sections pliables :** un bandeau horizontal en tête affiche vos indicateurs clés en 2 secondes (*Reste à vivre*, *Budget/jour*, *Base Zéro*, + *Sérénité* et *Solde estimé* en Mode détaillé). En Mode détaillé, les cartes sont regroupées en **4 sections pliables** (*L'essentiel du mois*, *Santé & Enveloppes* avec badge d'alerte, *Tendances & Habitudes*, *Outils & Actions*) mémorisées en session.
 * **Entrées et sorties d'argent & Budget quotidien :** résumé complet du mois + phrase dynamique *« Il reste X jours avant la fin du mois & Y € à dépenser par jour ! »*.
 * **Indice de Sérénité (sur 100) :** score transparent basé sur 5 piliers, avec évolution sur 6 mois et conseils chiffrés pour progresser.
 * **Ma Répartition Cible (Fixes / Variables / Épargne) :** comparez votre répartition réelle à votre objectif. Appuyez sur **`Cible`** pour choisir un profil (`Classique 50/30/20`, `Loyer élevé 65/25/10`, `Épargne forte 50/20/30`) ou régler vos propres pourcentages à `100 %`.
@@ -177,7 +178,7 @@ Eparnio sépare totalement votre **Budget Perso** de vos espaces partagés (*Bud
 Ces outils sont disponibles selon vos besoins (notamment en **Mode détaillé** ou dans *Paramètres de l'espace `💳` → `•••`*) :
 
 * **Recherche globale multi-mois (`🔍`) :** depuis la loupe en haut à droite, recherchez un libellé, une note ou un montant sur tous vos mois. Ouvrez **Filtres** pour affiner par période (*Ce mois*, *3 mois*, *Cette année*, dates personnalisées), plage de montants (`Min € / Max €`) ou `#tag`, et consultez la **somme instantanée** des résultats.
-* **Clôture de fin de mois (`Budget`) :** en fin de cycle, décidez du sort des soldes restants de vos enveloppes : *reporter au mois suivant*, *transférer vers une épargne* ou *remettre à zéro*.
+* **Clôture de fin de mois (`Budget`) :** en fin de cycle, parcourez votre bilan en **4 Stories guidées** (*1. Ce qui a bien marché*, *2. Enveloppe à ajuster*, *3. Décision sur le surplus*, *4. Prêt pour le mois suivant*) — ou basculez en 1 tap vers le *Mode détaillé* pour régler chaque enveloppe ligne par ligne.
 * **Import manuel de relevé CSV / OFX (`Budget`) :** appuyez sur **« Importer un relevé CSV »** pour trier vos opérations **100 % localement dans votre navigateur** (zéro connexion bancaire), avec détection des doublons et affectation rapide aux enveloppes.
 * **Règles d'auto-catégorisation (`Paramètres de l'espace → Général`) :** créez des règles simples (ex. *SI contient "CARREFOUR" → Enveloppe Courses + `#alimentation`*) ou des exclusions automatiques pour vos imports CSV, et testez-les en direct.
 * **Scénarios de budget (`Paramètres de l'espace → Général`) :** enregistrez des modèles (*Mois Normal*, *Mois Serré*, *Vacances*) à partir de votre mois actuel et appliquez-les en 1 tap avec aperçu Avant/Après.

@@ -2,6 +2,7 @@ import { Plus } from 'lucide-react';
 import { useMemo } from 'react';
 import { Button } from '../../components/ui/Button';
 import { Card } from '../../components/ui/Card';
+import { EmptyStateIllustration } from '../../components/ui/EmptyStateIllustration';
 import { PastelEnvelopeCard } from '../../components/ui/PastelEnvelopeCard';
 import { RingGauge } from '../../components/ui/RingGauge';
 import { useTranslation } from '../../i18n';
@@ -101,8 +102,11 @@ export function EnvelopesList({
 
         {sortedItems.length === 0 ? (
           <Card className="text-center">
-            <p className="text-sm font-medium text-slate-600">{t('emptyTitle')}</p>
-            <p className="mt-1 text-xs text-slate-400">{t('emptySubtitle')}</p>
+            <EmptyStateIllustration variant="envelopes" className="mx-auto mb-2 h-24 w-28" />
+            <p className="text-sm font-medium text-slate-600 dark:text-slate-300">
+              {t('emptyTitle')}
+            </p>
+            <p className="mt-1 text-xs text-slate-400 dark:text-slate-500">{t('emptySubtitle')}</p>
             <div className="mt-3 flex flex-wrap justify-center gap-2">
               {ENVELOPE_EMPTY_PRESETS.map((preset) => (
                 <button

@@ -1,5 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
+import { runViewTransition } from './utils/viewTransition';
 import { useAppModals } from './hooks/useAppModals';
 import { usePrivacyMode } from './hooks/usePrivacyMode';
 import { useUndoableAction } from './hooks/useUndoableAction';
@@ -846,7 +847,9 @@ export function App() {
           onAddEnvelope={() =>
             setEditorState({ isOpen: true, pillar: 'variable_envelope', item: null })
           }
-          onSelectEnvelope={(envelope) => setSelectedEnvelopeId(envelope.id)}
+          onSelectEnvelope={(envelope) =>
+            runViewTransition(() => setSelectedEnvelopeId(envelope.id))
+          }
           onCoverOverspend={(envelope) => setCoverTargetEnvelope(envelope)}
           zeroBasedActions={zeroBasedActions}
         />
@@ -1104,7 +1107,7 @@ export function App() {
         activeTab={activeTab}
         sectionTitle={currentConfig.title}
         sectionDescription={currentConfig.description}
-        onTabChange={setActiveTab}
+        onTabChange={(nextTab) => runViewTransition(() => setActiveTab(nextTab))}
         onPreviousPeriod={handlePreviousPeriod}
         onNextPeriod={handleNextPeriod}
         onQuickAdd={handleQuickAdd}

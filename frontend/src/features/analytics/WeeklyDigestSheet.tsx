@@ -1,6 +1,8 @@
 import { Check, ChevronRight, Sparkles } from 'lucide-react';
+import { useEffect, useState } from 'react';
 import { BottomSheet } from '../../components/ui/BottomSheet';
 import { Button } from '../../components/ui/Button';
+import { StoryDeck, type StorySlide } from '../../components/ui/StoryDeck';
 import { useTranslation } from '../../i18n';
 import type { WeeklyDigestResult } from '../../services/weeklyHabit.service';
 import { formatCurrency, formatShortDate } from '../../utils/format';
@@ -16,14 +18,17 @@ export interface WeeklyDigestSheetProps {
 const RHYTHM_STYLE = {
   serene: {
     labelKey: 'weeklyRhythmSerene',
+    tone: 'emerald' as const,
     className: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300'
   },
   watch: {
     labelKey: 'weeklyRhythmWatch',
+    tone: 'amber' as const,
     className: 'bg-amber-100 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300'
   },
   adjust: {
     labelKey: 'weeklyRhythmAdjust',
+    tone: 'violet' as const,
     className: 'bg-blue-100 text-blue-700 dark:bg-blue-950/60 dark:text-blue-300'
   }
 } as const;
@@ -36,58 +41,78 @@ export function WeeklyDigestSheet({
   onSelectEnvelope
 }: WeeklyDigestSheetProps) {
   const { t } = useTranslation('analyticsDomain');
+  const [activeIndex, setActiveIndex] = useState(0);
+
+  useEffect(() => {
+    if (isOpen) {
+      setActiveIndex(0);
+    }
+  }, [isOpen]);
+
   if (!digest) return null;
 
   const rhythm = RHYTHM_STYLE[digest.rhythmStatus];
 
-  return (
-    <BottomSheet isOpen={isOpen} onClose={onClose} title={t('weeklyDigestTitle')}>
-      <div className="space-y-4 pb-2">
-        {/* 1. Cap de la semaine */}
-        <div className="rounded-2xl border border-slate-100 bg-slate-50/80 p-4 dark:border-slate-800 dark:bg-slate-800/50">
-          <div className="mb-2 flex items-center justify-between gap-2">
-            <span className="text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
-              {t('weeklyCapTitle')}
-            </span>
-            <span className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${rhythm.className}`}>
+  const slides: StorySlide[] = [
+    {
+      id: 'weekly-cap',
+      tone: rhythm.tone,
+      eyebrow: t('weeklyDigestTitle'),
+      title: t('weeklyCapTitle'),
+      content: (
+        <div className="space-y-4">
+          <div className="flex items-center justify-between gap-2">
+            <span className={`rounded-full px-3 py-1 text-xs font-semibold ${rhythm.className}`}>
               {t(rhythm.labelKey)}
             </span>
+            <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
+              {t('weeklyRemainingToLive', { days: digest.daysRemaining })}
+            </span>
           </div>
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                {t('weeklyBudgetPerDay')}
-              </p>
-              <p className="text-xl font-bold tabular-nums text-emerald-600 dark:text-emerald-400">
-                {formatCurrency(digest.dailyAllowance)}
-              </p>
-            </div>
-            <div>
-              <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                {t('weeklyRemainingToLive', { days: digest.daysRemaining })}
-              </p>
-              <p className="text-xl font-bold tabular-nums text-slate-900 dark:text-slate-50">
+
+          <div className="rounded-2xl bg-white/85 p-4 text-center shadow-sm dark:bg-slate-800/80">
+            <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
+              {t('weeklyBudgetPerDay')}
+            </p>
+            <p className="mt-1 text-4xl font-extrabold tabular-nums text-emerald-600 dark:text-emerald-400">
+              {formatCurrency(digest.dailyAllowance)}
+            </p>
+            <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">
+              Reste à vivre :{' '}
+              <span className="font-bold tabular-nums text-slate-900 dark:text-slate-100">
                 {formatCurrency(digest.remainingToLive)}
-              </p>
-            </div>
+              </span>
+            </p>
+          </div>
+
+          <div className="flex items-start gap-2.5 rounded-2xl bg-violet-50/80 p-3.5 text-xs text-violet-900 dark:bg-violet-950/40 dark:text-violet-200">
+            <Sparkles
+              className="mt-0.5 h-4 w-4 shrink-0 text-violet-600 dark:text-violet-400"
+              aria-hidden="true"
+            />
+            <p className="font-medium leading-relaxed">{digest.positiveNote}</p>
           </div>
         </div>
-
-        {/* 2. Charges fixes des 7 prochains jours */}
-        <div className="space-y-2">
-          <div className="flex items-center justify-between px-1">
-            <h3 className="text-xs font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">
-              {t('weeklyFixedNext7Title')}
-            </h3>
-            {digest.upcomingFixedTotal > 0 && (
-              <span className="text-xs font-bold tabular-nums text-slate-700 dark:text-slate-200">
+      )
+    },
+    {
+      id: 'weekly-fixed',
+      tone: 'sky',
+      eyebrow: t('weeklyDigestTitle'),
+      title: t('weeklyFixedNext7Title'),
+      content: (
+        <div className="space-y-2.5">
+          {digest.upcomingFixedTotal > 0 && (
+            <p className="text-xs font-semibold text-slate-600 dark:text-slate-300">
+              Total à prévoir :{' '}
+              <span className="font-bold tabular-nums text-slate-900 dark:text-slate-50">
                 {formatCurrency(digest.upcomingFixedTotal)}
               </span>
-            )}
-          </div>
+            </p>
+          )}
 
           {digest.upcomingFixedCharges.length === 0 ? (
-            <p className="rounded-2xl border border-slate-100 bg-white p-3.5 text-xs text-slate-500 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-400">
+            <p className="rounded-2xl border border-slate-100 bg-white p-4 text-xs text-slate-500 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-400">
               {t('weeklyFixedNext7Empty')}
             </p>
           ) : (
@@ -131,14 +156,17 @@ export function WeeklyDigestSheet({
             </div>
           )}
         </div>
-
-        {/* 3. Enveloppes à surveiller (top 2) */}
-        <div className="space-y-2">
-          <h3 className="px-1 text-xs font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">
-            {t('weeklyEnvelopesWatchTitle')}
-          </h3>
+      )
+    },
+    {
+      id: 'weekly-envelopes',
+      tone: 'amber',
+      eyebrow: t('weeklyDigestTitle'),
+      title: t('weeklyEnvelopesWatchTitle'),
+      content: (
+        <div className="space-y-2.5">
           {digest.envelopesToWatch.length === 0 ? (
-            <p className="rounded-2xl border border-slate-100 bg-white p-3.5 text-xs text-slate-500 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-400">
+            <p className="rounded-2xl border border-slate-100 bg-white p-4 text-xs text-slate-500 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-400">
               {t('weeklyEnvelopesWatchEmpty')}
             </p>
           ) : (
@@ -180,16 +208,23 @@ export function WeeklyDigestSheet({
             </div>
           )}
         </div>
+      )
+    }
+  ];
 
-        {/* 4. Note positive */}
-        <div className="flex items-start gap-2.5 rounded-2xl bg-violet-50/80 p-3.5 text-xs text-violet-900 dark:bg-violet-950/40 dark:text-violet-200">
-          <Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-violet-600 dark:text-violet-400" aria-hidden="true" />
-          <p className="font-medium leading-relaxed">{digest.positiveNote}</p>
-        </div>
-
-        <Button type="button" variant="violet" fullWidth onClick={onClose}>
-          {t('weeklyCloseBtn')}
-        </Button>
+  return (
+    <BottomSheet isOpen={isOpen} onClose={onClose} title={t('weeklyDigestTitle')}>
+      <div className="pb-2">
+        <StoryDeck
+          slides={slides}
+          activeIndex={activeIndex}
+          onChangeIndex={setActiveIndex}
+          finalAction={
+            <Button type="button" variant="violet" fullWidth onClick={onClose}>
+              {t('weeklyCloseBtn')}
+            </Button>
+          }
+        />
       </div>
     </BottomSheet>
   );

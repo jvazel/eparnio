@@ -17,6 +17,7 @@ import { Button } from '../../components/ui/Button';
 import { GoalForecastSheet } from './GoalForecastSheet';
 import { computeSinkingFundInfo } from './sinkingFund';
 import { Card } from '../../components/ui/Card';
+import { EmptyStateIllustration } from '../../components/ui/EmptyStateIllustration';
 import { DonutSummaryCard, type DonutSegmentItem } from '../../components/ui/DonutChart';
 import { resolvePastelTheme } from '../../components/ui/PastelEnvelopeCard';
 import { ProgressBar } from '../../components/ui/ProgressBar';
@@ -720,8 +721,11 @@ export function SavingsGoalsList({
 
         {goals.length === 0 ? (
           <Card className="text-center">
-            <p className="text-sm font-medium text-slate-600">{t('emptyTitle')}</p>
-            <p className="mt-1 text-xs text-slate-400">{t('emptySubtitle')}</p>
+            <EmptyStateIllustration variant="savings" className="mx-auto mb-2 h-24 w-28" />
+            <p className="text-sm font-medium text-slate-600 dark:text-slate-300">
+              {t('emptyTitle')}
+            </p>
+            <p className="mt-1 text-xs text-slate-400 dark:text-slate-500">{t('emptySubtitle')}</p>
             <div className="mt-4">
               <Button type="button" variant="primary" onClick={onAddGoal}>
                 <Plus className="h-4 w-4" aria-hidden="true" />

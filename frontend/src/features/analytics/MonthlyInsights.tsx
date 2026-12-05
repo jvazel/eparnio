@@ -5,13 +5,13 @@ import {
   LayoutDashboard,
   Lock,
   Scale,
-  TrendingUp,
   Wrench
 } from 'lucide-react';
 import { type ReactNode, useMemo, useState } from 'react';
 import type { TabId } from '../../components/layout/BottomNav';
 import { Button } from '../../components/ui/Button';
 import { Card } from '../../components/ui/Card';
+import { EmptyStateIllustration } from '../../components/ui/EmptyStateIllustration';
 import { useTranslation } from '../../i18n';
 import type { BudgetTrendItem } from '../../services/analytics.service';
 import type { DetectedAnomalyItem } from '../../services/transaction.service';
@@ -310,9 +310,7 @@ export function MonthlyInsights({
           <TrendsCard key={widgetId} items={trends} />
         ) : (
           <Card key={widgetId} className="space-y-2 py-6 text-center">
-            <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-xl bg-violet-50 text-violet-600 dark:bg-violet-950/60 dark:text-violet-300">
-              <TrendingUp className="h-5 w-5" aria-hidden="true" />
-            </div>
+            <EmptyStateIllustration variant="trends" className="mx-auto h-20 w-24" />
             <h2 className="text-sm font-bold text-slate-900 dark:text-slate-50">
               {t('multiMonthTitle')}
             </h2>

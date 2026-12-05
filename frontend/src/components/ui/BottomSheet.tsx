@@ -155,7 +155,7 @@ export function BottomSheet({ isOpen, onClose, title, children }: BottomSheetPro
     <dialog
       ref={dialogRef}
       aria-labelledby={titleId}
-      className={`eparnio-sheet ${isDragging ? '' : 'transition-transform duration-200'}`}
+      className={`eparnio-sheet ${isOpen ? 'animate-eparnio-sheet-up' : ''} ${isDragging ? '' : 'transition-transform duration-200'}`}
       style={dragOffsetY > 0 ? { transform: `translateY(${dragOffsetY}px)` } : undefined}
       {...({ closedby: 'any' } as Record<string, string>)}
     >

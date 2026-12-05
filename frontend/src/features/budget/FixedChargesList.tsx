@@ -4,6 +4,7 @@ import { useTranslation } from '../../i18n';
 import { BottomSheet } from '../../components/ui/BottomSheet';
 import { Button } from '../../components/ui/Button';
 import { Card } from '../../components/ui/Card';
+import { EmptyStateIllustration } from '../../components/ui/EmptyStateIllustration';
 import { CheckableListCard } from '../../components/ui/CheckableListCard';
 import { ListFilterBar } from '../../components/ui/ListFilterBar';
 import { RingGauge } from '../../components/ui/RingGauge';
@@ -379,46 +380,51 @@ export function FixedChargesList({
           <div
             role="group"
             aria-label="Mode d’affichage des dépenses fixes"
-            className="grid grid-cols-3 gap-1 rounded-2xl bg-slate-100 p-1 dark:bg-slate-800/90"
+            className="flex items-center gap-1 rounded-2xl bg-slate-100 p-1 dark:bg-slate-800/90"
           >
             <button
               type="button"
               aria-pressed={viewMode === 'list'}
               onClick={() => setViewMode('list')}
-              className={`inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl px-2 text-xs font-semibold transition-colors ${
+              className={`inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl px-2.5 text-xs font-semibold transition-colors ${
                 viewMode === 'list'
                   ? 'bg-white text-[#7C3AED] shadow-sm dark:bg-slate-900 dark:text-violet-300'
                   : 'text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-slate-50'
               }`}
             >
-              <ListFilter className="h-3.5 w-3.5" aria-hidden="true" />
+              <ListFilter className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               <span>Liste</span>
             </button>
             <button
               type="button"
               aria-pressed={viewMode === 'schedule'}
               onClick={() => setViewMode('schedule')}
-              className={`inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl px-2 text-xs font-semibold transition-colors ${
+              className={`inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl px-2.5 text-xs font-semibold transition-colors ${
                 viewMode === 'schedule'
                   ? 'bg-white text-[#7C3AED] shadow-sm dark:bg-slate-900 dark:text-violet-300'
                   : 'text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-slate-50'
               }`}
             >
-              <CalendarClock className="h-3.5 w-3.5" aria-hidden="true" />
+              <CalendarClock className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               <span>Échéancier</span>
             </button>
             <button
               type="button"
               aria-pressed={viewMode === 'subscriptions'}
               onClick={() => setViewMode('subscriptions')}
-              className={`inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl px-2 text-xs font-semibold transition-colors ${
+              className={`inline-flex min-h-11 flex-[1.35] items-center justify-center gap-1.5 whitespace-nowrap rounded-xl px-2.5 text-xs font-semibold transition-colors ${
                 viewMode === 'subscriptions'
                   ? 'bg-white text-[#7C3AED] shadow-sm dark:bg-slate-900 dark:text-violet-300'
                   : 'text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-slate-50'
               }`}
             >
-              <Repeat className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>Abonnements{subscriptionsCount > 0 ? ` (${subscriptionsCount})` : ''}</span>
+              <Repeat className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              <span>Abonnements</span>
+              {subscriptionsCount > 0 ? (
+                <span className="rounded-full bg-violet-100 px-1.5 py-0.5 text-[10px] font-bold tabular-nums text-violet-700 dark:bg-violet-950/70 dark:text-violet-300">
+                  {subscriptionsCount}
+                </span>
+              ) : null}
             </button>
           </div>
         )}
@@ -455,6 +461,7 @@ export function FixedChargesList({
 
         {sortedItems.length === 0 ? (
           <Card className="text-center">
+            <EmptyStateIllustration variant="fixed_charges" className="mx-auto mb-2 h-24 w-28" />
             <p className="text-sm font-medium text-slate-600 dark:text-slate-300">
               Aucune dépense fixe enregistrée sur cette période.
             </p>

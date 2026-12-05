@@ -2,6 +2,7 @@ import { AlertTriangle, CheckCircle2, Lock, PiggyBank, RefreshCw, Sparkles } fro
 import { type FormEvent, useEffect, useId, useMemo, useState } from 'react';
 import { BottomSheet } from '../../components/ui/BottomSheet';
 import { Button } from '../../components/ui/Button';
+import { StoryDeck, type StorySlide } from '../../components/ui/StoryDeck';
 import { formatAmountToKeypadString, parseAmountString, sanitizeTypedAmount } from '../../components/ui/NumericKeypad';
 import { useTranslation } from '../../i18n';
 import type {
@@ -20,6 +21,7 @@ export interface MonthClosingWizardProps {
   envelopes: EnvelopeItem[];
   goals: SavingsGoalItem[];
   isSubmitting?: boolean;
+  defaultMode?: 'stories' | 'detailed';
   onConfirmClose: (payload: ClosePeriodPayload) => Promise<void> | void;
 }
 
@@ -88,9 +90,14 @@ export function MonthClosingWizard({
   envelopes,
   goals,
   isSubmitting = false,
+  defaultMode = 'stories',
   onConfirmClose
 }: MonthClosingWizardProps) {
   const { t } = useTranslation('budgetToolsDomain');
+  const [viewMode, setViewMode] = useState<'stories' | 'detailed'>(defaultMode);
+  const [storyIndex, setStoryIndex] = useState(0);
+  const [storyBulkAction, setStoryBulkAction] = useState<CloseEnvelopeAction>('rollover_next_month');
+  const [storyBulkGoalId, setStoryBulkGoalId] = useState<string>(goals[0]?.id ?? '');
   const [step, setStep] = useState<1 | 2 | 3>(1);
   const [decisions, setDecisions] = useState<Record<string, EnvelopeDecisionState>>({});
   const [nextRows, setNextRows] = useState<Record<string, NextMonthRowState>>({});
@@ -328,9 +335,237 @@ export function MonthClosingWizard({
     { id: 3 as const, label: t('closingStep3Label') }
   ];
 
+  // Enveloppe la plus dépassée ou la plus sous-consommée pour la slide 2/4
+  const envelopeToAdjust = useMemo(() => {
+    if (variableStatuses.length === 0) return null;
+    const exceeded = variableStatuses
+      .filter((item) => item.remaining < 0)
+      .sort((a, b) => a.remaining - b.remaining);
+    if (exceeded[0]) return exceeded[0];
+    return [...variableStatuses].sort((a, b) => b.remaining - a.remaining)[0] ?? null;
+  }, [variableStatuses]);
+
+  const applyGlobalSurplusDecision = (action: CloseEnvelopeAction, goalId?: string) => {
+    setStoryBulkAction(action);
+    const resolvedGoalId = goalId ?? storyBulkGoalId ?? goals[0]?.id ?? '';
+    if (goalId !== undefined) {
+      setStoryBulkGoalId(goalId);
+    }
+    setDecisions((prev) => {
+      const next = { ...prev };
+      for (const { envelope, remaining } of variableStatuses) {
+        if (remaining > 0) {
+          next[envelope.id] = {
+            action,
+            goalId: action === 'transfer_to_goal' ? resolvedGoalId : ''
+          };
+        }
+      }
+      return next;
+    });
+  };
+
+  const storySlides: StorySlide[] = [
+    {
+      id: 'closing-wins',
+      tone: 'emerald',
+      eyebrow: `Bilan · ${period.label}`,
+      title: 'Ce qui a bien marché',
+      content: (
+        <div className="space-y-4">
+          <div className="grid grid-cols-2 gap-3">
+            <div className="rounded-2xl bg-white/90 p-3.5 shadow-sm dark:bg-slate-800/80">
+              <p className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+                {t('closingEnvelopesKept')}
+              </p>
+              <p className="mt-1 text-2xl font-extrabold tabular-nums text-emerald-600 dark:text-emerald-400">
+                {keptCount} / {variableStatuses.length}
+              </p>
+            </div>
+            <div className="rounded-2xl bg-white/90 p-3.5 shadow-sm dark:bg-slate-800/80">
+              <p className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+                {t('closingSavingsRate')}
+              </p>
+              <p className="mt-1 text-2xl font-extrabold tabular-nums text-violet-600 dark:text-violet-300">
+                {savingsRate} %
+              </p>
+            </div>
+          </div>
+
+          <div className="rounded-2xl bg-white/90 p-4 text-center shadow-sm dark:bg-slate-800/80">
+            <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
+              Surplus dégagé sur vos enveloppes
+            </p>
+            <p
+              className={`mt-1 text-3xl font-extrabold tabular-nums ${
+                netVariableSavings >= 0
+                  ? 'text-emerald-600 dark:text-emerald-400'
+                  : 'text-red-600 dark:text-red-400'
+              }`}
+            >
+              {netVariableSavings >= 0
+                ? `+ ${formatCurrency(netVariableSavings)}`
+                : formatCurrency(netVariableSavings)}
+            </p>
+          </div>
+        </div>
+      )
+    },
+    {
+      id: 'closing-adjust',
+      tone: 'amber',
+      eyebrow: `Ajustement · ${nextMonthLabel}`,
+      title: 'Enveloppe à ajuster',
+      content: envelopeToAdjust ? (
+        <div className="space-y-3">
+          <div className="flex items-center justify-between gap-3 rounded-2xl bg-white/90 p-4 shadow-sm dark:bg-slate-800/80">
+            <div className="flex min-w-0 items-center gap-3">
+              <span className="text-2xl" aria-hidden="true">
+                {envelopeToAdjust.envelope.icon}
+              </span>
+              <div className="min-w-0">
+                <p className="truncate text-sm font-bold text-slate-900 dark:text-slate-50">
+                  {envelopeToAdjust.envelope.name}
+                </p>
+                <p className="text-xs text-slate-500 dark:text-slate-400">
+                  {envelopeToAdjust.remaining < 0
+                    ? `Dépassée de ${formatCurrency(Math.abs(envelopeToAdjust.remaining))}`
+                    : `Excédent de ${formatCurrency(envelopeToAdjust.remaining)}`}
+                </p>
+              </div>
+            </div>
+            <span className="shrink-0 text-sm font-bold tabular-nums text-slate-800 dark:text-slate-100">
+              {formatCurrency(envelopeToAdjust.envelope.allocatedAmount)}
+            </span>
+          </div>
+
+          <Button
+            type="button"
+            variant="secondary"
+            fullWidth
+            onClick={() => {
+              const suggested = Math.max(
+                0,
+                round2(envelopeToAdjust.envelope.spentOrPaidAmount)
+              );
+              setNextRows((prev) => ({
+                ...prev,
+                [envelopeToAdjust.envelope.id]: {
+                  include: true,
+                  amountInput: formatAmountToKeypadString(suggested)
+                }
+              }));
+            }}
+          >
+            Ajuster à {formatCurrency(Math.max(0, round2(envelopeToAdjust.envelope.spentOrPaidAmount)))} pour {nextMonthLabel}
+          </Button>
+        </div>
+      ) : (
+        <p className="rounded-2xl bg-white/90 p-4 text-xs text-slate-500 dark:bg-slate-800/80 dark:text-slate-400">
+          {t('closingNoVariableEnvelopes')}
+        </p>
+      )
+    },
+    {
+      id: 'closing-surplus',
+      tone: 'violet',
+      eyebrow: 'Décision rapide',
+      title: 'Que faire du surplus ?',
+      content: (
+        <div className="space-y-3">
+          <div className="grid grid-cols-1 gap-2">
+            {(
+              [
+                { value: 'rollover_next_month', label: '🔄 Tout reporter au mois suivant' },
+                { value: 'transfer_to_goal', label: '🐷 Verser vers un objectif d’épargne' },
+                { value: 'reset_zero', label: '✨ Remettre les enveloppes à zéro' }
+              ] as const
+            ).map((option) => (
+              <button
+                key={option.value}
+                type="button"
+                aria-pressed={storyBulkAction === option.value}
+                disabled={option.value === 'transfer_to_goal' && goals.length === 0}
+                onClick={() => applyGlobalSurplusDecision(option.value)}
+                className={`min-h-12 rounded-2xl border px-4 py-3 text-left text-xs font-semibold transition-colors disabled:opacity-40 ${
+                  storyBulkAction === option.value
+                    ? 'border-violet-600 bg-violet-50 text-violet-700 dark:border-violet-400 dark:bg-violet-950/60 dark:text-violet-200'
+                    : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200'
+                }`}
+              >
+                {option.label}
+              </button>
+            ))}
+          </div>
+
+          {storyBulkAction === 'transfer_to_goal' && goals.length > 0 && (
+            <select
+              aria-label="Objectif d'épargne cible"
+              value={storyBulkGoalId || goals[0]?.id || ''}
+              onChange={(event) =>
+                applyGlobalSurplusDecision('transfer_to_goal', event.target.value)
+              }
+              className="min-h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm font-semibold text-slate-900 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-50"
+            >
+              {goals.map((goal) => (
+                <option key={goal.id} value={goal.id}>
+                  {goal.icon} {goal.name}
+                </option>
+              ))}
+            </select>
+          )}
+        </div>
+      )
+    },
+    {
+      id: 'closing-confirm',
+      tone: 'sky',
+      eyebrow: `Cap sur ${nextMonthLabel}`,
+      title: `Prêt pour ${nextMonthLabel} !`,
+      content: (
+        <div className="space-y-3 text-center">
+          <p className="text-sm text-slate-600 dark:text-slate-300">
+            Votre cycle <strong>{period.label}</strong> va être clôturé et vos enveloppes & charges récurrentes seront reconduites pour <strong>{nextMonthLabel}</strong>.
+          </p>
+          {errorMessage ? (
+            <p
+              role="alert"
+              className="rounded-2xl bg-red-50 px-3 py-2 text-xs font-semibold text-red-600 dark:bg-red-950/60 dark:text-red-300"
+            >
+              {errorMessage}
+            </p>
+          ) : null}
+        </div>
+      )
+    }
+  ];
+
   return (
     <BottomSheet isOpen={isOpen} onClose={onClose} title={t('closingTitle', { period: period.label })}>
       <form id={formId} method="post" noValidate onSubmit={handleSubmit} className="space-y-4 pb-6">
+        <div className="flex items-center justify-end">
+          <button
+            type="button"
+            onClick={() => setViewMode((prev) => (prev === 'stories' ? 'detailed' : 'stories'))}
+            className="text-xs font-semibold text-violet-600 underline-offset-2 hover:underline dark:text-violet-300"
+          >
+            {viewMode === 'stories' ? 'Passer en mode détaillé' : 'Revenir aux Stories guidées'}
+          </button>
+        </div>
+
+        {viewMode === 'stories' ? (
+          <StoryDeck
+            slides={storySlides}
+            activeIndex={storyIndex}
+            onChangeIndex={setStoryIndex}
+            finalAction={
+              <Button type="submit" variant="primary" fullWidth disabled={isSubmitting}>
+                {isSubmitting ? t('closingSubmitting') : `Clôturer et démarrer ${nextMonthLabel}`}
+              </Button>
+            }
+          />
+        ) : (
+        <>
         <nav aria-label={t('closingNavAria')}>
           <ol className="grid grid-cols-3 gap-1.5 rounded-2xl bg-slate-100 p-1 dark:bg-slate-800/90">
             {wizardSteps.map((item) => {
@@ -799,6 +1034,8 @@ export function MonthClosingWizard({
               </Button>
             </div>
           </div>
+        )}
+        </>
         )}
       </form>
     </BottomSheet>

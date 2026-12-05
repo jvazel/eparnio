@@ -157,7 +157,7 @@ export function EnvelopeDetailPage({
   };
 
   return (
-    <div className="mx-auto flex min-h-dvh w-full max-w-md flex-col bg-eparnio-bg pb-24 text-slate-900 dark:bg-slate-950 dark:text-slate-50">
+    <div className="animate-eparnio-page-push mx-auto flex min-h-dvh w-full max-w-md flex-col bg-eparnio-bg pb-24 text-slate-900 dark:bg-slate-950 dark:text-slate-50">
       {/* En-tête : Retour < | Icône + Nom coloré | Engrenage ⚙️ */}
       <header className="flex items-center justify-between px-4 pb-2 pt-4">
         <button

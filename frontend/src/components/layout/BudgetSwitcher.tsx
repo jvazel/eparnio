@@ -114,7 +114,7 @@ export function ShareBudgetModal({
         aria-label={t('shareBudgetAria', { name: budget.name })}
         className="fixed inset-0 z-[60] flex items-center justify-center bg-slate-950/45 px-6"
       >
-        <div className="w-full max-w-xs overflow-hidden rounded-2xl bg-white/95 text-center shadow-2xl backdrop-blur-md">
+        <div className="animate-eparnio-overlay-in w-full max-w-xs overflow-hidden rounded-2xl bg-white/95 text-center shadow-2xl backdrop-blur-md">
           <div className="px-5 pb-4 pt-5">
             <h2 className="text-base font-bold text-slate-900">
               {t('shareModalTitle')}
@@ -325,7 +325,7 @@ export function BudgetSwitcherOverlay({
       </div>
 
       <div
-        className="space-y-2 pb-4"
+        className="animate-eparnio-overlay-in space-y-2 pb-4"
         onTouchStart={handleTouchStart}
         onTouchEnd={handleTouchEnd}
       >

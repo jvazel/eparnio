@@ -1,4 +1,4 @@
-import { RefreshCw, Trash2 } from 'lucide-react';
+import { RefreshCw, Trash2, Tv } from 'lucide-react';
 import { type FormEvent, useEffect, useId, useMemo, useState } from 'react';
 import { useTranslation } from '../../i18n';
 import { triggerHaptic } from '../../utils/haptics';
@@ -152,6 +152,9 @@ export function CreationFormModal({
   const [rolloverEnabled, setRolloverEnabled] = useState(false);
   const [rolloverMode, setRolloverMode] = useState<'positive_only' | 'both'>('positive_only');
   const [showAdvancedOptions, setShowAdvancedOptions] = useState(false);
+  const [isKeypadOpen, setIsKeypadOpen] = useState(true);
+  const [isAppearanceOpen, setIsAppearanceOpen] = useState(false);
+  const [showFixedAdvancedOptions, setShowFixedAdvancedOptions] = useState(false);
   const [icon, setIcon] = useState(defaultIcon);
   const [color, setColor] = useState<string>(defaultColor);
   const [memberId, setMemberId] = useState<string | undefined>(currentUserId);
@@ -195,6 +198,14 @@ export function CreationFormModal({
         Boolean(initialItem.rolloverEnabled) ||
           loadProgressiveDisclosureState().alwaysShowAdvancedFormOptions
       );
+      setIsKeypadOpen(true);
+      setIsAppearanceOpen(false);
+      setShowFixedAdvancedOptions(
+        Boolean(initialItem.isSubscription) ||
+          (initialItem.recurrenceFrequency ?? 'monthly') !== 'monthly' ||
+          typeof initialItem.recurrenceRemainingCount === 'number' ||
+          Boolean(initialItem.recurrenceEndDate)
+      );
       setIcon(initialItem.icon || defaultIcon);
       setColor(initialItem.color || defaultColor);
       setMemberId(initialItem.memberId ?? currentUserId);
@@ -202,9 +213,12 @@ export function CreationFormModal({
       setAmountInput('');
       setName(initialPreset?.name ?? '');
       setDateValue(resolvedDefaultDate);
-      setIsRecurring(Boolean(initialPreset?.isRecurring));
+      setIsRecurring(initialPreset?.isRecurring ?? pillar === 'fixed_charge');
       setIsSubscription(false);
       setShowAdvancedOptions(loadProgressiveDisclosureState().alwaysShowAdvancedFormOptions);
+      setIsKeypadOpen(true);
+      setIsAppearanceOpen(false);
+      setShowFixedAdvancedOptions(false);
       setHasTouchedSubscription(false);
       setRecurrenceFrequency('monthly');
       setRecurrenceLimitMode('none');
@@ -227,6 +241,7 @@ export function CreationFormModal({
     if (isLikelySubscriptionName(name)) {
       setIsSubscription(true);
       setIsRecurring(true);
+      setShowFixedAdvancedOptions(true);
     }
   }, [hasTouchedSubscription, initialItem, isOpen, name, pillar]);
 
@@ -341,44 +356,375 @@ export function CreationFormModal({
           </span>
         </div>
 
-        {/* Montant Hero centré + calcul live de Restant à répartir */}
-        <AmountHeroField
-          value={amountInput}
-          onChange={setAmountInput}
-          subtitle={t('remainingToAllocate', {
-            amount: formatCurrency(projectedRemainingToAllocate)
-          })}
-          subtitleTone={
-            projectedRemainingToAllocate < 0
-              ? 'red'
-              : Math.abs(projectedRemainingToAllocate) < 0.01
-                ? 'emerald'
-                : 'neutral'
-          }
-          subtitleTestId="live-remaining-to-allocate"
-        />
+        {/* Montant Hero centré + pastille dynamique Base Zéro & bouton Solder */}
+        <div className="space-y-2">
+          <div onClick={() => setIsKeypadOpen(true)}>
+            <AmountHeroField value={amountInput} onChange={setAmountInput} subtitle="" />
+          </div>
 
-        {/* Pavé numérique tactile intégré */}
-        <NumericKeypad value={amountInput} onChange={setAmountInput} />
+          <div className="flex flex-wrap items-center justify-center gap-2">
+            <span
+              data-testid="live-remaining-to-allocate"
+              className={`inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-semibold tabular-nums ${
+                projectedRemainingToAllocate < 0
+                  ? 'bg-red-100 text-red-700 dark:bg-red-950/70 dark:text-red-300'
+                  : Math.abs(projectedRemainingToAllocate) < 0.01
+                    ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/70 dark:text-emerald-300'
+                    : 'bg-slate-200/80 text-slate-700 dark:bg-slate-800 dark:text-slate-200'
+              }`}
+            >
+              {Math.abs(projectedRemainingToAllocate) < 0.01
+                ? '0 € équilibré ✓'
+                : t('remainingToAllocate', {
+                    amount: formatCurrency(projectedRemainingToAllocate)
+                  })}
+            </span>
+
+            {pillar !== 'income' &&
+              currentRemainingToAllocate > 0 &&
+              Math.abs(projectedRemainingToAllocate) >= 0.01 && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    const baseRemaining = initialItem
+                      ? currentRemainingToAllocate + initialItem.allocatedAmount
+                      : currentRemainingToAllocate;
+                    if (baseRemaining > 0) {
+                      setAmountInput(formatAmountToKeypadString(baseRemaining));
+                    }
+                  }}
+                  className="inline-flex min-h-7 items-center rounded-full bg-violet-100 px-2.5 py-0.5 text-xs font-bold text-violet-700 transition-colors hover:bg-violet-200 dark:bg-violet-950/70 dark:text-violet-300 dark:hover:bg-violet-900"
+                >
+                  Solder
+                </button>
+              )}
+
+            <button
+              type="button"
+              onClick={() => setIsKeypadOpen((prev) => !prev)}
+              aria-expanded={isKeypadOpen}
+              className="inline-flex min-h-7 items-center rounded-full border border-slate-200 bg-white px-2.5 py-0.5 text-[11px] font-semibold text-slate-600 transition-colors hover:border-violet-300 hover:text-violet-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300"
+            >
+              {isKeypadOpen ? 'Masquer clavier ▴' : 'Clavier ▾'}
+            </button>
+          </div>
+        </div>
+
+        {/* Pavé numérique tactile intégré (repliable) */}
+        {isKeypadOpen && <NumericKeypad value={amountInput} onChange={setAmountInput} />}
 
         {/* Pile de cartes blanches arrondies */}
         <div className="space-y-3">
-          <div className="rounded-2xl border border-slate-100 bg-white px-4 py-3 shadow-card dark:border-slate-800 dark:bg-slate-900">
-            <label htmlFor={nameInputId} className="block text-xs font-semibold text-slate-500">
-              {t('nameLabel')}
-            </label>
-            <input
-              id={nameInputId}
-              type="text"
-              maxLength={80}
-              value={name}
-              onChange={(event) => setName(event.target.value)}
-              placeholder={t(config.namePlaceholderKey)}
-              className="mt-1 min-h-11 w-full bg-transparent text-base font-semibold text-slate-900 placeholder:font-normal placeholder:text-slate-400 focus:outline-none dark:text-slate-50"
-            />
-          </div>
+          {pillar === 'fixed_charge' ? (
+            <div className="rounded-2xl border border-slate-100 bg-white px-3.5 py-2.5 shadow-card dark:border-slate-800 dark:bg-slate-900">
+              <label htmlFor={nameInputId} className="block text-xs font-semibold text-slate-500">
+                {t('nameLabel')}
+              </label>
+              <div className="mt-1 flex items-center gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => setIsAppearanceOpen((prev) => !prev)}
+                  aria-expanded={isAppearanceOpen}
+                  aria-label="Modifier l'icône et la couleur"
+                  className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border-2 bg-slate-50 text-xl transition-transform active:scale-95 dark:bg-slate-800"
+                  style={{ borderColor: color }}
+                >
+                  <span aria-hidden="true">{icon}</span>
+                </button>
+                <input
+                  id={nameInputId}
+                  type="text"
+                  maxLength={80}
+                  value={name}
+                  onFocus={() => setIsKeypadOpen(false)}
+                  onChange={(event) => setName(event.target.value)}
+                  placeholder={t(config.namePlaceholderKey)}
+                  className="min-h-11 w-full bg-transparent text-base font-semibold text-slate-900 placeholder:font-normal placeholder:text-slate-400 focus:outline-none dark:text-slate-50"
+                />
+              </div>
+            </div>
+          ) : (
+            <div className="rounded-2xl border border-slate-100 bg-white px-4 py-3 shadow-card dark:border-slate-800 dark:bg-slate-900">
+              <label htmlFor={nameInputId} className="block text-xs font-semibold text-slate-500">
+                {t('nameLabel')}
+              </label>
+              <input
+                id={nameInputId}
+                type="text"
+                maxLength={80}
+                value={name}
+                onFocus={() => setIsKeypadOpen(false)}
+                onChange={(event) => setName(event.target.value)}
+                placeholder={t(config.namePlaceholderKey)}
+                className="mt-1 min-h-11 w-full bg-transparent text-base font-semibold text-slate-900 placeholder:font-normal placeholder:text-slate-400 focus:outline-none dark:text-slate-50"
+              />
+            </div>
+          )}
 
-          {showScheduleCards && (
+          {pillar === 'fixed_charge' && isAppearanceOpen && (
+            <div className="space-y-3">
+              <IconAppearanceCard
+                icon={icon}
+                color={color}
+                emojis={emojiChoices}
+                onSelectIcon={setIcon}
+              />
+              <ColorSwatchPicker selectedColor={color} onSelectColor={setColor} />
+            </div>
+          )}
+
+          {showScheduleCards && pillar === 'fixed_charge' && (
+            <>
+              {/* Date en pleine largeur + barre compacte Récurrence (Mensuelle / Ponctuelle) */}
+              <DateCardField value={dateValue} onChange={setDateValue} />
+
+              <div className="flex items-center justify-between gap-3 rounded-2xl border border-slate-100 bg-white px-4 py-2.5 shadow-card dark:border-slate-800 dark:bg-slate-900">
+                <div className="flex items-center gap-2.5">
+                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-violet-50 text-violet-600 dark:bg-violet-950/60 dark:text-violet-300">
+                    <RefreshCw className="h-4 w-4" aria-hidden="true" />
+                  </span>
+                  <span className="text-sm font-semibold text-slate-900 dark:text-slate-50">
+                    Récurrence
+                  </span>
+                </div>
+                <div
+                  role="group"
+                  aria-label="Type de dépense fixe"
+                  className="grid grid-cols-2 gap-1 rounded-xl bg-slate-100 p-1 dark:bg-slate-800"
+                >
+                  <button
+                    type="button"
+                    aria-pressed={isRecurring}
+                    onClick={() => setIsRecurring(true)}
+                    className={`min-h-9 rounded-lg px-3 py-1 text-xs font-semibold transition-colors ${
+                      isRecurring
+                        ? 'bg-white text-violet-700 shadow-sm dark:bg-slate-900 dark:text-violet-300'
+                        : 'text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200'
+                    }`}
+                  >
+                    Mensuelle
+                  </button>
+                  <button
+                    type="button"
+                    aria-pressed={!isRecurring}
+                    onClick={() => setIsRecurring(false)}
+                    className={`min-h-9 rounded-lg px-3 py-1 text-xs font-semibold transition-colors ${
+                      !isRecurring
+                        ? 'bg-white text-violet-700 shadow-sm dark:bg-slate-900 dark:text-violet-300'
+                        : 'text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200'
+                    }`}
+                  >
+                    Ponctuelle
+                  </button>
+                </div>
+              </div>
+
+              {/* Bloc pliable Plus d'options (Abonnement + badge €/an, Fréquence/Durée, Membre) */}
+              <div className="space-y-3 rounded-2xl border border-slate-100 bg-white px-4 py-3 shadow-card dark:border-slate-800 dark:bg-slate-900">
+                <button
+                  type="button"
+                  aria-expanded={showFixedAdvancedOptions}
+                  onClick={() => setShowFixedAdvancedOptions((prev) => !prev)}
+                  className="flex min-h-9 w-full items-center justify-between text-left text-xs font-semibold text-slate-600 transition-colors hover:text-violet-600 dark:text-slate-300 dark:hover:text-violet-300"
+                >
+                  <span>
+                    {showFixedAdvancedOptions ? '▾' : '▸'} Plus d’options
+                  </span>
+                  <span className="text-[11px] font-normal text-slate-400">
+                    {isSubscription && numericAmount > 0
+                      ? `≈ ${formatCurrency(computeAnnualizedCost(numericAmount, isRecurring ? recurrenceFrequency : 'monthly'))}/an`
+                      : 'Abonnement, fréquence, durée'}
+                  </span>
+                </button>
+
+                {showFixedAdvancedOptions && (
+                  <div className="space-y-3 border-t border-slate-100 pt-3 dark:border-slate-800">
+                    <label className="flex cursor-pointer items-center justify-between gap-3">
+                      <div className="flex min-w-0 items-center gap-2.5">
+                        <span
+                          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-sky-50 text-sky-600 dark:bg-sky-950/60 dark:text-sky-300"
+                          aria-hidden="true"
+                        >
+                          <Tv className="h-4 w-4" />
+                        </span>
+                        <div className="min-w-0">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <p className="text-sm font-semibold text-slate-800 dark:text-slate-100">
+                              Abonnement (streaming, télécom, sport…)
+                            </p>
+                            {isSubscription && numericAmount > 0 && (
+                              <span
+                                data-testid="subscription-annual-badge"
+                                className="rounded-full bg-violet-100 px-2 py-0.5 text-[11px] font-bold tabular-nums text-violet-700 dark:bg-violet-950/70 dark:text-violet-300"
+                              >
+                                ≈{' '}
+                                {formatCurrency(
+                                  computeAnnualizedCost(
+                                    numericAmount,
+                                    isRecurring ? recurrenceFrequency : 'monthly'
+                                  )
+                                )}
+                                /an
+                              </span>
+                            )}
+                          </div>
+                          <p className="text-xs text-slate-500 dark:text-slate-400">
+                            Suivez le coût annuel cumulé dans la vue Abonnements
+                          </p>
+                        </div>
+                      </div>
+                      <input
+                        type="checkbox"
+                        aria-label="Marquer comme abonnement"
+                        checked={isSubscription}
+                        onChange={(event) => {
+                          setHasTouchedSubscription(true);
+                          setIsSubscription(event.target.checked);
+                          if (event.target.checked && !isRecurring) {
+                            setIsRecurring(true);
+                          }
+                        }}
+                        className="h-5 w-5 rounded border-slate-300 text-violet-600 focus:ring-violet-500 dark:border-slate-600 dark:bg-slate-800"
+                      />
+                    </label>
+
+                    {isRecurring && (
+                      <div className="space-y-3 border-t border-slate-100 pt-3 dark:border-slate-800">
+                        <fieldset>
+                          <legend className="mb-1.5 text-xs font-semibold text-slate-500 dark:text-slate-400">
+                            {t('frequencyLegend')}
+                          </legend>
+                          <div className="grid grid-cols-2 gap-2">
+                            {RECURRENCE_FREQUENCY_OPTIONS.map((option) => {
+                              const isSelected = recurrenceFrequency === option.value;
+                              return (
+                                <label
+                                  key={option.value}
+                                  className={`flex min-h-11 cursor-pointer items-center justify-center rounded-xl border px-3 py-2 text-xs font-semibold transition-colors focus-within:ring-2 focus-within:ring-violet-500 ${
+                                    isSelected
+                                      ? 'border-violet-600 bg-violet-50 text-violet-700 dark:border-violet-500 dark:bg-violet-950/60 dark:text-violet-200'
+                                      : 'border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700'
+                                  }`}
+                                >
+                                  <input
+                                    type="radio"
+                                    name="recurrenceFrequency"
+                                    value={option.value}
+                                    checked={isSelected}
+                                    onChange={() => setRecurrenceFrequency(option.value)}
+                                    className="sr-only"
+                                  />
+                                  <span>{option.label}</span>
+                                </label>
+                              );
+                            })}
+                          </div>
+                        </fieldset>
+
+                        <fieldset>
+                          <legend className="mb-1.5 text-xs font-semibold text-slate-500 dark:text-slate-400">
+                            {t('optionalLimitLegend')}
+                          </legend>
+                          <div className="grid grid-cols-3 gap-1.5">
+                            {(
+                              [
+                                { value: 'none', label: t('limitNone') },
+                                { value: 'count', label: t('limitCount') },
+                                { value: 'end_date', label: t('limitEndDate') }
+                              ] as const
+                            ).map((modeOption) => {
+                              const isSelected = recurrenceLimitMode === modeOption.value;
+                              return (
+                                <label
+                                  key={modeOption.value}
+                                  className={`flex min-h-11 cursor-pointer items-center justify-center rounded-xl border px-2 py-2 text-center text-xs font-semibold transition-colors focus-within:ring-2 focus-within:ring-violet-500 ${
+                                    isSelected
+                                      ? 'border-violet-600 bg-violet-50 text-violet-700 dark:border-violet-500 dark:bg-violet-950/60 dark:text-violet-200'
+                                      : 'border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700'
+                                  }`}
+                                >
+                                  <input
+                                    type="radio"
+                                    name="recurrenceLimitMode"
+                                    value={modeOption.value}
+                                    checked={isSelected}
+                                    onChange={() => setRecurrenceLimitMode(modeOption.value)}
+                                    className="sr-only"
+                                  />
+                                  <span>{modeOption.label}</span>
+                                </label>
+                              );
+                            })}
+                          </div>
+                        </fieldset>
+
+                        {recurrenceLimitMode === 'count' && (
+                          <div className="space-y-1">
+                            <label
+                              htmlFor={remainingCountInputId}
+                              className="block text-xs font-semibold text-slate-600 dark:text-slate-300"
+                            >
+                              {t('remainingInstallmentsLabel')}
+                            </label>
+                            <input
+                              id={remainingCountInputId}
+                              name="recurrenceRemainingCount"
+                              type="text"
+                              inputMode="numeric"
+                              pattern="[0-9]*"
+                              maxLength={3}
+                              value={remainingCountInput}
+                              onChange={(event) =>
+                                setRemainingCountInput(event.target.value.replace(/\D+/g, ''))
+                              }
+                              aria-describedby={remainingCountHintId}
+                              placeholder={t('remainingInstallmentsPlaceholder')}
+                              className="min-h-11 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm font-semibold tabular-nums text-slate-900 focus:border-violet-500 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-50"
+                            />
+                            <p
+                              id={remainingCountHintId}
+                              className="text-[11px] text-slate-500 dark:text-slate-400"
+                            >
+                              {t('remainingInstallmentsHint')}
+                            </p>
+                          </div>
+                        )}
+
+                        {recurrenceLimitMode === 'end_date' && (
+                          <div className="space-y-1">
+                            <label
+                              htmlFor={endDateInputId}
+                              className="block text-xs font-semibold text-slate-600 dark:text-slate-300"
+                            >
+                              {t('recurrenceEndDateLabel')}
+                            </label>
+                            <input
+                              id={endDateInputId}
+                              name="recurrenceEndDate"
+                              type="date"
+                              min={dateValue}
+                              value={endDateValue}
+                              onChange={(event) => setEndDateValue(event.target.value)}
+                              aria-describedby={endDateHintId}
+                              className="min-h-11 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm font-semibold text-slate-900 focus:border-violet-500 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-50"
+                            />
+                            <p
+                              id={endDateHintId}
+                              className="text-[11px] text-slate-500 dark:text-slate-400"
+                            >
+                              {t('recurrenceEndDateHint')}
+                            </p>
+                          </div>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
+            </>
+          )}
+
+          {showScheduleCards && pillar !== 'fixed_charge' && (
             <>
               <DateCardField value={dateValue} onChange={setDateValue} />
 
@@ -408,34 +754,6 @@ export function CreationFormModal({
                     className="h-5 w-5 rounded border-slate-300 text-violet-600 focus:ring-violet-500 dark:border-slate-600 dark:bg-slate-800"
                   />
                 </label>
-
-                {pillar === 'fixed_charge' && (
-                  <label className="flex cursor-pointer items-center justify-between gap-3 border-t border-slate-100 pt-3 dark:border-slate-800">
-                    <div>
-                      <p className="text-sm font-semibold text-slate-800 dark:text-slate-100">
-                        Abonnement (streaming, télécom, sport…)
-                      </p>
-                      <p className="text-xs text-slate-500 dark:text-slate-400">
-                        {numericAmount > 0
-                          ? `Coût annuel projeté : ${formatCurrency(computeAnnualizedCost(numericAmount, isRecurring ? recurrenceFrequency : 'monthly'))} / an`
-                          : 'Suivez le coût annuel cumulé dans la vue Abonnements'}
-                      </p>
-                    </div>
-                    <input
-                      type="checkbox"
-                      aria-label="Marquer comme abonnement"
-                      checked={isSubscription}
-                      onChange={(event) => {
-                        setHasTouchedSubscription(true);
-                        setIsSubscription(event.target.checked);
-                        if (event.target.checked && !isRecurring) {
-                          setIsRecurring(true);
-                        }
-                      }}
-                      className="h-5 w-5 rounded border-slate-300 text-violet-600 focus:ring-violet-500 dark:border-slate-600 dark:bg-slate-800"
-                    />
-                  </label>
-                )}
 
                 {isRecurring && (
                   <div className="space-y-3 border-t border-slate-100 pt-3 dark:border-slate-800">
@@ -647,14 +965,18 @@ export function CreationFormModal({
             />
           )}
 
-          <IconAppearanceCard
-            icon={icon}
-            color={color}
-            emojis={emojiChoices}
-            onSelectIcon={setIcon}
-          />
+          {pillar !== 'fixed_charge' && (
+            <>
+              <IconAppearanceCard
+                icon={icon}
+                color={color}
+                emojis={emojiChoices}
+                onSelectIcon={setIcon}
+              />
 
-          <ColorSwatchPicker selectedColor={color} onSelectColor={setColor} />
+              <ColorSwatchPicker selectedColor={color} onSelectColor={setColor} />
+            </>
+          )}
         </div>
 
         {errorMessage && (
@@ -666,13 +988,13 @@ export function CreationFormModal({
           </p>
         )}
 
-        <div className="space-y-2 pt-1">
+        <div className="sticky bottom-0 z-10 -mx-3.5 space-y-2 border-t border-slate-200/70 bg-white/95 px-3.5 py-3 backdrop-blur-md dark:border-slate-800 dark:bg-slate-900/95">
           <Button type="submit" variant="primary" fullWidth disabled={isSubmitting}>
             {isSubmitting
               ? t('savingButton')
-              : isEditing
-                ? t('saveButton')
-                : t('addButton')}
+              : `${isEditing ? t('saveButton') : t('addButton')}${
+                  numericAmount > 0 ? ` · ${formatCurrency(numericAmount)}` : ''
+                }`}
           </Button>
 
           {isEditing && onDelete && (

@@ -2,6 +2,7 @@ import { Plus } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { Button } from '../../components/ui/Button';
 import { Card } from '../../components/ui/Card';
+import { EmptyStateIllustration } from '../../components/ui/EmptyStateIllustration';
 import { useTranslation } from '../../i18n';
 import { CheckableListCard } from '../../components/ui/CheckableListCard';
 import { DonutSummaryCard } from '../../components/ui/DonutChart';
@@ -88,8 +89,13 @@ export function IncomeList({
 
         {sortedItems.length === 0 ? (
           <Card className="text-center">
-            <p className="text-sm font-medium text-slate-600">{t('incomes.emptyTitle')}</p>
-            <p className="mt-1 text-xs text-slate-400">{t('incomes.emptySubtitle')}</p>
+            <EmptyStateIllustration variant="revenues" className="mx-auto mb-2 h-24 w-28" />
+            <p className="text-sm font-medium text-slate-600 dark:text-slate-300">
+              {t('incomes.emptyTitle')}
+            </p>
+            <p className="mt-1 text-xs text-slate-400 dark:text-slate-500">
+              {t('incomes.emptySubtitle')}
+            </p>
             <div className="mt-4">
               <Button type="button" variant="primary" onClick={onAddIncome}>
                 <Plus className="h-4 w-4" aria-hidden="true" />

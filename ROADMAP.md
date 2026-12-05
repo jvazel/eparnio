@@ -2299,3 +2299,98 @@
 - [x] **4. Tests (Nouveaux tests & Non-régression) & Documentation :**
   * **Tests Frontend (`frontend/src/__tests__/budgetCollapsibleSections.test.tsx`) :** rendu de `BudgetKpiStrip` (mode essentiel vs détaillé, mode discret, clics d'action), ouverture/fermeture et persistance `sessionStorage` de `CollapsibleSection`, affichage du badge d'alerte sur *Santé & Enveloppes*, absence des boutons `What-If`/`Wrapped` sur *Calendrier* et *Patrimoine*, et parité i18n `FR`/`EN` (`i18nParity.test.ts`).
   * **Non-régression & Documentation :** Exécuter `npm run typecheck && npm run test:coverage && npm run build` (0 erreur, 0 régression) et mettre à jour `ROADMAP.md`, `ARCHITECTURE.md` et `USER_GUIDE.md`.
+
+
+---
+
+## Étape 104 : États Vides Illustrés & Chaleureux *(100 % Frontend — Zéro Recompilation Android)*
+
+> **Objectif :** Rendre le premier lancement et les écrans sans données plus accueillants et cohérents avec la direction artistique pastel d'Eparnio, en ajoutant des **illustrations SVG légères inline** (zéro dépendance externe, compatibles modes clair et sombre) au-dessus des messages et des chips 1-tap existants dans les 5 onglets principaux.
+
+- [x] **1. Bibliothèque d'Illustrations Pastel Inline (`frontend/src/components/ui/EmptyStateIllustration.tsx`) :**
+  * Créer un composant réutilisable `EmptyStateIllustration` acceptant `variant: 'revenues' | 'fixed_charges' | 'envelopes' | 'savings' | 'trends'` et un `className` optionnel, rendu en SVG léger (`aria-hidden="true"`, ~120×96 px) utilisant la palette pastel Eparnio (lavande, menthe, bleu glacier, pêche, vanille) avec adaptation douce au **mode sombre** (`dark:` via classes Tailwind `fill-*` / `stroke-*`).
+  * Concevoir 5 scènes minimalistes et chaleureuses :
+    1. `revenues` : portefeuille pastel + pièces flottantes et étincelles,
+    2. `fixed_charges` : calendrier/facture apaisé avec coche verte,
+    3. `envelopes` : trio d'enveloppes pastel empilées avec cœurs/étincelles,
+    4. `savings` : tirelire / bocal à projet avec plante qui pousse,
+    5. `trends` : courbe de progression douce avec étoiles.
+- [x] **2. Intégration dans les États Vides des Onglets (`RevenuesTab.tsx`, `FixedChargesList.tsx`, `EnvelopesList.tsx`, `SavingsGoalsList.tsx`, `MonthlyInsights.tsx`) :**
+  * Afficher `EmptyStateIllustration` dans l'état vide de chaque liste principale, au-dessus du titre, de la description bienveillante et des **chips de suggestion 1-tap** existants (`EnvelopesList`, `FixedChargesList`) ou du bouton d'action principal (`Revenus`, `Épargne`, `Tendances`).
+  * Vérifier l'espacement mobile-first (aucun débordement sur `360px`, lisibilité claire en modes clair et sombre).
+- [x] **3. Tests & Documentation :**
+  * **Tests Frontend (`frontend/src/__tests__/emptyStateIllustrations.test.tsx`) :** rendu accessible (`aria-hidden="true"`) des 5 variantes de `EmptyStateIllustration`, intégration visible dans les états vides de `EnvelopesList`, `FixedChargesList`, `SavingsGoalsList` et `MonthlyInsights` (tendances vides), compatibilité modes clair/sombre.
+  * **Non-régression & Documentation :** Exécuter `npm run typecheck && npm run test:coverage && npm run build` (0 erreur, 0 régression) et mettre à jour `ROADMAP.md` et `ARCHITECTURE.md`.
+
+
+---
+
+## Étape 105 : Transitions Fluides Entre Onglets, Tiroirs & Vues Détail *(100 % Frontend — Zéro Recompilation Android)*
+
+> **Objectif :** Donner à Eparnio un ressenti fluide d'application native (façon Copilot Money) lors de la navigation entre onglets, de l'ouverture/fermeture de `EnvelopeDetailPage`, des `BottomSheet` et de `BudgetSwitcherOverlay`, en combinant des **courbes spring CSS légères** et la **View Transitions API** (avec fallback instantané et respect strict de `prefers-reduced-motion`).
+
+- [x] **1. Primitives de Transition & Utilitaire View Transitions (`frontend/src/index.css`, `frontend/src/utils/viewTransition.ts`) :**
+  * Créer un helper `runViewTransition(update: () => void)` qui utilise `document.startViewTransition` lorsqu'il est supporté et que l'utilisateur n'a pas activé `prefers-reduced-motion: reduce`, avec repli synchrone transparent sur `update()` sinon.
+  * Définir dans `index.css` des keyframes et classes utilitaires spring légères (`cubic-bezier(0.22, 1, 0.36, 1)` GPU-accélérées `transform`/`opacity` uniquement, sans layout shift) :
+    * `animate-eparnio-sheet-up` (entrée spring verticale des `BottomSheet`),
+    * `animate-eparnio-page-push` (glissement latéral natif pour `EnvelopeDetailPage`),
+    * `animate-eparnio-overlay-in` (apparition douce du voile + carte pour `BudgetSwitcherOverlay`),
+    * règles `@media (prefers-reduced-motion: reduce)` désactivant automatiquement les translations/animations pour le confort d'accessibilité.
+- [x] **2. Application sur les 4 Surfaces Clés (`BottomSheet.tsx`, `EnvelopeDetailPage.tsx`, `BudgetSwitcher.tsx`, `App.tsx`) :**
+  * **`BottomSheet.tsx` :** appliquer l'entrée spring (`animate-eparnio-sheet-up`) sur le panneau et un fondu rapide sur le backdrop (`150ms`), avec fermeture fluide.
+  * **`EnvelopeDetailPage.tsx` :** transition push latérale (`animate-eparnio-page-push`) à l'ouverture depuis une tuile d'enveloppe, déclenchée via `runViewTransition` au changement d'état dans `App.tsx`.
+  * **`BudgetSwitcher.tsx` :** apparition fluide du backdrop + élévation spring de la carte `Espace Budget`.
+  * **Changement d'onglet (`BottomNav` / `App.tsx`) :** encapsuler la bascule d'onglet principal avec `runViewTransition` pour un fondu/glissement ultra-court (`180ms`) sans saccade.
+- [x] **3. Tests & Documentation :**
+  * **Tests Frontend (`frontend/src/__tests__/viewTransitions.test.tsx`) :** comportement de `runViewTransition` (avec `document.startViewTransition` disponible, absent, ou avec `prefers-reduced-motion: reduce`), présence des classes d'animation sur `BottomSheet`, `EnvelopeDetailPage` et `BudgetSwitcher`.
+  * **Non-régression & Documentation :** Exécuter `npm run typecheck && npm run test:coverage && npm run build` (0 erreur, 0 régression) et mettre à jour `ROADMAP.md` et `ARCHITECTURE.md`.
+
+
+---
+
+## Étape 106 : Refonte UI/UX de l'Ajout d'une Dépense Fixe (`CreationFormModal`) *(100 % Frontend — Zéro Recompilation Android)*
+
+> **Objectif :** Rendre la création et l'édition d'une dépense fixe beaucoup plus rapide, compacte et lisible sur mobile (tout l'essentiel visible sans scroll excessif), tout en conservant la compatibilité avec les revenus et enveloppes variables.
+
+- [x] **1. Récurrence par Défaut & Switch Pilule (`Mensuelle / Ponctuelle`) :**
+  * Activer `isRecurring: true` par défaut lors de la création d'une nouvelle dépense fixe (`pillar === 'fixed_charge'`).
+  * Remplacer la grosse carte checkbox par un **switch pilule compact `Mensuelle | Ponctuelle`** (aligné à côté de la date de prélèvement sur une ligne à 2 pilules).
+- [x] **2. Pavé Numérique Repliable & Bouton `Ajouter` Sticky :**
+  * Garder `NumericKeypad` ouvert à l'ouverture pour saisir le montant immédiatement, et le **replier automatiquement au focus du champ Nom** ou via un bouton compact `Clavier ⌄` / `Montant` (libérant ~240 px).
+  * Rendre le bouton de soumission **`sticky bottom-0`** avec aperçu du montant saisi (`Ajouter · 850,00 €` / `Enregistrer · 850,00 €`), toujours accessible au pouce.
+- [x] **3. Regroupement Compact (`[🏠] Nom` + Options Pliables) :**
+  * Placer la **pastille cliquable d'icône cerclée + couleur directement à gauche du champ Nom** (`[🏠▾] Nom de la dépense`) ; un tap déplie le sélecteur d'emoji et la palette des 11 couleurs uniquement si besoin.
+  * Regrouper **Date de prélèvement** et **Fréquence (`Mensuelle / Ponctuelle`)** sur une seule ligne compacte, et placer les options secondaires (*Abonnement*, *Fréquence avancée / Nombre d'échéances / Date de fin*, *Membre* en budget commun) dans un bloc pliable **« Plus d'options »** (déplié automatiquement si une option est active ou si un abonnement est détecté).
+- [x] **4. Feedback Base Zéro Dynamique, Bouton `Solder` & Badge Coût Annuel :**
+  * Remplacer le sous-titre texte sous le montant par une **pastille dynamique** (`Restant à répartir : X €`, vert `0 € équilibré ✓` à l'équilibre, rouge en dépassement) accompagnée d'un mini bouton **`Solder`** lorsqu'il reste un montant positif à répartir.
+  * Lorsque **Abonnement** est coché (ou auto-détecté) et que le montant est `> 0`, afficher un badge discret **`≈ X €/an`** juste à côté du switch.
+- [x] **5. Tests & Documentation :**
+  * **Tests Frontend (`frontend/src/__tests__/fixedChargeFormUx.test.tsx`) :** récurrence `true` par défaut sur une nouvelle dépense fixe, bascule `Mensuelle / Ponctuelle`, repli du pavé numérique au focus du champ Nom, dépliage du sélecteur d'icône/couleur au clic sur la pastille `[🏠]`, bouton `Solder`, badge `≈ X €/an`, et aperçu du montant dans le bouton sticky `Ajouter · X €`.
+  * **Non-régression & Documentation :** Exécuter `npm run typecheck && npm run test:coverage && npm run build` (0 erreur, 0 régression) et mettre à jour `ROADMAP.md` et `USER_GUIDE.md`.
+
+
+---
+
+## Étape 107 : Rituels Guidés en Format « Stories » (Point du Dimanche & Bilan de Fin de Mois) *(100 % Frontend — Zéro Recompilation Android)*
+
+> **Objectif :** Transformer le **Point du dimanche** (`WeeklyDigestSheet`) et la **Clôture de fin de mois** (`MonthClosingWizard`) en rituels guidés rapides (30 secondes) au format **Stories swipables** (inspiré de `WrappedModal`, mais hebdomadaire/mensuel et directement actionnable), sans aucune modification backend.
+
+- [x] **1. Composant Commun `StoryDeck` (`frontend/src/components/ui/StoryDeck.tsx`) :**
+  * Créer un conteneur de slides réutilisable avec :
+    * barre de progression segmentée en haut (`slideIndex + 1 / total`),
+    * navigation par **swipe horizontal** (`onTouchStart` / `onTouchEnd`), boutons `Précédent` / `Suivant` (cibles ≥ `44px`) et flèches clavier (`ArrowLeft` / `ArrowRight`),
+    * fonds pastel doux par tonalité (`emerald`, `sky`, `amber`, `violet`) compatibles **modes clair et sombre** et respectant `prefers-reduced-motion`.
+- [x] **2. Point du Dimanche en 3 Stories (`frontend/src/features/analytics/WeeklyDigestSheet.tsx`) :**
+  * Refactoriser `WeeklyDigestSheet` autour de `StoryDeck` en **3 cartes actionnables** :
+    1. **Ton cap de la semaine** : budget/jour en grand (`tabular-nums`), jours restants et badge de rythme (*Serein* / *À surveiller* / *À ajuster*).
+    2. **Charges des 7 prochains jours** : liste des échéances imminentes avec **pointage `✓` en 1 tap**.
+    3. **Enveloppes à surveiller** : enveloppes les plus avancées avec accès direct + bouton final **`C'est noté, bonne semaine !`**.
+- [x] **3. Bilan & Clôture du Mois en 4 Stories (`frontend/src/features/budget/MonthClosingWizard.tsx`) :**
+  * Ajouter un mode **Stories guidées** par défaut à l'ouverture de `MonthClosingWizard` (avec accès 1-tap au *Mode détaillé* existant pour un réglage ligne par ligne) :
+    1. **Ce qui a bien marché** : enveloppes maîtrisées dans le vert et **surplus total dégagé** sur le cycle.
+    2. **Enveloppe à ajuster** : mise en avant de l'enveloppe la plus dépassée (ou sous-consommée) avec ajustement 1-tap pour le mois suivant.
+    3. **Décision sur le surplus** : choix rapide global (*Tout reporter*, *Verser vers un objectif d'épargne* avec sélecteur, ou *Remettre à zéro*) synchronisé avec `ClosePeriodPayload`.
+    4. **Prêt pour le mois suivant** : récapitulatif et bouton principal **`Clôturer et démarrer [Mois suivant]`** appelant `onConfirmClose`.
+- [x] **4. Tests & Documentation :**
+  * **Tests Frontend (`frontend/src/__tests__/guidedRitualStories.test.tsx`) :** navigation `StoryDeck` (clic Suivant/Précédent, clavier, swipe), parcours complet des 3 stories de `WeeklyDigestSheet` (y compris pointage `✓`), parcours des 4 stories de `MonthClosingWizard` (choix global surplus + confirmation `onConfirmClose` + bascule vers mode détaillé), et parité i18n `FR`/`EN` (`i18nParity.test.ts`).
+  * **Non-régression & Documentation :** Exécuter `npm run typecheck && npm run test:coverage && npm run build` (0 erreur, 0 régression) et mettre à jour `ROADMAP.md`, `ARCHITECTURE.md` et `USER_GUIDE.md`.
