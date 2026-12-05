@@ -1,5 +1,5 @@
-import { ChevronLeft, Clock, Search, SlidersHorizontal, X } from 'lucide-react';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { ChevronLeft, Clock, Search, SlidersHorizontal, Trash2, X } from 'lucide-react';
+import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from '../../i18n';
 import {
   type GlobalSearchFilterType,
@@ -12,7 +12,12 @@ import { formatCurrency } from '../../utils/format';
 export interface SearchBudgetMember {
   userId: string;
   firstName?: string;
+  displayName?: string;
   color: string;
+}
+
+function getMemberLabel(member?: SearchBudgetMember): string {
+  return member?.displayName?.trim() || member?.firstName?.trim() || 'Membre';
 }
 
 export interface GlobalSearchModalProps {
@@ -79,6 +84,35 @@ function saveRecentSearch(budgetId: string, term: string): string[] {
   return next;
 }
 
+function clearRecentSearches(budgetId: string): void {
+  try {
+    localStorage.removeItem(getRecentStorageKey(budgetId));
+  } catch {
+    // Ignore storage errors
+  }
+}
+
+function highlightMatch(text: string, query: string) {
+  const trimmed = query.trim();
+  if (!trimmed || trimmed.length < 2) return text;
+  const escaped = trimmed.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const parts = text.split(new RegExp(`(${escaped})`, 'gi'));
+  if (parts.length === 1) return text;
+  const lowerQuery = trimmed.toLowerCase();
+  return parts.map((part, idx) =>
+    part.toLowerCase() === lowerQuery ? (
+      <mark
+        key={idx}
+        className="rounded bg-violet-100 px-0.5 text-violet-900 dark:bg-violet-900/70 dark:text-violet-100"
+      >
+        {part}
+      </mark>
+    ) : (
+      <Fragment key={idx}>{part}</Fragment>
+    )
+  );
+}
+
 export function GlobalSearchModal({
   isOpen,
   budgetId,
@@ -87,7 +121,8 @@ export function GlobalSearchModal({
   onClose,
   onSelectResult
 }: GlobalSearchModalProps) {
-  const { t } = useTranslation('budgetToolsDomain');
+  const { t, language } = useTranslation('budgetToolsDomain');
+  const isEn = language === 'en';
   const [query, setQuery] = useState('');
   const [activeFilter, setActiveFilter] = useState<GlobalSearchFilterType>('all');
   const [showAdvancedFilters, setShowAdvancedFilters] = useState(false);
@@ -96,6 +131,8 @@ export function GlobalSearchModal({
   const [minAmount, setMinAmount] = useState('');
   const [maxAmount, setMaxAmount] = useState('');
   const [tagFilter, setTagFilter] = useState('');
+  const [selectedMemberId, setSelectedMemberId] = useState<string>('');
+  const [sortBy, setSortBy] = useState<'recent' | 'amount_desc' | 'amount_asc'>('recent');
   const [results, setResults] = useState<GlobalSearchItem[]>([]);
   const [summary, setSummary] = useState<SearchBudgetSummary | null>(null);
   const [isLoading, setIsLoading] = useState(false);
@@ -103,9 +140,14 @@ export function GlobalSearchModal({
   const [recentSearches, setRecentSearches] = useState<string[]>([]);
   const inputRef = useRef<HTMLInputElement | null>(null);
 
-  const hasAdvancedFilter = Boolean(
-    dateFrom || dateTo || minAmount.trim() || maxAmount.trim() || tagFilter.trim()
-  );
+  const activeFilterCount =
+    (dateFrom || dateTo ? 1 : 0) +
+    (minAmount.trim() ? 1 : 0) +
+    (maxAmount.trim() ? 1 : 0) +
+    (tagFilter.trim() ? 1 : 0) +
+    (selectedMemberId ? 1 : 0);
+
+  const hasAdvancedFilter = activeFilterCount > 0;
 
   const resetAdvancedFilters = () => {
     setDateFrom('');
@@ -113,6 +155,7 @@ export function GlobalSearchModal({
     setMinAmount('');
     setMaxAmount('');
     setTagFilter('');
+    setSelectedMemberId('');
   };
 
   const applyPeriodPreset = (preset: 'month' | '3months' | 'year') => {
@@ -151,6 +194,8 @@ export function GlobalSearchModal({
     setQuery('');
     setResults([]);
     setActiveFilter('all');
+    setSelectedMemberId('');
+    setSortBy('recent');
   }, [budgetId]);
 
   useEffect(() => {
@@ -190,9 +235,7 @@ export function GlobalSearchModal({
       } catch (error) {
         if (!cancelled) {
           setErrorMessage(
-            error instanceof Error
-              ? error.message
-              : t('searchErrorFallback')
+            error instanceof Error ? error.message : t('searchErrorFallback')
           );
           setResults([]);
           setSummary(null);
@@ -208,15 +251,59 @@ export function GlobalSearchModal({
       cancelled = true;
       window.clearTimeout(debounceId);
     };
-  }, [isOpen, budgetId, query, activeFilter, dateFrom, dateTo, minAmount, maxAmount, tagFilter, hasAdvancedFilter]);
+  }, [
+    isOpen,
+    budgetId,
+    query,
+    activeFilter,
+    dateFrom,
+    dateTo,
+    minAmount,
+    maxAmount,
+    tagFilter,
+    hasAdvancedFilter,
+    t
+  ]);
 
   const memberMap = useMemo(() => {
     return new Map(members.map((m) => [m.userId, m]));
   }, [members]);
 
+  const filteredAndSortedResults = useMemo(() => {
+    const filtered = selectedMemberId
+      ? results.filter((item) => item.memberId === selectedMemberId)
+      : results;
+    if (sortBy === 'recent') return filtered;
+    return [...filtered].sort((a, b) =>
+      sortBy === 'amount_desc' ? b.amount - a.amount : a.amount - b.amount
+    );
+  }, [results, selectedMemberId, sortBy]);
+
+  const effectiveSummary = useMemo<SearchBudgetSummary | null>(() => {
+    if (filteredAndSortedResults.length === 0) return null;
+    if (!selectedMemberId && summary && summary.count === filteredAndSortedResults.length) {
+      return summary;
+    }
+    let expensesTotal = 0;
+    let incomesTotal = 0;
+    for (const item of filteredAndSortedResults) {
+      if (item.kind === 'income') {
+        incomesTotal += item.amount;
+      } else {
+        expensesTotal += item.amount;
+      }
+    }
+    return {
+      count: filteredAndSortedResults.length,
+      totalAmount: Math.round((expensesTotal + incomesTotal) * 100) / 100,
+      expensesTotal: Math.round(expensesTotal * 100) / 100,
+      incomesTotal: Math.round(incomesTotal * 100) / 100
+    };
+  }, [filteredAndSortedResults, selectedMemberId, summary]);
+
   const groupedResults = useMemo(() => {
     const groups = new Map<string, { label: string; items: GlobalSearchItem[] }>();
-    for (const item of results) {
+    for (const item of filteredAndSortedResults) {
       const key = `${item.year}-${String(item.month).padStart(2, '0')}`;
       const monthKey = MONTH_NAME_KEYS[item.month - 1];
       const monthName = monthKey ? t(monthKey) : t('searchMonthFallback', { month: item.month });
@@ -229,7 +316,7 @@ export function GlobalSearchModal({
       }
     }
     return Array.from(groups.values());
-  }, [results]);
+  }, [filteredAndSortedResults, t]);
 
   if (!isOpen) return null;
 
@@ -241,23 +328,27 @@ export function GlobalSearchModal({
     onClose();
   };
 
+  const isIdle = !query.trim() && !hasAdvancedFilter && activeFilter !== 'notes';
+
   return (
     <div
       role="dialog"
       aria-modal="true"
       aria-label={t('searchDialogAria')}
-      className="fixed inset-0 z-50 flex flex-col bg-slate-50 dark:bg-slate-950"
+      className="fixed inset-0 z-50 flex flex-col bg-[#F6F7FB] dark:bg-slate-950"
     >
-      <div className="border-b border-slate-200/80 bg-white px-4 pb-3 pt-4 dark:border-slate-800 dark:bg-slate-900">
+      {/* En-tête épuré à 2 lignes max */}
+      <div className="border-b border-slate-200/80 bg-white/95 px-4 pb-3 pt-4 backdrop-blur-sm dark:border-slate-800 dark:bg-slate-900/95">
         <div className="mx-auto flex max-w-md items-center gap-2">
           <button
             type="button"
             onClick={onClose}
             aria-label={t('searchCloseAria')}
-            className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-slate-100 text-slate-700 transition-transform active:scale-95 dark:bg-slate-800 dark:text-slate-200"
+            className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-slate-100 text-slate-700 transition-transform active:scale-95 dark:bg-slate-800 dark:text-slate-200"
           >
             <ChevronLeft className="h-5 w-5" />
           </button>
+
           <div className="relative flex-1">
             <Search
               className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"
@@ -270,7 +361,7 @@ export function GlobalSearchModal({
               onChange={(e) => setQuery(e.target.value)}
               placeholder={t('searchInputPlaceholder')}
               aria-label={t('searchInputAria')}
-              className="w-full rounded-2xl border border-slate-200 bg-slate-100/80 py-2.5 pl-10 pr-9 text-sm text-slate-900 placeholder:text-slate-400 focus:border-violet-500 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:focus:bg-slate-900"
+              className="w-full rounded-2xl border border-slate-200/90 bg-slate-100/80 py-2.5 pl-10 pr-9 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#7C3AED] focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:focus:bg-slate-900"
             />
             {query ? (
               <button
@@ -283,9 +374,29 @@ export function GlobalSearchModal({
               </button>
             ) : null}
           </div>
+
+          <button
+            type="button"
+            onClick={() => setShowAdvancedFilters((prev) => !prev)}
+            aria-label={t('searchFiltersButton')}
+            aria-expanded={showAdvancedFilters}
+            className={`relative inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full transition-colors ${
+              showAdvancedFilters || hasAdvancedFilter
+                ? 'bg-[#7C3AED] text-white shadow-sm'
+                : 'bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300'
+            }`}
+          >
+            <SlidersHorizontal className="h-4 w-4" aria-hidden="true" />
+            {activeFilterCount > 0 ? (
+              <span className="absolute -right-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-blue-600 px-1 text-[10px] font-bold text-white ring-2 ring-white dark:ring-slate-900">
+                {activeFilterCount}
+              </span>
+            ) : null}
+          </button>
         </div>
 
-        <div className="mx-auto mt-3 flex max-w-md gap-1.5 overflow-x-auto pb-1">
+        {/* Ligne 2 : Onglets de type */}
+        <div className="mx-auto mt-2.5 flex max-w-md gap-1.5 overflow-x-auto pb-0.5">
           {FILTER_OPTION_KEYS.map((option) => {
             const active = activeFilter === option.id;
             return (
@@ -295,7 +406,7 @@ export function GlobalSearchModal({
                 onClick={() => setActiveFilter(option.id)}
                 className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-semibold transition-colors ${
                   active
-                    ? 'bg-violet-600 text-white'
+                    ? 'bg-[#7C3AED] text-white shadow-sm'
                     : 'bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700'
                 }`}
               >
@@ -303,104 +414,192 @@ export function GlobalSearchModal({
               </button>
             );
           })}
-          <button
-            type="button"
-            onClick={() => setShowAdvancedFilters((prev) => !prev)}
-            className={`inline-flex shrink-0 items-center gap-1 rounded-full px-3 py-1.5 text-xs font-semibold transition-colors ${
-              showAdvancedFilters || hasAdvancedFilter
-                ? 'bg-blue-600 text-white'
-                : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300'
-            }`}
-          >
-            <SlidersHorizontal className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>{t('searchFiltersButton')}{hasAdvancedFilter ? ' •' : ''}</span>
-          </button>
         </div>
 
+        {/* Pilules amovibles uniquement si un filtre est actif */}
+        {hasAdvancedFilter ? (
+          <div className="mx-auto mt-2 flex max-w-md flex-wrap items-center gap-1.5">
+            {dateFrom || dateTo ? (
+              <button
+                type="button"
+                onClick={() => {
+                  setDateFrom('');
+                  setDateTo('');
+                }}
+                aria-label={isEn ? 'Remove date filter' : 'Retirer le filtre de date'}
+                className="inline-flex items-center gap-1 rounded-full bg-violet-100 px-2.5 py-0.5 text-[11px] font-semibold text-violet-800 dark:bg-violet-950/70 dark:text-violet-200"
+              >
+                <span>
+                  {dateFrom || '…'} → {dateTo || '…'}
+                </span>
+                <X className="h-3 w-3" aria-hidden="true" />
+              </button>
+            ) : null}
+            {minAmount.trim() ? (
+              <button
+                type="button"
+                onClick={() => setMinAmount('')}
+                aria-label={isEn ? 'Remove min amount filter' : 'Retirer le montant minimum'}
+                className="inline-flex items-center gap-1 rounded-full bg-violet-100 px-2.5 py-0.5 text-[11px] font-semibold text-violet-800 dark:bg-violet-950/70 dark:text-violet-200"
+              >
+                <span>≥ {minAmount} €</span>
+                <X className="h-3 w-3" aria-hidden="true" />
+              </button>
+            ) : null}
+            {maxAmount.trim() ? (
+              <button
+                type="button"
+                onClick={() => setMaxAmount('')}
+                aria-label={isEn ? 'Remove max amount filter' : 'Retirer le montant maximum'}
+                className="inline-flex items-center gap-1 rounded-full bg-violet-100 px-2.5 py-0.5 text-[11px] font-semibold text-violet-800 dark:bg-violet-950/70 dark:text-violet-200"
+              >
+                <span>≤ {maxAmount} €</span>
+                <X className="h-3 w-3" aria-hidden="true" />
+              </button>
+            ) : null}
+            {tagFilter.trim() ? (
+              <button
+                type="button"
+                onClick={() => setTagFilter('')}
+                aria-label={isEn ? 'Remove tag filter' : 'Retirer le filtre tag'}
+                className="inline-flex items-center gap-1 rounded-full bg-violet-100 px-2.5 py-0.5 text-[11px] font-semibold text-violet-800 dark:bg-violet-950/70 dark:text-violet-200"
+              >
+                <span>#{tagFilter.replace(/^#/, '')}</span>
+                <X className="h-3 w-3" aria-hidden="true" />
+              </button>
+            ) : null}
+            {selectedMemberId ? (
+              <button
+                type="button"
+                onClick={() => setSelectedMemberId('')}
+                aria-label={isEn ? 'Remove member filter' : 'Retirer le filtre membre'}
+                className="inline-flex items-center gap-1 rounded-full bg-violet-100 px-2.5 py-0.5 text-[11px] font-semibold text-violet-800 dark:bg-violet-950/70 dark:text-violet-200"
+              >
+                <span>{getMemberLabel(memberMap.get(selectedMemberId))}</span>
+                <X className="h-3 w-3" aria-hidden="true" />
+              </button>
+            ) : null}
+            <button
+              type="button"
+              onClick={resetAdvancedFilters}
+              className="ml-auto text-[11px] font-semibold text-slate-500 hover:text-violet-600 dark:text-slate-400"
+            >
+              {isEn ? 'Clear all' : 'Tout effacer'}
+            </button>
+          </div>
+        ) : null}
+
+        {/* Panneau de filtres avancés structuré */}
         {showAdvancedFilters && (
-          <div className="mx-auto mt-3 max-w-md space-y-2.5 rounded-2xl border border-slate-200 bg-slate-50 p-3 dark:border-slate-700 dark:bg-slate-800/70">
-            <div className="flex flex-wrap items-center gap-1.5">
-              <button
-                type="button"
-                onClick={() => applyPeriodPreset('month')}
-                className="rounded-full bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-700 shadow-sm dark:bg-slate-900 dark:text-slate-200"
-              >
-                {t('searchPresetMonth')}
-              </button>
-              <button
-                type="button"
-                onClick={() => applyPeriodPreset('3months')}
-                className="rounded-full bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-700 shadow-sm dark:bg-slate-900 dark:text-slate-200"
-              >
-                {t('searchPreset3Months')}
-              </button>
-              <button
-                type="button"
-                onClick={() => applyPeriodPreset('year')}
-                className="rounded-full bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-700 shadow-sm dark:bg-slate-900 dark:text-slate-200"
-              >
-                {t('searchPresetYear')}
-              </button>
-              {hasAdvancedFilter && (
+          <div className="mx-auto mt-3 max-w-md space-y-3 rounded-2xl border border-slate-200/80 bg-slate-50 p-3.5 dark:border-slate-700 dark:bg-slate-800/70">
+            <div className="space-y-1.5">
+              <div className="flex items-center justify-between">
+                <span className="text-[11px] font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+                  {isEn ? 'Period' : 'Période'}
+                </span>
+                <div className="flex items-center gap-1">
+                  <button
+                    type="button"
+                    onClick={() => applyPeriodPreset('month')}
+                    className="rounded-full bg-white px-2 py-0.5 text-[11px] font-semibold text-slate-700 shadow-sm dark:bg-slate-900 dark:text-slate-200"
+                  >
+                    {t('searchPresetMonth')}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => applyPeriodPreset('3months')}
+                    className="rounded-full bg-white px-2 py-0.5 text-[11px] font-semibold text-slate-700 shadow-sm dark:bg-slate-900 dark:text-slate-200"
+                  >
+                    {t('searchPreset3Months')}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => applyPeriodPreset('year')}
+                    className="rounded-full bg-white px-2 py-0.5 text-[11px] font-semibold text-slate-700 shadow-sm dark:bg-slate-900 dark:text-slate-200"
+                  >
+                    {t('searchPresetYear')}
+                  </button>
+                </div>
+              </div>
+              <div className="grid grid-cols-2 gap-2">
+                <input
+                  type="date"
+                  aria-label={t('searchDateFromAria')}
+                  value={dateFrom}
+                  onChange={(e) => setDateFrom(e.target.value)}
+                  className="rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-800 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+                />
+                <input
+                  type="date"
+                  aria-label={t('searchDateToAria')}
+                  value={dateTo}
+                  onChange={(e) => setDateTo(e.target.value)}
+                  className="rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-800 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+                />
+              </div>
+            </div>
+
+            <div className="space-y-1.5">
+              <span className="text-[11px] font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+                {isEn ? 'Amount & Tag' : 'Montant (€) & Tag'}
+              </span>
+              <div className="grid grid-cols-3 gap-2">
+                <input
+                  type="number"
+                  min="0"
+                  step="0.01"
+                  placeholder={t('searchMinAmountPlaceholder')}
+                  aria-label={t('searchMinAmountAria')}
+                  value={minAmount}
+                  onChange={(e) => setMinAmount(e.target.value)}
+                  className="rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-800 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+                />
+                <input
+                  type="number"
+                  min="0"
+                  step="0.01"
+                  placeholder={t('searchMaxAmountPlaceholder')}
+                  aria-label={t('searchMaxAmountAria')}
+                  value={maxAmount}
+                  onChange={(e) => setMaxAmount(e.target.value)}
+                  className="rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-800 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+                />
+                <input
+                  type="text"
+                  placeholder={t('searchTagPlaceholder')}
+                  aria-label={t('searchTagAria')}
+                  value={tagFilter}
+                  onChange={(e) => setTagFilter(e.target.value)}
+                  className="rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-800 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+                />
+              </div>
+            </div>
+
+            <div className="flex items-center justify-between pt-1">
+              {hasAdvancedFilter ? (
                 <button
                   type="button"
                   onClick={resetAdvancedFilters}
-                  className="ml-auto text-[11px] font-semibold text-violet-600 dark:text-violet-400"
+                  className="text-xs font-semibold text-slate-500 hover:text-violet-600 dark:text-slate-400"
                 >
                   {t('searchResetFilters')}
                 </button>
+              ) : (
+                <span />
               )}
-            </div>
-            <div className="grid grid-cols-2 gap-2">
-              <input
-                type="date"
-                aria-label={t('searchDateFromAria')}
-                value={dateFrom}
-                onChange={(e) => setDateFrom(e.target.value)}
-                className="rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-800 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
-              />
-              <input
-                type="date"
-                aria-label={t('searchDateToAria')}
-                value={dateTo}
-                onChange={(e) => setDateTo(e.target.value)}
-                className="rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-800 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
-              />
-            </div>
-            <div className="grid grid-cols-3 gap-2">
-              <input
-                type="number"
-                min="0"
-                step="0.01"
-                placeholder={t('searchMinAmountPlaceholder')}
-                aria-label={t('searchMinAmountAria')}
-                value={minAmount}
-                onChange={(e) => setMinAmount(e.target.value)}
-                className="rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-800 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
-              />
-              <input
-                type="number"
-                min="0"
-                step="0.01"
-                placeholder={t('searchMaxAmountPlaceholder')}
-                aria-label={t('searchMaxAmountAria')}
-                value={maxAmount}
-                onChange={(e) => setMaxAmount(e.target.value)}
-                className="rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-800 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
-              />
-              <input
-                type="text"
-                placeholder={t('searchTagPlaceholder')}
-                aria-label={t('searchTagAria')}
-                value={tagFilter}
-                onChange={(e) => setTagFilter(e.target.value)}
-                className="rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-800 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
-              />
+              <button
+                type="button"
+                onClick={() => setShowAdvancedFilters(false)}
+                className="rounded-xl bg-[#7C3AED] px-3.5 py-1.5 text-xs font-semibold text-white shadow-sm"
+              >
+                {isEn ? 'Show results' : 'Voir les résultats'}
+              </button>
             </div>
           </div>
         )}
       </div>
 
+      {/* Corps principal */}
       <div className="flex-1 overflow-y-auto px-4 py-4">
         <div className="mx-auto max-w-md space-y-4">
           {errorMessage ? (
@@ -408,23 +607,130 @@ export function GlobalSearchModal({
               {errorMessage}
             </div>
           ) : isLoading ? (
-            <p className="py-8 text-center text-sm text-slate-500 dark:text-slate-400">
-              {t('searchLoading')}
-            </p>
-          ) : !query.trim() && !hasAdvancedFilter && activeFilter !== 'notes' ? (
-            <div className="space-y-4">
+            <div className="space-y-2.5" aria-label={t('searchLoading')}>
+              {[0, 1, 2].map((idx) => (
+                <div
+                  key={idx}
+                  className="flex animate-pulse items-center gap-3 rounded-2xl bg-white p-3.5 shadow-card dark:bg-slate-900"
+                >
+                  <div className="h-10 w-10 rounded-full bg-slate-200 dark:bg-slate-800" />
+                  <div className="flex-1 space-y-2">
+                    <div className="h-3.5 w-2/3 rounded bg-slate-200 dark:bg-slate-800" />
+                    <div className="h-2.5 w-1/2 rounded bg-slate-100 dark:bg-slate-800/70" />
+                  </div>
+                  <div className="h-4 w-14 rounded bg-slate-200 dark:bg-slate-800" />
+                </div>
+              ))}
+            </div>
+          ) : isIdle ? (
+            /* Hub d'exploration initial */
+            <div className="space-y-5">
+              <div>
+                <p className="mb-2.5 px-1 text-xs font-bold uppercase tracking-wide text-slate-400">
+                  {isEn ? 'Quick explore' : 'Explorer en 1 tap'}
+                </p>
+                <div className="grid grid-cols-2 gap-2.5">
+                  <button
+                    type="button"
+                    onClick={() => applyPeriodPreset('month')}
+                    className="flex items-center gap-2.5 rounded-2xl border border-slate-100 bg-white p-3 text-left shadow-card transition-transform active:scale-[0.98] dark:border-slate-800 dark:bg-slate-900"
+                  >
+                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-violet-50 text-base dark:bg-violet-950/50">
+                      📅
+                    </span>
+                    <span className="text-xs font-semibold text-slate-800 dark:text-slate-100">
+                      {t('searchPresetMonth')}
+                    </span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setMinAmount('50')}
+                    className="flex items-center gap-2.5 rounded-2xl border border-slate-100 bg-white p-3 text-left shadow-card transition-transform active:scale-[0.98] dark:border-slate-800 dark:bg-slate-900"
+                  >
+                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-base dark:bg-blue-950/50">
+                      💸
+                    </span>
+                    <span className="text-xs font-semibold text-slate-800 dark:text-slate-100">
+                      &gt; 50 €
+                    </span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setMinAmount('100')}
+                    className="flex items-center gap-2.5 rounded-2xl border border-slate-100 bg-white p-3 text-left shadow-card transition-transform active:scale-[0.98] dark:border-slate-800 dark:bg-slate-900"
+                  >
+                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-amber-50 text-base dark:bg-amber-950/50">
+                      💎
+                    </span>
+                    <span className="text-xs font-semibold text-slate-800 dark:text-slate-100">
+                      &gt; 100 €
+                    </span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => applyPeriodPreset('3months')}
+                    className="flex items-center gap-2.5 rounded-2xl border border-slate-100 bg-white p-3 text-left shadow-card transition-transform active:scale-[0.98] dark:border-slate-800 dark:bg-slate-900"
+                  >
+                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-base dark:bg-emerald-950/50">
+                      📆
+                    </span>
+                    <span className="text-xs font-semibold text-slate-800 dark:text-slate-100">
+                      {t('searchPreset3Months')}
+                    </span>
+                  </button>
+                </div>
+              </div>
+
+              {isSharedBudget && members.length > 0 ? (
+                <div>
+                  <p className="mb-2 px-1 text-xs font-bold uppercase tracking-wide text-slate-400">
+                    {isEn ? 'By member' : 'Par membre'}
+                  </p>
+                  <div className="flex flex-wrap gap-2">
+                    {members.map((member) => (
+                      <button
+                        key={member.userId}
+                        type="button"
+                        onClick={() => setSelectedMemberId(member.userId)}
+                        className="inline-flex items-center gap-2 rounded-full border border-slate-200/80 bg-white px-3.5 py-1.5 text-xs font-semibold text-slate-700 shadow-sm transition-transform active:scale-95 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
+                      >
+                        <span
+                          className="h-2.5 w-2.5 rounded-full"
+                          style={{ backgroundColor: member.color }}
+                          aria-hidden="true"
+                        />
+                        <span>{getMemberLabel(member)}</span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              ) : null}
+
               {recentSearches.length > 0 ? (
                 <div>
-                  <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-400">
-                    {t('searchRecentHeading')}
-                  </p>
+                  <div className="mb-2 flex items-center justify-between px-1">
+                    <p className="text-xs font-bold uppercase tracking-wide text-slate-400">
+                      {t('searchRecentHeading')}
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        clearRecentSearches(budgetId);
+                        setRecentSearches([]);
+                      }}
+                      className="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-400 hover:text-rose-500"
+                    >
+                      <Trash2 className="h-3 w-3" aria-hidden="true" />
+                      <span>{isEn ? 'Clear' : 'Effacer'}</span>
+                    </button>
+                  </div>
                   <div className="flex flex-wrap gap-2">
                     {recentSearches.map((term) => (
                       <button
                         key={term}
                         type="button"
                         onClick={() => setQuery(term)}
-                        className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 shadow-sm dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+                        className="inline-flex items-center gap-1.5 rounded-full border border-slate-200/80 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 shadow-sm dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
                       >
                         <Clock className="h-3.5 w-3.5 text-slate-400" aria-hidden="true" />
                         {term}
@@ -433,14 +739,6 @@ export function GlobalSearchModal({
                   </div>
                 </div>
               ) : null}
-              <div className="rounded-2xl border border-dashed border-slate-200 bg-white/70 p-6 text-center dark:border-slate-800 dark:bg-slate-900/50">
-                <p className="text-sm font-medium text-slate-700 dark:text-slate-200">
-                  {t('searchEmptyPromptTitle')}
-                </p>
-                <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-                  {t('searchEmptyPromptDesc')}
-                </p>
-              </div>
             </div>
           ) : groupedResults.length === 0 ? (
             <div className="rounded-2xl bg-white p-6 text-center shadow-card dark:bg-slate-900">
@@ -453,96 +751,168 @@ export function GlobalSearchModal({
             </div>
           ) : (
             <>
-              {summary && summary.count > 0 && (
-                <div className="flex items-center justify-between rounded-2xl border border-violet-200 bg-violet-50/80 px-4 py-2.5 text-xs dark:border-violet-800/70 dark:bg-violet-950/40">
-                  <span className="font-semibold text-violet-900 dark:text-violet-200">
-                    {summary.count > 1
-                      ? t('searchResultPlural', { count: summary.count })
-                      : t('searchResultSingular', { count: summary.count })}
-                  </span>
-                  <span className="font-bold tabular-nums text-violet-700 dark:text-violet-300">
-                    {t('searchTotalLabel', { amount: formatCurrency(summary.totalAmount) })}
-                  </span>
+              {/* Carte synthèse + tri + filtre membre */}
+              {effectiveSummary && effectiveSummary.count > 0 && (
+                <div className="space-y-2.5 rounded-2xl border border-violet-200/80 bg-white p-3.5 shadow-card dark:border-violet-800/50 dark:bg-slate-900">
+                  <div className="flex items-center justify-between text-xs">
+                    <span className="font-semibold text-slate-700 dark:text-slate-200">
+                      {effectiveSummary.count > 1
+                        ? t('searchResultPlural', { count: effectiveSummary.count })
+                        : t('searchResultSingular', { count: effectiveSummary.count })}
+                    </span>
+                    <span className="text-sm font-bold tabular-nums text-[#7C3AED] dark:text-violet-300">
+                      {t('searchTotalLabel', { amount: formatCurrency(effectiveSummary.totalAmount) })}
+                    </span>
+                  </div>
+
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    {filteredAndSortedResults.length > 1 ? (
+                      <div
+                        role="group"
+                        aria-label={isEn ? 'Sort results' : 'Trier les résultats'}
+                        className="flex items-center gap-1"
+                      >
+                        {(
+                          [
+                            { id: 'recent', label: isEn ? 'Most recent' : 'Plus récent' },
+                            { id: 'amount_desc', label: isEn ? 'Amount ↓' : 'Montant ↓' },
+                            { id: 'amount_asc', label: isEn ? 'Amount ↑' : 'Montant ↑' }
+                          ] as const
+                        ).map((opt) => (
+                          <button
+                            key={opt.id}
+                            type="button"
+                            aria-pressed={sortBy === opt.id}
+                            onClick={() => setSortBy(opt.id)}
+                            className={`rounded-full px-2.5 py-1 text-[11px] font-semibold transition-colors ${
+                              sortBy === opt.id
+                                ? 'bg-[#7C3AED] text-white'
+                                : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300'
+                            }`}
+                          >
+                            {opt.label}
+                          </button>
+                        ))}
+                      </div>
+                    ) : null}
+
+                    {isSharedBudget && members.length > 0 ? (
+                      <div
+                        role="group"
+                        aria-label={isEn ? 'Filter by member' : 'Filtrer par membre'}
+                        className="flex items-center gap-1"
+                      >
+                        {members.map((member) => {
+                          const isSelected = selectedMemberId === member.userId;
+                          return (
+                            <button
+                              key={member.userId}
+                              type="button"
+                              aria-pressed={isSelected}
+                              onClick={() =>
+                                setSelectedMemberId((prev) =>
+                                  prev === member.userId ? '' : member.userId
+                                )
+                              }
+                              className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold transition-colors ${
+                                isSelected
+                                  ? 'bg-violet-600 text-white'
+                                  : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300'
+                              }`}
+                            >
+                              <span
+                                className="h-2 w-2 rounded-full"
+                                style={{ backgroundColor: member.color }}
+                                aria-hidden="true"
+                              />
+                              <span>{getMemberLabel(member)}</span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    ) : null}
+                  </div>
                 </div>
               )}
+
               {groupedResults.map((group) => (
-                <section key={group.label} className="space-y-2">
-                <h3 className="px-1 text-xs font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">
-                  {group.label}
-                </h3>
-                <div className="space-y-2">
-                  {group.items.map((item) => {
-                    const member = item.memberId ? memberMap.get(item.memberId) : undefined;
-                    const formattedDate = new Date(item.date).toLocaleDateString('fr-FR', {
-                      day: 'numeric',
-                      month: 'long',
-                      year: 'numeric'
-                    });
-                    return (
-                      <button
-                        key={`${item.kind}-${item.id}`}
-                        type="button"
-                        onClick={() => handleSelectItem(item)}
-                        className="flex w-full items-center gap-3 rounded-2xl border border-slate-100 bg-white p-3.5 text-left shadow-card transition-transform active:scale-[0.99] dark:border-slate-800 dark:bg-slate-900"
-                      >
-                        <span
-                          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border-2 bg-white text-lg dark:bg-slate-800"
-                          style={{ borderColor: item.envelopeColor }}
-                          aria-hidden="true"
+                <section key={group.label} className="space-y-1.5">
+                  <h3 className="px-1 text-[11px] font-bold uppercase tracking-wide text-slate-400 dark:text-slate-500">
+                    {group.label}
+                  </h3>
+                  <div className="space-y-1.5">
+                    {group.items.map((item) => {
+                      const member = item.memberId ? memberMap.get(item.memberId) : undefined;
+                      const formattedDate = new Date(item.date).toLocaleDateString('fr-FR', {
+                        day: 'numeric',
+                        month: 'short',
+                        year: 'numeric'
+                      });
+                      return (
+                        <button
+                          key={`${item.kind}-${item.id}`}
+                          type="button"
+                          onClick={() => handleSelectItem(item)}
+                          className="flex w-full items-center gap-3 rounded-2xl border border-slate-100 bg-white p-3 text-left shadow-card transition-transform active:scale-[0.99] dark:border-slate-800 dark:bg-slate-900"
                         >
-                          {item.envelopeIcon}
-                        </span>
-                        <div className="min-w-0 flex-1">
-                          <div className="flex items-center gap-1.5">
-                            <p className="truncate text-sm font-bold text-slate-900 dark:text-slate-50">
-                              {item.title}
+                          <span
+                            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border-2 bg-white text-base dark:bg-slate-800"
+                            style={{ borderColor: item.envelopeColor }}
+                            aria-hidden="true"
+                          >
+                            {item.envelopeIcon}
+                          </span>
+                          <div className="min-w-0 flex-1">
+                            <div className="flex items-center gap-1.5">
+                              <p className="truncate text-sm font-bold text-slate-900 dark:text-slate-50">
+                                {highlightMatch(item.title, query)}
+                              </p>
+                              {isSharedBudget && member ? (
+                                <span
+                                  className="inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full text-[9px] font-bold text-white"
+                                  style={{ backgroundColor: member.color }}
+                                  title={getMemberLabel(member)}
+                                >
+                                  {getMemberLabel(member).charAt(0).toUpperCase()}
+                                </span>
+                              ) : null}
+                            </div>
+                            <p className="truncate text-[11px] text-slate-500 dark:text-slate-400">
+                              {item.envelopeName} · {formattedDate}
                             </p>
-                            {isSharedBudget && member ? (
-                              <span
-                                className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[10px] font-bold text-white"
-                                style={{ backgroundColor: member.color }}
-                                title={member.firstName}
-                              >
-                                { (member.firstName ?? '?').charAt(0).toUpperCase() }
-                              </span>
+                            {item.notes ? (
+                              <p className="mt-0.5 truncate text-[11px] italic text-slate-400 dark:text-slate-500">
+                                « {highlightMatch(item.notes, query)} »
+                              </p>
+                            ) : null}
+                            {item.tags && item.tags.length > 0 ? (
+                              <div className="mt-1 flex flex-wrap gap-1">
+                                {item.tags.map((tag) => (
+                                  <span
+                                    key={tag}
+                                    className="inline-flex items-center rounded-full bg-violet-50 px-2 py-0.5 text-[10px] font-semibold text-violet-700 dark:bg-violet-950/60 dark:text-violet-300"
+                                  >
+                                    #{tag}
+                                  </span>
+                                ))}
+                              </div>
                             ) : null}
                           </div>
-                          <p className="truncate text-xs text-slate-500 dark:text-slate-400">
-                            {item.envelopeName} · {formattedDate}
-                          </p>
-                          {item.notes ? (
-                            <p className="mt-0.5 truncate text-xs italic text-slate-400 dark:text-slate-500">
-                              « {item.notes} »
-                            </p>
-                          ) : null}
-                          {item.tags && item.tags.length > 0 ? (
-                            <div className="mt-1 flex flex-wrap gap-1">
-                              {item.tags.map((t) => (
-                                <span
-                                  key={t}
-                                  className="inline-flex items-center rounded-full bg-violet-50 px-2 py-0.5 text-[10px] font-semibold text-violet-700 dark:bg-violet-950/60 dark:text-violet-300"
-                                >
-                                  #{t}
-                                </span>
-                              ))}
-                            </div>
-                          ) : null}
-                        </div>
-                        <span
-                          className={`shrink-0 text-sm font-bold tabular-nums ${
-                            item.kind === 'income'
-                              ? 'text-emerald-600 dark:text-emerald-400'
-                              : 'text-slate-900 dark:text-slate-100'
-                          }`}
-                        >
-                          {item.kind === 'income' ? '+' : ''}
-                          {formatCurrency(item.amount)}
-                        </span>
-                      </button>
-                    );
-                  })}
-                </div>
-              </section>
+                          <span
+                            className={`shrink-0 text-sm font-bold tabular-nums ${
+                              item.kind === 'income'
+                                ? 'text-emerald-600 dark:text-emerald-400'
+                                : 'text-slate-900 dark:text-slate-100'
+                            }`}
+                          >
+                            {item.kind === 'income' ? '+' : ''}
+                            {formatCurrency(item.amount)}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </section>
               ))}
             </>
           )}

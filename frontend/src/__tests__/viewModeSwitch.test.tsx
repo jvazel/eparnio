@@ -1,28 +1,49 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { BudgetDashboardConfigSheet } from '../features/analytics/BudgetDashboardConfigSheet';
-import { ViewModeSwitchCard } from '../features/analytics/ViewModeSwitchCard';
+import { ViewModePillBar } from '../features/analytics/ViewModePillBar';
 
 describe('Étape 101 — Unification & Bascule Mode Essentiel ↔ Mode Détaillé', () => {
-  it('affiche ViewModeSwitchCard en mode Essentiel et bascule vers Détaillé en 1 tap', () => {
+  it('affiche ViewModePillBar en mode Essentiel et bascule vers Détaillé en 1 tap', () => {
     const onSwitchMode = vi.fn();
-    render(<ViewModeSwitchCard budgetViewMode="essential" onSwitchMode={onSwitchMode} />);
+    render(<ViewModePillBar budgetViewMode="essential" onSwitchMode={onSwitchMode} />);
 
-    expect(screen.getByText(/Mode Essentiel actif/i)).toBeInTheDocument();
-    expect(screen.getByText(/tendances multi-mois/i)).toBeInTheDocument();
+    const essentialBtn = screen.getByRole('button', { name: /Essentiel/i });
+    const detailedBtn = screen.getByRole('button', { name: /Détaillé/i });
 
-    fireEvent.click(screen.getByRole('button', { name: /Passer en mode Détaillé/i }));
+    expect(essentialBtn).toHaveAttribute('aria-pressed', 'true');
+    expect(detailedBtn).toHaveAttribute('aria-pressed', 'false');
+
+    fireEvent.click(detailedBtn);
     expect(onSwitchMode).toHaveBeenCalledWith('advanced');
   });
 
-  it('affiche ViewModeSwitchCard en mode Détaillé et revient au mode Essentiel en 1 tap', () => {
+  it('affiche ViewModePillBar en mode Détaillé et revient au mode Essentiel en 1 tap', () => {
     const onSwitchMode = vi.fn();
-    render(<ViewModeSwitchCard budgetViewMode="advanced" onSwitchMode={onSwitchMode} />);
+    render(<ViewModePillBar budgetViewMode="advanced" onSwitchMode={onSwitchMode} />);
 
-    expect(screen.getByText(/Mode Détaillé actif/i)).toBeInTheDocument();
+    const essentialBtn = screen.getByRole('button', { name: /Essentiel/i });
+    const detailedBtn = screen.getByRole('button', { name: /Détaillé/i });
 
-    fireEvent.click(screen.getByRole('button', { name: /Revenir au mode Essentiel/i }));
+    expect(essentialBtn).toHaveAttribute('aria-pressed', 'false');
+    expect(detailedBtn).toHaveAttribute('aria-pressed', 'true');
+
+    fireEvent.click(essentialBtn);
     expect(onSwitchMode).toHaveBeenCalledWith('essential');
+  });
+
+  it('ouvre la personnalisation du tableau de bord depuis ViewModePillBar', () => {
+    const onOpenCustomize = vi.fn();
+    render(
+      <ViewModePillBar
+        budgetViewMode="essential"
+        onSwitchMode={vi.fn()}
+        onOpenCustomize={onOpenCustomize}
+      />
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: /Personnaliser/i }));
+    expect(onOpenCustomize).toHaveBeenCalledTimes(1);
   });
 
   it('synchronise budgetViewMode lors de la sélection d’un preset dans BudgetDashboardConfigSheet', async () => {

@@ -2456,3 +2456,38 @@
   * **Tests Backend (`backend/src/__tests__/budgetActivity.test.ts`) :** vérification de l'enregistrement automatique lors d'une création/suppression de dépense, d'un pointage de charge fixe et d'un versement d'épargne, avec vrai prénom du membre (jamais `'Un membre'`).
   * **Tests Frontend (`frontend/src/__tests__/activityFeedSheet.test.tsx`) :** filtrage par pilules (`Tout / Dépenses / Enveloppes / Épargne`), repli automatique des activités anciennes au-delà de 10 entrées, et bouton `Voir plus`.
   * **Non-régression & Documentation :** Exécuter `npm run typecheck && npm run test:coverage && npm run build` (0 erreur, 0 régression) et mettre à jour `ROADMAP.md`, `ARCHITECTURE.md` et `USER_GUIDE.md`.
+
+
+---
+
+## Étape 111 : Mode d'Affichage `Grille | Liste compacte` & Tri Rapide des Enveloppes (`EnvelopesList`) *(100 % Frontend — Zéro Recompilation Android)*
+
+> **Objectif :** Permettre à chaque utilisateur — débutant (tuiles pastel aérées en 2 colonnes) ou avide de données détaillées (liste compacte scannable) — de consulter, comparer et trier facilement ses enveloppes variables.
+
+- [x] **1. Switch `Grille | Liste compacte` Persistant (`EnvelopesList.tsx`) :**
+  * Ajouter un sélecteur pilule compact à 2 icônes (`LayoutGrid` / `List`) à droite de l'en-tête *Les enveloppes [N]*, mémorisé en `localStorage` (`eparnio_envelopes_view_mode_v1`, valeur par défaut : `grid`).
+  * En mode **Liste compacte**, afficher chaque enveloppe sur une ligne structurée : pastille emoji colorée + nom + montant restant aligné à droite (`tabular-nums`), barre de progression fine (`h-1.5`) colorée selon le seuil (`< 80 %`, `80–100 %` ambre, `> 100 %` rouge), sous-ligne `Dépensé / Disponible` + `% consommé` (et bouton `Couvrir` si dépassée).
+- [x] **2. Barre de Tri Rapide dans les 2 Modes (`EnvelopesList.tsx`) :**
+  * Ajouter une rangée horizontale de 4 chips compactes (`Ordre` | `Restant` | `% utilisé` | `Budget`) disponible en mode **Grille** comme en mode **Liste**.
+  * Trier dynamiquement selon l'ordre personnalisé (`sortEnvelopesByOrder`), le montant restant croissant (enveloppes sous tension en tête), le pourcentage consommé décroissant ou le budget disponible décroissant.
+- [x] **3. Tests & Vérification :**
+  * **Tests Frontend (`frontend/src/__tests__/envelopesViewMode.test.tsx`) :** bascule Grille ↔ Liste, persistance `localStorage`, affichage des données compactes (`Dépensé / Disponible`, `%`, bouton `Couvrir`), et tri (`Ordre`, `Restant`, `% utilisé`, `Budget`) dans les 2 modes.
+  * **Non-régression :** Exécuter les tests unitaires et `tsc --noEmit` (0 erreur).
+
+
+---
+
+## Étape 112 : Recherche Globale Enrichie — Raccourcis 1-Tap, Pilules Actives, Filtre Membre & Tri (`GlobalSearchModal`) *(100 % Frontend — Zéro Recompilation Android)*
+
+> **Objectif :** Rendre la recherche globale immédiatement utile pour les débutants (accès 1-tap aux filtres fréquents sans ouvrir le panneau avancé) tout en offrant aux utilisateurs avancés le filtrage par membre, le tri par montant et un sous-total recalculé en direct.
+
+- [x] **1. Raccourcis 1-Tap & Pilules de Filtres Actifs (`GlobalSearchModal.tsx`) :**
+  * Ajouter une rangée de chips rapides 1-tap directement sous la barre de recherche (`Ce mois-ci`, `> 50 €`, `> 100 €`, `3 derniers mois`) lançant immédiatement la recherche sans ouvrir `SlidersHorizontal`.
+  * Afficher des pilules amovibles (`×`) récapitulant les filtres actifs (`≥ 50 € ×`, `Ce mois-ci ×`, `#tag ×`, `Membre ×`) même lorsque le panneau avancé est replié.
+- [x] **2. Filtre Membre, Tri des Résultats & Sous-Total Dynamique (`GlobalSearchModal.tsx`) :**
+  * En budget commun (`isSharedBudget && members.length > 0`), ajouter un sélecteur de chips par membre (`Tous` + chaque membre) filtrant les résultats affichés.
+  * Ajouter un sélecteur de tri rapide (`Plus récent` | `Montant ↓` | `Montant ↑`) au-dessus de la liste des résultats.
+  * Recalculer automatiquement le bandeau de sous-total (nombre d'opérations, total dépenses, total revenus) en fonction des filtres actifs (y compris membre).
+- [x] **3. Tests & Vérification :**
+  * **Tests Frontend (`frontend/src/__tests__/global-search.test.tsx`) :** raccourcis 1-tap (`Ce mois-ci`, `> 50 €`), suppression d'un filtre via sa pilule `×`, filtrage par membre avec recalcul du sous-total, et tri par montant décroissant/croissant.
+  * **Non-régression :** Exécuter `tsc -p frontend/tsconfig.json --noEmit` et les tests unitaires (0 erreur).

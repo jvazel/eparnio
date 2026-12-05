@@ -1,5 +1,5 @@
-import { Plus } from 'lucide-react';
-import { useMemo } from 'react';
+import { ArrowRightLeft, LayoutGrid, List, Plus } from 'lucide-react';
+import { useMemo, useState } from 'react';
 import { Button } from '../../components/ui/Button';
 import { Card } from '../../components/ui/Card';
 import { EmptyStateIllustration } from '../../components/ui/EmptyStateIllustration';
@@ -10,6 +10,11 @@ import type { BudgetPeriodSummary, EnvelopeItem } from '../../types/budget.types
 import { formatCurrency } from '../../utils/format';
 import { sortEnvelopesByOrder } from './SectionManageHeader';
 import { ZeroBasedBanner, type ZeroBasedQuickActions } from './ZeroBasedBanner';
+
+export const ENVELOPES_VIEW_MODE_STORAGE_KEY = 'eparnio_envelopes_view_mode_v1';
+
+export type EnvelopesDisplayMode = 'grid' | 'list';
+export type EnvelopesSortKey = 'order' | 'remaining' | 'percent' | 'budget';
 
 export interface EnvelopeQuickPreset {
   name: string;
@@ -25,6 +30,34 @@ const ENVELOPE_EMPTY_PRESETS: readonly EnvelopeQuickPreset[] = [
   { name: 'Santé', icon: '🩺', color: '#10B981' }
 ];
 
+function loadSavedDisplayMode(): EnvelopesDisplayMode {
+  if (typeof window === 'undefined' || !window.localStorage) return 'grid';
+  try {
+    const saved = window.localStorage.getItem(ENVELOPES_VIEW_MODE_STORAGE_KEY);
+    return saved === 'list' ? 'list' : 'grid';
+  } catch {
+    return 'grid';
+  }
+}
+
+function saveDisplayMode(mode: EnvelopesDisplayMode) {
+  if (typeof window === 'undefined' || !window.localStorage) return;
+  try {
+    window.localStorage.setItem(ENVELOPES_VIEW_MODE_STORAGE_KEY, mode);
+  } catch {
+    // Ignore storage quota errors
+  }
+}
+
+function getEnvelopeMetrics(envelope: EnvelopeItem) {
+  const rollover = envelope.rolloverAmount ?? 0;
+  const available = Math.round((envelope.allocatedAmount + rollover) * 100) / 100;
+  const spent = Math.round((envelope.spentOrPaidAmount ?? 0) * 100) / 100;
+  const remaining = Math.round((available - spent) * 100) / 100;
+  const percent = available > 0 ? Math.round((spent / available) * 100) : spent > 0 ? 100 : 0;
+  return { rollover, available, spent, remaining, percent };
+}
+
 export interface EnvelopesListProps {
   items: EnvelopeItem[];
   summary: BudgetPeriodSummary;
@@ -37,7 +70,7 @@ export interface EnvelopesListProps {
 
 /**
  * Vue complète de l'onglet « Enveloppes » (Dépenses variables) :
- * Jauge circulaire « Reste dans les enveloppes » + grille 2 colonnes de tuiles pastel Finzee.
+ * Jauge circulaire « Reste dans les enveloppes », bascule Grille / Liste compacte et tri rapide.
  */
 export function EnvelopesList({
   items,
@@ -48,16 +81,44 @@ export function EnvelopesList({
   onCoverOverspend,
   zeroBasedActions
 }: EnvelopesListProps) {
-  const { t } = useTranslation('envelopes');
-  const sortedItems = useMemo(() => sortEnvelopesByOrder(items), [items]);
-  const totalRollover = useMemo(
-    () => sortedItems.reduce((acc, item) => acc + (item.rolloverAmount ?? 0), 0),
-    [sortedItems]
+  const { t, language } = useTranslation('envelopes');
+  const isEn = language === 'en';
+  const [displayMode, setDisplayMode] = useState<EnvelopesDisplayMode>(() =>
+    loadSavedDisplayMode()
   );
-  const totalAvailable =
-    Math.round((summary.plannedEnvelopes + totalRollover) * 100) / 100;
-  const remainingInEnvelopes =
-    Math.round((totalAvailable - summary.spentVariables) * 100) / 100;
+  const [sortKey, setSortKey] = useState<EnvelopesSortKey>('order');
+
+  const handleChangeDisplayMode = (mode: EnvelopesDisplayMode) => {
+    setDisplayMode(mode);
+    saveDisplayMode(mode);
+  };
+
+  const orderedItems = useMemo(() => sortEnvelopesByOrder(items), [items]);
+
+  const sortedItems = useMemo(() => {
+    if (sortKey === 'order') return orderedItems;
+    return [...orderedItems].sort((a, b) => {
+      const mA = getEnvelopeMetrics(a);
+      const mB = getEnvelopeMetrics(b);
+      if (sortKey === 'remaining') return mA.remaining - mB.remaining;
+      if (sortKey === 'percent') return mB.percent - mA.percent;
+      return mB.available - mA.available;
+    });
+  }, [orderedItems, sortKey]);
+
+  const totalRollover = useMemo(
+    () => orderedItems.reduce((acc, item) => acc + (item.rolloverAmount ?? 0), 0),
+    [orderedItems]
+  );
+  const totalAvailable = Math.round((summary.plannedEnvelopes + totalRollover) * 100) / 100;
+  const remainingInEnvelopes = Math.round((totalAvailable - summary.spentVariables) * 100) / 100;
+
+  const sortOptions: readonly { key: EnvelopesSortKey; label: string }[] = [
+    { key: 'order', label: isEn ? 'Order' : 'Ordre' },
+    { key: 'remaining', label: isEn ? 'Remaining' : 'Restant' },
+    { key: 'percent', label: isEn ? '% used' : '% utilisé' },
+    { key: 'budget', label: isEn ? 'Budget' : 'Budget' }
+  ];
 
   return (
     <div className="space-y-4">
@@ -91,14 +152,76 @@ export function EnvelopesList({
       />
 
       <section aria-label={t('title')} className="space-y-2.5">
-        <div className="flex items-center justify-between px-1">
+        <div className="flex items-center justify-between gap-2 px-1">
           <div className="flex items-center gap-2">
             <h2 className="text-base font-bold text-slate-900 dark:text-slate-50">{t('title')}</h2>
-            <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs font-semibold tabular-nums text-slate-600">
+            <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs font-semibold tabular-nums text-slate-600 dark:bg-slate-800 dark:text-slate-300">
               {sortedItems.length}
             </span>
           </div>
+
+          {sortedItems.length > 0 ? (
+            <div
+              role="group"
+              aria-label={isEn ? 'Envelopes view mode' : "Mode d'affichage des enveloppes"}
+              className="inline-flex items-center rounded-full bg-slate-200/70 p-0.5 dark:bg-slate-800"
+            >
+              <button
+                type="button"
+                aria-pressed={displayMode === 'grid'}
+                aria-label={isEn ? 'Grid view' : 'Vue grille'}
+                onClick={() => handleChangeDisplayMode('grid')}
+                className={`inline-flex h-7 w-8 items-center justify-center rounded-full transition-all ${
+                  displayMode === 'grid'
+                    ? 'bg-white text-[#7C3AED] shadow-sm dark:bg-slate-700 dark:text-violet-300'
+                    : 'text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200'
+                }`}
+              >
+                <LayoutGrid className="h-3.5 w-3.5" aria-hidden="true" />
+              </button>
+              <button
+                type="button"
+                aria-pressed={displayMode === 'list'}
+                aria-label={isEn ? 'Compact list view' : 'Vue liste compacte'}
+                onClick={() => handleChangeDisplayMode('list')}
+                className={`inline-flex h-7 w-8 items-center justify-center rounded-full transition-all ${
+                  displayMode === 'list'
+                    ? 'bg-white text-[#7C3AED] shadow-sm dark:bg-slate-700 dark:text-violet-300'
+                    : 'text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200'
+                }`}
+              >
+                <List className="h-3.5 w-3.5" aria-hidden="true" />
+              </button>
+            </div>
+          ) : null}
         </div>
+
+        {sortedItems.length > 1 ? (
+          <div
+            role="group"
+            aria-label={isEn ? 'Sort envelopes' : 'Trier les enveloppes'}
+            className="flex items-center gap-1.5 overflow-x-auto px-1 pb-0.5"
+          >
+            {sortOptions.map((option) => {
+              const isActive = sortKey === option.key;
+              return (
+                <button
+                  key={option.key}
+                  type="button"
+                  aria-pressed={isActive}
+                  onClick={() => setSortKey(option.key)}
+                  className={`shrink-0 rounded-full px-2.5 py-1 text-[11px] font-semibold transition-colors ${
+                    isActive
+                      ? 'bg-[#7C3AED] text-white shadow-sm'
+                      : 'bg-white text-slate-600 ring-1 ring-slate-200/80 hover:text-slate-900 dark:bg-slate-800 dark:text-slate-300 dark:ring-slate-700'
+                  }`}
+                >
+                  {option.label}
+                </button>
+              );
+            })}
+          </div>
+        ) : null}
 
         {sortedItems.length === 0 ? (
           <Card className="text-center">
@@ -129,7 +252,7 @@ export function EnvelopesList({
               </Button>
             </div>
           </Card>
-        ) : (
+        ) : displayMode === 'grid' ? (
           <div className="grid grid-cols-2 gap-3">
             {sortedItems.map((envelope) => (
               <PastelEnvelopeCard
@@ -139,6 +262,108 @@ export function EnvelopesList({
                 onCoverOverspend={onCoverOverspend}
               />
             ))}
+          </div>
+        ) : (
+          <div className="space-y-2">
+            {sortedItems.map((envelope) => {
+              const { rollover, available, spent, remaining, percent } =
+                getEnvelopeMetrics(envelope);
+              const isOver = remaining < 0;
+              const isWarning = !isOver && percent >= 80;
+              const barColor = isOver
+                ? '#EF4444'
+                : isWarning
+                  ? '#F59E0B'
+                  : envelope.color || '#3B82F6';
+              const clampedPercent = Math.min(Math.max(percent, 0), 100);
+
+              return (
+                <div
+                  key={envelope.id}
+                  className="rounded-2xl bg-white p-3 shadow-card ring-1 ring-slate-100 transition-transform active:scale-[0.99] dark:bg-slate-900 dark:ring-slate-800"
+                >
+                  <button
+                    type="button"
+                    onClick={() => onSelectEnvelope(envelope)}
+                    className="w-full text-left"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex min-w-0 items-center gap-2.5">
+                        <span
+                          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-base"
+                          style={{
+                            backgroundColor: `${envelope.color || '#3B82F6'}1A`,
+                            border: `1.5px solid ${envelope.color || '#3B82F6'}55`
+                          }}
+                          aria-hidden="true"
+                        >
+                          {envelope.icon || '🛍️'}
+                        </span>
+                        <div className="min-w-0">
+                          <p className="truncate text-sm font-bold text-slate-900 dark:text-slate-100">
+                            {envelope.name}
+                          </p>
+                          {rollover > 0 ? (
+                            <p className="text-[10px] font-medium text-emerald-600 dark:text-emerald-400">
+                              +{formatCurrency(rollover)} {isEn ? 'rollover' : 'report'}
+                            </p>
+                          ) : null}
+                        </div>
+                      </div>
+
+                      <span
+                        className={`shrink-0 text-sm font-bold tabular-nums ${
+                          isOver
+                            ? 'text-rose-600 dark:text-rose-400'
+                            : isWarning
+                              ? 'text-amber-600 dark:text-amber-400'
+                              : 'text-slate-900 dark:text-slate-100'
+                        }`}
+                      >
+                        {formatCurrency(remaining)}
+                      </span>
+                    </div>
+
+                    <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
+                      <div
+                        className="h-full rounded-full transition-all"
+                        style={{ width: `${clampedPercent}%`, backgroundColor: barColor }}
+                      />
+                    </div>
+
+                    <div className="mt-1.5 flex items-center justify-between text-[11px] tabular-nums text-slate-500 dark:text-slate-400">
+                      <span>
+                        {formatCurrency(spent)} / {formatCurrency(available)}
+                      </span>
+                      <span
+                        className={`font-semibold ${
+                          isOver
+                            ? 'text-rose-600 dark:text-rose-400'
+                            : isWarning
+                              ? 'text-amber-600 dark:text-amber-400'
+                              : 'text-slate-600 dark:text-slate-300'
+                        }`}
+                      >
+                        {percent} %
+                      </span>
+                    </div>
+                  </button>
+
+                  {isOver && onCoverOverspend ? (
+                    <div className="mt-2 flex justify-end border-t border-slate-100 pt-2 dark:border-slate-800">
+                      <button
+                        type="button"
+                        onClick={() => onCoverOverspend(envelope)}
+                        className="inline-flex items-center gap-1 rounded-full bg-rose-50 px-2.5 py-1 text-[11px] font-semibold text-rose-600 transition-colors hover:bg-rose-100 dark:bg-rose-950/50 dark:text-rose-300"
+                      >
+                        <ArrowRightLeft className="h-3 w-3" aria-hidden="true" />
+                        <span>{isEn ? 'Cover overspend' : 'Couvrir'}</span>
+                      </button>
+                    </div>
+                  ) : null}
+                </div>
+              );
+            })}
           </div>
         )}
       </section>
