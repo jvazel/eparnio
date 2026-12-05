@@ -33,7 +33,6 @@ import { AllocationTargetSheet } from './AllocationTargetSheet';
 import { AnomalousExpensesCard } from './AnomalousExpensesCard';
 import { BudgetKpiStrip } from './BudgetKpiStrip';
 import { CashFlowSummaryCard } from './CashFlowSummaryCard';
-import { CollapsibleSection } from './CollapsibleSection';
 import { DailyBudgetCard } from './DailyBudgetCard';
 import {
   DASHBOARD_SECTION_ORDER,
@@ -83,6 +82,7 @@ export interface MonthlyInsightsProps
   onOpenBalanceReconcile?: () => void;
   onOpenWhatIf?: () => void;
   onOpenWrapped?: () => void;
+  onOpenMonthComparator?: () => void;
   anomalies?: DetectedAnomalyItem[];
   onDismissAnomaly?: (transactionId: string) => void;
   budgetViewMode?: BudgetViewMode;
@@ -127,6 +127,7 @@ export function MonthlyInsights({
   onOpenBalanceReconcile,
   onOpenWhatIf,
   onOpenWrapped,
+  onOpenMonthComparator,
   anomalies = [],
   onDismissAnomaly,
   budgetViewMode = 'essential',
@@ -147,7 +148,9 @@ export function MonthlyInsights({
   activeBalance,
   checkingAccountNode
 }: MonthlyInsightsProps) {
-  const { t } = useTranslation('analyticsDomain');
+  const { t, language } = useTranslation('analyticsDomain');
+  const isEn = language === 'en';
+  const [activeSection, setActiveSection] = useState<DashboardSectionId>('essential');
   const isSharedBudget = analytics.budgetType === 'shared';
   const [isSerenityDetailOpen, setIsSerenityDetailOpen] = useState(false);
   const [isAllocationTargetOpen, setIsAllocationTargetOpen] = useState(false);
@@ -437,7 +440,7 @@ export function MonthlyInsights({
     if (sectionId === 'tools') {
       return (
         <>
-          {(onOpenWhatIf || onOpenWrapped) && (
+          {(onOpenWhatIf || onOpenWrapped || onOpenMonthComparator) && (
             <div className="grid grid-cols-2 gap-2">
               {onOpenWhatIf ? (
                 <button
@@ -457,6 +460,16 @@ export function MonthlyInsights({
                 >
                   <span aria-hidden="true">🎉</span>
                   <span>{t('wrappedQuickBtn')}</span>
+                </button>
+              ) : null}
+              {onOpenMonthComparator ? (
+                <button
+                  type="button"
+                  onClick={onOpenMonthComparator}
+                  className="col-span-2 flex min-h-11 items-center justify-center gap-1.5 rounded-2xl border border-slate-200 bg-white px-3 py-2.5 text-xs font-semibold text-slate-700 shadow-sm transition-colors hover:border-violet-300 hover:text-violet-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+                >
+                  <span aria-hidden="true">⇄</span>
+                  <span>Comparer 2 mois</span>
                 </button>
               ) : null}
             </div>
@@ -546,36 +559,85 @@ export function MonthlyInsights({
             {(isPeriodClosed || analytics.dailyBudget.daysRemaining <= 5) && monthClosingCard}
           </div>
         ) : (
-          <div className="space-y-3">
-            {DASHBOARD_SECTION_ORDER.map((sectionId) => {
+          (() => {
+            const availableSections = DASHBOARD_SECTION_ORDER.filter((sectionId) => {
               const hasToolsExtras =
                 sectionId === 'tools' &&
                 Boolean(
                   onOpenWhatIf ||
                     onOpenWrapped ||
+                    onOpenMonthComparator ||
                     onOpenCsvImport ||
                     onOpenBalanceReconcile ||
                     monthClosingCard
                 );
-              if (widgetsBySection[sectionId].length === 0 && !hasToolsExtras) {
-                return null;
-              }
-              const meta = sectionMeta[sectionId];
-              return (
-                <CollapsibleSection
-                  key={sectionId}
-                  sectionId={sectionId}
-                  title={meta.title}
-                  icon={meta.icon}
-                  summary={meta.summary}
-                  alertBadge={meta.alertBadge}
-                  defaultOpen={meta.defaultOpen}
+              return widgetsBySection[sectionId].length > 0 || hasToolsExtras;
+            });
+
+            const effectiveSection: DashboardSectionId = availableSections.includes(activeSection)
+              ? activeSection
+              : (availableSections[0] ?? 'essential');
+
+            const shortLabels: Record<DashboardSectionId, string> = {
+              essential: isEn ? 'Essential' : 'Essentiel',
+              health: isEn ? 'Health' : 'Santé',
+              trends: isEn ? 'Trends' : 'Tendances',
+              tools: isEn ? 'Tools' : 'Outils'
+            };
+
+            return (
+              <div className="space-y-4">
+                <div
+                  role="tablist"
+                  aria-label={isEn ? 'Synthesis sections' : 'Sections de la synthèse'}
+                  className="flex items-center gap-1.5 overflow-x-auto pb-0.5"
                 >
-                  {renderSectionContent(sectionId)}
-                </CollapsibleSection>
-              );
-            })}
-          </div>
+                  {availableSections.map((sectionId) => {
+                    const meta = sectionMeta[sectionId];
+                    const isActive = effectiveSection === sectionId;
+                    return (
+                      <button
+                        key={sectionId}
+                        type="button"
+                        role="tab"
+                        aria-selected={isActive}
+                        onClick={() => setActiveSection(sectionId)}
+                        className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold transition-all ${
+                          isActive
+                            ? 'bg-[#7C3AED] text-white shadow-sm'
+                            : 'bg-white text-slate-600 ring-1 ring-slate-200/80 hover:text-slate-900 dark:bg-slate-800 dark:text-slate-300 dark:ring-slate-700'
+                        }`}
+                      >
+                        <span className="shrink-0" aria-hidden="true">
+                          {meta.icon}
+                        </span>
+                        <span>{shortLabels[sectionId]}</span>
+                        {meta.alertBadge ? (
+                          <span
+                            className={`rounded-full px-1.5 py-0.5 text-[10px] font-bold leading-none ${
+                              isActive
+                                ? 'bg-white/20 text-white'
+                                : 'bg-rose-100 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300'
+                            }`}
+                          >
+                            {meta.alertBadge}
+                          </span>
+                        ) : null}
+                      </button>
+                    );
+                  })}
+                </div>
+
+                <div
+                  key={effectiveSection}
+                  role="tabpanel"
+                  className="animate-eparnio-fade-in space-y-4"
+                >
+                  {renderSectionContent(effectiveSection)}
+                </div>
+              </div>
+            );
+          })()
         )}
       </div>
 

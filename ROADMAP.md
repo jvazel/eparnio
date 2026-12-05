@@ -2491,3 +2491,21 @@
 - [x] **3. Tests & Vérification :**
   * **Tests Frontend (`frontend/src/__tests__/global-search.test.tsx`) :** raccourcis 1-tap (`Ce mois-ci`, `> 50 €`), suppression d'un filtre via sa pilule `×`, filtrage par membre avec recalcul du sous-total, et tri par montant décroissant/croissant.
   * **Non-régression :** Exécuter `tsc -p frontend/tsconfig.json --noEmit` et les tests unitaires (0 erreur).
+
+
+---
+
+## Étape 113 : Comparateur Libre de 2 Mois Côte à Côte (`MonthComparatorSheet`) *(100 % Frontend — Zéro Recompilation Android)*
+
+> **Objectif :** Permettre aux amateurs de données détaillées de comparer librement n'importe quels 2 mois (Mois A vs Mois B) poste par poste (Revenus, Dépenses fixes, Variables, Épargne, Restant et chaque enveloppe variable) avec les écarts en `€` et en `%`, sans modification backend.
+
+- [x] **1. Point d'Entrée dans `Budget → Synthèse` → `Outils & Actions` (`MonthlyInsights.tsx` & `BudgetTab.tsx`) :**
+  * Ajouter un bouton **`Comparer 2 mois`** (icône `ArrowLeftRight`) dans la section **Outils & Actions** (à côté du *Simulateur « Et si… »* et de *Rétrospective*), ouvrant `MonthComparatorSheet`.
+- [x] **2. Tiroir Comparateur Libre Mois A vs Mois B (`MonthComparatorSheet.tsx`) :**
+  * **Sélecteurs indépendants pour Mois A et Mois B** (pré-remplis sur la période active et `M-1`), avec flèches `< Mois >`, bouton **`⇄` (Inverser)** et 3 raccourcis 1-tap par rapport au Mois A (`Mois dernier`, `Il y a 3 mois`, `An dernier`).
+  * Chargement des 2 périodes via `getPeriodByMonth(budgetId, year, month)` (mis en cache par React Query, avec état vide explicite si l'une des périodes n'a pas encore de données).
+  * **Bloc Synthèse Globale :** comparaison des 5 grands postes (*Revenus*, *Dépenses fixes*, *Dépenses variables*, *Épargne*, *Restant*) avec écart en `€` et `%` et code couleur sémantique (hausse verte pour Revenus/Épargne/Restant, baisse verte pour Fixes/Variables).
+  * **Bloc Détail par Enveloppe Variable :** appariement par nom d'enveloppe, tri par plus gros écart en valeur absolue, et filtres 1-tap (`Toutes` | `Hausses` | `Baisses`).
+- [x] **3. Tests & Vérification :**
+  * **Tests Frontend (`frontend/src/__tests__/monthComparator.test.tsx`) :** chargement des 2 mois, changement libre de Mois A et Mois B, inversion `⇄`, raccourcis `An dernier`, calcul des écarts `€`/`%` et filtres `Hausses` / `Baisses`.
+  * **Non-régression :** Exécuter `tsc -p frontend/tsconfig.json --noEmit` et les tests unitaires (0 erreur).

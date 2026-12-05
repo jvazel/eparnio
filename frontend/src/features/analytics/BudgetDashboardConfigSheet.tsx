@@ -11,10 +11,12 @@ import type {
 } from '../../types/budget.types';
 import {
   DASHBOARD_PRESETS,
+  DASHBOARD_SECTION_ORDER,
   DASHBOARD_SUB_VIEWS,
   DASHBOARD_WIDGET_REGISTRY,
   resolveDashboardLayout,
-  type DashboardPresetId
+  type DashboardPresetId,
+  type DashboardSectionId
 } from './dashboardWidgets';
 
 export interface BudgetDashboardConfigSheetProps {
@@ -41,13 +43,15 @@ export function BudgetDashboardConfigSheet({
   isSaving = false,
   onSave
 }: BudgetDashboardConfigSheetProps) {
-  const { t } = useTranslation('analytics');
+  const { t, language } = useTranslation('analytics');
+  const isEn = language === 'en';
   const { t: tCommon } = useTranslation('common');
   const { t: tBudget } = useTranslation('budget');
   const [order, setOrder] = useState<DashboardWidgetId[]>([]);
   const [hidden, setHidden] = useState<DashboardWidgetId[]>([]);
   const [hiddenSubViews, setHiddenSubViews] = useState<DashboardSubViewId[]>([]);
   const [selectedPreset, setSelectedPreset] = useState<DashboardPresetId | null>(null);
+  const [activeSectionTab, setActiveSectionTab] = useState<DashboardSectionId>('essential');
 
   useEffect(() => {
     if (!isOpen) return;
@@ -65,6 +69,17 @@ export function BudgetDashboardConfigSheet({
     return true;
   });
 
+  const sectionWidgets = visibleWidgetsInList.filter(
+    (id) => WIDGET_MAP.get(id)?.section === activeSectionTab
+  );
+
+  const sectionLabels: Record<DashboardSectionId, string> = {
+    essential: isEn ? 'Essential' : 'Essentiel',
+    health: isEn ? 'Health' : 'Santé',
+    trends: isEn ? 'Trends' : 'Tendances',
+    tools: isEn ? 'Tools' : 'Outils'
+  };
+
   const applyPreset = (presetId: DashboardPresetId) => {
     const preset = DASHBOARD_PRESETS[presetId].layout;
     setOrder([...preset.order]);
@@ -78,12 +93,12 @@ export function BudgetDashboardConfigSheet({
   };
 
   const moveWidget = (id: DashboardWidgetId, direction: 'up' | 'down') => {
-    const currentVisibleIdx = visibleWidgetsInList.indexOf(id);
+    const currentVisibleIdx = sectionWidgets.indexOf(id);
     if (currentVisibleIdx === -1) return;
     const targetVisibleIdx = direction === 'up' ? currentVisibleIdx - 1 : currentVisibleIdx + 1;
-    if (targetVisibleIdx < 0 || targetVisibleIdx >= visibleWidgetsInList.length) return;
+    if (targetVisibleIdx < 0 || targetVisibleIdx >= sectionWidgets.length) return;
 
-    const targetId = visibleWidgetsInList[targetVisibleIdx];
+    const targetId = sectionWidgets[targetVisibleIdx];
     if (!targetId) return;
 
     setOrder((prev) => {
@@ -196,8 +211,48 @@ export function BudgetDashboardConfigSheet({
             </p>
           </div>
 
+          <div
+            role="tablist"
+            aria-label={isEn ? 'Widget sections' : 'Onglets de cartes'}
+            className="flex items-center gap-1.5 overflow-x-auto pb-0.5"
+          >
+            {DASHBOARD_SECTION_ORDER.map((sectionId) => {
+              const itemsInSection = visibleWidgetsInList.filter(
+                (id) => WIDGET_MAP.get(id)?.section === sectionId
+              );
+              if (itemsInSection.length === 0) return null;
+              const enabledInSection = itemsInSection.filter((id) => !hidden.includes(id)).length;
+              const isActive = activeSectionTab === sectionId;
+              return (
+                <button
+                  key={sectionId}
+                  type="button"
+                  role="tab"
+                  aria-selected={isActive}
+                  onClick={() => setActiveSectionTab(sectionId)}
+                  className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-semibold transition-colors ${
+                    isActive
+                      ? 'bg-[#7C3AED] text-white shadow-sm'
+                      : 'bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300'
+                  }`}
+                >
+                  <span>{sectionLabels[sectionId]}</span>
+                  <span
+                    className={`rounded-full px-1.5 py-0.5 text-[10px] font-bold leading-none ${
+                      isActive
+                        ? 'bg-white/20 text-white'
+                        : 'bg-white text-slate-500 dark:bg-slate-900 dark:text-slate-400'
+                    }`}
+                  >
+                    {enabledInSection}/{itemsInSection.length}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+
           <div className="max-h-72 space-y-2 overflow-y-auto pr-1">
-            {visibleWidgetsInList.map((widgetId, index) => {
+            {sectionWidgets.map((widgetId, index) => {
               const def = WIDGET_MAP.get(widgetId);
               if (!def) return null;
               const isEnabled = !hidden.includes(widgetId);
@@ -249,7 +304,7 @@ export function BudgetDashboardConfigSheet({
                     <button
                       type="button"
                       onClick={() => moveWidget(widgetId, 'down')}
-                      disabled={index === visibleWidgetsInList.length - 1}
+                      disabled={index === sectionWidgets.length - 1}
                       aria-label={`Descendre ${def.label}`}
                       className="flex h-11 w-11 items-center justify-center rounded-xl border border-slate-200 text-slate-600 transition-colors hover:bg-slate-100 disabled:opacity-30 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-700"
                     >

@@ -55,11 +55,12 @@ describe('Étape 90 — Dashboard modulable (dashboardWidgets & BudgetDashboardC
     // Masquer le sous-onglet Patrimoine
     fireEvent.click(screen.getByRole('switch', { name: 'Patrimoine' }));
 
-    // Masquer "Tendances multi-mois"
-    fireEvent.click(screen.getByRole('switch', { name: /Masquer Tendances multi-mois/i }));
-
-    // Monter "Budget quotidien" en 1re position
+    // Monter "Budget quotidien" en 1re position (onglet Essentiel actif par défaut)
     fireEvent.click(screen.getByRole('button', { name: 'Monter Budget quotidien' }));
+
+    // Basculer sur l'onglet Tendances pour masquer "Tendances multi-mois"
+    fireEvent.click(screen.getByRole('tab', { name: /Tendances/i }));
+    fireEvent.click(screen.getByRole('switch', { name: /Masquer Tendances multi-mois/i }));
 
     // Enregistrer
     fireEvent.click(screen.getByRole('button', { name: /Enregistrer la disposition/i }));

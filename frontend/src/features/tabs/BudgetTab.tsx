@@ -52,6 +52,9 @@ const WhatIfSimulatorSheet = lazy(() =>
 const WrappedModal = lazy(() =>
   import('../budget/WrappedModal').then((m) => ({ default: m.WrappedModal }))
 );
+const MonthComparatorSheet = lazy(() =>
+  import('../analytics/MonthComparatorSheet').then((m) => ({ default: m.MonthComparatorSheet }))
+);
 
 type MonthlyInsightsProps = ComponentProps<typeof MonthlyInsightsComponent>;
 
@@ -157,6 +160,7 @@ export function BudgetTab({
   const user = useAuthStore((state) => state.user);
   const updateUser = useAuthStore((state) => state.updateUser);
   const [isDashboardConfigOpen, setIsDashboardConfigOpen] = useState(false);
+  const [isMonthComparatorOpen, setIsMonthComparatorOpen] = useState(false);
   const [disclosureState, setDisclosureState] = useState(() => loadProgressiveDisclosureState());
 
   const dashboardLayout = user?.preferences?.dashboardLayout;
@@ -400,6 +404,9 @@ export function BudgetTab({
             onOpenBalanceReconcile={onOpenBalanceReconcile}
             onOpenWhatIf={activePeriod ? onOpenWhatIf : undefined}
             onOpenWrapped={activeBudget ? onOpenWrapped : undefined}
+            onOpenMonthComparator={
+              activeBudget && activePeriod ? () => setIsMonthComparatorOpen(true) : undefined
+            }
             anomalies={anomalies}
             onDismissAnomaly={onDismissAnomaly}
             onExportCsv={onExportCsv}
@@ -463,6 +470,17 @@ export function BudgetTab({
       )}
       {activeBudget && (
         <WrappedModal isOpen={isWrappedOpen} onClose={onCloseWrapped} budgetId={activeBudget.id} />
+      )}
+      {activeBudget && activePeriod && (
+        <Suspense fallback={null}>
+          <MonthComparatorSheet
+            isOpen={isMonthComparatorOpen}
+            onClose={() => setIsMonthComparatorOpen(false)}
+            budgetId={activeBudget.id}
+            initialYear={activePeriod.year}
+            initialMonth={activePeriod.month}
+          />
+        </Suspense>
       )}
     </div>
 

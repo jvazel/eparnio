@@ -1,10 +1,14 @@
 import { defineConfig, devices } from '@playwright/test';
 
+const isCI = Boolean(
+  (globalThis as { process?: { env?: Record<string, string | undefined> } }).process?.env?.CI
+);
+
 export default defineConfig({
   testDir: './e2e',
   fullyParallel: false,
-  forbidOnly: !!process.env.CI,
-  retries: process.env.CI ? 1 : 0,
+  forbidOnly: isCI,
+  retries: isCI ? 1 : 0,
   workers: 1,
   reporter: [['list'], ['html', { open: 'never' }]],
   timeout: 45_000,
@@ -24,14 +28,14 @@ export default defineConfig({
       command: 'PORT=4100 npx tsx src/e2eServer.ts',
       cwd: './backend',
       url: 'http://127.0.0.1:4100/api/health',
-      reuseExistingServer: !process.env.CI,
+      reuseExistingServer: !isCI,
       timeout: 30_000,
     },
     {
       command: 'VITE_PORT=5174 VITE_API_PROXY_TARGET=http://127.0.0.1:4100 npm run dev -- --host 127.0.0.1',
       cwd: './frontend',
       url: 'http://127.0.0.1:5174',
-      reuseExistingServer: !process.env.CI,
+      reuseExistingServer: !isCI,
       timeout: 30_000,
     },
   ],
