@@ -1,6 +1,7 @@
 import type { NextFunction, Request, Response } from 'express';
 import { Types } from 'mongoose';
 import { z } from 'zod';
+import { emitBudgetActivity } from '../services/realtime.service';
 import { AppError } from '../middlewares/error.middleware';
 import { toBudgetPeriodResponse } from '../models/BudgetPeriod.model';
 import { EnvelopeModel, toEnvelopeResponse } from '../models/Envelope.model';
@@ -165,6 +166,16 @@ export async function createTransaction(
       goal: updatedGoal
     } = await recalculateEnvelopeAndPeriod(envelope._id, period._id);
 
+    emitBudgetActivity({
+      budgetId: String(period.budgetId),
+      periodId: String(period._id),
+      type: 'transaction.created',
+      actorUserId: req.user!.id,
+      actorName: '',
+      summary: `a ajouté ${transaction.label} (${transaction.amount.toFixed(2).replace('.', ',')} €)`,
+      invalidateKeys: ['period', 'envelopes', 'transactions', 'analytics']
+    });
+
     res.status(201).json({
       status: 'ok',
       transaction: toTransactionResponse(transaction),
@@ -248,6 +259,16 @@ export async function updateTransaction(
       period: updatedPeriod,
       goal: updatedGoal
     } = await recalculateEnvelopeAndPeriod(targetEnvelopeId, period._id);
+
+    emitBudgetActivity({
+      budgetId: String(period.budgetId),
+      periodId: String(period._id),
+      type: 'transaction.updated',
+      actorUserId: req.user!.id,
+      actorName: '',
+      summary: `a modifié ${transaction.label} (${transaction.amount.toFixed(2).replace('.', ',')} €)`,
+      invalidateKeys: ['period', 'envelopes', 'transactions', 'analytics']
+    });
 
     res.status(200).json({
       status: 'ok',
@@ -412,6 +433,16 @@ export async function deleteTransaction(
       period: updatedPeriod,
       goal: updatedGoal
     } = await recalculateEnvelopeAndPeriod(envelopeId, period._id);
+
+    emitBudgetActivity({
+      budgetId: String(period.budgetId),
+      periodId: String(period._id),
+      type: 'transaction.deleted',
+      actorUserId: req.user!.id,
+      actorName: '',
+      summary: `a supprimé ${transaction.label} (${transaction.amount.toFixed(2).replace('.', ',')} €)`,
+      invalidateKeys: ['period', 'envelopes', 'transactions', 'analytics']
+    });
 
     res.status(200).json({
       status: 'ok',

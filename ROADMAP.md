@@ -2394,3 +2394,65 @@
 - [x] **4. Tests & Documentation :**
   * **Tests Frontend (`frontend/src/__tests__/guidedRitualStories.test.tsx`) :** navigation `StoryDeck` (clic Suivant/Précédent, clavier, swipe), parcours complet des 3 stories de `WeeklyDigestSheet` (y compris pointage `✓`), parcours des 4 stories de `MonthClosingWizard` (choix global surplus + confirmation `onConfirmClose` + bascule vers mode détaillé), et parité i18n `FR`/`EN` (`i18nParity.test.ts`).
   * **Non-régression & Documentation :** Exécuter `npm run typecheck && npm run test:coverage && npm run build` (0 erreur, 0 régression) et mettre à jour `ROADMAP.md`, `ARCHITECTURE.md` et `USER_GUIDE.md`.
+
+
+---
+
+## Étape 108 : Refonte UI/UX de la Saisie Rapide & des Dépenses Variables (`QuickAddExpenseSheet` & `AddExpenseSheet`) *(100 % Frontend — Zéro Recompilation Android)*
+
+> **Objectif :** Rendre les 2 tiroirs les plus utilisés au quotidien ultra-rapides (< 3 secondes), compacts (1 seul écran mobile) et visuellement harmonisés avec `CreationFormModal` (Étape 106), sans aucune modification backend.
+
+- [x] **1. Barre d'Outils Rapide Compacte (`QuickAddExpenseSheet.tsx`) :**
+  * Regrouper **📷 Ticket**, **🎤 Dictée** et **✂️ Fractionner** sur une seule rangée de pilules compactes en tête du tiroir.
+  * Garder le champ texte de dictée / langage naturel replié par défaut et ne le déplier que lorsque l'utilisateur active **🎤 Dictée** (libérant de la hauteur verticale avant le montant).
+- [x] **2. Pavé Numérique Repliable & Bouton `Ajouter · X €` Sticky (`QuickAddExpenseSheet.tsx` & `AddExpenseSheet.tsx`) :**
+  * Garder `NumericKeypad` ouvert à l'ouverture pour saisir le montant immédiatement, et le **replier automatiquement au focus du champ Libellé** ou via le bouton compact `Masquer clavier ▴` / `Clavier ▾`.
+  * Rendre le bouton de soumission **`sticky bottom-0`** avec aperçu du montant saisi (`Ajouter · 42,50 €` / `Rembourser · 15,00 €` / `Enregistrer · 42,50 €`), toujours accessible au pouce.
+- [x] **3. Feedback Enveloppe en Direct & Date 1-Tap (`QuickAddExpenseSheet.tsx` & `AddExpenseSheet.tsx`) :**
+  * Remplacer le simple texte *« Restant dans l'enveloppe »* par une **pastille dynamique colorée** (vert si confortable, ambre si `< 20 %` restant, rouge si dépassement) + une **mini barre de progression** mise à jour en direct pendant la saisie.
+  * Remplacer le champ date volumineux par **3 chips rapides `Aujourd'hui | Hier | 📅 Autre`** (l'input date natif n'apparaît que sur `Autre`).
+  * Regrouper *Tags `#`*, *Notes* et *Enregistrer en favori `☆`* dans un bloc pliable **« Plus d'options »** pour alléger le premier écran.
+- [x] **4. Tests & Documentation :**
+  * **Tests Frontend (`frontend/src/__tests__/expenseSheetsUx.test.tsx`) :** repli automatique du pavé numérique au focus du libellé, bouton sticky avec aperçu du montant, sélection 1-tap `Aujourd'hui` / `Hier`, dépliage de la dictée au tap sur `🎤 Dictée` dans `QuickAddExpenseSheet`, et pastille dynamique de restant dans `AddExpenseSheet`.
+  * **Non-régression & Documentation :** Exécuter `npm run typecheck && npm run test:coverage && npm run build` (0 erreur, 0 régression) et mettre à jour `ROADMAP.md`, `ARCHITECTURE.md` et `USER_GUIDE.md`.
+
+
+---
+
+## Étape 109 : Refonte UI/UX de la Création d'une Enveloppe Variable (`CreationFormModal`) *(100 % Frontend — Zéro Recompilation Android)*
+
+> **Objectif :** Harmoniser la création et l'édition d'une enveloppe variable avec la refonte des dépenses fixes (Étape 106), en ajoutant un aperçu temps réel de la tuile pastel, des suggestions 1-tap, une ligne combinée `[🛒] Nom` et un repère hebdomadaire automatique (`≈ X €/sem`).
+
+- [x] **1. Aperçu en Direct de la Tuile Pastel & Chips 1-Tap (`CreationFormModal.tsx`) :**
+  * Remplacer le trio de bulles génériques en tête (pour `pillar === 'variable_envelope'`) par un **aperçu temps réel de la carte pastel** (fond pastel dérivé de la couleur choisie via `resolvePastelTheme`, anneau + emoji, nom et budget alloué).
+  * Ajouter en mode création une rangée horizontale compacte de **chips 1-tap** (`🛒 Courses`, `🍽️ Sorties`, `🚗 Carburant`, `🎉 Loisirs`, `🩺 Santé`, `🛡️ Imprévus`) pré-remplissant nom, emoji et couleur.
+- [x] **2. Ligne Combinée `[🛒] Nom` & Repère Hebdomadaire (`CreationFormModal.tsx`) :**
+  * Étendre la ligne combinée `[icône] Nom` (avec sélecteur d'emoji + palette des 11 couleurs dépliables au tap) à `pillar === 'variable_envelope'` pour que tout tienne sur 1 seul écran mobile.
+  * Afficher une pastille informative **`≈ X €/sem`** (`allocatedAmount / 4.33`) dès que le montant saisi est `> 0`, à côté de la pastille Base Zéro.
+- [x] **3. Tests & Documentation :**
+  * **Tests Frontend (`frontend/src/__tests__/envelopeFormUx.test.tsx`) :** rendu de l'aperçu pastel temps réel, pré-remplissage 1-tap via un chip (`🛒 Courses`), dépliage de l'apparence au clic sur `[🛒]`, et affichage du repère hebdomadaire `≈ X €/sem`.
+  * **Non-régression & Documentation :** Exécuter `npm run typecheck && npm run test:coverage && npm run build` (0 erreur, 0 régression) et mettre à jour `ROADMAP.md`, `ARCHITECTURE.md` et `USER_GUIDE.md`.
+
+
+---
+
+## Étape 110 : Fil d'Activité Complet & Anti-Surcharge dans la Cloche (Budget Commun) *(Backend + Frontend)*
+
+> **Objectif :** Brancher l'ensemble des actions clés du foyer sur le fil d'activité de la cloche (`BudgetActivityModel`, TTL 90 jours) avec le vrai prénom du membre, tout en gardant la popin (`ActivityFeedSheet`) légère, scannable et jamais surchargée même avec beaucoup d'historique.
+
+- [x] **1. Branchement Backend Complet (`transaction.controller.ts`, `envelope.controller.ts`, `goal.controller.ts`, `invite.service.ts`) :**
+  * Appeler `emitBudgetActivity` (non-bloquant, uniquement pour les budgets `shared`, avec `actorUserId` et vrai prénom résolu dans `activity.service.ts`) sur :
+    * **Dépenses variables (`transaction.controller.ts`) :** ajout (`transaction.created`), modification (`transaction.updated`) et suppression (`transaction.deleted`) avec libellé et montant.
+    * **Revenus, charges fixes & enveloppes (`envelope.controller.ts`) :** création (`envelope.created`) et pointage payé/reçu (`envelope.paid_toggled`).
+    * **Objectifs d'épargne (`goal.controller.ts`) :** versement / mise à jour (`goal.contributed`).
+    * **Membres (`invite.service.ts`) :** arrivée d'un nouveau membre (`member.joined`).
+  * Conserver la résolution rétroactive des anciennes entrées `'Un membre'` dans `listBudgetActivity` (`activity.service.ts`).
+- [x] **2. Anti-Surcharge & Lisibilité dans la Popin (`ActivityFeedSheet.tsx`) :**
+  * **Pagination courte :** charger par lots de **15** entrées (au lieu de tout afficher d'un coup) avec bouton **`Voir plus d'activités`** utilisant le curseur `before`.
+  * **Filtres rapides en 1 tap en tête de popin :** pilules horizontales (`Tout` | `Dépenses` | `Enveloppes` | `Épargne`) permettant d'isoler instantanément un type d'activité sans scroller.
+  * **Sections anciennes pliables :** afficher *Aujourd'hui* et *Hier* ouverts par défaut, et replier automatiquement *Cette semaine* / *Plus ancien* dès que la popin dépasse **10 entrées** (avec compteur `Voir X activités plus anciennes`).
+  * **Lignes compactes :** pastille d'initiales colorée + **prénom réel** en gras + résumé court + heure relative (`il y a 5 min`), dans un conteneur à hauteur maîtrisée (`max-h-[65dvh] overflow-y-auto`).
+- [x] **3. Tests & Documentation :**
+  * **Tests Backend (`backend/src/__tests__/budgetActivity.test.ts`) :** vérification de l'enregistrement automatique lors d'une création/suppression de dépense, d'un pointage de charge fixe et d'un versement d'épargne, avec vrai prénom du membre (jamais `'Un membre'`).
+  * **Tests Frontend (`frontend/src/__tests__/activityFeedSheet.test.tsx`) :** filtrage par pilules (`Tout / Dépenses / Enveloppes / Épargne`), repli automatique des activités anciennes au-delà de 10 entrées, et bouton `Voir plus`.
+  * **Non-régression & Documentation :** Exécuter `npm run typecheck && npm run test:coverage && npm run build` (0 erreur, 0 régression) et mettre à jour `ROADMAP.md`, `ARCHITECTURE.md` et `USER_GUIDE.md`.

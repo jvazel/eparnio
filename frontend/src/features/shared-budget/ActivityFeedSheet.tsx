@@ -1,8 +1,30 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { BottomSheet } from '../../components/ui/BottomSheet';
 import { Skeleton } from '../../components/ui/Skeleton';
 import { getIntlLocale, translate, useTranslation } from '../../i18n';
 import type { BudgetActivityItem } from '../../services/activity.service';
+
+type ActivityFilterId = 'all' | 'transactions' | 'envelopes' | 'savings';
+
+function matchesActivityFilter(item: BudgetActivityItem, filter: ActivityFilterId): boolean {
+  if (filter === 'all') return true;
+  if (filter === 'transactions') {
+    return (
+      item.actionType === 'transaction_added' ||
+      item.actionType === 'transaction_updated' ||
+      item.actionType === 'transaction_deleted'
+    );
+  }
+  if (filter === 'envelopes') {
+    return (
+      item.actionType === 'envelope_created' ||
+      item.actionType === 'envelope_updated' ||
+      item.actionType === 'envelope_paid_toggled' ||
+      item.actionType === 'envelope_rebalanced'
+    );
+  }
+  return item.actionType === 'goal_contributed';
+}
 
 export interface ActivityFeedSheetProps {
   isOpen: boolean;
@@ -73,6 +95,13 @@ export function ActivityFeedSheet({
   onLoadMore
 }: ActivityFeedSheetProps) {
   const { t } = useTranslation('savingsSharedDomain');
+  const [activeFilter, setActiveFilter] = useState<ActivityFilterId>('all');
+  const [showOlderGroups, setShowOlderGroups] = useState(false);
+
+  const filteredItems = useMemo(
+    () => items.filter((item) => matchesActivityFilter(item, activeFilter)),
+    [items, activeFilter]
+  );
 
   const grouped = useMemo(() => {
     const map = new Map<GroupKey, BudgetActivityItem[]>();
@@ -82,7 +111,7 @@ export function ActivityFeedSheet({
       'activityGroupThisWeek',
       'activityGroupOlder'
     ];
-    for (const item of items) {
+    for (const item of filteredItems) {
       const key = getGroupKey(item.createdAt);
       const list = map.get(key) ?? [];
       list.push(item);
@@ -91,11 +120,54 @@ export function ActivityFeedSheet({
     return order
       .map((key) => ({ key, label: t(key), items: map.get(key) ?? [] }))
       .filter((group) => group.items.length > 0);
-  }, [items, t]);
+  }, [filteredItems, t]);
+
+  const shouldCollapseOlder = filteredItems.length > 10 && !showOlderGroups;
+  const olderCollapsedCount = shouldCollapseOlder
+    ? grouped
+        .filter((g) => g.key === 'activityGroupThisWeek' || g.key === 'activityGroupOlder')
+        .reduce((sum, g) => sum + g.items.length, 0)
+    : 0;
+  const visibleGroups = shouldCollapseOlder
+    ? grouped.filter((g) => g.key === 'activityGroupToday' || g.key === 'activityGroupYesterday')
+    : grouped;
+
+  const filterChips: readonly { id: ActivityFilterId; label: string }[] = [
+    { id: 'all', label: 'Tout' },
+    { id: 'transactions', label: 'Dépenses' },
+    { id: 'envelopes', label: 'Enveloppes' },
+    { id: 'savings', label: 'Épargne' }
+  ];
 
   return (
     <BottomSheet isOpen={isOpen} onClose={onClose} title={t('activityFeedTitle')}>
-      <div className="space-y-4 pb-2">
+      <div className="space-y-3 pb-2">
+        {items.length > 0 && (
+          <div
+            role="group"
+            aria-label="Filtrer le fil d'activité"
+            className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+          >
+            {filterChips.map((chip) => {
+              const isSelected = activeFilter === chip.id;
+              return (
+                <button
+                  key={chip.id}
+                  type="button"
+                  aria-pressed={isSelected}
+                  onClick={() => setActiveFilter(chip.id)}
+                  className={`min-h-9 shrink-0 rounded-full px-3 py-1 text-xs font-semibold transition-colors ${
+                    isSelected
+                      ? 'bg-violet-600 text-white shadow-xs dark:bg-violet-500'
+                      : 'bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300'
+                  }`}
+                >
+                  {chip.label}
+                </button>
+              );
+            })}
+          </div>
+        )}
         {isLoading ? (
           <div className="space-y-2.5 py-2" aria-label={t('activityLoadingAria')}>
             {[0, 1, 2].map((idx) => (
@@ -122,8 +194,8 @@ export function ActivityFeedSheet({
             </p>
           </div>
         ) : (
-          <div className="max-h-[60vh] space-y-4 overflow-y-auto pr-1">
-            {grouped.map((group) => (
+          <div className="max-h-[65dvh] space-y-4 overflow-y-auto pr-1">
+            {visibleGroups.map((group) => (
               <div key={group.key} className="space-y-2">
                 <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
                   {group.label}
@@ -150,6 +222,16 @@ export function ActivityFeedSheet({
                 </div>
               </div>
             ))}
+
+            {olderCollapsedCount > 0 && (
+              <button
+                type="button"
+                onClick={() => setShowOlderGroups(true)}
+                className="w-full rounded-2xl border border-dashed border-violet-200 bg-violet-50/50 py-2.5 text-xs font-semibold text-violet-700 transition hover:bg-violet-100/70 dark:border-violet-900/60 dark:bg-violet-950/30 dark:text-violet-300"
+              >
+                Afficher {olderCollapsedCount} activités plus anciennes
+              </button>
+            )}
 
             {hasMore && onLoadMore && (
               <button

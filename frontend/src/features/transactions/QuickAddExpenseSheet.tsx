@@ -12,6 +12,7 @@ import {
 } from '../../utils/parseNaturalExpense';
 import type { ParsedReceipt } from '../../utils/parseReceiptText';
 import { ReceiptScanButton } from './ReceiptScanButton';
+import { QuickDateChips } from './QuickDateChips';
 import { BottomSheet } from '../../components/ui/BottomSheet';
 import {
   formatAmountToKeypadString,
@@ -91,6 +92,9 @@ export function QuickAddExpenseSheet({
   const [error, setError] = useState<string | null>(null);
   const [naturalInput, setNaturalInput] = useState('');
   const [parsedPreview, setParsedPreview] = useState<ParsedNaturalExpense | null>(null);
+  const [isKeypadOpen, setIsKeypadOpen] = useState(true);
+  const [isDictationOpen, setIsDictationOpen] = useState(false);
+  const [showMoreOptions, setShowMoreOptions] = useState(false);
 
   useEffect(() => {
     if (!isOpen || !initialPrefill) return;
@@ -353,15 +357,50 @@ export function QuickAddExpenseSheet({
   return (
     <BottomSheet isOpen={isOpen} onClose={onClose} title={t('quickAddTitle')}>
       <form onSubmit={handleSubmit} className="space-y-4">
-        <ReceiptScanButton
-          disabled={isSubmitting}
-          onResult={handleReceiptScanned}
-          onSelectCandidateAmount={(candidate) => {
-            setAmountInput(formatAmountToKeypadString(candidate));
-            triggerHaptic('light');
-          }}
-        />
+        <div className="space-y-2.5">
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              aria-expanded={isDictationOpen}
+              onClick={() => setIsDictationOpen((prev) => !prev)}
+              className={`inline-flex min-h-10 items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors ${
+                isDictationOpen
+                  ? 'border-blue-500 bg-blue-50 text-blue-700 dark:border-blue-400 dark:bg-blue-950/60 dark:text-blue-200'
+                  : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200'
+              }`}
+            >
+              <Mic className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Dictée</span>
+            </button>
 
+            {envelopes.length >= 2 && onSplitSubmit && (
+              <button
+                type="button"
+                aria-pressed={isSplitMode}
+                onClick={() => setIsSplitMode((prev) => !prev)}
+                className={`inline-flex min-h-10 items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors ${
+                  isSplitMode
+                    ? 'border-violet-500 bg-violet-50 text-violet-700 dark:border-violet-400 dark:bg-violet-950/60 dark:text-violet-200'
+                    : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200'
+                }`}
+              >
+                <span aria-hidden="true">✂️</span>
+                <span>Fractionner</span>
+              </button>
+            )}
+          </div>
+
+          <ReceiptScanButton
+            disabled={isSubmitting}
+            onResult={handleReceiptScanned}
+            onSelectCandidateAmount={(candidate) => {
+              setAmountInput(formatAmountToKeypadString(candidate));
+              triggerHaptic('light');
+            }}
+          />
+        </div>
+
+        {isDictationOpen && (
         <div className="space-y-2.5 overflow-hidden rounded-2xl border border-blue-100/90 bg-gradient-to-br from-blue-50/80 via-indigo-50/40 to-white p-3.5 shadow-sm dark:border-blue-900/50 dark:from-blue-950/40 dark:via-slate-900/60 dark:to-slate-900">
           <div className="flex items-center justify-between gap-2">
             <label
@@ -498,6 +537,7 @@ export function QuickAddExpenseSheet({
             )}
           </div>
         </div>
+        )}
 
         {quickTemplates.length > 0 && (
           <div className="space-y-1.5">
@@ -586,9 +626,19 @@ export function QuickAddExpenseSheet({
                 })}
               </p>
             )}
+            <div className="flex flex-wrap items-center justify-center gap-2 pt-2">
+              <button
+                type="button"
+                onClick={() => setIsKeypadOpen((prev) => !prev)}
+                aria-expanded={isKeypadOpen}
+                className="inline-flex min-h-7 items-center rounded-full border border-slate-200 bg-white px-2.5 py-0.5 text-[11px] font-semibold text-slate-600 transition-colors hover:border-violet-300 hover:text-violet-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300"
+              >
+                {isKeypadOpen ? 'Masquer clavier ▴' : 'Clavier ▾'}
+              </button>
+            </div>
         </div>
 
-        <NumericKeypad value={amountInput} onChange={setAmountInput} />
+        {isKeypadOpen && <NumericKeypad value={amountInput} onChange={setAmountInput} />}
 
         {envelopes.length >= 2 && onSplitSubmit && (
           <div className="space-y-2">
@@ -681,22 +731,17 @@ export function QuickAddExpenseSheet({
           </div>
         )}
 
-        <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+        <div className="space-y-2.5">
           <input
             type="text"
             value={label}
+            onFocus={() => setIsKeypadOpen(false)}
             onChange={(e) => setLabel(e.target.value)}
             placeholder={t('quickLabelPlaceholder')}
             aria-label={t('expenseLabelAria')}
             className="w-full rounded-2xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm font-medium text-slate-900 outline-none focus:border-blue-500 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
           />
-          <input
-            type="date"
-            value={date}
-            onChange={(e) => setDate(e.target.value)}
-            aria-label={t('expenseDateAria')}
-            className="w-full rounded-2xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm font-medium text-slate-900 outline-none focus:border-blue-500 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
-          />
+          <QuickDateChips value={date} onChange={setDate} />
         </div>
 
         {filteredSuggestions.length > 0 && (
@@ -714,21 +759,40 @@ export function QuickAddExpenseSheet({
           </div>
         )}
 
-        {onSaveQuickTemplate && label.trim().length > 0 && selectedEnvelope && (
-          <div className="flex justify-end">
+        {(!isSplitMode || (onSaveQuickTemplate && label.trim().length > 0 && selectedEnvelope)) && (
+          <div className="space-y-2.5 rounded-2xl border border-slate-100 bg-white px-3.5 py-2.5 shadow-card dark:border-slate-800 dark:bg-slate-900">
             <button
               type="button"
-              onClick={() => void handleSaveAsFavorite()}
-              disabled={savingTemplate}
-              className="inline-flex items-center gap-1 rounded-xl px-2.5 py-1 text-xs font-semibold text-amber-700 hover:bg-amber-50 dark:text-amber-300 dark:hover:bg-amber-950/40"
+              aria-expanded={showMoreOptions}
+              onClick={() => setShowMoreOptions((prev) => !prev)}
+              className="flex min-h-9 w-full items-center justify-between text-left text-xs font-semibold text-slate-600 transition-colors hover:text-violet-600 dark:text-slate-300 dark:hover:text-violet-300"
             >
-              <Star className="h-3.5 w-3.5" />
-              {t('saveAsFavoriteButton')}
+              <span>{showMoreOptions ? '▾' : '▸'} Plus d’options</span>
+              <span className="text-[11px] font-normal text-slate-400">
+                {tags.length > 0 ? `${tags.length} tag(s)` : 'Tags, favori'}
+              </span>
             </button>
+
+            {showMoreOptions && (
+              <div className="space-y-2.5 border-t border-slate-100 pt-2.5 dark:border-slate-800">
+                {!isSplitMode && <TagInput tags={tags} onChange={setTags} />}
+                {onSaveQuickTemplate && label.trim().length > 0 && selectedEnvelope && (
+                  <div className="flex justify-end">
+                    <button
+                      type="button"
+                      onClick={() => void handleSaveAsFavorite()}
+                      disabled={savingTemplate}
+                      className="inline-flex items-center gap-1 rounded-xl px-2.5 py-1 text-xs font-semibold text-amber-700 hover:bg-amber-50 dark:text-amber-300 dark:hover:bg-amber-950/40"
+                    >
+                      <Star className="h-3.5 w-3.5" />
+                      {t('saveAsFavoriteButton')}
+                    </button>
+                  </div>
+                )}
+              </div>
+            )}
           </div>
         )}
-
-        {!isSplitMode && <TagInput tags={tags} onChange={setTags} />}
 
         {isSharedBudget && members.length > 0 && (
           <DropdownSelect
@@ -750,13 +814,19 @@ export function QuickAddExpenseSheet({
           </p>
         )}
 
-        <button
-          type="submit"
-          disabled={isSubmitting || !selectedEnvelope}
-          className="w-full rounded-2xl bg-blue-600 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
-        >
-          {isSubmitting ? t('savingButton') : t('saveExpenseButton')}
-        </button>
+        <div className="sticky bottom-0 z-10 -mx-5 border-t border-slate-200/70 bg-white/95 px-5 py-3 backdrop-blur-md dark:border-slate-800 dark:bg-slate-900/95">
+          <button
+            type="submit"
+            disabled={isSubmitting || !selectedEnvelope}
+            className="w-full rounded-2xl bg-blue-600 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            {isSubmitting
+              ? t('savingButton')
+              : `${t('saveExpenseButton')}${
+                  parsedAmount > 0 ? ` · ${formatCurrency(parsedAmount)}` : ''
+                }`}
+          </button>
+        </div>
       </form>
     </BottomSheet>
   );

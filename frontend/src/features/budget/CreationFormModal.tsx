@@ -1,4 +1,5 @@
 import { RefreshCw, Trash2, Tv } from 'lucide-react';
+import { resolvePastelTheme } from '../../components/ui/PastelEnvelopeCard';
 import { type FormEvent, useEffect, useId, useMemo, useState } from 'react';
 import { useTranslation } from '../../i18n';
 import { triggerHaptic } from '../../utils/haptics';
@@ -343,18 +344,74 @@ export function CreationFormModal({
         onSubmit={handleFormSubmit}
         className="space-y-4 rounded-3xl bg-gradient-to-b from-violet-50/75 via-blue-50/45 to-slate-50/60 p-3.5 dark:from-slate-800/80 dark:via-slate-900/90 dark:to-slate-900"
       >
-        {/* Trio de bulles d'icônes pastel en en-tête (signature Finzee) */}
-        <div className="flex items-center justify-center gap-3 pt-1" aria-hidden="true">
-          <span className="flex h-11 w-11 items-center justify-center rounded-full bg-blue-100/85 text-xl shadow-sm ring-4 ring-blue-100/40">
-            {headerIcons[0]}
-          </span>
-          <span className="flex h-14 w-14 items-center justify-center rounded-full bg-orange-100/90 text-2xl shadow-sm ring-4 ring-orange-100/50">
-            {headerIcons[1]}
-          </span>
-          <span className="flex h-11 w-11 items-center justify-center rounded-full bg-rose-100/85 text-xl shadow-sm ring-4 ring-rose-100/40">
-            {headerIcons[2]}
-          </span>
-        </div>
+        {/* En-tête : aperçu pastel temps réel + chips 1-tap pour les enveloppes, ou trio de bulles pour les autres piliers */}
+        {pillar === 'variable_envelope' ? (
+          <div className="space-y-2.5">
+            {!isEditing && (
+              <div
+                aria-label="Suggestions d'enveloppes"
+                className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+              >
+                {[
+                  { name: 'Courses', icon: '🛒', color: '#16A34A' },
+                  { name: 'Sorties', icon: '🍽️', color: '#F472B6' },
+                  { name: 'Carburant', icon: '🚗', color: '#38BDF8' },
+                  { name: 'Loisirs', icon: '🎉', color: '#4F46E5' },
+                  { name: 'Santé', icon: '🩺', color: '#34D399' },
+                  { name: 'Imprévus', icon: '🛡️', color: '#FB923C' }
+                ].map((chip) => (
+                  <button
+                    key={chip.name}
+                    type="button"
+                    onClick={() => {
+                      setName(chip.name);
+                      setIcon(chip.icon);
+                      setColor(chip.color);
+                    }}
+                    className="inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3 py-1 text-xs font-semibold text-slate-700 shadow-xs transition-colors hover:border-violet-300 hover:bg-violet-50 hover:text-violet-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+                  >
+                    <span aria-hidden="true">{chip.icon}</span>
+                    <span>{chip.name}</span>
+                  </button>
+                ))}
+              </div>
+            )}
+
+            <div
+              data-testid="envelope-live-preview"
+              className="mx-auto flex max-w-[230px] items-center gap-3 rounded-2xl px-4 py-3 shadow-sm transition-colors"
+              style={{ backgroundColor: resolvePastelTheme(color).background }}
+            >
+              <span
+                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border-[3px] bg-white text-xl shadow-xs"
+                style={{ borderColor: resolvePastelTheme(color).ring }}
+                aria-hidden="true"
+              >
+                {icon}
+              </span>
+              <div className="min-w-0 text-left">
+                <p className="truncate text-sm font-bold text-slate-900">
+                  {name.trim() || 'Mon enveloppe'}
+                </p>
+                <p className="text-xs font-semibold tabular-nums text-slate-700">
+                  {formatCurrency(numericAmount)}
+                </p>
+              </div>
+            </div>
+          </div>
+        ) : (
+          <div className="flex items-center justify-center gap-3 pt-1" aria-hidden="true">
+            <span className="flex h-11 w-11 items-center justify-center rounded-full bg-blue-100/85 text-xl shadow-sm ring-4 ring-blue-100/40">
+              {headerIcons[0]}
+            </span>
+            <span className="flex h-14 w-14 items-center justify-center rounded-full bg-orange-100/90 text-2xl shadow-sm ring-4 ring-orange-100/50">
+              {headerIcons[1]}
+            </span>
+            <span className="flex h-11 w-11 items-center justify-center rounded-full bg-rose-100/85 text-xl shadow-sm ring-4 ring-rose-100/40">
+              {headerIcons[2]}
+            </span>
+          </div>
+        )}
 
         {/* Montant Hero centré + pastille dynamique Base Zéro & bouton Solder */}
         <div className="space-y-2">
@@ -399,6 +456,15 @@ export function CreationFormModal({
                 </button>
               )}
 
+            {pillar === 'variable_envelope' && numericAmount > 0 && (
+              <span
+                data-testid="envelope-weekly-hint"
+                className="inline-flex items-center rounded-full bg-sky-100 px-2.5 py-1 text-xs font-semibold tabular-nums text-sky-700 dark:bg-sky-950/70 dark:text-sky-300"
+              >
+                ≈ {formatCurrency(numericAmount / 4.33)}/sem
+              </span>
+            )}
+
             <button
               type="button"
               onClick={() => setIsKeypadOpen((prev) => !prev)}
@@ -415,7 +481,7 @@ export function CreationFormModal({
 
         {/* Pile de cartes blanches arrondies */}
         <div className="space-y-3">
-          {pillar === 'fixed_charge' ? (
+          {pillar === 'fixed_charge' || pillar === 'variable_envelope' ? (
             <div className="rounded-2xl border border-slate-100 bg-white px-3.5 py-2.5 shadow-card dark:border-slate-800 dark:bg-slate-900">
               <label htmlFor={nameInputId} className="block text-xs font-semibold text-slate-500">
                 {t('nameLabel')}
@@ -461,7 +527,7 @@ export function CreationFormModal({
             </div>
           )}
 
-          {pillar === 'fixed_charge' && isAppearanceOpen && (
+          {(pillar === 'fixed_charge' || pillar === 'variable_envelope') && isAppearanceOpen && (
             <div className="space-y-3">
               <IconAppearanceCard
                 icon={icon}
@@ -965,7 +1031,7 @@ export function CreationFormModal({
             />
           )}
 
-          {pillar !== 'fixed_charge' && (
+          {pillar === 'income' && (
             <>
               <IconAppearanceCard
                 icon={icon}

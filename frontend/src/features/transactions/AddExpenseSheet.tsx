@@ -16,9 +16,9 @@ import type { BudgetMember, EnvelopeItem, TransactionItem } from '../../types/bu
 import { formatCurrency, toDateInputValue } from '../../utils/format';
 import {
   AmountHeroField,
-  DateCardField,
   MemberPayerSelector
 } from '../budget/SharedFormFields';
+import { QuickDateChips } from './QuickDateChips';
 import type { ParsedReceipt } from '../../utils/parseReceiptText';
 import { loadProgressiveDisclosureState } from '../../utils/progressiveDisclosure';
 import { ReceiptScanButton } from './ReceiptScanButton';
@@ -96,6 +96,7 @@ export function AddExpenseSheet({
   const [isSplitMode, setIsSplitMode] = useState(false);
   const [splitParts, setSplitParts] = useState<Array<{ envelopeId: string; amount: string }>>([]);
   const [showAdvancedOptions, setShowAdvancedOptions] = useState(false);
+  const [isKeypadOpen, setIsKeypadOpen] = useState(true);
 
   const splitAllocatedSum = useMemo(
     () =>
@@ -323,21 +324,71 @@ export function AddExpenseSheet({
           </div>
         </fieldset>
 
-        <AmountHeroField
-          value={amountInput}
-          onChange={setAmountInput}
-          subtitle={subtitleText}
-          subtitleTone={
-            projectedRemainingInEnvelope < 0
-              ? 'red'
-              : (isRefund && numericAmount > 0) || Math.abs(projectedRemainingInEnvelope) < 0.01
-                ? 'emerald'
-                : 'neutral'
-          }
-          subtitleTestId="live-remaining-in-envelope"
-        />
+        <div className="space-y-2">
+          <div onClick={() => setIsKeypadOpen(true)}>
+            <AmountHeroField value={amountInput} onChange={setAmountInput} subtitle="" />
+          </div>
 
-        <NumericKeypad value={amountInput} onChange={setAmountInput} />
+          <div className="flex flex-wrap items-center justify-center gap-2">
+            <span
+              data-testid="live-remaining-in-envelope"
+              className={`inline-flex items-center rounded-full px-3 py-1 text-xs font-semibold tabular-nums ${
+                projectedRemainingInEnvelope < 0
+                  ? 'bg-red-100 text-red-700 dark:bg-red-950/70 dark:text-red-300'
+                  : (isRefund && numericAmount > 0) ||
+                      (envelope &&
+                        envelope.allocatedAmount + (envelope.rolloverAmount ?? 0) > 0 &&
+                        projectedRemainingInEnvelope /
+                          (envelope.allocatedAmount + (envelope.rolloverAmount ?? 0)) >=
+                          0.2)
+                    ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/70 dark:text-emerald-300'
+                    : 'bg-amber-100 text-amber-700 dark:bg-amber-950/70 dark:text-amber-300'
+              }`}
+            >
+              {subtitleText}
+            </span>
+
+            <button
+              type="button"
+              onClick={() => setIsKeypadOpen((prev) => !prev)}
+              aria-expanded={isKeypadOpen}
+              className="inline-flex min-h-7 items-center rounded-full border border-slate-200 bg-white px-2.5 py-0.5 text-[11px] font-semibold text-slate-600 transition-colors hover:border-violet-300 hover:text-violet-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300"
+            >
+              {isKeypadOpen ? 'Masquer clavier ▴' : 'Clavier ▾'}
+            </button>
+          </div>
+
+          {envelope && envelope.allocatedAmount + (envelope.rolloverAmount ?? 0) > 0 && (
+            <div className="mx-auto h-1.5 w-48 overflow-hidden rounded-full bg-slate-200 dark:bg-slate-700">
+              <div
+                className={`h-full rounded-full transition-all duration-200 ${
+                  projectedRemainingInEnvelope < 0
+                    ? 'bg-red-500'
+                    : projectedRemainingInEnvelope /
+                          (envelope.allocatedAmount + (envelope.rolloverAmount ?? 0)) <
+                        0.2
+                      ? 'bg-amber-500'
+                      : 'bg-emerald-500'
+                }`}
+                style={{
+                  width: `${Math.min(
+                    100,
+                    Math.max(
+                      0,
+                      ((envelope.allocatedAmount +
+                        (envelope.rolloverAmount ?? 0) -
+                        projectedRemainingInEnvelope) /
+                        (envelope.allocatedAmount + (envelope.rolloverAmount ?? 0))) *
+                        100
+                    )
+                  )}%`
+                }}
+              />
+            </div>
+          )}
+        </div>
+
+        {isKeypadOpen && <NumericKeypad value={amountInput} onChange={setAmountInput} />}
 
         {!isEditing && envelopes.length >= 2 && onSplitSubmit && envelope && (
           <div className="space-y-2">
@@ -367,20 +418,45 @@ export function AddExpenseSheet({
             </button>
 
             {isSplitMode && (
-              <div className="space-y-2 rounded-2xl border border-violet-200 bg-violet-50/40 p-3 dark:border-violet-900/60 dark:bg-violet-950/20">
-                <div className="flex items-center justify-between text-xs font-semibold">
+              <div className="space-y-2.5 rounded-2xl border border-violet-200/80 bg-violet-50/40 p-3 dark:border-violet-900/60 dark:bg-violet-950/20">
+                <div className="flex items-center justify-between gap-2 text-xs font-semibold">
                   <span className="text-slate-600 dark:text-slate-300">
                     {t('splitRemainingLabel')}
                   </span>
-                  <span
-                    className={
-                      Math.abs(splitRemainingToAllocate) < 0.01
-                        ? 'text-emerald-600 dark:text-emerald-400'
-                        : 'text-amber-600 dark:text-amber-400'
-                    }
-                  >
-                    {formatCurrency(splitRemainingToAllocate)}
-                  </span>
+                  <div className="flex items-center gap-2">
+                    <span
+                      className={`tabular-nums ${
+                        Math.abs(splitRemainingToAllocate) < 0.01
+                          ? 'text-emerald-600 dark:text-emerald-400'
+                          : 'text-amber-600 dark:text-amber-400'
+                      }`}
+                    >
+                      {formatCurrency(splitRemainingToAllocate)}
+                    </span>
+                    {splitParts.length > 0 && splitRemainingToAllocate > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const lastIdx = splitParts.length - 1;
+                          setSplitParts((prev) =>
+                            prev.map((p, i) =>
+                              i === lastIdx
+                                ? {
+                                    ...p,
+                                    amount: formatAmountToKeypadString(
+                                      parseAmountString(p.amount) + splitRemainingToAllocate
+                                    )
+                                  }
+                                : p
+                            )
+                          );
+                        }}
+                        className="rounded-full bg-violet-600 px-2.5 py-1 text-[11px] font-semibold text-white transition-colors hover:bg-violet-700"
+                      >
+                        {t('splitCompleteButton')}
+                      </button>
+                    )}
+                  </div>
                 </div>
 
                 {splitParts.map((part, idx) => (
@@ -393,7 +469,7 @@ export function AddExpenseSheet({
                         )
                       }
                       aria-label={t('splitEnvelopeAria', { index: idx + 1 })}
-                      className="min-w-0 flex-1 rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+                      className="h-10 min-w-0 flex-1 rounded-xl border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
                     >
                       {envelopes.map((env) => (
                         <option key={env.id} value={env.id}>
@@ -401,41 +477,27 @@ export function AddExpenseSheet({
                         </option>
                       ))}
                     </select>
-                    <input
-                      type="text"
-                      inputMode="decimal"
-                      value={part.amount}
-                      onChange={(e) =>
-                        setSplitParts((prev) =>
-                          prev.map((p, i) => (i === idx ? { ...p, amount: e.target.value } : p))
-                        )
-                      }
-                      placeholder="0,00"
-                      aria-label={t('splitAmountAria', { index: idx + 1 })}
-                      className="w-24 rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-right text-xs font-semibold tabular-nums text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
-                    />
-                    {idx === splitParts.length - 1 && splitRemainingToAllocate > 0 && (
-                      <button
-                        type="button"
-                        onClick={() =>
+                    <div className="relative w-24 shrink-0">
+                      <input
+                        type="text"
+                        inputMode="decimal"
+                        value={part.amount}
+                        onChange={(e) =>
                           setSplitParts((prev) =>
-                            prev.map((p, i) =>
-                              i === idx
-                                ? {
-                                    ...p,
-                                    amount: formatAmountToKeypadString(
-                                      parseAmountString(p.amount) + splitRemainingToAllocate
-                                    )
-                                  }
-                                : p
-                            )
+                            prev.map((p, i) => (i === idx ? { ...p, amount: e.target.value } : p))
                           )
                         }
-                        className="rounded-xl bg-violet-600 px-2 py-1.5 text-[11px] font-semibold text-white hover:bg-violet-700"
+                        placeholder="0,00"
+                        aria-label={t('splitAmountAria', { index: idx + 1 })}
+                        className="h-10 w-full rounded-xl border border-slate-200 bg-white pl-2.5 pr-6 text-right text-xs font-semibold tabular-nums text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+                      />
+                      <span
+                        aria-hidden="true"
+                        className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-xs font-semibold text-slate-400"
                       >
-                        {t('splitCompleteButton')}
-                      </button>
-                    )}
+                        €
+                      </span>
+                    </div>
                   </div>
                 ))}
               </div>
@@ -454,6 +516,7 @@ export function AddExpenseSheet({
               type="text"
               maxLength={100}
               value={label}
+              onFocus={() => setIsKeypadOpen(false)}
               onChange={(event) => setLabel(event.target.value)}
               placeholder={isRefund ? t('refundNamePlaceholder') : t('expenseNamePlaceholder')}
               className="mt-1 min-h-11 w-full bg-transparent text-base font-semibold text-slate-900 placeholder:font-normal placeholder:text-slate-400 focus:outline-none dark:text-slate-50"
@@ -514,7 +577,7 @@ export function AddExpenseSheet({
             </div>
           )}
 
-          <DateCardField value={dateValue} onChange={setDateValue} />
+          <QuickDateChips value={dateValue} onChange={setDateValue} />
 
           <div className="space-y-3 rounded-2xl border border-slate-100 bg-white px-4 py-3 shadow-card dark:border-slate-800 dark:bg-slate-900">
             <button
@@ -584,13 +647,13 @@ export function AddExpenseSheet({
           </p>
         )}
 
-        <div className="space-y-2 pt-1">
+        <div className="sticky bottom-0 z-10 -mx-3.5 space-y-2 border-t border-slate-200/70 bg-white/95 px-3.5 py-3 backdrop-blur-md dark:border-slate-800 dark:bg-slate-900/95">
           <Button type="submit" variant="primary" fullWidth disabled={isSubmitting}>
             {isSubmitting
               ? t('savingButton')
-              : isEditing
-                ? t('saveButton')
-                : t('addButton')}
+              : `${isEditing ? t('saveButton') : t('addButton')}${
+                  numericAmount > 0 ? ` · ${formatCurrency(numericAmount)}` : ''
+                }`}
           </Button>
 
           {isEditing && onDelete && (

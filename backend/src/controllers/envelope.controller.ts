@@ -2,6 +2,7 @@ import type { NextFunction, Request, Response } from 'express';
 import { Types } from 'mongoose';
 import { z } from 'zod';
 import { propagateRecurringEnvelopeToFuturePeriods } from '../services/periodRollover.service';
+import { emitBudgetActivity } from '../services/realtime.service';
 import { AppError } from '../middlewares/error.middleware';
 import { toBudgetPeriodResponse } from '../models/BudgetPeriod.model';
 import { EnvelopeModel, toEnvelopeResponse } from '../models/Envelope.model';
@@ -208,6 +209,16 @@ export async function createEnvelope(
 
     await propagateRecurringEnvelopeToFuturePeriods(envelope, period);
 
+    emitBudgetActivity({
+      budgetId: String(period.budgetId),
+      periodId: String(period._id),
+      type: envelope.pillar === 'savings' ? 'goal.contributed' : 'envelope.created',
+      actorUserId: req.user!.id,
+      actorName: '',
+      summary: `a ajouté ${envelope.name} (${envelope.allocatedAmount.toFixed(2).replace('.', ',')} €)`,
+      invalidateKeys: ['period', 'envelopes', 'goals', 'analytics']
+    });
+
     res.status(201).json({
       status: 'ok',
       envelope: toEnvelopeResponse(envelope),
@@ -327,6 +338,21 @@ export async function updateEnvelope(
 
     await propagateRecurringEnvelopeToFuturePeriods(envelope, period);
 
+    if (typeof (req.body as { isPaid?: unknown })?.isPaid === 'boolean') {
+      const nextIsPaid = Boolean((req.body as { isPaid?: boolean }).isPaid);
+      emitBudgetActivity({
+        budgetId: String(period.budgetId),
+        periodId: String(period._id),
+        type: 'envelope.paid_toggled',
+        actorUserId: req.user!.id,
+        actorName: '',
+        summary: nextIsPaid
+          ? `a pointé ${envelope.name} (${envelope.allocatedAmount.toFixed(2).replace('.', ',')} €)`
+          : `a dépointé ${envelope.name}`,
+        invalidateKeys: ['period', 'envelopes', 'analytics']
+      });
+    }
+
     res.status(200).json({
       status: 'ok',
       envelope: toEnvelopeResponse(envelope),
@@ -413,6 +439,21 @@ export async function deleteEnvelope(
     }
 
     await propagateRecurringEnvelopeToFuturePeriods(envelope, period);
+
+    if (typeof (req.body as { isPaid?: unknown })?.isPaid === 'boolean') {
+      const nextIsPaid = Boolean((req.body as { isPaid?: boolean }).isPaid);
+      emitBudgetActivity({
+        budgetId: String(period.budgetId),
+        periodId: String(period._id),
+        type: 'envelope.paid_toggled',
+        actorUserId: req.user!.id,
+        actorName: '',
+        summary: nextIsPaid
+          ? `a pointé ${envelope.name} (${envelope.allocatedAmount.toFixed(2).replace('.', ',')} €)`
+          : `a dépointé ${envelope.name}`,
+        invalidateKeys: ['period', 'envelopes', 'analytics']
+      });
+    }
 
     res.status(200).json({
       status: 'ok',

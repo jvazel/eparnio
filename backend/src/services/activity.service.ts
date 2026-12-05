@@ -1,5 +1,6 @@
 import { Types } from 'mongoose';
 import { BudgetModel } from '../models/Budget.model';
+import { UserModel } from '../models/User.model';
 import {
   BudgetActivityModel,
   toBudgetActivityResponse,
@@ -69,10 +70,21 @@ export async function recordBudgetActivity(input: RecordBudgetActivityInput): Pr
       return;
     }
 
+    let resolvedActorName = input.actorName.trim();
+    if (!resolvedActorName || resolvedActorName === 'Un membre') {
+      const actor = await UserModel.findById(input.actorUserId)
+        .select('firstName displayName')
+        .lean();
+      resolvedActorName =
+        (actor as { firstName?: string; displayName?: string } | null)?.firstName?.trim() ||
+        (actor as { firstName?: string; displayName?: string } | null)?.displayName?.trim() ||
+        'Un membre';
+    }
+
     await BudgetActivityModel.create({
       budgetId: new Types.ObjectId(input.budgetId),
       actorUserId: new Types.ObjectId(input.actorUserId),
-      actorName: input.actorName.trim() || 'Un membre',
+      actorName: resolvedActorName,
       actionType: input.actionType,
       summary: input.summary.trim().slice(0, 240),
       metadata: input.metadata
@@ -110,6 +122,40 @@ export async function listBudgetActivity(params: {
   const hasMore = docs.length > safeLimit;
   const pageDocs = hasMore ? docs.slice(0, safeLimit) : docs;
   const items = pageDocs.map(toBudgetActivityResponse);
+
+  // Résolution rétroactive des entrées enregistrées avec le fallback générique « Un membre »
+  const missingActorIds = Array.from(
+    new Set(
+      items
+        .filter((item) => !item.actorName.trim() || item.actorName.trim() === 'Un membre')
+        .map((item) => item.actorUserId)
+        .filter((id) => Types.ObjectId.isValid(id))
+    )
+  );
+  if (missingActorIds.length > 0) {
+    const users = await UserModel.find({
+      _id: { $in: missingActorIds.map((id) => new Types.ObjectId(id)) }
+    })
+      .select('firstName displayName')
+      .lean();
+    const nameById = new Map<string, string>();
+    for (const user of users) {
+      const record = user as { _id: Types.ObjectId; firstName?: string; displayName?: string };
+      const label = record.firstName?.trim() || record.displayName?.trim();
+      if (label) {
+        nameById.set(record._id.toString(), label);
+      }
+    }
+    for (const item of items) {
+      if (!item.actorName.trim() || item.actorName.trim() === 'Un membre') {
+        const resolved = nameById.get(item.actorUserId);
+        if (resolved) {
+          item.actorName = resolved;
+        }
+      }
+    }
+  }
+
   const nextCursor = hasMore && items.length > 0 ? items[items.length - 1].createdAt : null;
 
   return {

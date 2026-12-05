@@ -67,9 +67,9 @@ Eparnio est une **PWA** (application web installable) qui fonctionne comme une a
 Chaque fois que vous faites un achat, saisissez-le dans l'enveloppe correspondante :
 
 1. Appuyez sur le bouton bleu **`+`** → **Ajouter une dépense** (ou touchez directement la tuile pastel d'une enveloppe).
-2. Sélectionnez l'enveloppe en 1 tap grâce aux **pastilles pastel** (le solde affiché inclut l'éventuel report du mois précédent).
-3. Saisissez le montant avec le **pavé numérique tactile** (qui intègre une **mini-calculatrice** `+`, `−`, `×`, `÷`, `=`).
-4. Ajoutez un libellé et appuyez sur **Ajouter**.
+2. Sélectionnez l'enveloppe en 1 tap grâce aux **pastilles pastel** (le solde affiché inclut l'éventuel report du mois précédent) et visualisez en direct la **pastille colorée + mini barre de progression** du restant.
+3. Saisissez le montant avec le **pavé numérique tactile repliable** (qui se replie automatiquement au focus du libellé et intègre une **mini-calculatrice** `+`, `−`, `×`, `÷`, `=`), puis choisissez la date en 1 tap (`Aujourd'hui`, `Hier`, `📅 Autre`).
+4. Ajoutez un libellé et appuyez sur le bouton sticky **`Ajouter · X €`**.
 
 #### ⚡ 4 raccourcis pour aller encore plus vite
 * **Favoris 1-Tap & Auto-complétion :** tapez les premières lettres d'une dépense habituelle pour la pré-remplir, ou appuyez sur **`☆ Enregistrer en favori`** pour la retrouver en 1 tap en haut du tiroir.
@@ -169,7 +169,7 @@ Eparnio sépare totalement votre **Budget Perso** de vos espaces partagés (*Bud
 ### Répartir équitablement & suivre qui a payé
 * **Calculateur 50/50 & Prorata :** accessible dans les options de l'espace (`•••`), il calcule automatiquement l'apport idéal de chaque membre (partage égalitaire ou proportionnel aux revenus).
 * **Suivi « Payé par » :** chaque dépense ou apport porte la pastille colorée du membre concerné. L'onglet **Budget** affiche le bilan comparatif (*qui doit à qui*).
-* **Fil d'activité (`🔔`) :** en budget partagé, la cloche en haut à droite affiche une pastille dès qu'un partenaire a ajouté ou modifié une opération, avec l'historique groupé (*Aujourd'hui*, *Hier*, *Cette semaine*).
+* **Fil d'activité (`🔔`) :** en budget partagé, la cloche en haut à droite affiche le prénom réel de chaque membre pour les dépenses, enveloppes, pointages `✓`, rééquilibrages et versements d'épargne (historique 90 jours), avec **filtres 1-tap** (`Tout`, `Dépenses`, `Enveloppes`, `Épargne`) et **repli automatique** des activités plus anciennes au-delà de 10 entrées.
 
 ---
 
