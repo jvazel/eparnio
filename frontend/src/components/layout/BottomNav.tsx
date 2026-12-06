@@ -1,5 +1,6 @@
 import { CreditCard, Mail, PieChart, PiggyBank, Wallet, type LucideIcon } from 'lucide-react';
 import { useTranslation } from '../../i18n';
+import { triggerHaptic } from '../../utils/haptics';
 
 export type TabId = 'revenus' | 'depenses' | 'enveloppes' | 'epargne' | 'budget';
 
@@ -42,7 +43,10 @@ export function BottomNav({ activeTab, onChange }: BottomNavProps) {
             <li key={item.id}>
               <button
                 type="button"
-                onClick={() => onChange(item.id)}
+                onClick={() => {
+                  if (!isActive) triggerHaptic('light');
+                  onChange(item.id);
+                }}
                 aria-current={isActive ? 'page' : undefined}
                 className={`flex min-h-14 w-full flex-col items-center justify-center gap-0.5 px-1 py-1.5 text-[11px] font-medium transition-all active:scale-95 ${
                   isActive

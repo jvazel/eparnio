@@ -8,6 +8,7 @@ import { getLanguage, useTranslation } from '../../i18n';
 import { fetchCashFlowForecast, formatDateKeyDDMMYYYY } from '../../services/calendar.service';
 import type { EnvelopeItem, PeriodAnalytics, QuickTemplateItem } from '../../types/budget.types';
 import { formatCurrency } from '../../utils/format';
+import { triggerHaptic } from '../../utils/haptics';
 import { getNextUpcomingFixedCharge, selectTopDailyEnvelopes } from '../../utils/todayView';
 
 export interface BudgetTodayViewProps {
@@ -114,6 +115,7 @@ export function BudgetTodayView({
     setBusyTemplateId(template.id);
     try {
       const result = await onInstantQuickAdd(template, envelope);
+      triggerHaptic('success');
       setInstantToast({
         label: template.label,
         amount: template.defaultAmount ?? 0,
@@ -224,8 +226,8 @@ export function BudgetTodayView({
           </div>
         )}
 
-        {/* Bloc 1 — Hero Aujourd'hui */}
-        <Card className="bg-gradient-to-br from-violet-600 via-indigo-600 to-blue-600 text-white border-0 shadow-md">
+        {/* Bloc 1 — Reste du jour (Hero + CTA saisie rapide intégré) */}
+        <Card className="bg-gradient-to-br from-violet-600 via-indigo-600 to-blue-600 text-white border-0 shadow-md space-y-3">
           <div className="flex items-start justify-between gap-2">
             <div>
               <p className="text-xs font-medium text-white/80">{t('today.dailyAvailable')}</p>
@@ -263,34 +265,19 @@ export function BudgetTodayView({
               )}
             </button>
           </div>
-        </Card>
 
-        {/* Bloc 1 bis — Favoris 1-Tap Instantanés */}
-        {instantFavorites.length > 0 && (
-          <div className="space-y-1.5">
-            <p className="flex items-center gap-1 px-1 text-[11px] font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
-              <Zap className="h-3 w-3 text-amber-500" aria-hidden="true" />
-              {isEn ? '1-Tap Favorites' : 'Favoris 1-Tap'}
-            </p>
-            <div className="flex flex-wrap gap-1.5">
-              {instantFavorites.map(({ template, envelope }) => (
-                <button
-                  key={template.id}
-                  type="button"
-                  disabled={busyTemplateId !== null}
-                  onClick={() => void handleInstantTap(template, envelope)}
-                  className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-800 shadow-xs transition-colors hover:border-violet-300 hover:bg-violet-50/70 disabled:opacity-60 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:hover:border-violet-600 dark:hover:bg-violet-950/50"
-                >
-                  <span aria-hidden="true">{envelope.icon}</span>
-                  <span>{template.label}</span>
-                  <span className="tabular-nums text-violet-600 dark:text-violet-400" data-sensitive-amount="true">
-                    {formatCurrency(template.defaultAmount ?? 0)}
-                  </span>
-                </button>
-              ))}
-            </div>
-          </div>
-        )}
+          {onOpenQuickAdd ? (
+            <Button
+              type="button"
+              fullWidth
+              onClick={onOpenQuickAdd}
+              className="min-h-[44px] bg-white/15 hover:bg-white/25 text-white border border-white/25 shadow-none backdrop-blur-xs"
+            >
+              <Plus className="h-4 w-4" aria-hidden="true" />
+              {t('today.addExpenseCta')}
+            </Button>
+          ) : null}
+        </Card>
 
         {instantToast && (
           <div
@@ -315,8 +302,35 @@ export function BudgetTodayView({
           </div>
         )}
 
-        {/* Bloc 2 — Mes 3 enveloppes du quotidien */}
-        <Card className="space-y-2.5">
+        {/* Bloc 2 — Favoris 1-tap & Top 3 enveloppes du quotidien */}
+        <Card className="space-y-3">
+          {instantFavorites.length > 0 && (
+            <div className="space-y-1.5 border-b border-slate-100 pb-3 dark:border-slate-800">
+              <p className="flex items-center gap-1 text-[11px] font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+                <Zap className="h-3 w-3 text-amber-500" aria-hidden="true" />
+                {isEn ? '1-Tap Favorites' : 'Favoris 1-Tap'}
+              </p>
+              <div className="flex flex-wrap gap-1.5">
+                {instantFavorites.map(({ template, envelope }) => (
+                  <button
+                    key={template.id}
+                    type="button"
+                    disabled={busyTemplateId !== null}
+                    onClick={() => void handleInstantTap(template, envelope)}
+                    className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50/70 px-3 py-1 text-xs font-semibold text-slate-800 transition-colors hover:border-violet-300 hover:bg-violet-50/70 disabled:opacity-60 dark:border-slate-700 dark:bg-slate-800/70 dark:text-slate-100 dark:hover:border-violet-600 dark:hover:bg-violet-950/50"
+                  >
+                    <span aria-hidden="true">{envelope.icon}</span>
+                    <span>{template.label}</span>
+                    <span className="tabular-nums text-violet-600 dark:text-violet-400" data-sensitive-amount="true">
+                      {formatCurrency(template.defaultAmount ?? 0)}
+                    </span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
+          <div className="space-y-2.5">
           <div className="flex items-center justify-between">
             <h2 className="text-xs font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">
               {t('today.dailyEnvelopesTitle')}
@@ -392,6 +406,7 @@ export function BudgetTodayView({
               })}
             </div>
           )}
+          </div>
         </Card>
 
         {/* Bloc 3 — Prochaine échéance fixe (conditionnel, 1 ligne) */}
@@ -416,7 +431,10 @@ export function BudgetTodayView({
             {onToggleFixedChargePaid ? (
               <button
                 type="button"
-                onClick={() => onToggleFixedChargePaid(upcomingFixed.envelope)}
+                onClick={() => {
+                  triggerHaptic('success');
+                  void onToggleFixedChargePaid(upcomingFixed.envelope);
+                }}
                 aria-label={`Pointer ${upcomingFixed.envelope.name} comme payée`}
                 className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-emerald-500 text-white shadow-sm transition-transform active:scale-95 hover:bg-emerald-600"
               >
@@ -424,19 +442,6 @@ export function BudgetTodayView({
               </button>
             ) : null}
           </div>
-        ) : null}
-
-        {/* Bloc 4 — CTA Principal */}
-        {onOpenQuickAdd ? (
-          <Button
-            type="button"
-            fullWidth
-            onClick={onOpenQuickAdd}
-            className="min-h-[48px] bg-[#1D7DFA] hover:bg-[#1568D6] text-white shadow-md"
-          >
-            <Plus className="h-5 w-5" aria-hidden="true" />
-            {t('today.addExpenseCta')}
-          </Button>
         ) : null}
       </div>
 

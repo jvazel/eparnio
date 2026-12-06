@@ -64,10 +64,14 @@ export function BudgetDashboardConfigSheet({
 
   const visibleWidgetsInList = order.filter((id) => {
     const def = WIDGET_MAP.get(id);
-    if (!def) return false;
+    if (!def || def.hiddenFromConfig) return false;
     if (def.requiresSharedBudget && !isSharedBudget) return false;
     return true;
   });
+
+  const visibleSectionTabs = DASHBOARD_SECTION_ORDER.filter((sectionId) =>
+    visibleWidgetsInList.some((id) => WIDGET_MAP.get(id)?.section === sectionId)
+  );
 
   const sectionWidgets = visibleWidgetsInList.filter(
     (id) => WIDGET_MAP.get(id)?.section === activeSectionTab
@@ -216,7 +220,7 @@ export function BudgetDashboardConfigSheet({
             aria-label={isEn ? 'Widget sections' : 'Onglets de cartes'}
             className="flex items-center gap-1.5 overflow-x-auto pb-0.5"
           >
-            {DASHBOARD_SECTION_ORDER.map((sectionId) => {
+            {visibleSectionTabs.map((sectionId) => {
               const itemsInSection = visibleWidgetsInList.filter(
                 (id) => WIDGET_MAP.get(id)?.section === sectionId
               );

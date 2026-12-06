@@ -34,6 +34,7 @@ import type { MonthlyInsights as MonthlyInsightsComponent } from '../analytics/M
 import { TagAnalyticsCard } from '../analytics/TagAnalyticsCard';
 import { WeeklyDigestCard } from '../analytics/WeeklyDigestCard';
 import { BudgetTodayView, type BudgetTodayViewProps } from '../budget/BudgetTodayView';
+import { BudgetToolsSheet } from '../budget/BudgetToolsSheet';
 import { CheckingAccountCard } from '../budget/CheckingAccountCard';
 
 const MonthlyInsights = lazy(() =>
@@ -159,6 +160,7 @@ export function BudgetTab({
   const updateUser = useAuthStore((state) => state.updateUser);
   const [isDashboardConfigOpen, setIsDashboardConfigOpen] = useState(false);
   const [isMonthComparatorOpen, setIsMonthComparatorOpen] = useState(false);
+  const [isToolsSheetOpen, setIsToolsSheetOpen] = useState(false);
   const [disclosureState, setDisclosureState] = useState(() => loadProgressiveDisclosureState());
 
   const dashboardLayout = user?.preferences?.dashboardLayout;
@@ -318,21 +320,24 @@ export function BudgetTab({
           </div>
         </div>
 
-        <ViewModePillBar
-          budgetViewMode={budgetViewMode}
-          isSwitching={updateDashboardLayoutMutation.isPending}
-          isCustomLayout={resolvedLayout.isCustom}
-          onSwitchMode={async (nextMode) => {
-            await updateDashboardLayoutMutation.mutateAsync({
-              layout:
-                nextMode === 'advanced'
-                  ? DASHBOARD_PRESETS.complete.layout
-                  : DASHBOARD_PRESETS.essential.layout,
-              budgetViewMode: nextMode
-            });
-          }}
-          onOpenCustomize={() => setIsDashboardConfigOpen(true)}
-        />
+        {effectiveBudgetSubView !== 'aujourdhui' ? (
+          <ViewModePillBar
+            budgetViewMode={budgetViewMode}
+            isSwitching={updateDashboardLayoutMutation.isPending}
+            isCustomLayout={resolvedLayout.isCustom}
+            onSwitchMode={async (nextMode) => {
+              await updateDashboardLayoutMutation.mutateAsync({
+                layout:
+                  nextMode === 'advanced'
+                    ? DASHBOARD_PRESETS.complete.layout
+                    : DASHBOARD_PRESETS.essential.layout,
+                budgetViewMode: nextMode
+              });
+            }}
+            onOpenTools={() => setIsToolsSheetOpen(true)}
+            onOpenCustomize={() => setIsDashboardConfigOpen(true)}
+          />
+        ) : null}
       </div>
 
       <div key={effectiveBudgetSubView} className="animate-eparnio-fade-in space-y-4">
@@ -399,21 +404,10 @@ export function BudgetTab({
             currentUserId={currentUserId}
             isPeriodClosed={Boolean(activePeriod?.closedAt)}
             periodClosedAt={activePeriod?.closedAt}
-            onOpenMonthClosing={onOpenMonthClosing}
-            onOpenCsvImport={onOpenCsvImport}
-            onOpenWhatIf={activePeriod ? onOpenWhatIf : undefined}
-            onOpenWrapped={activeBudget ? onOpenWrapped : undefined}
-            onOpenMonthComparator={
-              activeBudget && activePeriod ? () => setIsMonthComparatorOpen(true) : undefined
-            }
             anomalies={anomalies}
             onDismissAnomaly={onDismissAnomaly}
-            onExportCsv={onExportCsv}
-            onExportPdf={onExportPdf}
-            onExportAnnualPdf={onExportAnnualPdf}
             milestones={milestones}
             showMilestones={showMilestones}
-            onExportJson={onExportJson}
             onOpenCalculator={onOpenCalculator}
             goals={goals}
             isAutoBalancing={isAutoBalancing}
@@ -482,6 +476,25 @@ export function BudgetTab({
         </Suspense>
       )}
     </div>
+
+    <BudgetToolsSheet
+      isOpen={isToolsSheetOpen}
+      onClose={() => setIsToolsSheetOpen(false)}
+      isPeriodClosed={Boolean(activePeriod?.closedAt)}
+      hasWeeklyDigest={Boolean(weeklyDigest)}
+      onOpenWhatIf={activePeriod ? onOpenWhatIf : undefined}
+      onOpenMonthComparator={
+        activeBudget && activePeriod ? () => setIsMonthComparatorOpen(true) : undefined
+      }
+      onOpenWeeklyDigest={onOpenWeeklyDigest}
+      onOpenWrapped={activeBudget ? onOpenWrapped : undefined}
+      onOpenMonthClosing={onOpenMonthClosing}
+      onOpenCsvImport={onOpenCsvImport}
+      onExportCsv={onExportCsv}
+      onExportPdf={onExportPdf}
+      onExportAnnualPdf={onExportAnnualPdf}
+      onExportJson={onExportJson}
+    />
 
     <BudgetDashboardConfigSheet
       isOpen={isDashboardConfigOpen}

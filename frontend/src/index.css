@@ -46,6 +46,29 @@ dialog.eparnio-sheet {
   background-color: var(--eparnio-sheet-bg);
   color: var(--eparnio-text);
   box-shadow: 0 -10px 35px -5px rgba(15, 23, 42, 0.18);
+  opacity: 0;
+  transform: translateY(28px);
+  transition:
+    opacity 200ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    overlay 220ms allow-discrete,
+    display 220ms allow-discrete;
+}
+
+dialog.eparnio-sheet[open] {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+dialog.eparnio-sheet.eparnio-sheet-dragging {
+  transition: none;
+}
+
+@starting-style {
+  dialog.eparnio-sheet[open] {
+    opacity: 0;
+    transform: translateY(28px);
+  }
 }
 
 html:has(dialog[open]),
@@ -71,8 +94,25 @@ body:has(.fixed.inset-0.z-\[60\]) {
 }
 
 dialog.eparnio-sheet::backdrop {
+  background-color: transparent;
+  backdrop-filter: blur(0px);
+  transition:
+    background-color 200ms ease,
+    backdrop-filter 200ms ease,
+    overlay 200ms allow-discrete,
+    display 200ms allow-discrete;
+}
+
+dialog.eparnio-sheet[open]::backdrop {
   background-color: var(--eparnio-sheet-backdrop);
   backdrop-filter: blur(2px);
+}
+
+@starting-style {
+  dialog.eparnio-sheet[open]::backdrop {
+    background-color: transparent;
+    backdrop-filter: blur(0px);
+  }
 }
 
 :root.dark input[type='date']::-webkit-calendar-picker-indicator {
@@ -164,5 +204,10 @@ dialog.eparnio-sheet::backdrop {
   .animate-eparnio-page-push,
   .animate-eparnio-overlay-in {
     animation: none;
+  }
+
+  dialog.eparnio-sheet,
+  dialog.eparnio-sheet::backdrop {
+    transition: none;
   }
 }

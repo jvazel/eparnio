@@ -17,6 +17,7 @@ export interface DashboardWidgetDefinition {
   section: DashboardSectionId;
   requiresSharedBudget?: boolean;
   defaultVisibleInEssential: boolean;
+  hiddenFromConfig?: boolean;
 }
 
 export const DASHBOARD_SECTION_ORDER: readonly DashboardSectionId[] = [
@@ -162,7 +163,7 @@ export const DASHBOARD_WIDGET_REGISTRY: readonly DashboardWidgetDefinition[] = [
     label: 'Solde du compte courant',
     description: 'Réconciliation manuelle avec votre compte',
     category: 'advanced',
-    section: 'tools',
+    section: 'essential',
     defaultVisibleInEssential: false
   },
   {
@@ -171,7 +172,8 @@ export const DASHBOARD_WIDGET_REGISTRY: readonly DashboardWidgetDefinition[] = [
     description: 'Export CSV, PDF et sauvegarde JSON',
     category: 'advanced',
     section: 'tools',
-    defaultVisibleInEssential: false
+    defaultVisibleInEssential: false,
+    hiddenFromConfig: true
   }
 ] as const;
 

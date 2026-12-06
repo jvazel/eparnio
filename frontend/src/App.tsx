@@ -846,6 +846,10 @@ export function App() {
           onSelectEnvelope={(envelope) =>
             runViewTransition(() => setSelectedEnvelopeId(envelope.id))
           }
+          onQuickAddExpense={(envelope) => {
+            setQuickAddPrefill({ envelopeId: envelope.id, source: 'shortcut' });
+            setIsQuickAddExpenseOpen(true);
+          }}
           onCoverOverspend={(envelope) => setCoverTargetEnvelope(envelope)}
           zeroBasedActions={zeroBasedActions}
         />

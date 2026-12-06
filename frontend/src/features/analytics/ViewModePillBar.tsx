@@ -1,4 +1,4 @@
-import { Layers, SlidersHorizontal, Sparkles } from 'lucide-react';
+import { Layers, SlidersHorizontal, Sparkles, Wrench } from 'lucide-react';
 import { useTranslation } from '../../i18n';
 import type { BudgetViewMode } from '../../types/budget.types';
 
@@ -8,6 +8,7 @@ export interface ViewModePillBarProps {
   isCustomLayout?: boolean;
   onSwitchMode: (nextMode: BudgetViewMode) => Promise<void> | void;
   onOpenCustomize?: () => void;
+  onOpenTools?: () => void;
 }
 
 /**
@@ -19,10 +20,12 @@ export function ViewModePillBar({
   isSwitching = false,
   isCustomLayout = false,
   onSwitchMode,
-  onOpenCustomize
+  onOpenCustomize,
+  onOpenTools
 }: ViewModePillBarProps) {
   const { language } = useTranslation();
   const { t: tAnalytics } = useTranslation('analytics');
+  const { t: tTools } = useTranslation('budgetToolsDomain');
   const isEn = language === 'en';
   const isEssential = budgetViewMode === 'essential';
 
@@ -68,23 +71,36 @@ export function ViewModePillBar({
         </button>
       </div>
 
-      {onOpenCustomize ? (
-        <button
-          type="button"
-          onClick={onOpenCustomize}
-          aria-label={tAnalytics('customizeDashboard')}
-          title={tAnalytics('customizeDashboard')}
-          className="relative inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-slate-200/80 bg-white text-slate-600 shadow-sm transition-colors hover:border-violet-300 hover:text-violet-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:border-violet-500 dark:hover:text-violet-300"
-        >
-          <SlidersHorizontal className="h-4 w-4" aria-hidden="true" />
-          {isCustomLayout ? (
-            <span
-              aria-hidden="true"
-              className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-[#7C3AED] ring-2 ring-white dark:ring-slate-800"
-            />
-          ) : null}
-        </button>
-      ) : null}
+      <div className="flex items-center gap-1.5">
+        {onOpenTools ? (
+          <button
+            type="button"
+            onClick={onOpenTools}
+            className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-slate-200/80 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 shadow-sm transition-colors hover:border-violet-300 hover:text-violet-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:border-violet-500 dark:hover:text-violet-300"
+          >
+            <Wrench className="h-3.5 w-3.5 text-violet-600 dark:text-violet-400" aria-hidden="true" />
+            <span>{tTools('budgetToolsBtn')}</span>
+          </button>
+        ) : null}
+
+        {onOpenCustomize ? (
+          <button
+            type="button"
+            onClick={onOpenCustomize}
+            aria-label={tAnalytics('customizeDashboard')}
+            title={tAnalytics('customizeDashboard')}
+            className="relative inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-slate-200/80 bg-white text-slate-600 shadow-sm transition-colors hover:border-violet-300 hover:text-violet-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:border-violet-500 dark:hover:text-violet-300"
+          >
+            <SlidersHorizontal className="h-4 w-4" aria-hidden="true" />
+            {isCustomLayout ? (
+              <span
+                aria-hidden="true"
+                className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-[#7C3AED] ring-2 ring-white dark:ring-slate-800"
+              />
+            ) : null}
+          </button>
+        ) : null}
+      </div>
     </div>
   );
 }

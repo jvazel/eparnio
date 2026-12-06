@@ -7,6 +7,7 @@ export interface EnvelopesTabProps {
   summary: BudgetPeriodSummary;
   onAddEnvelope: () => void;
   onSelectEnvelope: (envelope: EnvelopeItem) => void;
+  onQuickAddExpense?: (envelope: EnvelopeItem) => void;
   onCoverOverspend?: (envelope: EnvelopeItem) => void;
   zeroBasedActions?: ZeroBasedQuickActions;
 }

@@ -64,6 +64,7 @@ export interface EnvelopesListProps {
   onAddEnvelope: () => void;
   onAddEnvelopePreset?: (preset: EnvelopeQuickPreset) => void;
   onSelectEnvelope: (envelope: EnvelopeItem) => void;
+  onQuickAddExpense?: (envelope: EnvelopeItem) => void;
   onCoverOverspend?: (envelope: EnvelopeItem) => void;
   zeroBasedActions?: ZeroBasedQuickActions;
 }
@@ -78,6 +79,7 @@ export function EnvelopesList({
   onAddEnvelope,
   onAddEnvelopePreset,
   onSelectEnvelope,
+  onQuickAddExpense,
   onCoverOverspend,
   zeroBasedActions
 }: EnvelopesListProps) {
@@ -259,6 +261,7 @@ export function EnvelopesList({
                 key={envelope.id}
                 envelope={envelope}
                 onSelect={onSelectEnvelope}
+                onQuickAddExpense={onQuickAddExpense}
                 onCoverOverspend={onCoverOverspend}
               />
             ))}
@@ -282,10 +285,11 @@ export function EnvelopesList({
                   key={envelope.id}
                   className="rounded-2xl bg-white p-3 shadow-card ring-1 ring-slate-100 transition-transform active:scale-[0.99] dark:bg-slate-900 dark:ring-slate-800"
                 >
+                  <div className="flex items-center gap-2">
                   <button
                     type="button"
                     onClick={() => onSelectEnvelope(envelope)}
-                    className="w-full text-left"
+                    className="min-w-0 flex-1 text-left"
                   >
                     <div className="flex items-center justify-between gap-2">
                       <div className="flex min-w-0 items-center gap-2.5">
@@ -348,6 +352,20 @@ export function EnvelopesList({
                       </span>
                     </div>
                   </button>
+                  {onQuickAddExpense && (
+                    <button
+                      type="button"
+                      onClick={(event) => {
+                        event.stopPropagation();
+                        onQuickAddExpense(envelope);
+                      }}
+                      aria-label={t('quickAddExpenseAria', { name: envelope.name })}
+                      className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-blue-50 text-blue-600 transition-colors hover:bg-blue-100 active:scale-95 dark:bg-blue-950/60 dark:text-blue-300"
+                    >
+                      <Plus className="h-4 w-4" strokeWidth={2.5} aria-hidden="true" />
+                    </button>
+                  )}
+                  </div>
 
                   {isOver && onCoverOverspend ? (
                     <div className="mt-2 flex justify-end border-t border-slate-100 pt-2 dark:border-slate-800">

@@ -2629,3 +2629,90 @@
 - [x] **3. Tests, Vérification & Documentation :**
   * **Tests Frontend (`frontend/src/__tests__/todayCashFlowAlert.test.tsx`) :** affichage de l'alerte découvert rouge quand `minBalanceWithVariables < 0`, affichage de l'alerte échéance ambre dans les 30 jours, masquage complet quand tout est sain, et clic sur `Voir la courbe →`.
   * **Validation finale :** Exécuter `npm run typecheck`, les tests et `npm run build` (0 erreur), puis mettre à jour `ROADMAP.md`, `ARCHITECTURE.md` et `USER_GUIDE.md`.
+
+
+---
+
+## Étape 119 : Simplification Visuelle de `BudgetTab` (Cockpit « Aujourd'hui » Épuré & Tiroir « Outils & Bilans ») *(100 % Frontend — Zéro Recompilation Android)*
+
+> **Objectif :** Réduire la charge cognitive et la complexité visuelle de l'onglet **`Budget`** (`BudgetTab.tsx`) sans supprimer aucune fonctionnalité : transformer la sous-vue **`Aujourd'hui`** (`BudgetTodayView.tsx`) en un vrai cockpit ultra-épuré limité à **3 blocs essentiels** (*Reste du jour*, *Favoris 1-tap*, *Prochaine échéance*, avec alerte préventive uniquement en cas de risque), et regrouper les outils avancés (*Simulateur « Et si… ? »*, *Comparateur de mois*, *Bilan annuel Wrapped*, *Clôture du mois*, *Export / Import*) derrière un **seul tiroir unifié « Outils & Bilans »** plutôt que dispersés dans la vue.
+
+- [x] **1. Cockpit « Aujourd'hui » Ultra-Épuré (`BudgetTodayView.tsx`) :**
+  * Restructurer la vue `Aujourd'hui` autour de **3 blocs principaux maximum** (lisibles immédiatement sans scroll excessif) :
+    1. **Bloc 1 — Reste du jour :** budget quotidien disponible (`dailyBudget`), statut d'équilibre Base Zéro discret et raccourci direct vers la saisie rapide.
+    2. **Bloc 2 — Favoris 1-tap & Top enveloppes :** accès instantané aux favoris 1-tap (`instantFavorites`) et aux enveloppes épinglées (max 3), avec gestion compacte de l'épinglage.
+    3. **Bloc 3 — Prochaine échéance :** prochaine charge fixe à venir pointable en 1 tap (et conservation de l'alerte préventive de trésorerie uniquement lorsqu'un risque de découvert ou une grosse échéance < 30 j est détecté).
+  * Supprimer ou reléguer les blocs secondaires redondants afin de garantir un premier écran aéré, calme et orienté action quotidienne.
+- [x] **2. Tiroir Unifié « Outils & Bilans » (`BudgetToolsSheet.tsx`, `BudgetTab.tsx`) :**
+  * Créer un `BottomSheet` dédié **`BudgetToolsSheet.tsx`** regroupant de façon claire et catégorisée l'ensemble des outils avancés de l'onglet Budget :
+    * **Simuler & Comparer :** *Simulateur « Et si… ? »* (`WhatIfSimulatorSheet`), *Comparateur de mois* (`MonthComparatorSheet`).
+    * **Bilans & Clôture :** *Bilan hebdomadaire* (`WeeklyDigestSheet`), *Bilan annuel Wrapped* (`WrappedModal`), *Clôture du mois* (`MonthClosingWizard`).
+    * **Données & Import/Export :** *Importer un relevé CSV* (`CsvImportSheet`), *Exports CSV / PDF / JSON* (`ExportActionsCard` ou actions directes).
+  * Remplacer les boutons et cartes d'outils dispersés dans `BudgetTab.tsx` / `MonthlyInsights.tsx` par un **point d'entrée unique et cohérent** (`Outils & Bilans`) dans l'en-tête ou en pied de vue `Synthèse`.
+  * Supporter intégralement les **modes clair et sombre** et traduire tous les libellés en `FR` et `EN` dans `budgetToolsDomain.ts`.
+- [x] **3. Tests, Accessibilité & Documentation :**
+  * **Tests Frontend (`frontend/src/__tests__/budgetToolsSheet.test.tsx` & mise à jour des tests `BudgetTodayView` / `BudgetTab`) :**
+    * Vérifier que la vue `Aujourd'hui` affiche bien les 3 blocs essentiels sans encombrement superflu.
+    * Vérifier l'ouverture du tiroir `BudgetToolsSheet` et le déclenchement de chaque outil (*What-If*, *Comparateur*, *Wrapped*, *Clôture*, *Export/Import*) en modes clair et sombre.
+  * **Validation finale :** Exécuter `npm run typecheck`, les tests et `npm run build` (0 erreur), puis mettre à jour `ROADMAP.md`, `ARCHITECTURE.md` et `USER_GUIDE.md`.
+
+
+---
+
+## Étape 120 : Allègement par Défaut de `QuickAddExpenseSheet` (Saisie Express Minimaliste & Barre d'Outils à la Demande) *(100 % Frontend — Zéro Recompilation Android)*
+
+> **Objectif :** Rendre la saisie quotidienne de dépenses encore plus rapide et lisible en allégeant l'état par défaut de **`QuickAddExpenseSheet.tsx`** (> 830 lignes) : afficher uniquement l'essentiel au premier regard (**Montant + Enveloppe en chips horizontaux + Libellé + Valider**) et replier tous les modes avancés (saisie naturelle/dictée, OCR ticket, split multi-enveloppes, tags, date, payeur, templates) derrière une **petite barre d'icônes discrète (`🎤`, `📷`, `✂️ Split`, `⚙️ Plus`)** dépliable à la demande.
+
+- [x] **1. Vue par Défaut Ultra-Épurée (`QuickAddExpenseSheet.tsx`) :**
+  * Recentrer l'affichage initial du tiroir sur **4 éléments immédiats** :
+    1. **Montant Hero** + pavé numérique tactile intégré (`NumericKeypad`).
+    2. **Sélecteur d'enveloppe en chips horizontaux** (scroll horizontal tactile au pouce, avec emoji + nom + indicateur visuel de sélection).
+    3. **Champ Libellé** (avec suggestions rapides discrètes uniquement lors de la frappe).
+    4. **Bouton principal `Ajouter`** bien visible et toujours accessible.
+  * Masquer par défaut les blocs secondaires (saisie naturelle, options avancées, date, tags, payeur, mode split) tout en conservant le pré-remplissage automatique (deep-link, `initialPrefill`, règles marchand).
+- [x] **2. Barre d'Icônes Discrète & Dépliage à la Demande (`🎤`, `📷`, `✂️ Split`, `⚙️ Plus`) :**
+  * Ajouter une barre compacte d'actions secondaires (boutons tactiles ≥ `40px` avec état actif clairement identifié) permettant de déplier chaque mode uniquement quand l'utilisateur en a besoin :
+    * **`🎤` Dictée / Saisie naturelle :** déplie la barre de saisie vocale et langage naturel (`parseNaturalExpense`).
+    * **`📷` Scanner un ticket :** déclenche directement `ReceiptScanButton` (OCR local).
+    * **`✂️` Split :** bascule en mode dépense fractionnée multi-enveloppes.
+    * **`⚙️` Plus :** déplie les options complémentaires (**Date** `QuickDateChips`, **Tags** `TagInput`, **Payé par…** en budget commun, et **Enregistrer en favori / template**).
+  * Extraire si pertinent les sous-blocs dépliables dans des sous-composants dédiés afin de réduire la taille et améliorer la maintenabilité de `QuickAddExpenseSheet.tsx`.
+  * Supporter intégralement les **modes clair et sombre** et traduire tous les libellés/infobulles en `FR` et `EN` dans `transactionsDomain.ts`.
+- [x] **3. Tests, Accessibilité & Documentation :**
+  * **Tests Frontend (mise à jour `quickAddVoice.test.tsx` & nouveaux tests dédiés) :**
+    * Vérifier que l'ouverture par défaut n'affiche que Montant, chips d'enveloppes, Libellé, Valider et la barre d'icônes compacte (sans encombrement).
+    * Vérifier le dépliage à la demande de chaque icône (`🎤`, `📷`, `✂️`, `⚙️`) et la non-régression complète de la saisie vocale, du split, des tags et de la soumission en modes clair et sombre.
+  * **Validation finale :** Exécuter `npm run typecheck`, les tests et `npm run build` (0 erreur), puis mettre à jour `ROADMAP.md`, `ARCHITECTURE.md` et `USER_GUIDE.md`.
+
+
+---
+
+## Étape 121 : Refonte Minimaliste de la Popin Revenu (`CreationFormModal.tsx`) *(100 % Frontend — Zéro Recompilation Android)*
+
+> **Objectif :** Aligner la saisie d'un **Revenu** (`pillar === 'income'`) sur le niveau de simplicité et de rapidité de la saisie rapide : remplacer l'en-tête décoratif statique par des **chips de suggestions 1-tap** (*Salaire*, *Prime*, *Aides / CAF*, *Freelance*, *Remboursement*, *Loyer perçu*), recentrer la vue par défaut sur **Montant Hero + Nom + Toggle `🔄 Tous les mois` + Bouton `Ajouter`**, et replier les options secondaires (**Date**, **Fréquence / durée**, **Icône & couleur**, **Apporté par…**) dans un bloc compact `⚙️ Plus d'options`.
+
+- [x] **1. Suggestions 1-Tap & Vue par Défaut Épurée (`CreationFormModal.tsx`) :**
+  * Remplacer le trio de bulles décoratives en mode `income` (création) par une rangée scrollable de **chips 1-tap** (`💼 Salaire` récurrent, `🎁 Prime`, `🏛️ Aides / CAF` récurrent, `💻 Freelance`, `💸 Remboursement`, `🏠 Loyer perçu` récurrent) pré-remplissant nom, icône, couleur et récurrence.
+  * Afficher directement **Montant Hero + pavé numérique**, **Nom du revenu** et une **pilule rapide `🔄 Tous les mois`** (toggle 1-tap de `isRecurring`).
+  * Replier par défaut la **Date de versement**, la **Fréquence / durée limitée**, l'**Apparence (icône & couleur)** et le sélecteur **Apporté par…** (en budget commun) dans un bloc compact dépliable `⚙️ Plus d'options`.
+- [x] **2. Tests, Accessibilité & Documentation :**
+  * **Tests Frontend (`frontend/src/__tests__/incomeFormMinimal.test.tsx`) :** vérifier la présence des chips 1-tap (ex. clic sur `Salaire` pré-remplit le nom et active `Tous les mois`), le masquage par défaut des options secondaires, leur dépliage via `Plus d'options`, et la soumission complète.
+  * **Validation finale :** Exécuter `npm run typecheck`, les tests et `npm run build` (0 erreur), puis mettre à jour `ROADMAP.md`.
+
+
+---
+
+## Étape 122 : Saisie Directe 1-Tap & Appui Long sur les Tuiles d'Enveloppes (`EnvelopesList.tsx` & `PastelEnvelopeCard.tsx`) *(100 % Frontend — Zéro Recompilation Android)*
+
+> **Objectif :** Supprimer une étape de navigation au quotidien sur l'onglet **`Enveloppes`** : conserver le tap normal sur une tuile pour ouvrir le détail (`EnvelopeDetailPage`), mais permettre d'ouvrir directement la saisie d'une dépense pré-ciblée sur cette enveloppe (`AddExpenseSheet` / `QuickAddExpenseSheet`) en **1 seul geste**, via un **petit bouton `+` discret** dans le coin de la tuile (mode grille et mode liste) et/ou un **appui long** (`>= 450ms`) avec retour haptique.
+
+- [x] **1. Bouton `+` Discret & Appui Long (`PastelEnvelopeCard.tsx`, `EnvelopesList.tsx`) :**
+  * Ajouter une prop optionnelle `onQuickAddExpense?: (envelope: EnvelopeItem) => void` sur `PastelEnvelopeCard.tsx`, `EnvelopesList.tsx` et `EnvelopesTab.tsx`.
+  * **Bouton `+` en coin de tuile :** afficher un petit bouton rond `+` discret (zone tactile confortable, `stopPropagation()` pour ne pas ouvrir le détail, `aria-label` traduit *« Ajouter une dépense dans {{name}} »*) en haut à droite de chaque tuile en mode **Grille** et à droite de chaque ligne en mode **Liste**.
+  * **Appui long tactile (`>= 450ms`) :** déclencher `triggerHaptic('medium')` et `onQuickAddExpense(envelope)` sur maintien prolongé (annulé automatiquement en cas de scroll ou relâchement précoce, et empêchant le clic normal qui suit).
+- [x] **2. Branchement dans `App.tsx` & i18n (`FR / EN`) :**
+  * Connecter `onQuickAddExpense` dans `App.tsx` pour ouvrir directement `QuickAddExpenseSheet` (ou `AddExpenseSheet`) pré-sélectionné sur l'enveloppe choisie (`initialPrefill={{ envelopeId: envelope.id }}`).
+  * Ajouter les clés `FR` et `EN` correspondantes dans `envelopes` (`fr.ts` / `en.ts`).
+- [x] **3. Tests, Accessibilité & Documentation :**
+  * **Tests Frontend (`frontend/src/__tests__/envelopeQuickAdd.test.tsx`) :** vérifier que le clic sur la tuile ouvre toujours le détail, que le clic sur le bouton `+` appelle `onQuickAddExpense` sans déclencher `onSelectEnvelope`, et que l'appui long déclenche `onQuickAddExpense`.
+  * **Validation finale :** Exécuter `npm run typecheck`, les tests et `npm run build` (0 erreur), puis mettre à jour `ROADMAP.md`, `ARCHITECTURE.md` et `USER_GUIDE.md`.

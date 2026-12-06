@@ -201,6 +201,8 @@ export function MonthlyInsights({
     return atRiskCount + anomalies.length;
   }, [variableEnvelopes, anomalies.length]);
 
+  const hasAnyExportAction = Boolean(onExportCsv || onExportPdf || onExportAnnualPdf || onExportJson);
+
   const widgetsBySection = useMemo(() => {
     const grouped: Record<DashboardSectionId, DashboardWidgetId[]> = {
       essential: [],
@@ -209,11 +211,12 @@ export function MonthlyInsights({
       tools: []
     };
     for (const widgetId of resolvedLayout.visibleOrder) {
+      if (widgetId === 'export_actions' && !hasAnyExportAction) continue;
       const section = WIDGET_SECTION_MAP[widgetId] ?? 'essential';
       grouped[section].push(widgetId);
     }
     return grouped;
-  }, [resolvedLayout.visibleOrder]);
+  }, [resolvedLayout.visibleOrder, hasAnyExportAction]);
 
   const renderWidget = (widgetId: DashboardWidgetId): ReactNode => {
     switch (widgetId) {

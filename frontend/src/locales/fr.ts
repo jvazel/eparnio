@@ -41,7 +41,18 @@ export const fr = {
     },
     quickAdd: {
       defaultAria: 'Ajouter un élément',
-      menuAria: 'Actions rapides'
+      menuAria: 'Actions rapides',
+      primaryDesc: 'Saisie rapide, ticket ou dictée',
+      secondaryDesc: 'Créer un budget variable'
+    },
+    header: {
+      profileAria: 'Profil de {{name}}',
+      searchAria: 'Rechercher dans le budget',
+      showAmountsAria: 'Afficher les montants',
+      hideAmountsAria: 'Masquer les montants',
+      activityAria: 'Activité du budget commun',
+      unreadActivityAria: 'Nouvelle activité non lue',
+      switchBudgetAria: "Changer d'espace budget"
     },
     errors: {
       AUTH_INVALID_CREDENTIALS: 'E-mail ou mot de passe incorrect',
@@ -107,6 +118,7 @@ export const fr = {
   },
   envelopes: {
     title: 'Les enveloppes',
+    quickAddExpenseAria: 'Ajouter une dépense dans {{name}}',
     remainingInEnvelopes: 'Reste dans les enveloppes',
     allocatedLabel: 'Budget alloué : ',
     spentLabel: 'Dépensé : ',

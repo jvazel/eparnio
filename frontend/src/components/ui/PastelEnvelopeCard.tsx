@@ -1,6 +1,11 @@
+import { Plus } from 'lucide-react';
+import { type TouchEvent, useRef } from 'react';
 import { useTranslation } from '../../i18n';
 import type { EnvelopeItem } from '../../types/budget.types';
 import { formatCurrency } from '../../utils/format';
+import { triggerHaptic } from '../../utils/haptics';
+
+const LONG_PRESS_DELAY_MS = 450;
 
 export interface PastelTheme {
   background: string;
@@ -44,6 +49,7 @@ export function resolvePastelTheme(color: string): PastelTheme {
 export interface PastelEnvelopeCardProps {
   envelope: EnvelopeItem;
   onSelect: (envelope: EnvelopeItem) => void;
+  onQuickAddExpense?: (envelope: EnvelopeItem) => void;
   onCoverOverspend?: (envelope: EnvelopeItem) => void;
 }
 
@@ -54,9 +60,52 @@ export interface PastelEnvelopeCardProps {
 export function PastelEnvelopeCard({
   envelope,
   onSelect,
+  onQuickAddExpense,
   onCoverOverspend
 }: PastelEnvelopeCardProps) {
   const { t } = useTranslation('envelopes');
+  const longPressTimerRef = useRef<number | null>(null);
+  const longPressTriggeredRef = useRef(false);
+  const touchStartPosRef = useRef<{ x: number; y: number } | null>(null);
+
+  const clearLongPress = () => {
+    if (longPressTimerRef.current !== null) {
+      window.clearTimeout(longPressTimerRef.current);
+      longPressTimerRef.current = null;
+    }
+    touchStartPosRef.current = null;
+  };
+
+  const handleTouchStart = (event: TouchEvent<HTMLButtonElement>) => {
+    if (!onQuickAddExpense || event.touches.length !== 1) return;
+    const touch = event.touches[0];
+    if (!touch) return;
+    longPressTriggeredRef.current = false;
+    touchStartPosRef.current = { x: touch.clientX, y: touch.clientY };
+    longPressTimerRef.current = window.setTimeout(() => {
+      longPressTriggeredRef.current = true;
+      longPressTimerRef.current = null;
+      triggerHaptic('medium');
+      onQuickAddExpense(envelope);
+    }, LONG_PRESS_DELAY_MS);
+  };
+
+  const handleTouchMove = (event: TouchEvent<HTMLButtonElement>) => {
+    const start = touchStartPosRef.current;
+    const touch = event.touches[0];
+    if (!start || !touch) return;
+    if (Math.hypot(touch.clientX - start.x, touch.clientY - start.y) > 10) {
+      clearLongPress();
+    }
+  };
+
+  const handleCardClick = () => {
+    if (longPressTriggeredRef.current) {
+      longPressTriggeredRef.current = false;
+      return;
+    }
+    onSelect(envelope);
+  };
   const theme = resolvePastelTheme(envelope.color);
   const rollover = envelope.rolloverAmount ?? 0;
   const available = Math.round((envelope.allocatedAmount + rollover) * 100) / 100;
@@ -85,11 +134,30 @@ export function PastelEnvelopeCard({
   return (
     <div
       style={{ backgroundColor: theme.background }}
-      className="flex min-h-11 w-full flex-col justify-between gap-2.5 rounded-2xl p-3.5 text-left shadow-card transition-transform"
+      className="relative flex min-h-11 w-full flex-col justify-between gap-2.5 rounded-2xl p-3.5 text-left shadow-card transition-transform"
     >
+      {onQuickAddExpense && (
+        <button
+          type="button"
+          onClick={(event) => {
+            event.stopPropagation();
+            triggerHaptic('light');
+            onQuickAddExpense(envelope);
+          }}
+          aria-label={t('quickAddExpenseAria', { name: envelope.name })}
+          className="absolute right-2 top-2 z-10 inline-flex h-8 w-8 items-center justify-center rounded-full bg-white/85 text-slate-700 shadow-xs transition-all hover:bg-white hover:text-blue-600 active:scale-90"
+        >
+          <Plus className="h-4 w-4" strokeWidth={2.5} aria-hidden="true" />
+        </button>
+      )}
+
       <button
         type="button"
-        onClick={() => onSelect(envelope)}
+        onClick={handleCardClick}
+        onTouchStart={handleTouchStart}
+        onTouchMove={handleTouchMove}
+        onTouchEnd={clearLongPress}
+        onTouchCancel={clearLongPress}
         aria-label={`Ouvrir l’enveloppe ${envelope.name}`}
         className="flex w-full flex-col justify-between gap-3 text-left active:scale-[0.98]"
       >

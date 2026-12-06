@@ -47,7 +47,18 @@ export const en: DeepString<TranslationSchema> = {
     },
     quickAdd: {
       defaultAria: 'Add an item',
-      menuAria: 'Quick actions'
+      menuAria: 'Quick actions',
+      primaryDesc: 'Quick entry, receipt or voice',
+      secondaryDesc: 'Create a variable budget'
+    },
+    header: {
+      profileAria: "{{name}}'s profile",
+      searchAria: 'Search in budget',
+      showAmountsAria: 'Show amounts',
+      hideAmountsAria: 'Hide amounts',
+      activityAria: 'Shared budget activity',
+      unreadActivityAria: 'New unread activity',
+      switchBudgetAria: 'Switch budget space'
     },
     errors: {
       AUTH_INVALID_CREDENTIALS: 'Invalid email or password',
@@ -112,6 +123,7 @@ export const en: DeepString<TranslationSchema> = {
   },
   envelopes: {
     title: 'Envelopes',
+    quickAddExpenseAria: 'Add an expense to {{name}}',
     remainingInEnvelopes: 'Remaining in envelopes',
     allocatedLabel: 'Allocated: ',
     spentLabel: 'Spent: ',

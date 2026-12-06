@@ -29,7 +29,7 @@ export function ProgressBar({
       aria-valuemax={100}
     >
       <div
-        className="h-full rounded-full transition-all duration-300"
+        className="h-full rounded-full transition-[width,background-color] duration-500 ease-out"
         style={{
           width: `${percentage}%`,
           backgroundColor: color

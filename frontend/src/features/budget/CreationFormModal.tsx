@@ -156,6 +156,7 @@ export function CreationFormModal({
   const [isKeypadOpen, setIsKeypadOpen] = useState(true);
   const [isAppearanceOpen, setIsAppearanceOpen] = useState(false);
   const [showFixedAdvancedOptions, setShowFixedAdvancedOptions] = useState(false);
+  const [showIncomeAdvancedOptions, setShowIncomeAdvancedOptions] = useState(false);
   const [icon, setIcon] = useState(defaultIcon);
   const [color, setColor] = useState<string>(defaultColor);
   const [memberId, setMemberId] = useState<string | undefined>(currentUserId);
@@ -163,7 +164,6 @@ export function CreationFormModal({
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   const nameInputId = useId();
-  const recurringCheckboxId = useId();
   const remainingCountInputId = useId();
   const remainingCountHintId = useId();
   const endDateInputId = useId();
@@ -220,6 +220,7 @@ export function CreationFormModal({
       setIsKeypadOpen(true);
       setIsAppearanceOpen(false);
       setShowFixedAdvancedOptions(false);
+      setShowIncomeAdvancedOptions(false);
       setHasTouchedSubscription(false);
       setRecurrenceFrequency('monthly');
       setRecurrenceLimitMode('none');
@@ -344,8 +345,47 @@ export function CreationFormModal({
         onSubmit={handleFormSubmit}
         className="space-y-4 rounded-3xl bg-gradient-to-b from-violet-50/75 via-blue-50/45 to-slate-50/60 p-3.5 dark:from-slate-800/80 dark:via-slate-900/90 dark:to-slate-900"
       >
-        {/* En-tête : aperçu pastel temps réel + chips 1-tap pour les enveloppes, ou trio de bulles pour les autres piliers */}
-        {pillar === 'variable_envelope' ? (
+        {/* En-tête : aperçu pastel + chips 1-tap pour enveloppes, chips 1-tap pour revenus, ou trio de bulles */}
+        {pillar === 'income' ? (
+          !isEditing ? (
+            <div
+              aria-label="Suggestions de revenus"
+              className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+            >
+              {[
+                { name: 'Salaire', icon: '💼', color: '#16A34A', isRecurring: true },
+                { name: 'Prime', icon: '🎁', color: '#F59E0B', isRecurring: false },
+                { name: 'Aides / CAF', icon: '🏛️', color: '#3B82F6', isRecurring: true },
+                { name: 'Freelance', icon: '💻', color: '#8B5CF6', isRecurring: false },
+                { name: 'Remboursement', icon: '💸', color: '#10B981', isRecurring: false },
+                { name: 'Loyer perçu', icon: '🏠', color: '#06B6D4', isRecurring: true }
+              ].map((preset) => {
+                const isSelected = name.trim().toLowerCase() === preset.name.toLowerCase();
+                return (
+                  <button
+                    key={preset.name}
+                    type="button"
+                    onClick={() => {
+                      triggerHaptic('light');
+                      setName(preset.name);
+                      setIcon(preset.icon);
+                      setColor(preset.color);
+                      setIsRecurring(preset.isRecurring);
+                    }}
+                    className={`inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold transition-colors ${
+                      isSelected
+                        ? 'border-emerald-500 bg-emerald-50 text-emerald-800 dark:border-emerald-400 dark:bg-emerald-950/60 dark:text-emerald-200'
+                        : 'border-slate-200/80 bg-white text-slate-700 hover:border-emerald-300 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200'
+                    }`}
+                  >
+                    <span aria-hidden="true">{preset.icon}</span>
+                    <span>{preset.name}</span>
+                  </button>
+                );
+              })}
+            </div>
+          ) : null
+        ) : pillar === 'variable_envelope' ? (
           <div className="space-y-2.5">
             {!isEditing && (
               <div
@@ -481,39 +521,21 @@ export function CreationFormModal({
 
         {/* Pile de cartes blanches arrondies */}
         <div className="space-y-3">
-          {pillar === 'fixed_charge' || pillar === 'variable_envelope' ? (
-            <div className="rounded-2xl border border-slate-100 bg-white px-3.5 py-2.5 shadow-card dark:border-slate-800 dark:bg-slate-900">
-              <label htmlFor={nameInputId} className="block text-xs font-semibold text-slate-500">
-                {t('nameLabel')}
-              </label>
-              <div className="mt-1 flex items-center gap-2.5">
-                <button
-                  type="button"
-                  onClick={() => setIsAppearanceOpen((prev) => !prev)}
-                  aria-expanded={isAppearanceOpen}
-                  aria-label="Modifier l'icône et la couleur"
-                  className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border-2 bg-slate-50 text-xl transition-transform active:scale-95 dark:bg-slate-800"
-                  style={{ borderColor: color }}
-                >
-                  <span aria-hidden="true">{icon}</span>
-                </button>
-                <input
-                  id={nameInputId}
-                  type="text"
-                  maxLength={80}
-                  value={name}
-                  onFocus={() => setIsKeypadOpen(false)}
-                  onChange={(event) => setName(event.target.value)}
-                  placeholder={t(config.namePlaceholderKey)}
-                  className="min-h-11 w-full bg-transparent text-base font-semibold text-slate-900 placeholder:font-normal placeholder:text-slate-400 focus:outline-none dark:text-slate-50"
-                />
-              </div>
-            </div>
-          ) : (
-            <div className="rounded-2xl border border-slate-100 bg-white px-4 py-3 shadow-card dark:border-slate-800 dark:bg-slate-900">
-              <label htmlFor={nameInputId} className="block text-xs font-semibold text-slate-500">
-                {t('nameLabel')}
-              </label>
+          <div className="rounded-2xl border border-slate-100 bg-white px-3.5 py-2.5 shadow-card dark:border-slate-800 dark:bg-slate-900">
+            <label htmlFor={nameInputId} className="block text-xs font-semibold text-slate-500">
+              {t('nameLabel')}
+            </label>
+            <div className="mt-1 flex items-center gap-2.5">
+              <button
+                type="button"
+                onClick={() => setIsAppearanceOpen((prev) => !prev)}
+                aria-expanded={isAppearanceOpen}
+                aria-label="Modifier l'icône et la couleur"
+                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border-2 bg-slate-50 text-xl transition-transform active:scale-95 dark:bg-slate-800"
+                style={{ borderColor: color }}
+              >
+                <span aria-hidden="true">{icon}</span>
+              </button>
               <input
                 id={nameInputId}
                 type="text"
@@ -522,12 +544,12 @@ export function CreationFormModal({
                 onFocus={() => setIsKeypadOpen(false)}
                 onChange={(event) => setName(event.target.value)}
                 placeholder={t(config.namePlaceholderKey)}
-                className="mt-1 min-h-11 w-full bg-transparent text-base font-semibold text-slate-900 placeholder:font-normal placeholder:text-slate-400 focus:outline-none dark:text-slate-50"
+                className="min-h-11 w-full bg-transparent text-base font-semibold text-slate-900 placeholder:font-normal placeholder:text-slate-400 focus:outline-none dark:text-slate-50"
               />
             </div>
-          )}
+          </div>
 
-          {(pillar === 'fixed_charge' || pillar === 'variable_envelope') && isAppearanceOpen && (
+          {isAppearanceOpen && (
             <div className="space-y-3">
               <IconAppearanceCard
                 icon={icon}
@@ -792,37 +814,80 @@ export function CreationFormModal({
 
           {showScheduleCards && pillar !== 'fixed_charge' && (
             <>
-              <DateCardField value={dateValue} onChange={setDateValue} />
-
-              <div className="space-y-3 rounded-2xl border border-slate-100 bg-white px-4 py-3 shadow-card dark:border-slate-800 dark:bg-slate-900">
-                <label
-                  htmlFor={recurringCheckboxId}
-                  className="flex min-h-11 cursor-pointer items-center justify-between gap-3"
+              {/* Toggle rapide 1-tap : Tous les mois / Ponctuel */}
+              <div className="flex items-center justify-between gap-3 rounded-2xl border border-slate-100 bg-white px-4 py-2.5 shadow-card dark:border-slate-800 dark:bg-slate-900">
+                <div className="flex items-center gap-2.5">
+                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600 dark:bg-emerald-950/60 dark:text-emerald-300">
+                    <RefreshCw className="h-4 w-4" aria-hidden="true" />
+                  </span>
+                  <span className="text-sm font-semibold text-slate-900 dark:text-slate-50">
+                    Tous les mois
+                  </span>
+                </div>
+                <div
+                  role="group"
+                  aria-label="Récurrence du revenu"
+                  className="grid grid-cols-2 gap-1 rounded-xl bg-slate-100 p-1 dark:bg-slate-800"
                 >
-                  <div className="flex items-center gap-2.5">
-                    <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-violet-50 text-violet-600 dark:bg-violet-950/60 dark:text-violet-300">
-                      <RefreshCw className="h-4 w-4" aria-hidden="true" />
-                    </span>
-                    <div>
-                      <p className="text-sm font-semibold text-slate-900 dark:text-slate-50">
-                        {t('addEveryMonth')}
-                      </p>
-                      <p className="text-xs text-slate-500 dark:text-slate-400">
-                        {t('includedForFree', { label: t(config.recurringLabelKey) })}
-                      </p>
-                    </div>
-                  </div>
-                  <input
-                    id={recurringCheckboxId}
-                    type="checkbox"
-                    checked={isRecurring}
-                    onChange={(event) => setIsRecurring(event.target.checked)}
-                    className="h-5 w-5 rounded border-slate-300 text-violet-600 focus:ring-violet-500 dark:border-slate-600 dark:bg-slate-800"
-                  />
-                </label>
+                  <button
+                    type="button"
+                    aria-pressed={isRecurring}
+                    onClick={() => setIsRecurring(true)}
+                    className={`min-h-9 rounded-lg px-3 py-1 text-xs font-semibold transition-colors ${
+                      isRecurring
+                        ? 'bg-white text-emerald-700 shadow-sm dark:bg-slate-900 dark:text-emerald-300'
+                        : 'text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200'
+                    }`}
+                  >
+                    Mensuel
+                  </button>
+                  <button
+                    type="button"
+                    aria-pressed={!isRecurring}
+                    onClick={() => setIsRecurring(false)}
+                    className={`min-h-9 rounded-lg px-3 py-1 text-xs font-semibold transition-colors ${
+                      !isRecurring
+                        ? 'bg-white text-emerald-700 shadow-sm dark:bg-slate-900 dark:text-emerald-300'
+                        : 'text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200'
+                    }`}
+                  >
+                    Ponctuel
+                  </button>
+                </div>
+              </div>
 
-                {isRecurring && (
+              {/* Bloc pliable Plus d'options (Date, Fréquence/Durée, Membre) */}
+              <div className="space-y-3 rounded-2xl border border-slate-100 bg-white px-4 py-3 shadow-card dark:border-slate-800 dark:bg-slate-900">
+                <button
+                  type="button"
+                  aria-expanded={showIncomeAdvancedOptions}
+                  onClick={() => setShowIncomeAdvancedOptions((prev) => !prev)}
+                  className="flex min-h-9 w-full items-center justify-between text-left text-xs font-semibold text-slate-600 transition-colors hover:text-violet-600 dark:text-slate-300 dark:hover:text-violet-300"
+                >
+                  <span>
+                    {showIncomeAdvancedOptions ? '▾' : '▸'} ⚙️ Plus d’options
+                  </span>
+                  <span className="text-[11px] font-normal text-slate-400">
+                    Date, fréquence{isSharedBudget ? ', membre' : ''}
+                  </span>
+                </button>
+
+                {showIncomeAdvancedOptions && (
                   <div className="space-y-3 border-t border-slate-100 pt-3 dark:border-slate-800">
+                    <DateCardField value={dateValue} onChange={setDateValue} />
+
+                    {isSharedBudget && (
+                      <MemberPayerSelector
+                        label={t(config.memberLabelKey)}
+                        members={members}
+                        selectedMemberId={memberId}
+                        currentUserId={currentUserId}
+                        onSelect={setMemberId}
+                      />
+                    )}
+
+                    {isRecurring && (
+                      <div className="space-y-3 border-t border-slate-100 pt-3 dark:border-slate-800">
                     <fieldset>
                       <legend className="mb-1.5 text-xs font-semibold text-slate-500 dark:text-slate-400">
                         {t('frequencyLegend')}
@@ -951,6 +1016,8 @@ export function CreationFormModal({
                     )}
                   </div>
                 )}
+                  </div>
+                )}
               </div>
             </>
           )}
@@ -1021,7 +1088,7 @@ export function CreationFormModal({
             </div>
           )}
 
-          {isSharedBudget && (
+          {isSharedBudget && pillar !== 'income' && (
             <MemberPayerSelector
               label={t(config.memberLabelKey)}
               members={members}
@@ -1029,19 +1096,6 @@ export function CreationFormModal({
               currentUserId={currentUserId}
               onSelect={setMemberId}
             />
-          )}
-
-          {pillar === 'income' && (
-            <>
-              <IconAppearanceCard
-                icon={icon}
-                color={color}
-                emojis={emojiChoices}
-                onSelectIcon={setIcon}
-              />
-
-              <ColorSwatchPicker selectedColor={color} onSelectColor={setColor} />
-            </>
           )}
         </div>
 

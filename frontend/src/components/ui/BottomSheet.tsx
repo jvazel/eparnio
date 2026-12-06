@@ -25,7 +25,17 @@ export function BottomSheet({ isOpen, onClose, title, children }: BottomSheetPro
   const dragStartYRef = useRef<number | null>(null);
   const [dragOffsetY, setDragOffsetY] = useState(0);
   const [isDragging, setIsDragging] = useState(false);
+  const [shouldRenderChildren, setShouldRenderChildren] = useState(isOpen);
   const titleId = useId();
+
+  useEffect(() => {
+    if (isOpen) {
+      setShouldRenderChildren(true);
+      return;
+    }
+    const timer = window.setTimeout(() => setShouldRenderChildren(false), 220);
+    return () => window.clearTimeout(timer);
+  }, [isOpen]);
 
   isOpenRef.current = isOpen;
   onCloseRef.current = onClose;
@@ -155,7 +165,7 @@ export function BottomSheet({ isOpen, onClose, title, children }: BottomSheetPro
     <dialog
       ref={dialogRef}
       aria-labelledby={titleId}
-      className={`eparnio-sheet ${isOpen ? 'animate-eparnio-sheet-up' : ''} ${isDragging ? '' : 'transition-transform duration-200'}`}
+      className={`eparnio-sheet ${isDragging ? 'eparnio-sheet-dragging' : ''}`}
       style={dragOffsetY > 0 ? { transform: `translateY(${dragOffsetY}px)` } : undefined}
       {...({ closedby: 'any' } as Record<string, string>)}
     >
@@ -185,7 +195,7 @@ export function BottomSheet({ isOpen, onClose, title, children }: BottomSheetPro
             </button>
           </div>
         </div>
-        {isOpen ? children : null}
+        {shouldRenderChildren ? children : null}
       </div>
     </dialog>
   );

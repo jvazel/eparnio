@@ -66,8 +66,8 @@ export function QuickAddButton({
                 <MailPlus className="h-4 w-4" aria-hidden="true" />
               );
               const defaultDescription = action.primary
-                ? 'Saisie rapide, ticket ou dictée'
-                : 'Créer un budget variable';
+                ? t('quickAdd.primaryDesc')
+                : t('quickAdd.secondaryDesc');
 
               return (
                 <button
