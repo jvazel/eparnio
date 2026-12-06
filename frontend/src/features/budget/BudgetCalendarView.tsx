@@ -162,6 +162,7 @@ export function BudgetCalendarView({
 
       {/* Courbe de trésorerie projetée */}
       <CashFlowProjectionChart
+        budgetId={calendar.budgetId}
         curve={calendar.cashFlowCurve}
         dailyVariablePace={calendar.dailyVariablePace}
       />

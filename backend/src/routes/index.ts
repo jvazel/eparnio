@@ -14,6 +14,11 @@ import {
   periodAnalyticsQuerySchema
 } from '../controllers/analytics.controller';
 import {
+  cashFlowForecastParamsSchema,
+  cashFlowForecastQuerySchema,
+  getCashFlowForecastHandler
+} from '../controllers/cashFlowForecast.controller';
+import {
   applyBudgetTemplateBodySchema,
   applyBudgetTemplateHandler,
   applyTemplateParamsSchema
@@ -91,6 +96,12 @@ apiRouter.get(
   requireAuth,
   validate({ params: exportBudgetParamsSchema }),
   exportBudgetJson
+);
+apiRouter.get(
+  '/budgets/:budgetId/cashflow-forecast',
+  requireAuth,
+  validate({ params: cashFlowForecastParamsSchema, query: cashFlowForecastQuerySchema }),
+  getCashFlowForecastHandler
 );
 apiRouter.use('/budgets/:budgetId/goals', goalRouter);
 apiRouter.use('/notifications', notificationRouter);

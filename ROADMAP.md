@@ -2509,3 +2509,43 @@
 - [x] **3. Tests & Vérification :**
   * **Tests Frontend (`frontend/src/__tests__/monthComparator.test.tsx`) :** chargement des 2 mois, changement libre de Mois A et Mois B, inversion `⇄`, raccourcis `An dernier`, calcul des écarts `€`/`%` et filtres `Hausses` / `Baisses`.
   * **Non-régression :** Exécuter `tsc -p frontend/tsconfig.json --noEmit` et les tests unitaires (0 erreur).
+
+
+---
+
+## Étape 114 : Courbe de Projection de Solde Multi-Mois (`3 / 6 / 12 mois`) & Anticipation des Découverts *(Backend + Frontend)*
+
+> **Objectif :** Offrir une visibilité long terme sur la trésorerie (à l'image d'Easy-Budget, tout en restant 100 % aligné sur le Budget Base Zéro d'Eparnio) grâce à une courbe de projection de solde sur **3, 6 ou 12 mois**, permettant d'anticiper les grosses échéances ponctuelles (annuelles/trimestrielles), la fin des mensualités de crédits et tout risque de découvert plusieurs mois à l'avance.
+
+- [x] **1. Backend — Moteur de Projection Multi-Mois (`cashFlowForecast.service.ts`) & Endpoint API :**
+  * Créer `backend/src/services/cashFlowForecast.service.ts` et exposer `GET /api/budgets/:budgetId/cashflow-forecast?months=3|6|12&accountId=...` (protégé par `authMiddleware` et `assertBudgetAccess`, validation Zod des paramètres `months` ∈ `{3, 6, 12}`).
+  * **Point de départ (Jour J) :** partir du solde actuel du compte courant sélectionné (`AssetAccountModel` de type `checking`, ou somme des comptes courants si aucun `accountId` n'est précisé) ; en fallback si aucun compte courant n'est configuré, partir du solde projeté courant du cycle actif (avec indicateur `balanceSource: 'checking_account' | 'period_fallback'`).
+  * **Projection des flux récurrents sur `N` mois :** dérouler les mouvements futurs à partir de la période active :
+    * **Revenus récurrents** (`income`, `isRecurring: true`) et **dépenses fixes récurrentes** (`fixed_charge`, `isRecurring: true`) en respectant `recurrenceFrequency` (`monthly`, `quarterly`, `semiannual`, `yearly`) et `recurrenceEndDate` (une mensualité de crédit qui s'arrête au mois 4 libère automatiquement de la trésorerie au mois 5).
+    * **Épargne mensuelle planifiée** (`savings`) déduite à chaque cycle.
+    * **Revenus non récurrents (salaires variables) :** estimation automatique par la **moyenne des 3 dernières périodes** contenant un revenu non récurrent (injectée au jour `budgetStartDay`), avec paramètre optionnel `?estimatedMonthlyIncome=...` et ajustement inline en 1 tap (**`Modifier`** / **`Réinitialiser`**) dans `CashFlowProjectionChart.tsx`.
+    * **Deux trajectoires calculées en parallèle :**
+      1. `projectedBalance` (*Récurrences seules* : revenus − charges fixes − épargne),
+      2. `projectedBalanceWithVariables` (*Avec enveloppes variables* : inclut les plafonds d'enveloppes variables lissés sur chaque mois, ou le rythme réel moyen des 3 derniers mois).
+  * **Indicateurs clés retournés :**
+    * `points[]` (optimisé pour mobile : points aux dates d'événements + fins de mois, contenant `dateKey`, `projectedBalance`, `projectedBalanceWithVariables`, `eventsSummary[]`),
+    * `minBalance` & `minBalanceDate` (point le plus bas sur l'horizon),
+    * `endBalance` (solde estimé à fin d'horizon),
+    * `overdraftDaysCount` (nombre de jours projetés en négatif),
+    * `majorEvents[]` (échéances trimestrielles, semestrielles ou annuelles qui créent des creux significatifs).
+- [x] **2. Frontend — Extension de `CashFlowProjectionChart.tsx` & Service Client :**
+  * Ajouter `getCashFlowForecast(budgetId, months, accountId?)` dans `frontend/src/services/calendar.service.ts` avec mise en cache React Query (`['cashflow-forecast', budgetId, months, accountId]`).
+  * Enrichir `CashFlowProjectionChart.tsx` avec un **sélecteur d'horizon en pilules** : `Cycle` | `3 mois` | `6 mois` | `12 mois`.
+  * **Bandeau d'alerte découvert intelligent :** affiché dès que `minBalance < 0` (*« ⚠️ Risque de découvert détecté : point bas à -X € le JJ/MM »*, avec mention de l'échéance majeure associée si présente).
+  * **Courbe Recharts enrichie (`AreaChart` / `LineChart`) :**
+    * Ligne de référence horizontale à `0 €` (`ReferenceLine y={0}`), coloration sémantique (vert/bleu au-dessus de `0 €`, rouge en dessous), support complet des **modes clair et sombre** et du **Mode Discret**.
+    * Tooltip tactile affichant la date, le solde estimé et le résumé des échéances majeures du point survolé.
+  * **Toggle `Inclure les enveloppes variables`** (activé par défaut sur `3 / 6 / 12 mois`) + sélecteur optionnel de compte courant si l'utilisateur possède plusieurs comptes `checking`.
+- [x] **3. Intégration UX, Mode Essentiel / Détaillé & Lien Simulateur « Et si… ? » :**
+  * Intégrer la projection multi-mois dans `BudgetCalendarView.tsx` (sans alourdir le **Mode Essentiel**, où seul l'horizon `Cycle` est affiché par défaut avec un bouton discret pour basculer sur `3 / 6 / 12 mois`).
+  * Afficher une **carte compacte « Échéances majeures à venir »** sous la courbe listant les 3 prochaines dépenses trimestrielles/annuelles ou fins de mensualités impactant la trajectoire.
+  * Préparer la passerelle optionnelle avec `WhatIfSimulatorSheet.tsx` pour superposer une courbe pointillée *« Avec simulation »* lors de l'évaluation d'un nouvel abonnement ou d'un gros achat.
+- [x] **4. Tests, Non-Régression & Documentation :**
+  * **Tests Backend (`backend/src/__tests__/cashFlowForecast.test.ts`) :** projection à 3, 6 et 12 mois, prise en compte de `recurrenceFrequency` (`monthly`, `quarterly`, `yearly`) et `recurrenceEndDate`, calcul exact de `minBalance` / `minBalanceDate` / `overdraftDaysCount`, fallback sans compte courant, et contrôle d'accès JWT (`401`/`403`).
+  * **Tests Frontend (`frontend/src/__tests__/cashFlowForecast.test.tsx`) :** bascule `Cycle` ↔ `3 mois` ↔ `6 mois` ↔ `12 mois`, affichage du bandeau d'alerte découvert quand `minBalance < 0`, toggle `Inclure les enveloppes variables`, et respect du Mode Discret.
+  * **Validation finale :** Exécuter `npm run typecheck && npm run test:coverage && npm run build` (0 erreur, 0 régression) et mettre à jour `ROADMAP.md`, `ARCHITECTURE.md` et `USER_GUIDE.md`.

@@ -102,3 +102,81 @@ export async function fetchPeriodCalendar(periodId: string): Promise<PeriodCalen
   );
   return data.calendar;
 }
+
+export type ForecastHorizonMonths = 3 | 6 | 12;
+
+export interface ForecastEventSummary {
+  label: string;
+  emoji: string;
+  amount: number;
+  pillar: 'income' | 'fixed_charge' | 'savings';
+  recurrenceFrequency: 'monthly' | 'quarterly' | 'semiannual' | 'yearly';
+}
+
+export interface ForecastPoint {
+  dateKey: string;
+  projectedBalance: number;
+  projectedBalanceWithVariables: number;
+  eventsSummary: ForecastEventSummary[];
+}
+
+export interface ForecastMajorEvent {
+  dateKey: string;
+  label: string;
+  emoji: string;
+  amount: number;
+  pillar: 'income' | 'fixed_charge' | 'savings';
+  recurrenceFrequency: 'monthly' | 'quarterly' | 'semiannual' | 'yearly';
+  kind: 'periodic' | 'recurrence_end';
+}
+
+export interface ForecastCheckingAccount {
+  id: string;
+  name: string;
+  icon: string;
+  currentBalance: number;
+}
+
+export interface CashFlowForecastData {
+  budgetId: string;
+  months: ForecastHorizonMonths;
+  startDateKey: string;
+  endDateKey: string;
+  startingBalance: number;
+  balanceSource: 'checking_account' | 'period_fallback';
+  selectedAccountId: string | null;
+  checkingAccounts: ForecastCheckingAccount[];
+  monthlyVariableBudget: number;
+  estimatedNonRecurringIncome: number;
+  autoEstimatedNonRecurringIncome: number;
+  incomeEstimationSource: 'average_3m' | 'custom' | 'none';
+  incomeEstimationMonthsCount: number;
+  minBalance: number;
+  minBalanceDate: string;
+  minBalanceWithVariables: number;
+  minBalanceWithVariablesDate: string;
+  endBalance: number;
+  endBalanceWithVariables: number;
+  overdraftDaysCount: number;
+  overdraftDaysCountWithVariables: number;
+  points: ForecastPoint[];
+  majorEvents: ForecastMajorEvent[];
+}
+
+export async function fetchCashFlowForecast(
+  budgetId: string,
+  months: ForecastHorizonMonths,
+  accountId?: string,
+  estimatedMonthlyIncome?: number
+): Promise<CashFlowForecastData> {
+  const params: Record<string, string> = { months: String(months) };
+  if (accountId) params.accountId = accountId;
+  if (typeof estimatedMonthlyIncome === 'number' && Number.isFinite(estimatedMonthlyIncome)) {
+    params.estimatedMonthlyIncome = String(estimatedMonthlyIncome);
+  }
+  const { data } = await apiClient.get<{ status: string; forecast: CashFlowForecastData }>(
+    `/budgets/${budgetId}/cashflow-forecast`,
+    { params }
+  );
+  return data.forecast;
+}

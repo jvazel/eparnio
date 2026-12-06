@@ -140,7 +140,8 @@ Idéale pour un coup d'œil de 10 secondes chaque matin :
 ### 4.3. Vue « Calendrier » & Trésorerie prévisionnelle
 * **Carte de chaleur :** plus une journée concentre de dépenses, plus sa couleur est intense ; des repères signalent les revenus, les échéances à venir et les retards.
 * **Filtres & détail du jour :** filtrez par catégorie (**Tout**, **Revenus**, **Fixes**, **Variables**, **Épargne**, **Patrimoine**) ou par membre, revenez au jour actuel via **« Aujourd'hui »**, et touchez n'importe quelle date pour voir ses opérations, pointer (`✓`) ou ajouter une dépense.
-* **Courbe de trésorerie :** visualisez votre solde réalisé et projeté jusqu'à la fin du cycle (avec option d'inclusion de votre budget quotidien moyen) ainsi que vos prochaines échéances trimestrielles ou annuelles.
+* **Courbe de trésorerie (Cycle & Multi-mois `3 / 6 / 12 mois`) :** visualisez votre solde réalisé et projeté jusqu'à la fin du cycle, ou basculez en 1 tap sur **3 mois**, **6 mois** ou **12 mois** pour anticiper vos grosses échéances (assurances annuelles, impôts, fins de crédits) et détecter à l'avance tout **risque de découvert** (date et montant du point bas).
+  * **Revenus variables / salaires non récurrents :** si vous ne cochez pas *récurrent* sur votre salaire, Eparnio estime automatiquement votre revenu mensuel à partir de la **moyenne de vos 3 derniers mois** et vous permet de le **Modifier** en 1 tap pour tester un scénario plus prudent (sans modifier votre budget réel).
 
 ### 4.4. Vue « Patrimoine » (Patrimoine Net)
 * Suivez l'ensemble de vos comptes : **Liquidités**, **Placements**, **Immobilier**, **Crypto** et **Crédits**.
