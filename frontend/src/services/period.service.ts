@@ -63,6 +63,17 @@ export async function closePeriod(
   return data;
 }
 
+export async function reopenPeriod(
+  budgetId: string,
+  periodId: string
+): Promise<{ status: string; period: PeriodWithEnvelopesResponse['period'] }> {
+  const { data } = await apiClient.post<{
+    status: string;
+    period: PeriodWithEnvelopesResponse['period'];
+  }>(`/budgets/${budgetId}/periods/${periodId}/reopen`);
+  return data;
+}
+
 export interface BootstrapCurrentPeriodPayload {
   monthlyIncome: number;
   fixedAmount: number;

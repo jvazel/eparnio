@@ -247,6 +247,40 @@ export async function closePeriod(
 }
 
 /**
+ * Rouvre une période budgétaire clôturée (`closedAt` supprimé) pour autoriser
+ * des modifications rétroactives.
+ */
+export async function reopenPeriod(
+  req: Request,
+  res: Response,
+  next: NextFunction
+): Promise<void> {
+  try {
+    const { budgetId, periodId } = req.params as z.infer<typeof periodRolloverParamsSchema>;
+
+    const { budget } = await assertBudgetAccess(budgetId, req.user?.id, { requireWrite: true });
+
+    const period = await BudgetPeriodModel.findOne({
+      _id: periodId,
+      budgetId: budget._id
+    });
+    if (!period) {
+      throw new AppError('Période introuvable pour cet espace budgétaire', 404);
+    }
+
+    period.closedAt = undefined;
+    await period.save();
+
+    res.status(200).json({
+      status: 'ok',
+      period: toBudgetPeriodResponse(period)
+    });
+  } catch (err) {
+    next(err);
+  }
+}
+
+/**
  * Synchronise dans la période cible les revenus et dépenses fixes récurrents
  * manquants depuis le mois précédent.
  */

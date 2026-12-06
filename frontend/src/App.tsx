@@ -157,6 +157,7 @@ import {
   type CreateGoalWithdrawalPayload
 } from './services/goal.service';
 import {
+  reopenPeriod,
   syncRecurringFromPrevious
 } from './services/period.service';
 import {
@@ -1110,9 +1111,10 @@ export function App() {
         onTabChange={(nextTab) => runViewTransition(() => setActiveTab(nextTab))}
         onPreviousPeriod={handlePreviousPeriod}
         onNextPeriod={handleNextPeriod}
-        onQuickAdd={handleQuickAdd}
-        quickAddLabel={currentConfig.addTitle || undefined}
+        onQuickAdd={activePeriod?.closedAt ? undefined : handleQuickAdd}
+        quickAddLabel={activePeriod?.closedAt ? undefined : currentConfig.addTitle || undefined}
         fabMenuActions={
+          !activePeriod?.closedAt &&
           activeTab === 'enveloppes' &&
           envelopes.some((env) => env.pillar === 'variable_envelope')
             ? [
@@ -1138,6 +1140,30 @@ export function App() {
       >
         <OfflineBanner />
         <PwaInstallBanner />
+        {activePeriod?.closedAt && activeBudget && (
+          <div
+            role="status"
+            className="mb-3 flex items-center justify-between gap-2 rounded-2xl border border-amber-200 bg-amber-50/90 px-3.5 py-2.5 text-xs text-amber-900 dark:border-amber-900/60 dark:bg-amber-950/40 dark:text-amber-200"
+          >
+            <span className="font-semibold">🔒 Mois clôturé (lecture seule)</span>
+            <button
+              type="button"
+              onClick={async () => {
+                await reopenPeriod(activeBudget.id, activePeriod.id);
+                await Promise.all([
+                  queryClient.invalidateQueries({ queryKey: ['period'] }),
+                  queryClient.invalidateQueries({ queryKey: ['envelopes'] }),
+                  queryClient.invalidateQueries({ queryKey: ['transactions'] }),
+                  queryClient.invalidateQueries({ queryKey: ['analytics'] }),
+                  queryClient.invalidateQueries({ queryKey: ['calendar'] })
+                ]);
+              }}
+              className="rounded-xl bg-amber-600 px-3 py-1.5 text-xs font-semibold text-white shadow-sm transition hover:bg-amber-700"
+            >
+              Rouvrir
+            </button>
+          </div>
+        )}
         {periodQuery.isLoading && !activePeriod ? (
           <div className="space-y-4" aria-busy="true" aria-label="Chargement de la période">
             <Card className="h-44 animate-pulse bg-slate-100/70">

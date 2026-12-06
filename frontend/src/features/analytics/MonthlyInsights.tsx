@@ -474,22 +474,15 @@ export function MonthlyInsights({
               ) : null}
             </div>
           )}
-          {(onOpenCsvImport || onOpenBalanceReconcile) && (
+          {onOpenCsvImport && (
             <Card className="space-y-2.5">
               <p className="text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
                 {t('manualBankTracking')}
               </p>
               <div className="flex flex-wrap gap-2">
-                {onOpenCsvImport ? (
-                  <Button type="button" variant="secondary" onClick={onOpenCsvImport}>
-                    {t('importCsvBtn')}
-                  </Button>
-                ) : null}
-                {onOpenBalanceReconcile ? (
-                  <Button type="button" variant="secondary" onClick={onOpenBalanceReconcile}>
-                    {t('reconcileBalanceBtn')}
-                  </Button>
-                ) : null}
+                <Button type="button" variant="secondary" onClick={onOpenCsvImport}>
+                  {t('importCsvBtn')}
+                </Button>
               </div>
             </Card>
           )}

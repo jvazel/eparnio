@@ -1,5 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { AlertCircle, Check, Landmark, Pencil } from 'lucide-react';
+import { AlertCircle, Check, Landmark, Pencil, Scale } from 'lucide-react';
 import { useState } from 'react';
 import { BottomSheet } from '../../components/ui/BottomSheet';
 import { Button } from '../../components/ui/Button';
@@ -79,7 +79,8 @@ export function CheckingAccountCard({
         queryClient.invalidateQueries({ queryKey: ['envelopes'] }),
         queryClient.invalidateQueries({ queryKey: ['net-worth'] }),
         queryClient.invalidateQueries({ queryKey: ['analytics'] }),
-        queryClient.invalidateQueries({ queryKey: ['calendar'] })
+        queryClient.invalidateQueries({ queryKey: ['calendar'] }),
+        queryClient.invalidateQueries({ queryKey: ['cashflow-forecast'] })
       ]);
       setIsOpen(false);
     } catch (err) {
@@ -92,6 +93,15 @@ export function CheckingAccountCard({
   const delta =
     parsedBalance !== null && currentBalance !== null
       ? Math.round((parsedBalance - currentBalance) * 100) / 100
+      : null;
+
+  const liveCleaned = balanceInput.replace(/\s+/g, '').replace(',', '.').trim();
+  const liveParsed = liveCleaned !== '' && Number.isFinite(Number(liveCleaned))
+    ? Math.round(Number(liveCleaned) * 100) / 100
+    : null;
+  const liveDelta =
+    liveParsed !== null && currentBalance !== null
+      ? Math.round((liveParsed - currentBalance) * 100) / 100
       : null;
 
   const formattedUpdatedAt = updatedAt
@@ -174,6 +184,30 @@ export function CheckingAccountCard({
                   className="min-h-12 w-full rounded-2xl border border-slate-200 bg-white px-4 text-lg font-bold tabular-nums text-slate-900 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-200 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-50"
                 />
               </div>
+
+              {liveDelta !== null ? (
+                <div
+                  className={`flex items-start gap-2 rounded-2xl border p-3 text-xs ${
+                    liveDelta === 0
+                      ? 'border-emerald-200 bg-emerald-50/80 text-emerald-800 dark:border-emerald-900/60 dark:bg-emerald-950/40 dark:text-emerald-300'
+                      : 'border-amber-200 bg-amber-50/80 text-amber-800 dark:border-amber-900/60 dark:bg-amber-950/40 dark:text-amber-300'
+                  }`}
+                >
+                  <Scale className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+                  <div className="space-y-0.5">
+                    <p className="font-bold">
+                      {liveDelta === 0
+                        ? 'Solde aligné avec votre suivi Eparnio (0,00 € d’écart)'
+                        : `Écart détecté : ${liveDelta > 0 ? '+' : ''}${formatEuro(liveDelta)}`}
+                    </p>
+                    {liveDelta !== 0 ? (
+                      <p className="text-[11px] opacity-90">
+                        En validant, votre solde de compte courant sera mis à jour sur ce montant réel.
+                      </p>
+                    ) : null}
+                  </div>
+                </div>
+              ) : null}
 
               {errorMessage ? (
                 <p role="alert" className="text-xs font-medium text-red-600 dark:text-red-400">

@@ -11,6 +11,7 @@ import {
   getCurrentPeriod,
   getPeriodByMonth,
   periodRolloverParamsSchema,
+  reopenPeriod,
   syncRecurringFromPrevious,
   triggerRollover
 } from '../controllers/period.controller';
@@ -46,6 +47,11 @@ periodRouter.post(
   '/:periodId/close',
   validate({ params: periodRolloverParamsSchema, body: closePeriodBodySchema }),
   closePeriod
+);
+periodRouter.post(
+  '/:periodId/reopen',
+  validate({ params: periodRolloverParamsSchema }),
+  reopenPeriod
 );
 
 periodRouter.post(

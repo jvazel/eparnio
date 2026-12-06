@@ -2549,3 +2549,20 @@
   * **Tests Backend (`backend/src/__tests__/cashFlowForecast.test.ts`) :** projection à 3, 6 et 12 mois, prise en compte de `recurrenceFrequency` (`monthly`, `quarterly`, `yearly`) et `recurrenceEndDate`, calcul exact de `minBalance` / `minBalanceDate` / `overdraftDaysCount`, fallback sans compte courant, et contrôle d'accès JWT (`401`/`403`).
   * **Tests Frontend (`frontend/src/__tests__/cashFlowForecast.test.tsx`) :** bascule `Cycle` ↔ `3 mois` ↔ `6 mois` ↔ `12 mois`, affichage du bandeau d'alerte découvert quand `minBalance < 0`, toggle `Inclure les enveloppes variables`, et respect du Mode Discret.
   * **Validation finale :** Exécuter `npm run typecheck && npm run test:coverage && npm run build` (0 erreur, 0 régression) et mettre à jour `ROADMAP.md`, `ARCHITECTURE.md` et `USER_GUIDE.md`.
+
+
+---
+
+## Étape 115 : Verrouillage en Lecture Seule des Mois Clôturés & Réouverture Sécurisée *(Backend + Frontend)*
+
+> **Objectif :** Protéger l'intégrité de l'historique budgétaire une fois qu'un mois est clôturé (`closedAt` défini) en passant la période en **lecture seule** (blocage des ajouts/modifications/suppressions d'enveloppes et de transactions), tout en offrant une action explicite **« Rouvrir ce mois »** si l'utilisateur doit corriger une opération rétroactive.
+
+- [x] **1. Backend — Verrouillage des Mutations & Endpoint de Réouverture :**
+  * Ajouter `assertPeriodNotClosed(periodId)` (ou middleware `requireOpenPeriod`) renvoyant `409 Conflict` (`PERIOD_CLOSED`) sur toute mutation d'enveloppe (`POST`/`PATCH`/`DELETE` `/api/periods/:periodId/envelopes/*`) ou de transaction (`POST`/`PATCH`/`DELETE` `/api/periods/:periodId/transactions/*`) lorsque `period.closedAt` est renseigné.
+  * Ajouter `reopenBudgetPeriod(budgetId, periodId, userId)` dans `monthClosing.service.ts` et exposer `POST /api/budgets/:budgetId/periods/:periodId/reopen` (supprime `closedAt` pour repasser le mois en mode édition).
+- [x] **2. Frontend — Bandeau « Mois clôturé », Masquage du FAB `+` & Action « Rouvrir » :**
+  * Ajouter `reopenBudgetPeriod(budgetId, periodId)` dans `frontend/src/services/period.service.ts`.
+  * Lorsque `activePeriod.closedAt` est défini : afficher un bandeau clair **« 🔒 Mois clôturé (lecture seule) »** avec bouton **`Rouvrir`** (avec invalidation React Query `['period']`, `['envelopes']`, `['transactions']`, `['analytics']`) et masquer le bouton flottant `FAB (+)` pour éviter toute tentative de saisie involontaire.
+- [x] **3. Tests, Vérification & Documentation :**
+  * **Tests Backend (`backend/src/__tests__/periodLock.test.ts`) :** refus `409` sur création d'enveloppe et création de transaction d'un mois clôturé, puis déverrouillage réussi via `POST /api/budgets/:budgetId/periods/:periodId/reopen` permettant à nouveau les écritures.
+  * **Validation finale :** Exécuter `npm run typecheck`, les tests et `npm run build` (0 erreur), puis mettre à jour `ROADMAP.md`, `ARCHITECTURE.md` et `USER_GUIDE.md`.

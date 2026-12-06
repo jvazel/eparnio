@@ -19,6 +19,7 @@ import {
   updateTransactionBodySchema
 } from '../controllers/transaction.controller';
 import { requireAuth } from '../middlewares/auth.middleware';
+import { requireOpenPeriod } from '../middlewares/periodLock.middleware';
 import { validate } from '../middlewares/validate.middleware';
 
 const transactionRouter = Router({ mergeParams: true });
@@ -32,11 +33,13 @@ transactionRouter.get(
 );
 transactionRouter.post(
   '/',
+  requireOpenPeriod,
   validate({ params: transactionPeriodParamsSchema, body: createTransactionBodySchema }),
   createTransaction
 );
 transactionRouter.post(
   '/import',
+  requireOpenPeriod,
   validate({ params: transactionPeriodParamsSchema, body: importTransactionsBodySchema }),
   importTransactions
 );
@@ -47,16 +50,19 @@ transactionRouter.post(
 );
 transactionRouter.post(
   '/split',
+  requireOpenPeriod,
   validate({ params: transactionPeriodParamsSchema, body: splitTransactionBodySchema }),
   splitTransaction
 );
 transactionRouter.patch(
   '/:id',
+  requireOpenPeriod,
   validate({ params: transactionItemParamsSchema, body: updateTransactionBodySchema }),
   updateTransaction
 );
 transactionRouter.delete(
   '/:id',
+  requireOpenPeriod,
   validate({ params: transactionItemParamsSchema }),
   deleteTransaction
 );

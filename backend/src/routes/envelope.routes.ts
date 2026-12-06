@@ -17,6 +17,7 @@ import {
   updateEnvelopeBodySchema
 } from '../controllers/envelope.controller';
 import { requireAuth } from '../middlewares/auth.middleware';
+import { requireOpenPeriod } from '../middlewares/periodLock.middleware';
 import { validate } from '../middlewares/validate.middleware';
 
 const envelopeRouter = Router({ mergeParams: true });
@@ -30,31 +31,37 @@ envelopeRouter.get(
 );
 envelopeRouter.post(
   '/',
+  requireOpenPeriod,
   validate({ params: periodParamsSchema, body: createEnvelopeBodySchema }),
   createEnvelope
 );
 envelopeRouter.patch(
   '/reorder',
+  requireOpenPeriod,
   validate({ params: periodParamsSchema, body: reorderEnvelopesBodySchema }),
   reorderEnvelopes
 );
 envelopeRouter.patch(
   '/bulk-paid',
+  requireOpenPeriod,
   validate({ params: periodParamsSchema, body: bulkUpdateEnvelopesPaidBodySchema }),
   bulkUpdateEnvelopesPaid
 );
 envelopeRouter.post(
   '/transfer',
+  requireOpenPeriod,
   validate({ params: periodParamsSchema, body: transferEnvelopeBudgetBodySchema }),
   transferEnvelopeBudgetHandler
 );
 envelopeRouter.patch(
   '/:id',
+  requireOpenPeriod,
   validate({ params: envelopeItemParamsSchema, body: updateEnvelopeBodySchema }),
   updateEnvelope
 );
 envelopeRouter.delete(
   '/:id',
+  requireOpenPeriod,
   validate({ params: envelopeItemParamsSchema }),
   deleteEnvelope
 );
