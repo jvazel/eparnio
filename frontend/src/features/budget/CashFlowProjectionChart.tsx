@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { AlertTriangle, CalendarClock } from 'lucide-react';
+import { AlertTriangle, CalendarClock, Sparkles } from 'lucide-react';
 import { useState } from 'react';
 import {
   CartesianGrid,
@@ -12,6 +12,7 @@ import {
   YAxis,
 } from 'recharts';
 import { DropdownSelect } from '../../components/ui/DropdownSelect';
+import { useTranslation } from '../../i18n';
 import {
   fetchCashFlowForecast,
   formatDateKeyDDMMYYYY,
@@ -19,6 +20,10 @@ import {
   type ForecastEventSummary,
   type ForecastHorizonMonths,
 } from '../../services/calendar.service';
+import {
+  applyWhatIfToForecast,
+  type WhatIfScenarioType,
+} from './whatIfForecast';
 
 type ChartHorizon = 'cycle' | ForecastHorizonMonths;
 
@@ -28,11 +33,11 @@ interface CashFlowProjectionChartProps {
   dailyVariablePace: number;
 }
 
-const HORIZON_OPTIONS: Array<{ key: ChartHorizon; label: string }> = [
-  { key: 'cycle', label: 'Cycle' },
-  { key: 3, label: '3 mois' },
-  { key: 6, label: '6 mois' },
-  { key: 12, label: '12 mois' },
+const HORIZON_OPTIONS: Array<{ key: ChartHorizon }> = [
+  { key: 'cycle' },
+  { key: 3 },
+  { key: 6 },
+  { key: 12 },
 ];
 
 function formatEuro(amount: number): string {
@@ -47,6 +52,7 @@ export function CashFlowProjectionChart({
   curve,
   dailyVariablePace,
 }: CashFlowProjectionChartProps) {
+  const { t } = useTranslation('budgetToolsDomain');
   const [horizon, setHorizon] = useState<ChartHorizon>('cycle');
   const [includeVariablePace, setIncludeVariablePace] = useState(false);
   const [includeVariablesMultiMonth, setIncludeVariablesMultiMonth] = useState(true);
@@ -54,6 +60,9 @@ export function CashFlowProjectionChart({
   const [customIncome, setCustomIncome] = useState<number | undefined>(undefined);
   const [isEditingIncome, setIsEditingIncome] = useState(false);
   const [incomeDraft, setIncomeDraft] = useState('');
+  const [isWhatIfOpen, setIsWhatIfOpen] = useState(false);
+  const [whatIfType, setWhatIfType] = useState<WhatIfScenarioType>('recurring_expense');
+  const [whatIfAmountInput, setWhatIfAmountInput] = useState('');
 
   const isMultiMonth = horizon !== 'cycle' && Boolean(budgetId);
 
@@ -97,7 +106,29 @@ export function CashFlowProjectionChart({
     eventsSummary: pt.eventsSummary,
   }));
 
-  const chartData = isMultiMonth ? multiMonthChartData : cycleChartData;
+  const parsedWhatIfAmount = Number(whatIfAmountInput.replace(',', '.'));
+  const hasActiveWhatIf =
+    isMultiMonth &&
+    isWhatIfOpen &&
+    Number.isFinite(parsedWhatIfAmount) &&
+    parsedWhatIfAmount > 0;
+
+  const whatIfResult = hasActiveWhatIf
+    ? applyWhatIfToForecast(multiMonthChartData, {
+        type: whatIfType,
+        amount: parsedWhatIfAmount,
+      })
+    : null;
+
+  const chartData = isMultiMonth
+    ? multiMonthChartData.map((pt, idx) => ({
+        ...pt,
+        simulatedValue: whatIfResult ? whatIfResult.points[idx]?.simulatedValue : undefined,
+      }))
+    : cycleChartData.map((pt) => ({
+        ...pt,
+        simulatedValue: undefined as number | undefined,
+      }));
 
   const finalBalance = isMultiMonth
     ? includeVariablesMultiMonth
@@ -134,11 +165,13 @@ export function CashFlowProjectionChart({
         <div>
           <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100">
             {isMultiMonth
-              ? `Projection de solde sur ${horizon} mois`
-              : 'Trésorerie projetée sur le cycle'}
+              ? t('forecastTitleMulti', { months: horizon })
+              : t('forecastTitleCycle')}
           </h3>
           <p className="text-xs text-slate-500 dark:text-slate-400">
-            {isMultiMonth ? `Solde estimé à ${horizon} mois : ` : 'Solde fin de mois estimé : '}
+            {isMultiMonth
+              ? t('forecastEndMultiLabel', { months: horizon })
+              : t('forecastEndCycleLabel')}
             <span
               className={`font-bold tabular-nums ${
                 finalBalance >= 0
@@ -153,7 +186,7 @@ export function CashFlowProjectionChart({
 
         {hasNegativeDip && !isForecastLoading && (
           <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-red-50 text-red-600 dark:bg-red-900/30 dark:text-red-400 shrink-0">
-            Creux &lt; 0 €
+            {t('forecastDipBadge')}
           </span>
         )}
       </div>
@@ -163,7 +196,7 @@ export function CashFlowProjectionChart({
         <div
           className="flex items-center gap-1.5 overflow-x-auto no-scrollbar"
           role="tablist"
-          aria-label="Horizon de projection"
+          aria-label={t('forecastHorizonAria')}
         >
           {HORIZON_OPTIONS.map((opt) => {
             const active = horizon === opt.key;
@@ -180,7 +213,9 @@ export function CashFlowProjectionChart({
                     : 'bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300'
                 }`}
               >
-                {opt.label}
+                {opt.key === 'cycle'
+                  ? t('forecastHorizonCycle')
+                  : t('forecastHorizonMonths', { months: opt.key })}
               </button>
             );
           })}
@@ -190,11 +225,11 @@ export function CashFlowProjectionChart({
       {/* Sélecteur de compte courant si plusieurs comptes en mode multi-mois */}
       {isMultiMonth && forecast && forecast.checkingAccounts.length > 1 && (
         <DropdownSelect
-          label="Compte de départ"
+          label={t('forecastAccountLabel')}
           value={selectedAccountId}
           onChange={setSelectedAccountId}
           options={[
-            { value: 'all', label: 'Tous les comptes courants' },
+            { value: 'all', label: t('forecastAllAccounts') },
             ...forecast.checkingAccounts.map((acc) => ({
               value: acc.id,
               label: `${acc.icon} ${acc.name}`,
@@ -213,14 +248,17 @@ export function CashFlowProjectionChart({
           <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5 text-red-500" />
           <div className="space-y-0.5">
             <p className="font-bold">
-              Risque de découvert détecté : point bas à{' '}
-              <span className="tabular-nums">{formatEuro(minBalance)}</span> le{' '}
-              {formatDateKeyDDMMYYYY(minBalanceDate)}
+              {t('forecastOverdraftTitle', {
+                amount: formatEuro(minBalance),
+                date: formatDateKeyDDMMYYYY(minBalanceDate),
+              })}
             </p>
             {overdraftDaysCount > 0 && (
               <p className="text-[11px] text-red-600/90 dark:text-red-300/90">
-                {overdraftDaysCount} jour{overdraftDaysCount > 1 ? 's' : ''} estimé
-                {overdraftDaysCount > 1 ? 's' : ''} en négatif sur les {horizon} prochains mois.
+                {t('forecastOverdraftDays', {
+                  count: overdraftDaysCount,
+                  months: horizon,
+                })}
               </p>
             )}
           </div>
@@ -231,7 +269,7 @@ export function CashFlowProjectionChart({
       {!isMultiMonth && dailyVariablePace > 0 && (
         <label className="flex items-center justify-between gap-2 text-xs text-slate-600 dark:text-slate-300 bg-slate-50 dark:bg-slate-700/50 rounded-xl px-3 py-2 cursor-pointer">
           <span>
-            Inclure le budget quotidien moyen ({dailyVariablePace.toFixed(2)} €/j)
+            {t('forecastIncludeDailyPace', { pace: dailyVariablePace.toFixed(2) })}
           </span>
           <input
             type="checkbox"
@@ -245,11 +283,9 @@ export function CashFlowProjectionChart({
       {isMultiMonth && forecast && forecast.monthlyVariableBudget > 0 && (
         <label className="flex items-center justify-between gap-2 text-xs text-slate-600 dark:text-slate-300 bg-slate-50 dark:bg-slate-700/50 rounded-xl px-3 py-2 cursor-pointer">
           <span>
-            Inclure les enveloppes variables (
-            <span className="tabular-nums font-semibold">
-              {formatEuro(forecast.monthlyVariableBudget)}
-            </span>
-            /mois)
+            {t('forecastIncludeVariables', {
+              amount: formatEuro(forecast.monthlyVariableBudget),
+            })}
           </span>
           <input
             type="checkbox"
@@ -265,18 +301,20 @@ export function CashFlowProjectionChart({
         <div className="rounded-xl bg-slate-50 dark:bg-slate-700/50 px-3 py-2 text-xs space-y-2">
           <div className="flex items-center justify-between gap-2">
             <div className="text-slate-600 dark:text-slate-300 min-w-0">
-              <span>Revenus estimés : </span>
+              <span>{t('forecastEstimatedIncomeLabel')}</span>
               <span className="font-bold tabular-nums text-slate-900 dark:text-slate-100">
-                {formatEuro(forecast.estimatedNonRecurringIncome)}/mois
+                {formatEuro(forecast.estimatedNonRecurringIncome)}/m
               </span>
               {forecast.incomeEstimationSource === 'average_3m' && (
                 <span className="text-[11px] text-slate-400 dark:text-slate-400 ml-1">
-                  (moy. {forecast.incomeEstimationMonthsCount} mois)
+                  {t('forecastEstimatedIncomeAvg', {
+                    count: forecast.incomeEstimationMonthsCount,
+                  })}
                 </span>
               )}
               {forecast.incomeEstimationSource === 'custom' && (
                 <span className="text-[11px] text-violet-600 dark:text-violet-400 ml-1 font-medium">
-                  (personnalisé)
+                  {t('forecastEstimatedIncomeCustom')}
                 </span>
               )}
             </div>
@@ -289,7 +327,7 @@ export function CashFlowProjectionChart({
                 }}
                 className="text-violet-600 dark:text-violet-400 font-semibold shrink-0"
               >
-                Modifier
+                {t('forecastEditBtn')}
               </button>
             )}
           </div>
@@ -301,7 +339,7 @@ export function CashFlowProjectionChart({
                 inputMode="decimal"
                 min="0"
                 step="10"
-                aria-label="Revenu mensuel estimé"
+                aria-label={t('forecastIncomeInputAria')}
                 value={incomeDraft}
                 onChange={(e) => setIncomeDraft(e.target.value)}
                 className="w-28 rounded-lg border border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-800 px-2.5 py-1.5 text-xs font-semibold tabular-nums text-slate-900 dark:text-slate-100"
@@ -317,7 +355,7 @@ export function CashFlowProjectionChart({
                 }}
                 className="px-2.5 py-1.5 rounded-lg bg-violet-600 text-white font-semibold"
               >
-                Appliquer
+                {t('forecastApplyBtn')}
               </button>
               {customIncome !== undefined && (
                 <button
@@ -326,10 +364,97 @@ export function CashFlowProjectionChart({
                     setCustomIncome(undefined);
                     setIsEditingIncome(false);
                   }}
-                  className="px-2 py-1.5 rounded-lg bg-slate-200 dark:bg-slate-600 text-slate-700 dark:text-slate-200 font-medium"
+                  className="px-2.5 py-1.5 rounded-lg bg-slate-200 dark:bg-slate-600 text-slate-700 dark:text-slate-200 font-medium"
                 >
-                  Réinitialiser
+                  {t('forecastResetBtn')}
                 </button>
+              )}
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* Simulateur « Et si… ? » superposé sur la courbe multi-mois */}
+      {isMultiMonth && forecast && (
+        <div className="rounded-xl border border-violet-100 dark:border-violet-900/50 bg-violet-50/40 dark:bg-violet-950/20 px-3 py-2 text-xs space-y-2">
+          <button
+            type="button"
+            onClick={() => setIsWhatIfOpen((prev) => !prev)}
+            className="flex w-full items-center justify-between gap-2 font-semibold text-violet-700 dark:text-violet-300"
+          >
+            <span className="inline-flex items-center gap-1.5">
+              <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
+              {t('forecastWhatIfToggle')}
+            </span>
+            <span>{isWhatIfOpen ? '▲' : '▼'}</span>
+          </button>
+
+          {isWhatIfOpen && (
+            <div className="space-y-2 pt-1">
+              <div className="flex flex-wrap gap-1.5">
+                {(
+                  [
+                    { key: 'recurring_expense', label: t('forecastWhatIfRecurringExpense') },
+                    { key: 'one_off', label: t('forecastWhatIfOneOff') },
+                    { key: 'recurring_income', label: t('forecastWhatIfRecurringIncome') },
+                  ] as const
+                ).map((opt) => (
+                  <button
+                    key={opt.key}
+                    type="button"
+                    onClick={() => setWhatIfType(opt.key)}
+                    className={`px-2.5 py-1 rounded-full text-[11px] font-semibold transition-colors ${
+                      whatIfType === opt.key
+                        ? 'bg-violet-600 text-white'
+                        : 'bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700'
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                ))}
+              </div>
+
+              <div className="flex items-center gap-2">
+                <input
+                  type="number"
+                  inputMode="decimal"
+                  min="0"
+                  step="10"
+                  aria-label={t('forecastWhatIfAmountAria')}
+                  placeholder={t('forecastWhatIfAmountPlaceholder')}
+                  value={whatIfAmountInput}
+                  onChange={(e) => setWhatIfAmountInput(e.target.value)}
+                  className="w-32 rounded-lg border border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-800 px-2.5 py-1.5 text-xs font-semibold tabular-nums text-slate-900 dark:text-slate-100"
+                />
+                {whatIfAmountInput.trim() !== '' && (
+                  <button
+                    type="button"
+                    onClick={() => setWhatIfAmountInput('')}
+                    className="px-2.5 py-1.5 rounded-lg bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200 font-medium"
+                  >
+                    {t('forecastWhatIfClearBtn')}
+                  </button>
+                )}
+              </div>
+
+              {whatIfResult && (
+                <p
+                  role="status"
+                  className={`rounded-lg px-2.5 py-1.5 text-[11px] font-semibold ${
+                    whatIfResult.simulatedMinBalance < 0
+                      ? 'bg-red-50 text-red-700 dark:bg-red-950/50 dark:text-red-300'
+                      : 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300'
+                  }`}
+                >
+                  {whatIfResult.simulatedMinBalance < 0
+                    ? t('forecastWhatIfOverdraftVerdict', {
+                        amount: formatEuro(whatIfResult.simulatedMinBalance),
+                        date: formatDateKeyDDMMYYYY(whatIfResult.simulatedMinBalanceDate),
+                      })
+                    : t('forecastWhatIfSafeVerdict', {
+                        amount: formatEuro(whatIfResult.simulatedEndBalance),
+                      })}
+                </p>
               )}
             </div>
           )}
@@ -341,7 +466,7 @@ export function CashFlowProjectionChart({
         <div className="h-44 w-full rounded-xl bg-slate-100 dark:bg-slate-700/50 animate-pulse" />
       ) : isMultiMonth && isForecastError ? (
         <div className="h-32 flex items-center justify-center text-xs text-slate-500 dark:text-slate-400">
-          Impossible de charger la projection multi-mois.
+          {t('forecastLoadError')}
         </div>
       ) : (
         <div className="h-44 w-full">
@@ -362,7 +487,11 @@ export function CashFlowProjectionChart({
               <Tooltip
                 formatter={(value: unknown, name: string) => [
                   formatEuro(Number(value)),
-                  name === 'realizedBalance' ? 'Réalisé' : 'Projeté',
+                  name === 'realizedBalance'
+                    ? t('forecastRealizedSeries')
+                    : name === 'simulatedValue'
+                      ? t('forecastWhatIfSeries')
+                      : t('forecastProjectedSeries'),
                 ]}
                 labelFormatter={(
                   _label: string,
@@ -396,6 +525,17 @@ export function CashFlowProjectionChart({
                 dot={false}
                 activeDot={{ r: 4 }}
               />
+              {hasActiveWhatIf && (
+                <Line
+                  type="monotone"
+                  dataKey="simulatedValue"
+                  stroke="#F59E0B"
+                  strokeWidth={2}
+                  strokeDasharray="4 4"
+                  dot={false}
+                  activeDot={{ r: 4 }}
+                />
+              )}
               {!isMultiMonth && (
                 <Line
                   type="monotone"
@@ -417,7 +557,7 @@ export function CashFlowProjectionChart({
         <div className="pt-2 border-t border-slate-100 dark:border-slate-700/80 space-y-1.5">
           <div className="flex items-center gap-1.5 text-xs font-bold text-slate-700 dark:text-slate-200">
             <CalendarClock className="w-3.5 h-3.5 text-violet-600 dark:text-violet-400" />
-            <span>Échéances majeures à venir</span>
+            <span>{t('forecastMajorEventsTitle')}</span>
           </div>
           <div className="space-y-1">
             {forecast.majorEvents.slice(0, 3).map((ev, idx) => (
@@ -428,7 +568,9 @@ export function CashFlowProjectionChart({
                 <div className="flex items-center gap-1.5 min-w-0">
                   <span>{ev.emoji}</span>
                   <span className="truncate text-slate-700 dark:text-slate-300 font-medium">
-                    {ev.kind === 'recurrence_end' ? `Fin : ${ev.label}` : ev.label}
+                    {ev.kind === 'recurrence_end'
+                      ? t('forecastRecurrenceEndPrefix', { label: ev.label })
+                      : ev.label}
                   </span>
                   <span className="text-[11px] text-slate-400 dark:text-slate-500 shrink-0 tabular-nums">
                     ({formatDateKeyDDMMYYYY(ev.dateKey)})

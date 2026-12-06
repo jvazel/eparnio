@@ -2566,3 +2566,66 @@
 - [x] **3. Tests, Vérification & Documentation :**
   * **Tests Backend (`backend/src/__tests__/periodLock.test.ts`) :** refus `409` sur création d'enveloppe et création de transaction d'un mois clôturé, puis déverrouillage réussi via `POST /api/budgets/:budgetId/periods/:periodId/reopen` permettant à nouveau les écritures.
   * **Validation finale :** Exécuter `npm run typecheck`, les tests et `npm run build` (0 erreur), puis mettre à jour `ROADMAP.md`, `ARCHITECTURE.md` et `USER_GUIDE.md`.
+
+
+---
+
+## Étape 116 : Gestes Tactiles Natifs (Swipe pour Pointer `✓` & Navigation Période) *(100 % Frontend — Zéro Recompilation Android)*
+
+> **Objectif :** Renforcer la sensation d'application mobile native et accélérer les actions du quotidien au pouce grâce à deux gestes tactiles fluides : le **swipe horizontal sur une ligne de revenu ou de dépense fixe** pour basculer son pointage (`Payée` / `À venir`), et le **swipe gauche/droite sur le `PeriodSelector`** pour changer de mois sans viser les petites flèches `<` `>`.
+
+- [x] **1. Swipe sur `CheckableListCard.tsx` (Pointer `✓` en 1 geste) :**
+  * Ajouter la détection tactile (`onTouchStart`, `onTouchMove`, `onTouchEnd`) avec verrouillage d'axe horizontal (`|dx| > |dy|`) pour ne jamais gêner le scroll vertical de la liste.
+  * Pendant le glissement vers la droite (seuil `>= 64px`), révéler un fond sémantique vert (`bg-emerald-500`) avec icône `✓` (ou gris/ambre si déjà pointé pour dépointer) et accompagner la carte d'une translation fluide (`translateX`) avec retour ressort au relâchement.
+  * Déclencher `onTogglePaid()` au relâchement au-delà du seuil (désactivé automatiquement en mode gestion `⚙️`, si le mois est clôturé, ou pendant une mutation en cours), sans déclencher le `onClick` d'édition de la carte.
+- [x] **2. Swipe Gauche/Droite sur `PeriodSelector.tsx` (Changement de mois au pouce) :**
+  * Ajouter la détection de swipe horizontal sur la pilule `PeriodSelector` (`|dx| >= 50px` et `|dx| > |dy|`) :
+    * **Swipe vers la droite (`dx > 0`) :** appelle `onPrevious()` (mois précédent).
+    * **Swipe vers la gauche (`dx < 0`) :** appelle `onNext()` (mois suivant).
+  * Conserver les boutons `<` et `>` existants pour l'accessibilité et l'usage desktop, avec micro-feedback visuel subtil au glissement.
+- [x] **3. Tests, Accessibilité & Documentation :**
+  * **Tests Frontend (`frontend/src/__tests__/swipeGestures.test.tsx`) :** simulation `touchStart` / `touchMove` / `touchEnd` sur `CheckableListCard` (pointage déclenché au-delà de `64px`, ignoré sous le seuil ou lors d'un scroll vertical) et sur `PeriodSelector` (swipe droite → `onPrevious`, swipe gauche → `onNext`).
+  * **Validation finale :** Exécuter `npm run typecheck`, les tests et `npm run build` (0 erreur), puis mettre à jour `ROADMAP.md`, `ARCHITECTURE.md` et `USER_GUIDE.md`.
+
+
+---
+
+## Étape 117 : Couplage Simulateur « Et si… ? » ↔ Courbe de Projection `3 / 6 / 12 mois` *(100 % Frontend — Zéro Recompilation Android)*
+
+> **Objectif :** Permettre d'évaluer en un coup d'œil l'impact d'un futur crédit, abonnement, gros achat ponctuel ou variation de revenu sur la trésorerie à **3, 6 ou 12 mois**, en superposant une **courbe pointillée « Avec simulation »** sur `CashFlowProjectionChart` (sans modifier aucune donnée réelle).
+
+- [x] **1. Calculateur d'Impact Multi-Mois (`whatIfForecast.ts`) :**
+  * Créer une fonction pure `applyWhatIfToForecast(points, scenario)` calculant en mémoire la série `simulatedBalance` pour chaque point de la courbe `3 / 6 / 12 mois` :
+    * **Achat ponctuel (`one_off`) :** déduit le montant une seule fois à la date choisie (ou dès aujourd'hui).
+    * **Nouvelle charge mensuelle / crédit (`recurring_expense`) :** déduit le montant chaque mois sur toute la durée de l'horizon.
+    * **Nouveau revenu mensuel (`recurring_income`) :** ajoute le montant chaque mois sur toute la durée de l'horizon.
+  * Calculer automatiquement les indicateurs simulés : `simulatedMinBalance`, `simulatedMinBalanceDate`, `simulatedEndBalance` et `triggersNewOverdraft` (vrai si le scénario fait passer le solde sous `0 €` alors qu'il restait positif sans simulation).
+- [x] **2. Intégration UX dans `WhatIfSimulatorSheet.tsx` & `CashFlowProjectionChart.tsx` :**
+  * Ajouter dans `CashFlowProjectionChart.tsx` (mode `3 / 6 / 12 mois`) un mini panneau pliable **« Simuler un impact ("Et si… ?") »** permettant de saisir un montant + type (`Dépense ponctuelle` | `Abonnement / Crédit mensuel` | `Revenu mensuel`) et de superposer immédiatement une **courbe pointillée ambre/violette « Avec simulation »** sur le graphique Recharts.
+  * Afficher un badge de verdict instantané :
+    * *« ⚠️ Cette simulation fait passer votre solde à -X € le JJ/MM »* si `simulatedMinBalance < 0`,
+    * ou *« ✅ Solde toujours positif (fin d'horizon : X €) »*.
+  * Ajouter dans `WhatIfSimulatorSheet.tsx` un lien/raccourci **« Voir l'impact sur 3 / 6 / 12 mois »** pré-remplissant automatiquement la simulation sur la courbe de trésorerie.
+  * Traduire tous les libellés en `FR` et `EN` dans `budgetToolsDomain.ts`.
+- [x] **3. Tests, Vérification & Documentation :**
+  * **Tests Frontend (`frontend/src/__tests__/whatIfForecast.test.tsx`) :** calcul pur `applyWhatIfToForecast` (achat ponctuel, abonnement mensuel, revenu mensuel, détection de nouveau découvert) et rendu interactif de la courbe simulée dans `CashFlowProjectionChart`.
+  * **Validation finale :** Exécuter `npm run typecheck`, les tests et `npm run build` (0 erreur), puis mettre à jour `ROADMAP.md`, `ARCHITECTURE.md` et `USER_GUIDE.md`.
+
+
+---
+
+## Étape 118 : Alerte Préventive de Trésorerie sur la Vue « Aujourd'hui » *(100 % Frontend — Zéro Recompilation Android)*
+
+> **Objectif :** Remonter automatiquement une petite carte d'alerte non intrusive sur la vue d'accueil **`Aujourd'hui`** (`BudgetTodayView.tsx`) uniquement lorsqu'un **risque de découvert** est détecté sur la projection à 3 mois (`minBalanceWithVariables < 0`) ou qu'une **grosse échéance périodique** (trimestrielle, semestrielle ou annuelle) arrive dans les **30 prochains jours**, avec un bouton 1-tap pour ouvrir la courbe de trésorerie.
+
+- [x] **1. Interrogation Légère & Filtrage 30 Jours (`BudgetTodayView.tsx`) :**
+  * Réutiliser `fetchCashFlowForecast(budgetId, 3)` via TanStack Query (`['cashflow-forecast', budgetId, 3, 'all', undefined]`, partagé avec le cache de `CashFlowProjectionChart`).
+  * Déterminer 2 cas d'alerte (strictement masquée si tout est sain — zéro bruit visuel) :
+    1. **Risque de découvert (prioritaire, style rouge doux) :** `minBalanceWithVariables < 0` → afficher le montant du point bas et la date exacte (*« ⚠️ Risque de découvert : -X € le JJ/MM »*).
+    2. **Grosse échéance dans les 30 jours (style ambre doux) :** premier événement `majorEvents` de type `periodic` (`quarterly` / `semiannual` / `yearly`) dont `dateKey` tombe entre aujourd'hui et `J+30` (*« 📅 Échéance à venir : Assurance auto (-600 €) le JJ/MM »*).
+- [x] **2. Action 1-Tap vers la Vue Calendrier & i18n (`FR / EN`) :**
+  * Ajouter un bouton compact **`Voir la courbe →`** sur la carte d'alerte qui bascule directement vers l'onglet `Budget → Calendrier`.
+  * Ajouter les clés `FR` et `EN` dans `budgetToolsDomain.ts`.
+- [x] **3. Tests, Vérification & Documentation :**
+  * **Tests Frontend (`frontend/src/__tests__/todayCashFlowAlert.test.tsx`) :** affichage de l'alerte découvert rouge quand `minBalanceWithVariables < 0`, affichage de l'alerte échéance ambre dans les 30 jours, masquage complet quand tout est sain, et clic sur `Voir la courbe →`.
+  * **Validation finale :** Exécuter `npm run typecheck`, les tests et `npm run build` (0 erreur), puis mettre à jour `ROADMAP.md`, `ARCHITECTURE.md` et `USER_GUIDE.md`.

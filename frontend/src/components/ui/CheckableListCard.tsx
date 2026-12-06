@@ -1,4 +1,6 @@
 import { ArrowDown, ArrowUp, Check, RefreshCw, Trash2 } from 'lucide-react';
+import { useRef, useState } from 'react';
+import type { TouchEvent } from 'react';
 import { triggerHaptic } from '../../utils/haptics';
 import {
   getRecurrenceBadges,
@@ -34,6 +36,49 @@ export function CheckableListCard({
   onMoveDown,
   onDelete
 }: CheckableListCardProps) {
+  const [swipeOffset, setSwipeOffset] = useState(0);
+  const [isSwiping, setIsSwiping] = useState(false);
+  const touchStartRef = useRef<{ x: number; y: number; axis: 'x' | 'y' | null } | null>(null);
+  const didSwipeRef = useRef(false);
+
+  const SWIPE_THRESHOLD = 64;
+  const MAX_SWIPE = 96;
+
+  const handleTouchStart = (e: TouchEvent<HTMLDivElement>) => {
+    if (isManageMode || e.touches.length !== 1) return;
+    const touch = e.touches[0];
+    touchStartRef.current = { x: touch.clientX, y: touch.clientY, axis: null };
+    didSwipeRef.current = false;
+    setIsSwiping(true);
+  };
+
+  const handleTouchMove = (e: TouchEvent<HTMLDivElement>) => {
+    const start = touchStartRef.current;
+    if (!start || isManageMode || e.touches.length !== 1) return;
+    const touch = e.touches[0];
+    const dx = touch.clientX - start.x;
+    const dy = touch.clientY - start.y;
+
+    if (start.axis === null && Math.max(Math.abs(dx), Math.abs(dy)) > 8) {
+      start.axis = Math.abs(dx) > Math.abs(dy) ? 'x' : 'y';
+    }
+
+    if (start.axis === 'x' && dx > 0) {
+      setSwipeOffset(Math.min(MAX_SWIPE, dx));
+    }
+  };
+
+  const handleTouchEnd = () => {
+    if (swipeOffset >= SWIPE_THRESHOLD && !isManageMode) {
+      didSwipeRef.current = true;
+      triggerHaptic('medium');
+      onTogglePaid(item);
+    }
+    touchStartRef.current = null;
+    setIsSwiping(false);
+    setSwipeOffset(0);
+  };
+
   const paidActionLabel = item.isPaid
     ? `Marquer ${item.name} comme en attente`
     : item.pillar === 'income'
@@ -46,14 +91,52 @@ export function CheckableListCard({
     : undefined;
 
   return (
-    <div className="relative rounded-2xl border border-slate-100/80 bg-white px-3.5 py-3 shadow-card dark:border-slate-800 dark:bg-slate-900">
-      <div className="flex items-center gap-3 pr-9">
-        <button
-          type="button"
-          onClick={() => onEdit(item)}
-          className="flex min-w-0 flex-1 items-center gap-3 text-left"
-          aria-label={`Modifier ${item.name}`}
+    <div
+      className="relative overflow-hidden rounded-2xl"
+      onTouchStart={handleTouchStart}
+      onTouchMove={handleTouchMove}
+      onTouchEnd={handleTouchEnd}
+      onTouchCancel={handleTouchEnd}
+    >
+      {/* Fond révélé lors du swipe horizontal vers la droite */}
+      {swipeOffset > 0 && (
+        <div
+          aria-hidden="true"
+          className={`absolute inset-0 flex items-center pl-5 text-white transition-colors ${
+            item.isPaid ? 'bg-amber-500' : 'bg-emerald-500'
+          }`}
         >
+          <span
+            className={`flex h-8 w-8 items-center justify-center rounded-full border-2 border-white/80 transition-transform ${
+              swipeOffset >= SWIPE_THRESHOLD ? 'scale-110 bg-white/20' : 'scale-95'
+            }`}
+          >
+            <Check className="h-4 w-4 stroke-[2.5]" />
+          </span>
+        </div>
+      )}
+
+      <div
+        style={{
+          transform: swipeOffset > 0 ? `translateX(${swipeOffset}px)` : undefined
+        }}
+        className={`relative rounded-2xl border border-slate-100/80 bg-white px-3.5 py-3 shadow-card dark:border-slate-800 dark:bg-slate-900 ${
+          isSwiping ? '' : 'transition-transform duration-200 ease-out'
+        }`}
+      >
+        <div className="flex items-center gap-3 pr-9">
+          <button
+            type="button"
+            onClick={() => {
+              if (didSwipeRef.current) {
+                didSwipeRef.current = false;
+                return;
+              }
+              onEdit(item);
+            }}
+            className="flex min-w-0 flex-1 items-center gap-3 text-left"
+            aria-label={`Modifier ${item.name}`}
+          >
           <span
             className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border-[3px] bg-white text-xl dark:bg-slate-800"
             style={{ borderColor: item.color }}
@@ -147,6 +230,7 @@ export function CheckableListCard({
           <Check className="h-4 w-4 stroke-[2.5]" aria-hidden="true" />
         </span>
       </button>
+      </div>
     </div>
   );
 }

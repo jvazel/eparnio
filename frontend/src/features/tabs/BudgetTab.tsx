@@ -88,7 +88,6 @@ export interface BudgetTabProps {
   onOpenWeeklyDigest: () => void;
   onOpenMonthClosing?: () => void;
   onOpenCsvImport?: () => void;
-  onOpenBalanceReconcile?: () => void;
   onDismissAnomaly?: MonthlyInsightsProps['onDismissAnomaly'];
   onExportCsv?: MonthlyInsightsProps['onExportCsv'];
   onExportPdf?: MonthlyInsightsProps['onExportPdf'];
@@ -137,7 +136,6 @@ export function BudgetTab({
   onOpenWeeklyDigest,
   onOpenMonthClosing,
   onOpenCsvImport,
-  onOpenBalanceReconcile,
   onDismissAnomaly,
   onExportCsv,
   onExportPdf,
@@ -341,6 +339,8 @@ export function BudgetTab({
         <Suspense fallback={<TabSkeleton />}>
         {effectiveBudgetSubView === 'aujourdhui' ? (
           <BudgetTodayView
+            budgetId={activeBudget?.id}
+            onGoToCalendar={() => onChangeSubView('calendrier')}
             dailyBudget={resolvedAnalytics.dailyBudget}
             remainingToAllocate={resolvedAnalytics.zeroBased.remainingToAllocate}
             variableEnvelopes={variableEnvelopes}
@@ -401,7 +401,6 @@ export function BudgetTab({
             periodClosedAt={activePeriod?.closedAt}
             onOpenMonthClosing={onOpenMonthClosing}
             onOpenCsvImport={onOpenCsvImport}
-            onOpenBalanceReconcile={onOpenBalanceReconcile}
             onOpenWhatIf={activePeriod ? onOpenWhatIf : undefined}
             onOpenWrapped={activeBudget ? onOpenWrapped : undefined}
             onOpenMonthComparator={

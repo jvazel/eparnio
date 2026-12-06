@@ -197,13 +197,13 @@ export function CheckingAccountCard({
                   <div className="space-y-0.5">
                     <p className="font-bold">
                       {liveDelta === 0
-                        ? 'Solde aligné avec votre suivi Eparnio (0,00 € d’écart)'
-                        : `Écart détecté : ${liveDelta > 0 ? '+' : ''}${formatEuro(liveDelta)}`}
+                        ? t('checkingLiveAligned')
+                        : t('checkingLiveDelta', {
+                            delta: `${liveDelta > 0 ? '+' : ''}${formatEuro(liveDelta)}`
+                          })}
                     </p>
                     {liveDelta !== 0 ? (
-                      <p className="text-[11px] opacity-90">
-                        En validant, votre solde de compte courant sera mis à jour sur ce montant réel.
-                      </p>
+                      <p className="text-[11px] opacity-90">{t('checkingLiveHint')}</p>
                     ) : null}
                   </div>
                 </div>

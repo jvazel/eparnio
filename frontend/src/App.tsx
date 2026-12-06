@@ -109,11 +109,6 @@ const CoverOverspendSheet = lazy(() =>
 const TagDetailModal = lazy(() =>
   import('./features/analytics/TagDetailModal').then((m) => ({ default: m.TagDetailModal }))
 );
-const BalanceReconcileSheet = lazy(() =>
-  import('./features/budget/BalanceReconcileSheet').then((m) => ({
-    default: m.BalanceReconcileSheet
-  }))
-);
 const CsvImportSheet = lazy(() =>
   import('./features/transactions/CsvImportSheet').then((m) => ({ default: m.CsvImportSheet }))
 );
@@ -156,6 +151,7 @@ import {
   type CreateGoalPayload,
   type CreateGoalWithdrawalPayload
 } from './services/goal.service';
+import { useTranslation } from './i18n';
 import {
   reopenPeriod,
   syncRecurringFromPrevious
@@ -230,6 +226,7 @@ const EMPTY_SUMMARY: BudgetPeriodSummary = {
 };
 
 export function App() {
+  const { t: tBudgetTools } = useTranslation('budgetToolsDomain');
   const queryClient = useQueryClient();
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
   const user = useAuthStore((state) => state.user);
@@ -318,8 +315,6 @@ export function App() {
     setIsClosingWizardOpen,
     isCsvImportOpen,
     setIsCsvImportOpen,
-    isBalanceReconcileOpen,
-    setIsBalanceReconcileOpen,
     isWeeklyDigestOpen,
     setIsWeeklyDigestOpen
   } = useAppModals();
@@ -935,7 +930,6 @@ export function App() {
         onOpenWeeklyDigest={() => setIsWeeklyDigestOpen(true)}
         onOpenMonthClosing={activePeriod ? () => setIsClosingWizardOpen(true) : undefined}
         onOpenCsvImport={activePeriod ? () => setIsCsvImportOpen(true) : undefined}
-        onOpenBalanceReconcile={activePeriod ? () => setIsBalanceReconcileOpen(true) : undefined}
         onDismissAnomaly={
           activePeriod
             ? async (txId) => {
@@ -1145,7 +1139,7 @@ export function App() {
             role="status"
             className="mb-3 flex items-center justify-between gap-2 rounded-2xl border border-amber-200 bg-amber-50/90 px-3.5 py-2.5 text-xs text-amber-900 dark:border-amber-900/60 dark:bg-amber-950/40 dark:text-amber-200"
           >
-            <span className="font-semibold">🔒 Mois clôturé (lecture seule)</span>
+            <span className="font-semibold">{tBudgetTools('periodClosedBanner')}</span>
             <button
               type="button"
               onClick={async () => {
@@ -1160,7 +1154,7 @@ export function App() {
               }}
               className="rounded-xl bg-amber-600 px-3 py-1.5 text-xs font-semibold text-white shadow-sm transition hover:bg-amber-700"
             >
-              Rouvrir
+              {tBudgetTools('periodReopenBtn')}
             </button>
           </div>
         )}
@@ -1499,15 +1493,6 @@ export function App() {
             void queryClient.invalidateQueries({ queryKey: ['envelopes'] });
             void queryClient.invalidateQueries({ queryKey: ['transactions'] });
           }}
-        />
-      ) : null}
-
-      {activePeriod && isBalanceReconcileOpen ? (
-        <BalanceReconcileSheet
-          isOpen={isBalanceReconcileOpen}
-          onClose={() => setIsBalanceReconcileOpen(false)}
-          periodId={activePeriod.id}
-          theoreticalBalance={activeBalanceMetrics.activeBalance}
         />
       ) : null}
 

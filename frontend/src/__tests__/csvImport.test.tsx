@@ -1,6 +1,5 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { BalanceReconcileSheet } from '../features/budget/BalanceReconcileSheet';
 import { CsvImportSheet } from '../features/transactions/CsvImportSheet';
 import * as transactionService from '../services/transaction.service';
 import type { EnvelopeItem as Envelope, TransactionItem as Transaction } from '../types/budget.types';
@@ -153,37 +152,4 @@ describe('Étape 30 — Parseur CSV/OFX, Boîte de tri & Réconciliation (Fronte
     });
   });
 
-  it('calcule et affiche l’écart dans BalanceReconcileSheet (mode sombre)', async () => {
-    document.documentElement.classList.add('dark');
-
-    const reconcileSpy = vi.spyOn(transactionService, 'reconcilePeriodBalance').mockResolvedValue({
-      status: 'ok',
-      reconciliation: {
-        theoreticalBalance: 1500,
-        bankBalance: 1450,
-        difference: -50,
-        status: 'under',
-        suggestedAdjustmentAmount: 50
-      }
-    });
-
-    render(
-      <BalanceReconcileSheet
-        isOpen={true}
-        onClose={vi.fn()}
-        periodId="period-1"
-        theoreticalBalance={1500}
-      />
-    );
-
-    const input = screen.getByLabelText('Solde bancaire réel');
-    fireEvent.change(input, { target: { value: '1450' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Comparer les soldes' }));
-
-    await waitFor(() => {
-      expect(reconcileSpy).toHaveBeenCalledWith('period-1', 1450);
-      expect(screen.getByText('Écart détecté')).toBeInTheDocument();
-      expect(screen.getByText(/-50,00\s*€/)).toBeInTheDocument();
-    });
-  });
 });

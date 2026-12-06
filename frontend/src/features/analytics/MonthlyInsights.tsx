@@ -79,7 +79,6 @@ export interface MonthlyInsightsProps
   onExportJson?: () => Promise<string | void> | string | void;
   onOpenCalculator?: () => void;
   onOpenCsvImport?: () => void;
-  onOpenBalanceReconcile?: () => void;
   onOpenWhatIf?: () => void;
   onOpenWrapped?: () => void;
   onOpenMonthComparator?: () => void;
@@ -124,7 +123,6 @@ export function MonthlyInsights({
   onExportJson,
   onOpenCalculator,
   onOpenCsvImport,
-  onOpenBalanceReconcile,
   onOpenWhatIf,
   onOpenWrapped,
   onOpenMonthComparator,
@@ -543,7 +541,6 @@ export function MonthlyInsights({
           onSelectSerenity={
             analytics.serenityScore ? () => setIsSerenityDetailOpen(true) : undefined
           }
-          onSelectReconcile={onOpenBalanceReconcile}
         />
 
         {isEssentialOnly ? (
@@ -561,7 +558,6 @@ export function MonthlyInsights({
                     onOpenWrapped ||
                     onOpenMonthComparator ||
                     onOpenCsvImport ||
-                    onOpenBalanceReconcile ||
                     monthClosingCard
                 );
               return widgetsBySection[sectionId].length > 0 || hasToolsExtras;

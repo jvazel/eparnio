@@ -123,6 +123,7 @@ L'onglet **Budget** est votre tour de contrôle. Il s'organise en sous-vues clai
 ### 4.1. Vue « Aujourd'hui » (votre écran d'action rapide)
 Idéale pour un coup d'œil de 10 secondes chaque matin :
 * Votre **budget disponible du jour** et votre statut Base Zéro.
+* **Alerte préventive de trésorerie :** affichée uniquement si nécessaire (risque de découvert sur les 3 prochains mois ou grosse échéance périodique dans les 30 jours), avec un bouton 1-tap **`Voir la courbe →`** vers l'onglet Calendrier.
 * Vos **3 enveloppes du quotidien** (personnalisables via le bouton **`Épingler`**).
 * Votre **prochaine charge fixe** à échéance sous 5 jours (pointable en 1 tap `✓`).
 * Un bouton **`+ Saisir une dépense`** accessible immédiatement.
@@ -142,6 +143,7 @@ Idéale pour un coup d'œil de 10 secondes chaque matin :
 * **Filtres & détail du jour :** filtrez par catégorie (**Tout**, **Revenus**, **Fixes**, **Variables**, **Épargne**, **Patrimoine**) ou par membre, revenez au jour actuel via **« Aujourd'hui »**, et touchez n'importe quelle date pour voir ses opérations, pointer (`✓`) ou ajouter une dépense.
 * **Courbe de trésorerie (Cycle & Multi-mois `3 / 6 / 12 mois`) :** visualisez votre solde réalisé et projeté jusqu'à la fin du cycle, ou basculez en 1 tap sur **3 mois**, **6 mois** ou **12 mois** pour anticiper vos grosses échéances (assurances annuelles, impôts, fins de crédits) et détecter à l'avance tout **risque de découvert** (date et montant du point bas).
   * **Revenus variables / salaires non récurrents :** si vous ne cochez pas *récurrent* sur votre salaire, Eparnio estime automatiquement votre revenu mensuel à partir de la **moyenne de vos 3 derniers mois** et vous permet de le **Modifier** en 1 tap pour tester un scénario plus prudent (sans modifier votre budget réel).
+  * **Simuler un impact (« Et si… ? ») :** dépliez le panneau de simulation sous la courbe `3 / 6 / 12 mois` pour tester un **achat ponctuel**, un **crédit/abonnement mensuel** ou un **revenu mensuel** et superposer en direct la courbe pointillée **« Avec simulation »** (avec verdict immédiat en cas de découvert).
 
 ### 4.4. Vue « Patrimoine » (Patrimoine Net)
 * Suivez l'ensemble de vos comptes : **Liquidités**, **Placements**, **Immobilier**, **Crypto** et **Crédits**.
@@ -205,6 +207,7 @@ Ces outils sont disponibles selon vos besoins (notamment en **Mode détaillé** 
 * **Annulation rapide (*Undo* 5 secondes) :** après une suppression ou un pointage (`✓`), un bandeau en bas d'écran vous permet d'**Annuler en 1 tap** pendant 5 secondes.
 * **Mode Hors-Ligne :** consultez votre budget et saisissez vos dépenses même sans réseau (avion, métro) ; tout se synchronise automatiquement dès le retour de la connexion.
 * **Feedback haptique :** de légères vibrations sur mobile confirment vos saisies au pavé numérique et vos pointages `✓`.
+* **Gestes tactiles natifs (Swipe) :** glissez une ligne de revenu ou de dépense fixe **vers la droite** pour la pointer `✓` en un geste, et glissez **à gauche ou à droite** sur la pilule du mois (`< Mois Année >`) pour changer de période au pouce.
 * **Langue & Thème (`Mon profil`, avatar en haut à gauche) :**
   * Basculez entre **Français** et **English** en 1 tap (interface, dates, montants, dictée vocale, PDF et e-mails s'adaptent instantanément).
   * Choisissez le thème **Clair** ou **Sombre** et votre **onglet d'ouverture par défaut**.

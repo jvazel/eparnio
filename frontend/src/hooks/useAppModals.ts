@@ -89,7 +89,6 @@ export function useAppModals() {
   const [calculatorBudget, setCalculatorBudget] = useState<BudgetSpace | null>(null);
   const [isClosingWizardOpen, setIsClosingWizardOpen] = useState(false);
   const [isCsvImportOpen, setIsCsvImportOpen] = useState(false);
-  const [isBalanceReconcileOpen, setIsBalanceReconcileOpen] = useState(false);
   const [isWeeklyDigestOpen, setIsWeeklyDigestOpen] = useState(false);
 
   const closeAllOverlays = useCallback(() => {
@@ -112,7 +111,6 @@ export function useAppModals() {
     setCalculatorBudget(null);
     setIsClosingWizardOpen(false);
     setIsCsvImportOpen(false);
-    setIsBalanceReconcileOpen(false);
     setIsWeeklyDigestOpen(false);
   }, []);
 
@@ -159,8 +157,6 @@ export function useAppModals() {
     setIsClosingWizardOpen,
     isCsvImportOpen,
     setIsCsvImportOpen,
-    isBalanceReconcileOpen,
-    setIsBalanceReconcileOpen,
     isWeeklyDigestOpen,
     setIsWeeklyDigestOpen,
     closeAllOverlays

@@ -1,9 +1,11 @@
-import { Check, Pin, Plus, RotateCcw, Sparkles, Zap } from 'lucide-react';
+import { useQuery } from '@tanstack/react-query';
+import { AlertTriangle, CalendarClock, Check, Pin, Plus, RotateCcw, Sparkles, Zap } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { BottomSheet } from '../../components/ui/BottomSheet';
 import { Button } from '../../components/ui/Button';
 import { Card } from '../../components/ui/Card';
 import { getLanguage, useTranslation } from '../../i18n';
+import { fetchCashFlowForecast, formatDateKeyDDMMYYYY } from '../../services/calendar.service';
 import type { EnvelopeItem, PeriodAnalytics, QuickTemplateItem } from '../../types/budget.types';
 import { formatCurrency } from '../../utils/format';
 import { getNextUpcomingFixedCharge, selectTopDailyEnvelopes } from '../../utils/todayView';
@@ -25,6 +27,8 @@ export interface BudgetTodayViewProps {
   onUndoInstantQuickAdd?: (transactionId: string) => Promise<void> | void;
   onOpenQuickAdd?: () => void;
   onGoToSynthese?: () => void;
+  budgetId?: string;
+  onGoToCalendar?: () => void;
 }
 
 export function BudgetTodayView({
@@ -40,11 +44,37 @@ export function BudgetTodayView({
   onInstantQuickAdd,
   onUndoInstantQuickAdd,
   onOpenQuickAdd,
-  onGoToSynthese
+  onGoToSynthese,
+  budgetId,
+  onGoToCalendar
 }: BudgetTodayViewProps) {
   const { t } = useTranslation('budget');
   const { t: tCommon } = useTranslation('common');
+  const { t: tTools } = useTranslation('budgetToolsDomain');
   const isEn = getLanguage() === 'en';
+
+  const { data: forecast3m } = useQuery({
+    queryKey: ['cashflow-forecast', budgetId, 3, 'all', undefined],
+    queryFn: () => fetchCashFlowForecast(budgetId!, 3),
+    enabled: Boolean(budgetId),
+    staleTime: 5 * 60_000,
+  });
+
+  const upcomingMajorEvent30d = useMemo(() => {
+    if (!forecast3m?.majorEvents?.length) return null;
+    const startMs = Date.parse(`${forecast3m.startDateKey}T00:00:00Z`);
+    if (Number.isNaN(startMs)) return null;
+    const limitMs = startMs + 30 * 86_400_000;
+    return (
+      forecast3m.majorEvents.find((ev) => {
+        if (ev.kind !== 'periodic') return false;
+        const evMs = Date.parse(`${ev.dateKey}T00:00:00Z`);
+        return !Number.isNaN(evMs) && evMs >= startMs && evMs <= limitMs;
+      }) ?? null
+    );
+  }, [forecast3m]);
+
+  const hasOverdraftRisk = Boolean(forecast3m && forecast3m.minBalanceWithVariables < 0);
   const [isPinSheetOpen, setIsPinSheetOpen] = useState(false);
   const [draftPinned, setDraftPinned] = useState<string[]>(pinnedEnvelopeNames);
   const [isSavingPins, setIsSavingPins] = useState(false);
@@ -147,6 +177,53 @@ export function BudgetTodayView({
   return (
     <>
       <div className="space-y-3">
+        {/* Alerte préventive de trésorerie (découvert ou échéance majeure <= 30j) */}
+        {forecast3m && (hasOverdraftRisk || upcomingMajorEvent30d) && (
+          <div
+            role="alert"
+            className={`flex items-center justify-between gap-2.5 rounded-2xl border px-3.5 py-2.5 text-xs ${
+              hasOverdraftRisk
+                ? 'border-red-200/80 bg-red-50/90 text-red-800 dark:border-red-900/60 dark:bg-red-950/40 dark:text-red-200'
+                : 'border-amber-200/80 bg-amber-50/90 text-amber-900 dark:border-amber-900/60 dark:bg-amber-950/40 dark:text-amber-200'
+            }`}
+          >
+            <div className="flex items-start gap-2 min-w-0">
+              {hasOverdraftRisk ? (
+                <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5 text-red-500" aria-hidden="true" />
+              ) : (
+                <CalendarClock className="h-4 w-4 shrink-0 mt-0.5 text-amber-600" aria-hidden="true" />
+              )}
+              <p className="font-semibold leading-snug">
+                {hasOverdraftRisk
+                  ? tTools('todayForecastOverdraftTitle', {
+                      amount: formatCurrency(forecast3m.minBalanceWithVariables),
+                      date: formatDateKeyDDMMYYYY(forecast3m.minBalanceWithVariablesDate),
+                    })
+                  : upcomingMajorEvent30d
+                    ? tTools('todayForecastMajorEventTitle', {
+                        label: `${upcomingMajorEvent30d.emoji} ${upcomingMajorEvent30d.label}`,
+                        amount: formatCurrency(upcomingMajorEvent30d.amount),
+                        date: formatDateKeyDDMMYYYY(upcomingMajorEvent30d.dateKey),
+                      })
+                    : null}
+              </p>
+            </div>
+            {onGoToCalendar && (
+              <button
+                type="button"
+                onClick={onGoToCalendar}
+                className={`shrink-0 rounded-xl px-2.5 py-1.5 text-[11px] font-bold transition-colors ${
+                  hasOverdraftRisk
+                    ? 'bg-red-600 text-white hover:bg-red-700'
+                    : 'bg-amber-600 text-white hover:bg-amber-700'
+                }`}
+              >
+                {tTools('todayForecastViewCurveBtn')}
+              </button>
+            )}
+          </div>
+        )}
+
         {/* Bloc 1 — Hero Aujourd'hui */}
         <Card className="bg-gradient-to-br from-violet-600 via-indigo-600 to-blue-600 text-white border-0 shadow-md">
           <div className="flex items-start justify-between gap-2">

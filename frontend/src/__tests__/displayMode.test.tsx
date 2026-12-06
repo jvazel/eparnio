@@ -116,7 +116,6 @@ describe('Mode essentiel / Mode détaillé (Étape 63)', () => {
         analytics={mockAnalytics}
         budgetViewMode="essential"
         onOpenCsvImport={vi.fn()}
-        onOpenBalanceReconcile={vi.fn()}
         onOpenMonthClosing={vi.fn()}
         onExportCsv={vi.fn()}
         onExportPdf={vi.fn()}
@@ -150,7 +149,6 @@ describe('Mode essentiel / Mode détaillé (Étape 63)', () => {
         analytics={mockAnalytics}
         budgetViewMode="advanced"
         onOpenCsvImport={vi.fn()}
-        onOpenBalanceReconcile={vi.fn()}
       />
     );
 
