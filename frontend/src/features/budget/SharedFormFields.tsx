@@ -2,6 +2,7 @@ import { Calendar, Check } from 'lucide-react';
 import { useId, useState } from 'react';
 import { sanitizeTypedAmount } from '../../components/ui/NumericKeypad';
 import type { BudgetMember } from '../../types/budget.types';
+import { translate } from '../../i18n';
 import { formatFullDate } from '../../utils/format';
 
 export const CREATION_COLOR_SWATCHES = [
@@ -279,7 +280,9 @@ export function ColorSwatchPicker({
 }: ColorSwatchPickerProps) {
   return (
     <div className="rounded-2xl border border-slate-100 bg-white px-4 py-3 shadow-card dark:border-slate-800 dark:bg-slate-900">
-      <p className="mb-2.5 text-sm font-semibold text-slate-900 dark:text-slate-50">Couleur de l’icône</p>
+      <p className="mb-2.5 text-sm font-semibold text-slate-900 dark:text-slate-50">
+        {translate('common.a11y.iconColorHeading')}
+      </p>
       <div className="grid grid-cols-6 gap-1 sm:flex sm:flex-wrap sm:items-center sm:justify-between">
         {swatches.map((swatch) => {
           const isSelected = selectedColor.toLowerCase() === swatch.toLowerCase();

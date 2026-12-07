@@ -29,7 +29,59 @@ export const en: DeepString<TranslationSchema> = {
       previousMonth: 'Previous month',
       nextMonth: 'Next month',
       loading: 'Loading period',
-      closed: 'Closed'
+      closed: 'Closed',
+      choosePeriod: 'Choose a period',
+      choosePeriodAria: 'Choose period ({{label}})',
+      previousYear: 'Previous year',
+      nextYear: 'Next year',
+      backToCurrentMonth: 'Back to current month'
+    },
+    quickDate: {
+      groupAria: 'Expense date',
+      today: 'Today',
+      yesterday: 'Yesterday',
+      other: 'Other',
+      pickOtherAria: 'Choose another date'
+    },
+    keypad: {
+      operatorAria: 'Operator {{op}}',
+      backspaceAria: 'Delete a digit',
+      digitAria: 'Digit {{key}}',
+      groupAria: 'Numeric keypad'
+    },
+    a11y: {
+      recurringItem: 'Recurring item',
+      editIconColor: 'Edit icon and color',
+      fixedChargeType: 'Fixed expense type',
+      incomeRecurrence: 'Income recurrence',
+      fixedChargesHistory: 'Fixed expenses history',
+      fixedChargesViewMode: 'Fixed expenses view mode',
+      targetSavingsGoal: 'Target savings goal',
+      iconColorHeading: 'Icon color',
+      savingsProject: 'Savings goal',
+      editGoal: 'Edit goal',
+      deleteGoal: 'Delete goal',
+      recurringContribution: 'Recurring contribution',
+      filterActivityFeed: 'Filter activity feed',
+      calendarSpendIntensity: 'Spending intensity',
+      calendarOverdue: 'Overdue'
+    },
+    applePayGuide: {
+      title: 'Automate with Apple Pay',
+      heroTitle: '90% of bank-sync convenience, 0 credentials shared',
+      heroDesc:
+        'Whenever you pay with Apple Pay, your iPhone opens Eparnio pre-filled with the amount and merchant. Just confirm in 1 tap!',
+      linkHeading: 'Your Quick-Add link',
+      copied: 'Copied!',
+      copyLink: 'Copy link',
+      testButton: 'Test',
+      iosHeading: 'iPhone setup (iOS Shortcuts — 1 min)',
+      step1: 'Open the Shortcuts app → Automation tab → +.',
+      step2: 'Choose Transaction (Apple Pay / Wallet) then Run Immediately.',
+      step3: 'Add the Open URLs action and paste the link above.',
+      step4: 'Insert the Amount variable after amount= and Merchant after label=.',
+      androidNote:
+        'On Android: you can also share a bank SMS directly to Eparnio from the Share menu, or long-press the Eparnio icon → Quick expense.'
     },
     pwa: {
       offline: 'Offline mode',
@@ -118,7 +170,14 @@ export const en: DeepString<TranslationSchema> = {
       emptyStatus: 'Add your monthly income to start your Zero-Based Budget.',
       balancedStatus: 'Perfect! Every euro has a clear job (0 € left).',
       overAllocatedStatus: 'Your planned budget exceeds your income by {{amount}}.',
-      pendingStatus: 'Assign every euro to an expense, envelope, or savings goal.'
+      pendingStatus: 'Assign every euro to an expense, envelope, or savings goal.',
+      heading: 'Left to assign',
+      overAllocatedBadge: 'Over-allocated',
+      adjustEnvelopes: 'Adjust envelopes',
+      adjustFixed: 'Adjust fixed expenses',
+      adjustSavings: 'Adjust savings',
+      assignEnvelopeError: 'Unable to assign this surplus right now. Please try again.',
+      assignGoalError: 'Unable to transfer this surplus to the goal. Please try again.'
     }
   },
   envelopes: {

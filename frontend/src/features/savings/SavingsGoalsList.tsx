@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { useTranslation } from '../../i18n';
+import { translate, useTranslation } from '../../i18n';
 import { fetchBudgetNetWorth } from '../../services/netWorth.service';
 import {
   ArrowDownLeft,
@@ -12,8 +12,9 @@ import {
   StickyNote,
   Trash2
 } from 'lucide-react';
-import { useId, useMemo, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { Button } from '../../components/ui/Button';
+import { triggerHaptic } from '../../utils/haptics';
 import { GoalForecastSheet } from './GoalForecastSheet';
 import { computeSinkingFundInfo } from './sinkingFund';
 import { Card } from '../../components/ui/Card';
@@ -76,8 +77,23 @@ export function SavingsGoalCard({
   const [confirmingContribId, setConfirmingContribId] = useState<string | null>(null);
   const [confirmingWithdrawalId, setConfirmingWithdrawalId] = useState<string | null>(null);
   const [isBusy, setIsBusy] = useState(false);
+  const [isCelebratingGoal, setIsCelebratingGoal] = useState(false);
   const accordionId = useId();
   const withdrawals = goal.withdrawals ?? [];
+  const isGoalCompleted = goal.targetAmount > 0 && goal.currentAmount >= goal.targetAmount;
+  const prevGoalCompletedRef = useRef(isGoalCompleted);
+
+  useEffect(() => {
+    const wasCompleted = prevGoalCompletedRef.current;
+    prevGoalCompletedRef.current = isGoalCompleted;
+    if (!wasCompleted && isGoalCompleted) {
+      triggerHaptic('success');
+      setIsCelebratingGoal(true);
+      const timer = window.setTimeout(() => setIsCelebratingGoal(false), 1600);
+      return () => window.clearTimeout(timer);
+    }
+    return undefined;
+  }, [isGoalCompleted]);
 
   const pastelTheme = resolvePastelTheme(goal.color);
   const monthlyTotal = useMemo(
@@ -125,7 +141,9 @@ export function SavingsGoalCard({
   };
 
   return (
-    <Card className="relative space-y-3">
+    <Card
+      className={`relative space-y-3 ${isCelebratingGoal ? 'animate-eparnio-celebrate ring-2 ring-emerald-400/70' : ''}`.trim()}
+    >
       <div className="flex items-start justify-between gap-3">
         <div className="flex min-w-0 items-center gap-3">
           <span
@@ -178,7 +196,9 @@ export function SavingsGoalCard({
                 })()}
               </div>
             ) : (
-              <p className="text-xs font-medium text-slate-400">Projet d’épargne</p>
+              <p className="text-xs font-medium text-slate-400">
+                {translate('common.a11y.savingsProject')}
+              </p>
             )}
           </div>
         </div>
@@ -214,7 +234,7 @@ export function SavingsGoalCard({
                 className="flex min-h-11 w-full items-center gap-2.5 rounded-xl px-3 text-left text-xs font-semibold text-slate-700 hover:bg-slate-50"
               >
                 <Pencil className="h-4 w-4 text-slate-500" aria-hidden="true" />
-                <span>Modifier l’objectif</span>
+                <span>{translate('common.a11y.editGoal')}</span>
               </button>
               <button
                 type="button"
@@ -226,7 +246,7 @@ export function SavingsGoalCard({
                 className="flex min-h-11 w-full items-center gap-2.5 rounded-xl px-3 text-left text-xs font-semibold text-red-600 hover:bg-red-50"
               >
                 <Trash2 className="h-4 w-4 text-red-500" aria-hidden="true" />
-                <span>Supprimer l’objectif</span>
+                <span>{translate('common.a11y.deleteGoal')}</span>
               </button>
             </div>
           )}
@@ -407,7 +427,7 @@ export function SavingsGoalCard({
                         {contribution.isRecurring && (
                           <RefreshCw
                             className="h-3 w-3 shrink-0 text-violet-500"
-                            aria-label="Versement récurrent"
+                            aria-label={translate('common.a11y.recurringContribution')}
                           />
                         )}
                       </div>

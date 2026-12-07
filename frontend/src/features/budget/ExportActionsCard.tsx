@@ -65,8 +65,11 @@ export function ExportActionsCard({
     }
   };
 
+  const hasReports = Boolean(onExportCsv || onExportPdf || onExportAnnualPdf);
+  const hasBackup = Boolean(onExportJson || onImportJson);
+
   const content = (
-    <div className="space-y-3">
+    <div className="space-y-3.5">
       <div>
         <div className="flex items-center gap-1.5">
           <ShieldCheck className="h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
@@ -75,7 +78,11 @@ export function ExportActionsCard({
         <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">{resolvedSubtitle}</p>
       </div>
 
-      <div className="space-y-2">
+      {hasReports ? (
+        <div className="space-y-2">
+          <p className="px-1 text-[11px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
+            {t('exportReportsHeading')}
+          </p>
         {onExportCsv ? (
           <button
             type="button"
@@ -138,8 +145,15 @@ export function ExportActionsCard({
             </span>
           </button>
         ) : null}
+        </div>
+      ) : null}
 
-        {onExportJson ? (
+      {hasBackup ? (
+        <div className="space-y-2">
+          <p className="px-1 text-[11px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
+            {t('exportBackupHeading')}
+          </p>
+          {onExportJson ? (
           <button
             type="button"
             disabled={busyKind !== null}
@@ -176,7 +190,8 @@ export function ExportActionsCard({
             </span>
           </button>
         ) : null}
-      </div>
+        </div>
+      ) : null}
 
       {statusMessage ? (
         <p

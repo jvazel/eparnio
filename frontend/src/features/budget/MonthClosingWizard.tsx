@@ -4,7 +4,7 @@ import { BottomSheet } from '../../components/ui/BottomSheet';
 import { Button } from '../../components/ui/Button';
 import { StoryDeck, type StorySlide } from '../../components/ui/StoryDeck';
 import { formatAmountToKeypadString, parseAmountString, sanitizeTypedAmount } from '../../components/ui/NumericKeypad';
-import { useTranslation } from '../../i18n';
+import { translate, useTranslation } from '../../i18n';
 import type {
   CloseEnvelopeAction,
   CloseEnvelopeDecisionPayload,
@@ -500,7 +500,7 @@ export function MonthClosingWizard({
 
           {storyBulkAction === 'transfer_to_goal' && goals.length > 0 && (
             <select
-              aria-label="Objectif d'épargne cible"
+              aria-label={translate('common.a11y.targetSavingsGoal')}
               value={storyBulkGoalId || goals[0]?.id || ''}
               onChange={(event) =>
                 applyGlobalSurplusDecision('transfer_to_goal', event.target.value)

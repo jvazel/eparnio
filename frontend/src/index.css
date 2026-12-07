@@ -198,11 +198,36 @@ dialog.eparnio-sheet[open]::backdrop {
   animation: eparnio-overlay-in 200ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
+/* Célébration subtile Base Zéro (0 €) & objectif d'épargne atteint (Étape 133) */
+@keyframes eparnio-celebrate {
+  0% {
+    transform: scale(0.97);
+    box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.35);
+  }
+  50% {
+    transform: scale(1.015);
+    box-shadow: 0 0 0 8px rgba(16, 185, 129, 0);
+  }
+  100% {
+    transform: scale(1);
+    box-shadow: 0 0 0 0 rgba(16, 185, 129, 0);
+  }
+}
+
+.animate-eparnio-celebrate {
+  animation: eparnio-celebrate 520ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
 @media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto !important;
+  }
+
   .animate-eparnio-fade-in,
   .animate-eparnio-sheet-up,
   .animate-eparnio-page-push,
-  .animate-eparnio-overlay-in {
+  .animate-eparnio-overlay-in,
+  .animate-eparnio-celebrate {
     animation: none;
   }
 

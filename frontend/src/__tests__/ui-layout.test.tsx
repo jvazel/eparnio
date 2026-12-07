@@ -363,7 +363,7 @@ describe('Non-régression du Thème Clair par défaut (Light Mode)', () => {
     const nav = screen.getByRole('navigation', { name: 'Navigation principale' });
     expect(nav).toHaveClass('bg-white', 'border-slate-100');
     expect(screen.getByRole('button', { name: 'Enveloppes' })).toHaveClass('text-[#7C3AED]');
-    expect(screen.getByRole('button', { name: 'Revenus' })).toHaveClass('text-slate-400');
+    expect(screen.getByRole('button', { name: 'Revenus' })).toHaveClass('text-slate-500');
 
     const fab = screen.getByRole('button', { name: 'Ajouter dans Dépenses variables' });
     expect(fab).toHaveClass('bg-[#1D7DFA]', 'text-white');

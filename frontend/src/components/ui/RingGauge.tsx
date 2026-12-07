@@ -1,4 +1,5 @@
 import { formatCurrency } from '../../utils/format';
+import { AnimatedAmount } from './AnimatedAmount';
 
 export interface RingGaugeProps {
   value: number;
@@ -63,18 +64,16 @@ export function RingGauge({
             className="transition-[stroke-dashoffset,stroke] duration-500 ease-out"
           />
         </svg>
-        <span
-          data-sensitive-amount="true"
-          className={`absolute px-3 text-center text-xl font-bold tabular-nums transition-colors duration-300 ${
+        <AnimatedAmount
+          value={value}
+          className={`absolute px-3 text-center text-xl font-bold transition-colors duration-300 ${
             value < 0
               ? accentColor === '#10B981'
                 ? 'text-emerald-600 dark:text-emerald-400'
                 : 'text-red-500'
               : 'text-slate-900 dark:text-slate-50'
           }`}
-        >
-          {formatCurrency(value)}
-        </span>
+        />
       </div>
     </div>
   );

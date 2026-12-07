@@ -23,7 +23,59 @@ export const fr = {
       previousMonth: 'Mois précédent',
       nextMonth: 'Mois suivant',
       loading: 'Chargement de la période',
-      closed: 'Clôturé'
+      closed: 'Clôturé',
+      choosePeriod: 'Choisir une période',
+      choosePeriodAria: 'Choisir une période ({{label}})',
+      previousYear: 'Année précédente',
+      nextYear: 'Année suivante',
+      backToCurrentMonth: 'Revenir au mois actuel'
+    },
+    quickDate: {
+      groupAria: 'Date de la dépense',
+      today: 'Aujourd’hui',
+      yesterday: 'Hier',
+      other: 'Autre',
+      pickOtherAria: 'Choisir une autre date'
+    },
+    keypad: {
+      operatorAria: 'Opérateur {{op}}',
+      backspaceAria: 'Effacer un chiffre',
+      digitAria: 'Chiffre {{key}}',
+      groupAria: 'Pavé numérique'
+    },
+    a11y: {
+      recurringItem: 'Élément récurrent',
+      editIconColor: "Modifier l'icône et la couleur",
+      fixedChargeType: 'Type de dépense fixe',
+      incomeRecurrence: 'Récurrence du revenu',
+      fixedChargesHistory: 'Historique des dépenses fixes',
+      fixedChargesViewMode: 'Mode d’affichage des dépenses fixes',
+      targetSavingsGoal: "Objectif d'épargne cible",
+      iconColorHeading: 'Couleur de l’icône',
+      savingsProject: 'Projet d’épargne',
+      editGoal: 'Modifier l’objectif',
+      deleteGoal: 'Supprimer l’objectif',
+      recurringContribution: 'Versement récurrent',
+      filterActivityFeed: "Filtrer le fil d'activité",
+      calendarSpendIntensity: 'Intensité dépenses',
+      calendarOverdue: 'En retard'
+    },
+    applePayGuide: {
+      title: 'Automatiser avec Apple Pay',
+      heroTitle: '90 % du confort bancaire, 0 identifiant partagé',
+      heroDesc:
+        'À chaque paiement Apple Pay, votre iPhone ouvre Eparnio pré-rempli avec le montant et le marchand. Il ne reste qu’à valider en 1 tap !',
+      linkHeading: 'Votre lien Quick-Add',
+      copied: 'Copié !',
+      copyLink: 'Copier le lien',
+      testButton: 'Tester',
+      iosHeading: 'Configuration iPhone (Raccourcis iOS — 1 min)',
+      step1: 'Ouvrez l’app Raccourcis → onglet Automatisation → +.',
+      step2: 'Choisissez Transaction (Apple Pay / Wallet) puis Exécuter immédiatement.',
+      step3: 'Ajoutez l’action Ouvrir des URL et collez le lien ci-dessus.',
+      step4: 'Insérez les variables Montant après amount= et Commerçant après label=.',
+      androidNote:
+        'Sur Android : vous pouvez aussi partager directement un SMS bancaire vers Eparnio depuis le menu Partager, ou faire un appui long sur l’icône Eparnio → Dépense rapide.'
     },
     pwa: {
       offline: 'Mode hors-ligne',
@@ -113,7 +165,14 @@ export const fr = {
       emptyStatus: 'Ajoutez vos revenus du mois pour démarrer votre Budget Base Zéro.',
       balancedStatus: 'Parfait ! Chaque euro du mois a un rôle précis (0 € restant).',
       overAllocatedStatus: 'Vos prévisions dépassent vos revenus de {{amount}}.',
-      pendingStatus: 'Attribuez chaque euro à une dépense, enveloppe ou épargne.'
+      pendingStatus: 'Attribuez chaque euro à une dépense, enveloppe ou épargne.',
+      heading: 'Restant à répartir',
+      overAllocatedBadge: 'Sur-allocation',
+      adjustEnvelopes: 'Ajuster les enveloppes',
+      adjustFixed: 'Ajuster les charges fixes',
+      adjustSavings: 'Ajuster l’épargne',
+      assignEnvelopeError: 'Impossible d’affecter ce reliquat pour le moment. Réessayez.',
+      assignGoalError: 'Impossible de verser ce reliquat sur l’objectif. Réessayez.'
     }
   },
   envelopes: {

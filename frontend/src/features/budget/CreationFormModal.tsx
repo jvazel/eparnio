@@ -1,7 +1,7 @@
 import { RefreshCw, Trash2 } from 'lucide-react';
 import { resolvePastelTheme } from '../../components/ui/PastelEnvelopeCard';
 import { type FormEvent, useEffect, useId, useMemo, useState } from 'react';
-import { useTranslation } from '../../i18n';
+import { translate, useTranslation } from '../../i18n';
 import { triggerHaptic } from '../../utils/haptics';
 import { BottomSheet } from '../../components/ui/BottomSheet';
 import { Button } from '../../components/ui/Button';
@@ -526,7 +526,7 @@ export function CreationFormModal({
                 type="button"
                 onClick={() => setIsAppearanceOpen((prev) => !prev)}
                 aria-expanded={isAppearanceOpen}
-                aria-label="Modifier l'icône et la couleur"
+                aria-label={translate('common.a11y.editIconColor')}
                 className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border-2 bg-slate-50 text-xl transition-transform active:scale-95 dark:bg-slate-800"
                 style={{ borderColor: color }}
               >
@@ -571,7 +571,7 @@ export function CreationFormModal({
                 </div>
                 <div
                   role="group"
-                  aria-label="Type de dépense fixe"
+                  aria-label={translate('common.a11y.fixedChargeType')}
                   className="grid grid-cols-2 gap-1 rounded-xl bg-slate-100 p-1 dark:bg-slate-800"
                 >
                   <button
@@ -673,7 +673,7 @@ export function CreationFormModal({
                 </div>
                 <div
                   role="group"
-                  aria-label="Récurrence du revenu"
+                  aria-label={translate('common.a11y.incomeRecurrence')}
                   className="grid grid-cols-2 gap-1 rounded-xl bg-slate-100 p-1 dark:bg-slate-800"
                 >
                   <button

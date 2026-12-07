@@ -7,6 +7,7 @@ import {
   getRecurrenceFrequencyLabel
 } from '../../features/budget/recurrence';
 import type { EnvelopeItem } from '../../types/budget.types';
+import { translate } from '../../i18n';
 import { formatCurrency, formatFullDate } from '../../utils/format';
 
 export interface CheckableListCardProps {
@@ -203,7 +204,7 @@ export function CheckableListCard({
           <span
             className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-slate-50 text-slate-400 dark:bg-slate-800 dark:text-slate-300"
             title={recurrenceTitle}
-            aria-label="Élément récurrent"
+            aria-label={translate('common.a11y.recurringItem')}
           >
             <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
           </span>

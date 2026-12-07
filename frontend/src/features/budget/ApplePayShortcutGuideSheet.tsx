@@ -2,6 +2,7 @@ import { Check, Copy, ExternalLink, Smartphone } from 'lucide-react';
 import { useState } from 'react';
 import { BottomSheet } from '../../components/ui/BottomSheet';
 import { Button } from '../../components/ui/Button';
+import { useTranslation } from '../../i18n';
 
 export interface ApplePayShortcutGuideSheetProps {
   isOpen: boolean;
@@ -18,6 +19,7 @@ export function ApplePayShortcutGuideSheet({
   onClose,
   onTestShortcut
 }: ApplePayShortcutGuideSheetProps) {
+  const { t } = useTranslation('common');
   const [copied, setCopied] = useState(false);
 
   const origin =
@@ -40,7 +42,7 @@ export function ApplePayShortcutGuideSheet({
     <BottomSheet
       isOpen={isOpen}
       onClose={onClose}
-      title="Automatiser avec Apple Pay"
+      title={t('applePayGuide.title')}
     >
       <div className="space-y-4 pb-2">
         <div className="rounded-2xl border border-violet-200/80 bg-violet-50/70 p-3.5 dark:border-violet-900/60 dark:bg-violet-950/40">
@@ -50,18 +52,17 @@ export function ApplePayShortcutGuideSheet({
               aria-hidden="true"
             />
             <p className="text-xs font-bold text-violet-900 dark:text-violet-100">
-              90 % du confort bancaire, 0 identifiant partagé
+              {t('applePayGuide.heroTitle')}
             </p>
           </div>
           <p className="mt-1 text-xs leading-relaxed text-violet-800/90 dark:text-violet-200/90">
-            À chaque paiement Apple Pay, votre iPhone ouvre Eparnio pré-rempli avec le montant
-            et le marchand. Il ne reste qu’à valider en 1 tap !
+            {t('applePayGuide.heroDesc')}
           </p>
         </div>
 
         <div className="space-y-2 rounded-2xl border border-slate-200 bg-slate-50 p-3.5 dark:border-slate-700 dark:bg-slate-800/60">
           <p className="text-xs font-semibold text-slate-700 dark:text-slate-200">
-            Votre lien Quick-Add
+            {t('applePayGuide.linkHeading')}
           </p>
           <p className="break-all rounded-xl bg-white px-3 py-2 font-mono text-[11px] text-slate-800 dark:bg-slate-900 dark:text-slate-100">
             {templateUrl}
@@ -78,12 +79,12 @@ export function ApplePayShortcutGuideSheet({
               {copied ? (
                 <>
                   <Check className="h-4 w-4" aria-hidden="true" />
-                  Copié !
+                  {t('applePayGuide.copied')}
                 </>
               ) : (
                 <>
                   <Copy className="h-4 w-4" aria-hidden="true" />
-                  Copier le lien
+                  {t('applePayGuide.copyLink')}
                 </>
               )}
             </Button>
@@ -98,7 +99,7 @@ export function ApplePayShortcutGuideSheet({
                 }}
               >
                 <ExternalLink className="h-4 w-4" aria-hidden="true" />
-                Tester
+                {t('applePayGuide.testButton')}
               </Button>
             ) : null}
           </div>
@@ -106,31 +107,18 @@ export function ApplePayShortcutGuideSheet({
 
         <div className="space-y-2 rounded-2xl border border-slate-200 bg-white p-3.5 dark:border-slate-800 dark:bg-slate-900">
           <p className="text-xs font-bold text-slate-900 dark:text-slate-50">
-            Configuration iPhone (Raccourcis iOS — 1 min)
+            {t('applePayGuide.iosHeading')}
           </p>
           <ol className="list-decimal space-y-1.5 pl-4 text-xs leading-relaxed text-slate-600 dark:text-slate-300">
-            <li>
-              Ouvrez l’app <strong>Raccourcis</strong> → onglet <strong>Automatisation</strong> →{' '}
-              <strong>+</strong>.
-            </li>
-            <li>
-              Choisissez <strong>Transaction</strong> (Apple Pay / Wallet) puis{' '}
-              <strong>Exécuter immédiatement</strong>.
-            </li>
-            <li>
-              Ajoutez l’action <strong>Ouvrir des URL</strong> et collez le lien ci-dessus.
-            </li>
-            <li>
-              Insérez les variables <strong>Montant</strong> après <code>amount=</code> et{' '}
-              <strong>Commerçant</strong> après <code>label=</code>.
-            </li>
+            <li>{t('applePayGuide.step1')}</li>
+            <li>{t('applePayGuide.step2')}</li>
+            <li>{t('applePayGuide.step3')}</li>
+            <li>{t('applePayGuide.step4')}</li>
           </ol>
         </div>
 
         <p className="text-[11px] leading-relaxed text-slate-500 dark:text-slate-400">
-          <strong>Sur Android :</strong> vous pouvez aussi partager directement un SMS bancaire
-          vers <strong>Eparnio</strong> depuis le menu <em>Partager</em>, ou faire un appui long
-          sur l’icône Eparnio → <em>Dépense rapide</em>.
+          {t('applePayGuide.androidNote')}
         </p>
       </div>
     </BottomSheet>

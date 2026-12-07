@@ -1,5 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { ChevronRight, Database, Layers, Plus, Scale, Settings, Smartphone, Trash2, Users, Zap } from 'lucide-react';
+import { AlertTriangle, Calendar, ChevronRight, Database, LayoutTemplate, Scale, Settings, Smartphone, Trash2, Users, Zap } from 'lucide-react';
 import { type FormEvent, useEffect, useState } from 'react';
 import { BottomSheet } from '../../components/ui/BottomSheet';
 import { Button } from '../../components/ui/Button';
@@ -111,6 +111,34 @@ export function BudgetSettingsSheet({
 
   const currentBudget = activeBudgetState ?? budget;
   const isOwner = Boolean(currentBudget && currentUserId && currentBudget.ownerId === currentUserId);
+  const isDirty =
+    mode === 'create'
+      ? Boolean(name.trim())
+      : Boolean(
+          currentBudget &&
+            (name.trim() !== currentBudget.name.trim() ||
+              budgetStartDay !== currentBudget.budgetStartDay)
+        );
+
+  const cyclePreviewText =
+    budgetStartDay === 1
+      ? t('settingsCyclePreviewFullMonth')
+      : t('settingsCyclePreview', {
+          start: budgetStartDay,
+          end: budgetStartDay - 1
+        });
+
+  const cycleBadgeText =
+    currentBudget && currentBudget.budgetStartDay === 1
+      ? t('settingsCycleBadgeFullMonth')
+      : currentBudget
+        ? t('settingsCycleBadge', {
+            start: currentBudget.budgetStartDay,
+            end: currentBudget.budgetStartDay - 1
+          })
+        : '';
+
+  const membersCount = currentBudget?.members?.length ?? 0;
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -223,15 +251,6 @@ export function BudgetSettingsSheet({
     }
   };
 
-  const switchToCreateMode = () => {
-    setMode('create');
-    setName('');
-    setType('shared');
-    setBudgetStartDay(1);
-    setError(null);
-    setConfirmDelete(false);
-  };
-
   const hasActiveSubSheet =
     isJsonImportOpen || isTemplatesOpen || isPayeeRulesOpen || isApplePayGuideOpen;
 
@@ -244,6 +263,29 @@ export function BudgetSettingsSheet({
       >
       <div className="space-y-4 pb-2">
         {mode === 'edit' && currentBudget ? (
+          <div className="rounded-2xl border border-violet-100 bg-violet-50/60 px-3.5 py-2.5 dark:border-violet-900/50 dark:bg-violet-950/30">
+            <div className="flex items-center justify-between gap-2">
+              <p className="truncate text-sm font-bold text-slate-900 dark:text-slate-50">
+                {currentBudget.name}
+              </p>
+              <span className="shrink-0 rounded-full bg-white px-2.5 py-0.5 text-[11px] font-semibold text-violet-700 shadow-xs dark:bg-slate-900 dark:text-violet-300">
+                {currentBudget.type === 'shared'
+                  ? `${t('settingsTypeShared')} · ${
+                      membersCount <= 1
+                        ? t('settingsMembersCountOne')
+                        : t('settingsMembersCountMany', { count: membersCount })
+                    }`
+                  : t('settingsTypePersonal')}
+              </span>
+            </div>
+            <p className="mt-1 flex items-center gap-1.5 text-xs text-slate-600 dark:text-slate-300">
+              <Calendar className="h-3.5 w-3.5 shrink-0 text-violet-600 dark:text-violet-400" aria-hidden="true" />
+              <span>{cycleBadgeText}</span>
+            </p>
+          </div>
+        ) : null}
+
+        {mode === 'edit' && currentBudget ? (
           <div
             role="tablist"
             aria-label={t('settingsTabsAria')}
@@ -252,7 +294,14 @@ export function BudgetSettingsSheet({
             {(
               [
                 { id: 'general', label: t('settingsTabGeneral'), icon: Settings },
-                { id: 'members', label: t('settingsTabMembers'), icon: Users },
+                {
+                  id: 'members',
+                  label:
+                    membersCount > 0
+                      ? `${t('settingsTabMembers')} (${membersCount})`
+                      : t('settingsTabMembers'),
+                  icon: Users
+                },
                 { id: 'data', label: t('settingsTabData'), icon: Database }
               ] as const
             ).map(({ id, label, icon: Icon }) => {
@@ -366,6 +415,30 @@ export function BudgetSettingsSheet({
                 onChange={(e) => setBudgetStartDay(Number(e.target.value))}
                 className="min-h-11 w-full rounded-xl border border-slate-200 bg-white px-3.5 text-sm font-bold tabular-nums text-slate-900 focus:border-violet-500 focus:outline-none focus:ring-2 focus:ring-violet-200 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-50"
               />
+              <div className="mt-2 flex flex-wrap gap-1.5">
+                {[1, 25, 27, 28].map((presetDay) => {
+                  const isActive = budgetStartDay === presetDay;
+                  return (
+                    <button
+                      key={presetDay}
+                      type="button"
+                      onClick={() => setBudgetStartDay(presetDay)}
+                      className={`min-h-8 rounded-full px-3 text-xs font-semibold transition-colors ${
+                        isActive
+                          ? 'bg-violet-600 text-white shadow-xs dark:bg-violet-500'
+                          : 'border border-slate-200 bg-white text-slate-600 hover:border-violet-300 hover:text-violet-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:border-violet-500'
+                      }`}
+                    >
+                      {presetDay === 1 ? t('settingsQuickStartDayFirst') : String(presetDay)}
+                    </button>
+                  );
+                })}
+              </div>
+              {Number.isInteger(budgetStartDay) && budgetStartDay >= 1 && budgetStartDay <= 31 ? (
+                <p className="mt-1.5 text-xs text-slate-500 dark:text-slate-400">
+                  {cyclePreviewText}
+                </p>
+              ) : null}
             </div>
 
             {error ? (
@@ -374,7 +447,7 @@ export function BudgetSettingsSheet({
               </p>
             ) : null}
 
-            <Button type="submit" fullWidth disabled={isSaving}>
+            <Button type="submit" fullWidth disabled={isSaving || (mode === 'edit' && !isDirty)}>
               {isSaving
                 ? t('settingsValidating')
                 : mode === 'create'
@@ -386,109 +459,85 @@ export function BudgetSettingsSheet({
 
         {mode === 'edit' && currentBudget && activeSection === 'general' ? (
           <div className="space-y-4">
-            {isAdvancedMode || onOpenCalculator ? (
+            {isAdvancedMode ? (
               <div className="space-y-1.5">
                 <p className="px-1 text-[11px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
                   {t('settingsSmartToolsHeading')}
                 </p>
                 <div className="divide-y divide-slate-100 overflow-hidden rounded-2xl border border-slate-200/80 bg-white dark:divide-slate-800 dark:border-slate-800 dark:bg-slate-900">
-                  {isAdvancedMode ? (
-                    <>
-                      <button
-                        type="button"
-                        onClick={() => setIsTemplatesOpen(true)}
-                        className="flex min-h-14 w-full items-center gap-3 px-3.5 py-2.5 text-left transition-colors hover:bg-slate-50 dark:hover:bg-slate-800/70"
-                      >
-                        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-violet-50 text-violet-600 dark:bg-violet-950/60 dark:text-violet-300">
-                          <Layers className="h-4 w-4" aria-hidden="true" />
-                        </span>
-                        <span className="min-w-0 flex-1">
-                          <span className="block text-sm font-semibold text-slate-900 dark:text-slate-50">
-                            {t('settingsTemplatesTitle')}
-                          </span>
-                          <span className="block truncate text-xs text-slate-500 dark:text-slate-400">
-                            {t('settingsTemplatesSubtitle')}
-                          </span>
-                        </span>
-                        <ChevronRight className="h-4 w-4 shrink-0 text-slate-400" aria-hidden="true" />
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={() => setIsPayeeRulesOpen(true)}
-                        className="flex min-h-14 w-full items-center gap-3 px-3.5 py-2.5 text-left transition-colors hover:bg-slate-50 dark:hover:bg-slate-800/70"
-                      >
-                        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-amber-50 text-amber-600 dark:bg-amber-950/60 dark:text-amber-300">
-                          <Zap className="h-4 w-4" aria-hidden="true" />
-                        </span>
-                        <span className="min-w-0 flex-1">
-                          <span className="block text-sm font-semibold text-slate-900 dark:text-slate-50">
-                            {t('settingsPayeeRulesTitle')}
-                          </span>
-                          <span className="block truncate text-xs text-slate-500 dark:text-slate-400">
-                            {t('settingsPayeeRulesSubtitle')}
-                          </span>
-                        </span>
-                        <ChevronRight className="h-4 w-4 shrink-0 text-slate-400" aria-hidden="true" />
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={() => setIsApplePayGuideOpen(true)}
-                        className="flex min-h-14 w-full items-center gap-3 px-3.5 py-2.5 text-left transition-colors hover:bg-slate-50 dark:hover:bg-slate-800/70"
-                      >
-                        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600 dark:bg-emerald-950/60 dark:text-emerald-300">
-                          <Smartphone className="h-4 w-4" aria-hidden="true" />
-                        </span>
-                        <span className="min-w-0 flex-1">
-                          <span className="block text-sm font-semibold text-slate-900 dark:text-slate-50">
-                            {t('settingsApplePayTitle')}
-                          </span>
-                          <span className="block truncate text-xs text-slate-500 dark:text-slate-400">
-                            {t('settingsApplePaySubtitle')}
-                          </span>
-                        </span>
-                        <ChevronRight className="h-4 w-4 shrink-0 text-slate-400" aria-hidden="true" />
-                      </button>
-                    </>
-                  ) : null}
-
-                  {onOpenCalculator ? (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        onClose();
-                        onOpenCalculator(currentBudget);
-                      }}
-                      className="flex min-h-14 w-full items-center gap-3 px-3.5 py-2.5 text-left transition-colors hover:bg-slate-50 dark:hover:bg-slate-800/70"
-                    >
-                      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-blue-600 dark:bg-blue-950/60 dark:text-blue-300">
-                        <Scale className="h-4 w-4" aria-hidden="true" />
+                  <button
+                    type="button"
+                    onClick={() => setIsTemplatesOpen(true)}
+                    className="flex min-h-14 w-full items-center gap-3 px-3.5 py-2.5 text-left transition-colors hover:bg-slate-50 dark:hover:bg-slate-800/70"
+                  >
+                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-violet-50 text-violet-600 dark:bg-violet-950/60 dark:text-violet-300">
+                      <LayoutTemplate className="h-4 w-4" aria-hidden="true" />
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-sm font-semibold text-slate-900 dark:text-slate-50">
+                        {t('settingsTemplatesTitle')}
                       </span>
-                      <span className="min-w-0 flex-1">
-                        <span className="block text-sm font-semibold text-slate-900 dark:text-slate-50">
-                          {t('settingsCalculatorTitle')}
-                        </span>
-                        <span className="block truncate text-xs text-slate-500 dark:text-slate-400">
-                          {t('settingsCalculatorSubtitle')}
-                        </span>
+                      <span className="block truncate text-xs text-slate-500 dark:text-slate-400">
+                        {t('settingsTemplatesSubtitle')}
                       </span>
-                      <ChevronRight className="h-4 w-4 shrink-0 text-slate-400" aria-hidden="true" />
-                    </button>
-                  ) : null}
+                    </span>
+                    <ChevronRight className="h-4 w-4 shrink-0 text-slate-400" aria-hidden="true" />
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setIsPayeeRulesOpen(true)}
+                    className="flex min-h-14 w-full items-center gap-3 px-3.5 py-2.5 text-left transition-colors hover:bg-slate-50 dark:hover:bg-slate-800/70"
+                  >
+                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-amber-50 text-amber-600 dark:bg-amber-950/60 dark:text-amber-300">
+                      <Zap className="h-4 w-4" aria-hidden="true" />
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-sm font-semibold text-slate-900 dark:text-slate-50">
+                        {t('settingsPayeeRulesTitle')}
+                      </span>
+                      <span className="block truncate text-xs text-slate-500 dark:text-slate-400">
+                        {t('settingsPayeeRulesSubtitle')}
+                      </span>
+                    </span>
+                    <ChevronRight className="h-4 w-4 shrink-0 text-slate-400" aria-hidden="true" />
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setIsApplePayGuideOpen(true)}
+                    className="flex min-h-14 w-full items-center gap-3 px-3.5 py-2.5 text-left transition-colors hover:bg-slate-50 dark:hover:bg-slate-800/70"
+                  >
+                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600 dark:bg-emerald-950/60 dark:text-emerald-300">
+                      <Smartphone className="h-4 w-4" aria-hidden="true" />
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-sm font-semibold text-slate-900 dark:text-slate-50">
+                        {t('settingsApplePayTitle')}
+                      </span>
+                      <span className="block truncate text-xs text-slate-500 dark:text-slate-400">
+                        {t('settingsApplePaySubtitle')}
+                      </span>
+                    </span>
+                    <ChevronRight className="h-4 w-4 shrink-0 text-slate-400" aria-hidden="true" />
+                  </button>
                 </div>
               </div>
             ) : null}
 
-            <div className="space-y-2 pt-1">
-              <Button variant="secondary" fullWidth onClick={switchToCreateMode}>
-                <Plus className="h-4 w-4" aria-hidden="true" />
-                {t('settingsCreateNewSpaceButton')}
-              </Button>
-
-              {canDelete && isOwner ? (
-                confirmDelete ? (
-                  <div className="space-y-2 rounded-2xl border border-red-200 bg-red-50 p-3 dark:border-red-900/60 dark:bg-red-950/40">
+            {canDelete && isOwner ? (
+              <div className="space-y-2 rounded-2xl border border-red-200/80 bg-red-50/50 p-3.5 dark:border-red-900/50 dark:bg-red-950/20">
+                <div className="flex items-center gap-1.5">
+                  <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-red-600 dark:text-red-400" aria-hidden="true" />
+                  <p className="text-[11px] font-bold uppercase tracking-wider text-red-700 dark:text-red-300">
+                    {t('settingsDangerZoneHeading')}
+                  </p>
+                </div>
+                <p className="text-xs text-red-700/80 dark:text-red-300/80">
+                  {t('settingsDangerZoneHint')}
+                </p>
+                {confirmDelete ? (
+                  <div className="space-y-2 pt-1">
                     <p className="text-xs font-semibold text-red-700 dark:text-red-300">
                       {t('settingsConfirmDeletePrompt', { name: currentBudget.name })}
                     </p>
@@ -515,23 +564,51 @@ export function BudgetSettingsSheet({
                     <Trash2 className="h-4 w-4" aria-hidden="true" />
                     {t('settingsDeleteSpaceButton')}
                   </Button>
-                )
-              ) : null}
-            </div>
+                )}
+              </div>
+            ) : null}
           </div>
         ) : null}
 
         {mode === 'edit' && currentBudget && activeSection === 'members' ? (
-          <MembersList
-            members={currentBudget.members}
-            ownerId={currentBudget.ownerId}
-            currentUserId={currentUserId}
-            inviteCode={currentBudget.inviteCode}
-            isBusy={isMemberBusy}
-            onChangeMemberRole={handleChangeMemberRole}
-            onRemoveMember={handleRemoveMember}
-            onRegenerateInvite={handleRegenerateInvite}
-          />
+          <div className="space-y-4">
+            <MembersList
+              members={currentBudget.members}
+              ownerId={currentBudget.ownerId}
+              currentUserId={currentUserId}
+              inviteCode={currentBudget.inviteCode}
+              isBusy={isMemberBusy}
+              onChangeMemberRole={handleChangeMemberRole}
+              onRemoveMember={handleRemoveMember}
+              onRegenerateInvite={handleRegenerateInvite}
+            />
+
+            {onOpenCalculator ? (
+              <div className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white dark:border-slate-800 dark:bg-slate-900">
+                <button
+                  type="button"
+                  onClick={() => {
+                    onClose();
+                    onOpenCalculator(currentBudget);
+                  }}
+                  className="flex min-h-14 w-full items-center gap-3 px-3.5 py-2.5 text-left transition-colors hover:bg-slate-50 dark:hover:bg-slate-800/70"
+                >
+                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-blue-600 dark:bg-blue-950/60 dark:text-blue-300">
+                    <Scale className="h-4 w-4" aria-hidden="true" />
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-sm font-semibold text-slate-900 dark:text-slate-50">
+                      {t('settingsCalculatorTitle')}
+                    </span>
+                    <span className="block truncate text-xs text-slate-500 dark:text-slate-400">
+                      {t('settingsCalculatorSubtitle')}
+                    </span>
+                  </span>
+                  <ChevronRight className="h-4 w-4 shrink-0 text-slate-400" aria-hidden="true" />
+                </button>
+              </div>
+            ) : null}
+          </div>
         ) : null}
 
         {mode === 'edit' && currentBudget && activeSection === 'data' ? (

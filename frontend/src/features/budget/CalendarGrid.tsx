@@ -1,3 +1,4 @@
+import { translate } from '../../i18n';
 import type { CalendarDay, CalendarEvent, CalendarPillar } from '../../services/calendar.service';
 
 interface CalendarGridProps {
@@ -146,7 +147,7 @@ export function CalendarGrid({
       {/* Légende compacte */}
       <div className="mt-3 pt-2.5 border-t border-slate-100 dark:border-slate-700 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-[11px] text-slate-500 dark:text-slate-400">
         <span className="flex items-center gap-1">
-          <span className="w-3 h-2.5 rounded bg-blue-400/30" /> Intensité dépenses
+          <span className="w-3 h-2.5 rounded bg-blue-400/30" /> {translate('common.a11y.calendarSpendIntensity')}
         </span>
         <span className="flex items-center gap-1">
           <span className="w-2 h-2 rounded-full bg-emerald-500" /> Revenu
@@ -155,7 +156,7 @@ export function CalendarGrid({
           <span className="w-2 h-2 rounded-full border border-dashed border-violet-500" /> À venir
         </span>
         <span className="flex items-center gap-1">
-          <span className="w-2.5 h-2.5 rounded border border-orange-400 bg-orange-50/70 dark:bg-orange-950/30" /> En retard
+          <span className="w-2.5 h-2.5 rounded border border-orange-400 bg-orange-50/70 dark:bg-orange-950/30" /> {translate('common.a11y.calendarOverdue')}
         </span>
       </div>
     </div>

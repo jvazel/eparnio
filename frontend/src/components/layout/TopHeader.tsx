@@ -63,7 +63,7 @@ export function TopHeader({
             type="button"
             onClick={onSearchClick}
             aria-label={t('header.searchAria')}
-            className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-white text-slate-900 shadow-card transition-transform active:scale-95 dark:border dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 sm:h-11 sm:w-11"
+            className="inline-flex h-11 w-11 items-center justify-center rounded-full bg-white text-slate-900 shadow-card transition-transform active:scale-95 dark:border dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
           >
             <Search className="h-4 w-4 sm:h-5 sm:w-5" />
           </button>
@@ -75,7 +75,7 @@ export function TopHeader({
             onClick={onTogglePrivacyMode}
             aria-pressed={true}
             aria-label={t('header.showAmountsAria')}
-            className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-violet-300 bg-violet-50 text-violet-700 shadow-card transition-transform active:scale-95 dark:border-violet-500/60 dark:bg-violet-950/60 dark:text-violet-300 sm:h-11 sm:w-11"
+            className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-violet-300 bg-violet-50 text-violet-700 shadow-card transition-transform active:scale-95 dark:border-violet-500/60 dark:bg-violet-950/60 dark:text-violet-300"
           >
             <EyeOff className="h-4 w-4 sm:h-5 sm:w-5" />
           </button>
@@ -86,7 +86,7 @@ export function TopHeader({
             type="button"
             onClick={onActivityClick}
             aria-label={t('header.activityAria')}
-            className="relative inline-flex h-10 w-10 items-center justify-center rounded-full bg-white text-slate-900 shadow-card transition-transform active:scale-95 dark:border dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 sm:h-11 sm:w-11"
+            className="relative inline-flex h-11 w-11 items-center justify-center rounded-full bg-white text-slate-900 shadow-card transition-transform active:scale-95 dark:border dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
           >
             <Bell className="h-4 w-4 sm:h-5 sm:w-5" />
             {hasUnreadActivity && (
@@ -102,7 +102,7 @@ export function TopHeader({
           type="button"
           onClick={onBudgetSwitcherClick}
           aria-label={t('header.switchBudgetAria')}
-          className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-white text-slate-900 shadow-card transition-transform active:scale-95 dark:border dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 sm:h-11 sm:w-11"
+          className="inline-flex h-11 w-11 items-center justify-center rounded-full bg-white text-slate-900 shadow-card transition-transform active:scale-95 dark:border dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
         >
           <Layers className="h-4 w-4 sm:h-5 sm:w-5" aria-hidden="true" />
         </button>

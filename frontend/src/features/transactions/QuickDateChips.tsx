@@ -1,5 +1,6 @@
 import { Calendar } from 'lucide-react';
 import { useState } from 'react';
+import { useTranslation } from '../../i18n';
 import { formatFullDate } from '../../utils/format';
 
 function toLocalDateStr(date: Date): string {
@@ -19,6 +20,7 @@ export interface QuickDateChipsProps {
  * affichant l'input date natif uniquement lorsque « Autre » est actif.
  */
 export function QuickDateChips({ value, onChange }: QuickDateChipsProps) {
+  const { t } = useTranslation('common');
   const todayStr = toLocalDateStr(new Date());
   const yesterdayDate = new Date();
   yesterdayDate.setDate(yesterdayDate.getDate() - 1);
@@ -34,7 +36,7 @@ export function QuickDateChips({ value, onChange }: QuickDateChipsProps) {
     <div className="space-y-2 rounded-2xl border border-slate-100 bg-white px-3.5 py-2.5 shadow-card dark:border-slate-800 dark:bg-slate-900">
       <div
         role="group"
-        aria-label="Date de la dépense"
+        aria-label={t('quickDate.groupAria')}
         className="grid grid-cols-3 gap-1.5"
       >
         <button
@@ -50,7 +52,7 @@ export function QuickDateChips({ value, onChange }: QuickDateChipsProps) {
               : 'bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300'
           }`}
         >
-          Aujourd’hui
+          {t('quickDate.today')}
         </button>
 
         <button
@@ -66,7 +68,7 @@ export function QuickDateChips({ value, onChange }: QuickDateChipsProps) {
               : 'bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300'
           }`}
         >
-          Hier
+          {t('quickDate.yesterday')}
         </button>
 
         <button
@@ -80,7 +82,7 @@ export function QuickDateChips({ value, onChange }: QuickDateChipsProps) {
           }`}
         >
           <Calendar className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-          <span>Autre</span>
+          <span>{t('quickDate.other')}</span>
         </button>
       </div>
 
@@ -91,7 +93,7 @@ export function QuickDateChips({ value, onChange }: QuickDateChipsProps) {
           </span>
           <input
             type="date"
-            aria-label="Choisir une autre date"
+            aria-label={t('quickDate.pickOtherAria')}
             value={value}
             onChange={(event) => {
               if (event.target.value) {

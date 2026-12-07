@@ -1,5 +1,6 @@
 import { Delete } from 'lucide-react';
 import { useState } from 'react';
+import { useTranslation } from '../../i18n';
 import { triggerHaptic } from '../../utils/haptics';
 
 export interface NumericKeypadProps {
@@ -152,6 +153,7 @@ export function sanitizeTypedAmount(raw: string): string {
  * Pavé numérique ergonomique Mobile-First conçu pour une saisie rapide au pouce.
  */
 export function NumericKeypad({ value, onChange }: NumericKeypadProps) {
+  const { t } = useTranslation('common');
   const [expression, setExpression] = useState('');
 
   const handleOperator = (op: (typeof OPERATOR_KEYS)[number]) => {
@@ -175,7 +177,7 @@ export function NumericKeypad({ value, onChange }: NumericKeypadProps) {
   return (
     <div
       role="group"
-      aria-label="Pavé numérique"
+      aria-label={t('keypad.groupAria')}
       className="space-y-2 rounded-2xl bg-slate-100/90 p-2 dark:bg-slate-800/70"
     >
       {expression && (
@@ -194,7 +196,7 @@ export function NumericKeypad({ value, onChange }: NumericKeypadProps) {
             key={op}
             type="button"
             onClick={() => handleOperator(op)}
-            aria-label={`Opérateur ${op}`}
+            aria-label={t('keypad.operatorAria', { op })}
             className={`flex min-h-9 items-center justify-center rounded-xl text-sm font-bold transition-transform active:scale-95 ${
               op === '='
                 ? 'bg-blue-600 text-white shadow-sm hover:bg-blue-700'
@@ -217,7 +219,7 @@ export function NumericKeypad({ value, onChange }: NumericKeypadProps) {
                 triggerHaptic('light');
                 onChange(applyKeypadInput(value, key));
               }}
-              aria-label={isBackspace ? 'Effacer un chiffre' : `Chiffre ${key}`}
+              aria-label={isBackspace ? t('keypad.backspaceAria') : t('keypad.digitAria', { key })}
               className="flex min-h-11 items-center justify-center rounded-xl bg-white text-base font-bold tabular-nums text-slate-900 shadow-sm transition-transform active:scale-95 active:bg-slate-50 dark:bg-slate-800 dark:text-slate-50 dark:active:bg-slate-700"
             >
               {isBackspace ? (

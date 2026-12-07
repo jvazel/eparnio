@@ -127,6 +127,7 @@ Eparnio/
         │   │   ├── Button.tsx
         │   │   ├── Badge.tsx
         │   │   ├── PillarInfoPopover.tsx # Bulle/tiroir pédagogique au clic sur ⓘ Section
+        │   │   ├── AnimatedAmount.tsx  # Interpolation douce des montants clés (tabular-nums, reduced-motion)
         │   │   └── NumericKeypad.tsx   # Pavé numérique ergonomique au pouce
         │   └── layout/                 # Squelette Mobile-First
         │       ├── MobileShell.tsx     # Conteneur centré mobile (max-w-md sur desktop)
@@ -168,6 +169,18 @@ Eparnio/
         │       ├── QrCodeModal.tsx             # Affichage SVG du QR Code scannable généré 100 % côté client
         │       ├── ContributionCalculatorSheet.tsx # Calculateur d'apport équitable (50/50 ou Prorata)
         │       └── MembersList.tsx             # Liste, couleurs et gestion des membres du budget
+        ├── i18n/                       # Moteur i18n React réactif (0 dépendance, lazy-loading EN)
+        │   ├── index.ts                # Hooks useTranslation, translate, changeLanguage, getIntlLocale
+        │   └── enResources.ts          # Chargement dynamique à la demande du dictionnaire anglais
+        ├── locales/                    # Dictionnaires de traduction FR / EN (parité stricte)
+        │   ├── fr.ts                   # Clés communes FR (navigation, période, quickDate, keypad, a11y, applePayGuide)
+        │   ├── en.ts                   # Clés communes EN (miroir strict de fr.ts)
+        │   └── domains/                # Dictionnaires modulaires par domaine métier
+        │       ├── analyticsDomain.ts
+        │       ├── authDomain.ts
+        │       ├── budgetToolsDomain.ts
+        │       ├── savingsSharedDomain.ts
+        │       └── transactionsDomain.ts
         ├── services/                   # Couche d'accès API (découplée de l'UI)
         │   ├── api.ts                  # Instance Axios + intercepteur JWT
         │   ├── auth.service.ts
@@ -419,3 +432,8 @@ En local, les 3 briques restent strictement découplées tout en offrant un pilo
   * **Allègement du Haut d'Écran de l'Onglet « Budget » & Compaction de `PillarInfoPopover` (Étape 128 — `BudgetTab.tsx`, `BudgetToolsSheet.tsx`, `MobileShell.tsx`, `PillarInfoPopover.tsx`) :** retrait de la barre dédiée `ViewModePillBar` au profit d'un bouton compact unique (`SlidersHorizontal`) aligné à droite des sous-vues ouvrant `BudgetToolsSheet` (enrichi d'une section **« Affichage »** regroupant le switch `Essentiel | Détaillé` et le bouton `Personnaliser le tableau de bord`), masquage de `PillarInfoPopover` sur l'onglet `Budget` et prise en charge complète du mode sombre.
   * **Clarification de l'Icône de Changement d'Espace dans `TopHeader` (Étape 129 — `TopHeader.tsx`) :** remplacement de l'icône `CreditCard` par **`Layers`** sur le bouton rond dédié à `onBudgetSwitcherClick` afin d'éviter toute confusion visuelle avec l'onglet « Dépenses » de la `BottomNav`.
   * **Sélecteur Rapide de Mois & d'Année (Étape 130 — `PeriodSelector.tsx`, `MobileShell.tsx`, `App.tsx`) :** libellé de période cliquable (`min-h-11`, chevron `⌄`) ouvrant un `BottomSheet` « Choisir une période » avec navigation d'année (`< Année >`), grille 3×4 des 12 mois (mois actif en violet `#7C3AED`, repère sur le mois courant) et bouton rapide « Revenir au mois actuel » lorsque la période affichée diffère du mois courant.
+  * **Refonte UI/UX de `BudgetSettingsSheet` (Étape 131 — `BudgetSettingsSheet.tsx`, `ExportActionsCard.tsx`) :** ajout d'un bandeau récapitulatif d'identité en tête (nom, badge `Personnel` / `Partagé · N membres`, cycle actif), raccourcis rapides (`1er`, `25`, `27`, `28`) + aperçu dynamique du cycle, bouton `Enregistrer` activé uniquement sur modification (`isDirty`), icône `LayoutTemplate` pour *Scénarios de budget*, isolation de la suppression dans une *Zone de danger* dédiée (et retrait de *Créer un nouvel espace*), déplacement du *Calculateur 50/50 & Prorata* dans l'onglet `Membres (N)` et structuration de l'onglet `Données` en 2 blocs (*Rapports & Exports* / *Sauvegarde & Restauration*).
+  * **Refonte UI/UX de `ProfileSheet` en 3 Onglets (Étape 132 — `ProfileSheet.tsx`, `authDomain.ts`) :** bandeau récapitulatif d'identité en tête (avatar, prénom, e-mail, version) et découpage en 3 onglets contextuels (`Profil` avec *Mode discret*, identité `isDirty` et déconnexion ; `Préférences` avec thème, langue, onglet par défaut `isDirty` et notifications/rappels ; `Sécurité` avec mot de passe, clé de récupération, biométrie et *Zone de danger* isolée).
+  * **Micro-Interactions & Célébrations Base Zéro (Étape 133 — `AnimatedAmount.tsx`, `RingGauge.tsx`, `ZeroBasedBanner.tsx`, `SavingsGoalsList.tsx`, `index.css`) :** animation douce (`requestAnimationFrame` ~280 ms, `tabular-nums`, respect `prefers-reduced-motion`) des montants clés dans `RingGauge` et `ZeroBasedBanner`, et micro-célébration discrète (`.animate-eparnio-celebrate` + haptique `success`) déclenchée uniquement sur transition vers `0 €` à répartir ou `100 %` d'un objectif d'épargne.
+  * **Accessibilité (A11y) & Lisibilité en Mobilité (Étape 134 — `BottomNav.tsx`, `TopHeader.tsx`, `index.css`) :** contraste renforcé des onglets inactifs (`text-slate-500 dark:text-slate-400`), cibles tactiles `44×44 px` (`h-11 w-11`) sur tous les boutons d'action du `TopHeader` dès le mobile, et `scroll-behavior: auto !important` dans `@media (prefers-reduced-motion: reduce)`.
+  * **Nettoyage & Centralisation i18n `FR` / `EN` (Étape 135 — `fr.ts`, `en.ts`, `PeriodSelector.tsx`, `ZeroBasedBanner.tsx`, `QuickDateChips.tsx`, `NumericKeypad.tsx`, `ApplePayShortcutGuideSheet.tsx`, `SavingsGoalsList.tsx`, etc.) :** migration des derniers libellés et `aria-label` français en dur (dont le guide Apple Pay) vers les dictionnaires `FR` / `EN` à parité stricte vérifiée par `i18n.test.tsx`.

@@ -6,11 +6,13 @@ import {
   Sparkles,
   Wand2
 } from 'lucide-react';
-import { useEffect, useId, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import type { TabId } from '../../components/layout/BottomNav';
+import { AnimatedAmount } from '../../components/ui/AnimatedAmount';
 import { useTranslation } from '../../i18n';
 import type { EnvelopeItem, SavingsGoalItem } from '../../types/budget.types';
 import { formatCurrency } from '../../utils/format';
+import { triggerHaptic } from '../../utils/haptics';
 
 export interface ZeroBasedQuickActions {
   variableEnvelopes?: EnvelopeItem[];
@@ -48,12 +50,26 @@ export function ZeroBasedBanner({
   const [isPickerOpen, setIsPickerOpen] = useState(false);
   const [submittingTargetKey, setSubmittingTargetKey] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
+  const [isCelebrating, setIsCelebrating] = useState(false);
   const pickerPanelId = useId();
 
   const isEmpty = Math.abs(plannedIncome) < 0.01 && Math.abs(remainingToAllocate) < 0.01;
   const isBalanced = !isEmpty && Math.abs(remainingToAllocate) < 0.01;
   const isOverAllocated = remainingToAllocate <= -0.01;
   const hasPositiveSurplus = !isEmpty && remainingToAllocate >= 0.01;
+  const prevBalancedRef = useRef(isBalanced);
+
+  useEffect(() => {
+    const wasBalanced = prevBalancedRef.current;
+    prevBalancedRef.current = isBalanced;
+    if (!wasBalanced && isBalanced) {
+      triggerHaptic('success');
+      setIsCelebrating(true);
+      const timer = window.setTimeout(() => setIsCelebrating(false), 1600);
+      return () => window.clearTimeout(timer);
+    }
+    return undefined;
+  }, [isBalanced]);
 
   const roundedSurplus = Math.round(remainingToAllocate * 100) / 100;
   const envelopeTargets = onAutoBalanceToEnvelope ? variableEnvelopes : [];
@@ -101,7 +117,7 @@ export function ZeroBasedBanner({
       await onAutoBalanceToEnvelope(envelope, roundedSurplus);
       setIsPickerOpen(false);
     } catch {
-      setActionError('Impossible d’affecter ce reliquat pour le moment. Réessayez.');
+      setActionError(t('zeroBased.assignEnvelopeError'));
     } finally {
       setSubmittingTargetKey(null);
     }
@@ -115,7 +131,7 @@ export function ZeroBasedBanner({
       await onAutoBalanceToGoal(goal, roundedSurplus);
       setIsPickerOpen(false);
     } catch {
-      setActionError('Impossible de verser ce reliquat sur l’objectif. Réessayez.');
+      setActionError(t('zeroBased.assignGoalError'));
     } finally {
       setSubmittingTargetKey(null);
     }
@@ -124,13 +140,13 @@ export function ZeroBasedBanner({
   const adjustButtons = onNavigateToTab
     ? [
         ...(currentTab !== 'enveloppes'
-          ? [{ tab: 'enveloppes' as const, label: 'Ajuster les enveloppes' }]
+          ? [{ tab: 'enveloppes' as const, label: t('zeroBased.adjustEnvelopes') }]
           : []),
         ...(currentTab !== 'depenses'
-          ? [{ tab: 'depenses' as const, label: 'Ajuster les charges fixes' }]
+          ? [{ tab: 'depenses' as const, label: t('zeroBased.adjustFixed') }]
           : []),
         ...(currentTab === 'enveloppes' || currentTab === 'depenses'
-          ? [{ tab: 'epargne' as const, label: 'Ajuster l’épargne' }]
+          ? [{ tab: 'epargne' as const, label: t('zeroBased.adjustSavings') }]
           : [])
       ]
     : [];
@@ -139,7 +155,10 @@ export function ZeroBasedBanner({
     <div
       role="status"
       aria-live="polite"
-      className={`rounded-2xl border px-4 py-3 transition-colors ${containerStyle} ${className}`.trim()}
+      data-celebrating={isCelebrating ? 'true' : undefined}
+      className={`rounded-2xl border px-4 py-3 transition-colors ${containerStyle} ${
+        isCelebrating ? 'animate-eparnio-celebrate' : ''
+      } ${className}`.trim()}
     >
       <div className="flex items-center justify-between gap-3">
         <div className="flex min-w-0 items-center gap-2.5">
@@ -152,28 +171,27 @@ export function ZeroBasedBanner({
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-1.5">
               <p className="text-xs font-bold uppercase tracking-wide opacity-80">
-                Restant à répartir
+                {t('zeroBased.heading')}
               </p>
               {isOverAllocated ? (
                 <span className="rounded-full bg-red-100 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-red-700 dark:bg-red-900/70 dark:text-red-200">
-                  Sur-allocation
+                  {t('zeroBased.overAllocatedBadge')}
                 </span>
               ) : null}
             </div>
             <p className="text-xs leading-snug opacity-85">{statusText}</p>
           </div>
         </div>
-        <span
-          className={`shrink-0 text-base font-bold tabular-nums ${
+        <AnimatedAmount
+          value={remainingToAllocate}
+          className={`shrink-0 text-base font-bold ${
             isOverAllocated
               ? 'text-red-600 dark:text-red-400'
               : isBalanced
                 ? 'text-emerald-700 dark:text-emerald-400'
                 : 'text-violet-700 dark:text-violet-300'
           }`}
-        >
-          {formatCurrency(remainingToAllocate)}
-        </span>
+        />
       </div>
 
       {canShowAutoBalance ? (

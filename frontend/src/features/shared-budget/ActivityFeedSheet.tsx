@@ -145,7 +145,7 @@ export function ActivityFeedSheet({
         {items.length > 0 && (
           <div
             role="group"
-            aria-label="Filtrer le fil d'activité"
+            aria-label={translate('common.a11y.filterActivityFeed')}
             className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
           >
             {filterChips.map((chip) => {

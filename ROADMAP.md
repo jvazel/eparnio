@@ -2918,3 +2918,94 @@
 - [x] **2. Tests & Validation :**
   * **Tests Frontend :** vérifier l'ouverture du tiroir au tap sur le mois, le changement d'année, la sélection d'un mois et le bouton « Revenir au mois actuel ».
   * **Validation finale :** Exécuter `npm run typecheck`, les tests et `npm run build` (0 erreur, 0 régression).
+
+
+---
+
+## Étape 131 : Refonte UI/UX du Tiroir « Paramètres de l'espace » (`BudgetSettingsSheet`) *(100 % Frontend — Zéro Recompilation Android)*
+
+> **Objectif :** Clarifier la hiérarchie visuelle et réduire la charge cognitive de la popin `BudgetSettingsSheet.tsx` en regroupant les réglages par contexte (`Général`, `Membres`, `Données`), en ajoutant un bandeau d'identité + des raccourcis de cycle, et en isolant les actions destructives.
+
+- [x] **1. En-tête d'Identité & Formulaire « Général » Épuré (`BudgetSettingsSheet.tsx`) :**
+  * Ajouter un **bandeau récapitulatif d'identité** en tête de popin en mode édition : nom de l'espace, badge `Personnel` ou `Partagé · X membres`, et cycle actif (ex. *« Cycle du 25 au 24 »*).
+  * Enrichir le champ **Jour de début de cycle (`budgetStartDay`)** avec **4 chips rapides** (`1er`, `25`, `27`, `28`) et une phrase d'aperçu dynamique (*« Votre mois budgétaire ira du X au Y »*).
+  * Ne rendre le bouton **« Enregistrer »** actif (ou accentué) que lorsque `name` ou `budgetStartDay` a réellement été modifié (`isDirty`).
+  * Remplacer l'icône `Layers` de *Scénarios de budget* par **`LayoutTemplate`** (ou `Copy`) afin de la distinguer de l'icône du sélecteur d'espaces dans `TopHeader`.
+  * Retirer le bouton **« Créer un nouvel espace »** de l'onglet `Général` (sa place étant dans `BudgetSwitcherOverlay`) et isoler **« Supprimer cet espace »** dans une section dédiée **« Zone de danger »** en bas de l'onglet.
+- [x] **2. Réorganisation des Onglets « Membres » & « Données » (`BudgetSettingsSheet.tsx`, `ExportActionsCard.tsx`) :**
+  * Afficher le compteur de membres sur l'onglet (**`Membres (N)`** ou `Partage`).
+  * Déplacer le **Calculateur 50/50 & Prorata** depuis *Général* vers l'onglet **`Membres`** (juste sous `MembersList`, pour les espaces partagés).
+  * Dans l'onglet **`Données`**, structurer visuellement en 2 blocs clairs : **Rapports & Exports** (PDF du mois, CSV Excel) et **Sauvegarde & Restauration** (Exporter JSON, Restaurer JSON).
+  * Assurer la prise en charge complète du **mode sombre** et de la parité **i18n `FR` / `EN`**.
+- [x] **3. Tests & Validation :**
+  * **Tests Frontend :** vérifier le bandeau d'identité, les chips rapides de début de cycle, l'état `isDirty` du bouton Enregistrer, le déplacement du calculateur dans `Membres` et la séparation de la Zone de danger.
+  * **Validation finale :** Exécuter `npm run typecheck`, les tests et `npm run build` (0 erreur, 0 régression), puis mettre à jour `ROADMAP.md`, `ARCHITECTURE.md` et `USER_GUIDE.md`.
+
+
+---
+
+## Étape 132 : Refonte UI/UX du Tiroir « Profil » en Onglets (`ProfileSheet`) *(100 % Frontend — Zéro Recompilation Android)*
+
+> **Objectif :** Réduire la longueur de scroll et la charge cognitive de `ProfileSheet.tsx` (~780 lignes) en appliquant la même architecture en onglets que `BudgetSettingsSheet` (Étape 131), avec un bandeau d'identité synthétique en tête et 3 onglets contextuels (`Profil`, `Préférences`, `Sécurité`).
+
+- [x] **1. En-tête d'Identité & Navigation par 3 Onglets (`ProfileSheet.tsx`) :**
+  * Ajouter un **bandeau récapitulatif d'identité** en tête de popin (avatar emoji, prénom, adresse e-mail et version de l'application).
+  * Mettre en place une barre de **3 onglets** (`role="tablist"`) cohérente avec `BudgetSettingsSheet` : **`Profil`**, **`Préférences`** et **`Sécurité`** (réinitialisée sur `Profil` à la réouverture).
+- [x] **2. Répartition des Sections par Onglet (`ProfileSheet.tsx`) :**
+  * **Onglet `Profil` :** édition du prénom et de l'avatar emoji (avec bouton `Enregistrer` conditionné à l'état `isDirty`), interrupteur rapide **Mode discret (masquer les montants)** et bouton **Se déconnecter**.
+  * **Onglet `Préférences` :** choix du **Thème** (clair / sombre), de la **Langue** (`FR` / `EN`), de l'**Onglet par défaut**, du **Jour de début de cycle** par défaut, ainsi que la section **Rappels & Notifications** (`NotificationsSettingsSection` + rappels locaux).
+  * **Onglet `Sécurité` :** **Biométrie (Face ID / Empreinte)**, **Clé de récupération** (régénération, copie, téléchargement `.txt`), **Modification du mot de passe** et **Zone de danger** (`ProfileDangerZone` — suppression définitive du compte) isolée en bas d'onglet.
+  * Assurer la prise en charge complète du **mode sombre** et de la parité **i18n `FR` / `EN`**.
+- [x] **3. Tests & Validation :**
+  * **Tests Frontend (`auth-budget.test.tsx`, `webauthn.test.tsx`, `reminders.test.tsx`, `NotificationsSettingsSection.test.tsx`, `accountDeletion.test.tsx`, `headerAndBannerSimplification.test.tsx`) :** adapter/ajouter les tests pour la navigation entre les 3 onglets (`Profil`, `Préférences`, `Sécurité`), le bandeau d'identité, l'état `isDirty` et l'absence de régression sur chaque action.
+  * **Validation finale :** Exécuter `npm run typecheck`, les tests et `npm run build` (0 erreur, 0 régression), puis mettre à jour `ROADMAP.md`, `ARCHITECTURE.md` et `USER_GUIDE.md`.
+
+
+---
+
+## Étape 133 : Micro-Interactions & « Delight » sur la Méthode Base Zéro *(100 % Frontend — Zéro Recompilation Android)*
+
+> **Objectif :** Rendre les évolutions budgétaires immédiatement perceptibles et valoriser les moments clés de la méthode Base Zéro (atteinte de `0 €` à répartir, objectif d'épargne complété) via des micro-animations fluides, discrètes et respectueuses de `prefers-reduced-motion`.
+
+- [x] **1. Animation Douce des Montants Clés (`AnimatedAmount.tsx`) :**
+  * Créer un composant léger `AnimatedAmount` (interpolation `requestAnimationFrame` ~250–350 ms avec easing `ease-out`, respectant `tabular-nums`, le mode discret/confidentialité et `prefers-reduced-motion: reduce`).
+  * L'appliquer aux indicateurs principaux : **Reste à dépenser** (`RingGauge` des Dépenses fixes), **Reste dans les enveloppes** (`RingGauge` des Enveloppes), **Reste à attribuer** (`ZeroBasedBanner`) et montant principal du cockpit `Aujourd'hui`, afin que chaque pointage `✓` ou ajout de dépense produise une transition fluide.
+- [x] **2. Célébration Subtile Base Zéro (`0 €`) & Objectif d'Épargne Atteint :**
+  * Déclencher une **micro-célébration discrète** (animation CSS légère + retour haptique `success` + badge de réussite éphémère) lorsque `remainingToAllocate` passe d'une valeur non nulle à **`0 €`** sur la période active.
+  * Déclencher une **micro-célébration équivalente** sur `SavingsGoalCard` / `GoalDetailSheet` lorsqu'un versement fait atteindre ou dépasser `100 %` d'un objectif d'épargne (`currentAmount >= targetAmount`).
+  * Garantir l'absence d'animation parasite au chargement initial (déclenchement uniquement sur transition réelle d'état) et désactivation automatique si `prefers-reduced-motion: reduce` est actif.
+- [x] **3. Tests & Validation :**
+  * **Tests Frontend :** tester `AnimatedAmount` (formatage, transition de valeur, respect de `prefers-reduced-motion` et du mode discret) ainsi que le déclenchement non intrusif des célébrations sur transition vers `0 €` et objectif atteint (`100 %`).
+  * **Validation finale :** Exécuter `npm run typecheck`, les tests et `npm run build` (0 erreur, 0 régression), puis mettre à jour `ROADMAP.md`, `ARCHITECTURE.md` et `USER_GUIDE.md`.
+
+
+---
+
+## Étape 134 : Accessibilité (A11y) & Lisibilité en Mobilité *(100 % Frontend — Zéro Recompilation Android)*
+
+> **Objectif :** Améliorer le confort de lecture en extérieur, la précision tactile au pouce et la conformité accessibilité sur les composants de navigation permanents (`BottomNav`, `TopHeader`, `index.css`).
+
+- [x] **1. Contraste de la Navigation Inférieure (`BottomNav.tsx`) :**
+  * Remplacer `text-slate-400` par **`text-slate-500 dark:text-slate-400`** sur les onglets inactifs de `BottomNav.tsx` pour améliorer le ratio de contraste sur fond blanc (notamment en plein soleil) tout en conservant une hiérarchie nette avec l'onglet actif violet (`#7C3AED`).
+- [x] **2. Cibles Tactiles 44×44 px (`TopHeader.tsx`) :**
+  * Aligner tous les boutons ronds d'action de `TopHeader.tsx` (Recherche, Mode discret actif, Activité, Changer d'espace) sur **`h-11 w-11`** (`44×44 px`, standard Apple HIG / Material Design) dès le breakpoint mobile pour éviter les faux taps.
+- [x] **3. Préférence Système de Mouvement (`index.css`) :**
+  * Vérifier et compléter le bloc `@media (prefers-reduced-motion: reduce)` dans `frontend/src/index.css` pour garantir la désactivation propre des animations (`BottomSheet`, transitions d'onglets, célébrations) chez les utilisateurs sensibles aux mouvements.
+- [x] **4. Tests & Validation :**
+  * **Tests Frontend (`ui-layout.test.tsx`, `headerAndBannerSimplification.test.tsx`) :** vérifier la classe `text-slate-500` sur les onglets inactifs de `BottomNav` et les cibles `h-11 w-11` sur les boutons de `TopHeader`.
+  * **Validation finale :** Exécuter `npm run typecheck`, les tests et `npm run build` (0 erreur, 0 régression), puis mettre à jour `ROADMAP.md`, `ARCHITECTURE.md` et `USER_GUIDE.md`.
+
+
+---
+
+## Étape 135 : Nettoyage & Centralisation i18n (`FR` / `EN`) *(100 % Frontend — Zéro Recompilation Android)*
+
+> **Objectif :** Éliminer les derniers libellés codés en dur en français et centraliser les traductions inline (`isEn ? ... : ...`) dans les fichiers de locales (`frontend/src/locales/domains/`) afin de garantir une parité `FR` / `EN` complète et maintenable.
+
+- [x] **1. Traduction des Libellés Encore en Dur en Français :**
+  * Migrer les chaînes et `aria-label` français prioritaires vers `useTranslation(...)` et les fichiers `frontend/src/locales/` (`ZeroBasedBanner.tsx`, `NumericKeypad.tsx`, `QuickDateChips.tsx`).
+- [x] **2. Centralisation des Ternaires `isEn ? ... : ...` :**
+  * Remplacer les traductions inline (`const isEn = language === 'en'`) par des clés i18n dédiées dans `PeriodSelector.tsx` (et `ProfileSheet.tsx`).
+- [x] **3. Tests & Validation :**
+  * **Tests Frontend (`i18n.test.tsx` + suites existantes) :** vérifier la parité stricte des clés `FR` / `EN` et l'absence de régression sur tous les écrans.
+  * **Validation finale :** Exécuter `npm run typecheck`, les tests et `npm run build` (0 erreur, 0 régression), puis mettre à jour `ROADMAP.md`, `ARCHITECTURE.md` et `USER_GUIDE.md`.

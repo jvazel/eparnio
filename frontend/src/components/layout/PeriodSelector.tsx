@@ -150,7 +150,7 @@ export function PeriodSelector({
               setPickerYear(activeYear);
               setIsPickerOpen(true);
             }}
-            aria-label={isEn ? `Choose period (${label})` : `Choisir une période (${label})`}
+            aria-label={t('period.choosePeriodAria', { label })}
             aria-haspopup="dialog"
             className={`inline-flex min-h-11 items-center gap-1.5 rounded-xl px-3 text-base font-bold text-slate-900 transition-colors hover:bg-slate-50 active:scale-95 dark:text-slate-50 dark:hover:bg-slate-800 ${
               isLoading ? 'opacity-60' : 'opacity-100'
@@ -208,7 +208,7 @@ export function PeriodSelector({
         <BottomSheet
           isOpen={isPickerOpen}
           onClose={() => setIsPickerOpen(false)}
-          title={isEn ? 'Choose a period' : 'Choisir une période'}
+          title={t('period.choosePeriod')}
         >
           <div className="space-y-4 pb-2">
             <div className="flex items-center justify-between rounded-2xl bg-slate-100/80 px-2 py-1.5 dark:bg-slate-800/80">
@@ -218,7 +218,7 @@ export function PeriodSelector({
                   triggerHaptic('light');
                   setPickerYear((y) => y - 1);
                 }}
-                aria-label={isEn ? 'Previous year' : 'Année précédente'}
+                aria-label={t('period.previousYear')}
                 className="inline-flex h-11 w-11 items-center justify-center rounded-xl bg-white text-slate-600 shadow-sm transition-colors hover:bg-slate-50 active:scale-95 dark:bg-slate-700 dark:text-slate-200"
               >
                 <ChevronLeft className="h-5 w-5" />
@@ -234,7 +234,7 @@ export function PeriodSelector({
                   triggerHaptic('light');
                   setPickerYear((y) => y + 1);
                 }}
-                aria-label={isEn ? 'Next year' : 'Année suivante'}
+                aria-label={t('period.nextYear')}
                 className="inline-flex h-11 w-11 items-center justify-center rounded-xl bg-white text-slate-600 shadow-sm transition-colors hover:bg-slate-50 active:scale-95 dark:bg-slate-700 dark:text-slate-200"
               >
                 <ChevronRight className="h-5 w-5" />
@@ -288,7 +288,7 @@ export function PeriodSelector({
                 className="flex min-h-11 w-full items-center justify-center gap-2 rounded-2xl border border-violet-200 bg-violet-50/70 px-4 py-2.5 text-sm font-semibold text-violet-700 transition-colors hover:bg-violet-100/70 active:scale-[0.99] dark:border-violet-800 dark:bg-violet-950/40 dark:text-violet-300"
               >
                 <Calendar className="h-4 w-4" aria-hidden="true" />
-                <span>{isEn ? 'Back to current month' : 'Revenir au mois actuel'}</span>
+                <span>{t('period.backToCurrentMonth')}</span>
               </button>
             ) : null}
           </div>

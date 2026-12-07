@@ -1,6 +1,6 @@
 import { CalendarClock, CheckCheck, ListFilter, Plus, Repeat } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
-import { useTranslation } from '../../i18n';
+import { translate, useTranslation } from '../../i18n';
 import { BottomSheet } from '../../components/ui/BottomSheet';
 import { Button } from '../../components/ui/Button';
 import { Card } from '../../components/ui/Card';
@@ -327,7 +327,7 @@ export function FixedChargesList({
         {...zeroBasedActions}
       />
 
-      <section aria-label="Historique des dépenses fixes" className="space-y-2.5">
+      <section aria-label={translate('common.a11y.fixedChargesHistory')} className="space-y-2.5">
         {onSyncRecurring ? (
           <div className="flex justify-end">
             <button
@@ -379,7 +379,7 @@ export function FixedChargesList({
         {sortedItems.length > 0 && (
           <div
             role="group"
-            aria-label="Mode d’affichage des dépenses fixes"
+            aria-label={translate('common.a11y.fixedChargesViewMode')}
             className="flex items-center gap-1 rounded-2xl bg-slate-100 p-1 dark:bg-slate-800/90"
           >
             <button

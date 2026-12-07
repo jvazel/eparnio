@@ -5,6 +5,7 @@ import { DropdownSelect } from '../../components/ui/DropdownSelect';
 import { NotificationsSettingsSection } from './NotificationsSettingsSection';
 import { ProfileDangerZone } from './profile/ProfileDangerZone';
 import {
+  Bell,
   Check,
   Copy,
   Download,
@@ -16,9 +17,9 @@ import {
   Moon,
   RefreshCw,
   Shield,
+  SlidersHorizontal,
   Sun,
-  User,
-  Bell
+  User
 } from 'lucide-react';
 import { type FormEvent, useEffect, useState } from 'react';
 import { useReminders } from '../../hooks/useReminders';
@@ -99,7 +100,7 @@ export function ProfileSheet({
   const [isRegeneratingKey, setIsRegeneratingKey] = useState(false);
   const [copiedRecoveryKey, setCopiedRecoveryKey] = useState(false);
   const [downloadedRecoveryKey, setDownloadedRecoveryKey] = useState(false);
-  const [activeSection, setActiveSection] = useState<'profile' | 'security' | 'alerts'>('profile');
+  const [activeSection, setActiveSection] = useState<'profile' | 'preferences' | 'security'>('profile');
 
   useEffect(() => {
     if (isOpen) {
@@ -256,9 +257,44 @@ export function ProfileSheet({
     onClose();
   };
 
+  const isProfileDirty =
+    displayName.trim() !== (user?.displayName ?? '') ||
+    avatarEmoji !== (user?.avatarEmoji ?? '🧑');
+
+  const isPreferencesDirty =
+    theme !== (user?.preferences.theme ?? 'light') ||
+    language !== (user?.preferences.language ?? getLanguage()) ||
+    defaultTab !== (user?.preferences.defaultTab ?? 'depenses');
+
   return (
     <BottomSheet isOpen={isOpen} onClose={onClose} title={t('profileSheetTitle')}>
       <div className="space-y-4 pb-2">
+        {/* Bandeau récapitulatif d'identité */}
+        <div className="flex items-center justify-between gap-3 rounded-2xl border border-slate-100 bg-slate-50/80 px-3.5 py-2.5 dark:border-slate-800 dark:bg-slate-800/50">
+          <div className="flex min-w-0 items-center gap-3">
+            <span
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#8B3DFF] text-xl shadow-sm"
+              aria-hidden="true"
+            >
+              {avatarEmoji}
+            </span>
+            <div className="min-w-0">
+              <p className="truncate text-sm font-bold text-slate-900 dark:text-slate-100">
+                {displayName.trim() || user?.displayName || '—'}
+              </p>
+              {user?.email ? (
+                <p className="truncate text-[11px] text-slate-500 dark:text-slate-400">
+                  {user.email}
+                </p>
+              ) : null}
+            </div>
+          </div>
+          <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-white px-2 py-0.5 text-[10px] font-semibold text-slate-500 shadow-sm dark:bg-slate-900 dark:text-slate-400">
+            <img src="/icon.svg" alt="Eparnio" className="h-3.5 w-3.5 rounded" />
+            v{packageJson.version}
+          </span>
+        </div>
+
         <div
           role="tablist"
           aria-label={t('profileSectionsAriaLabel')}
@@ -267,8 +303,8 @@ export function ProfileSheet({
           {(
             [
               { id: 'profile', label: t('profileTabProfile'), icon: User },
-              { id: 'security', label: t('profileTabSecurity'), icon: Shield },
-              { id: 'alerts', label: t('profileTabAlerts'), icon: Bell }
+              { id: 'preferences', label: t('profileTabPreferences'), icon: SlidersHorizontal },
+              { id: 'security', label: t('profileTabSecurity'), icon: Shield }
             ] as const
           ).map(({ id, label, icon: Icon }) => {
             const isSelected = activeSection === id;
@@ -309,10 +345,10 @@ export function ProfileSheet({
                   </span>
                   <div className="min-w-0">
                     <p className="truncate text-xs font-bold text-slate-900 dark:text-slate-100">
-                      {language === 'en' ? 'Privacy mode' : 'Mode discret'}
+                      {t('profilePrivacyModeTitle')}
                     </p>
                     <p className="truncate text-[11px] text-slate-500 dark:text-slate-400">
-                      {language === 'en' ? 'Blur amounts on screen' : 'Masquer les montants à l’écran'}
+                      {t('profilePrivacyModeDesc')}
                     </p>
                   </div>
                 </div>
@@ -320,7 +356,7 @@ export function ProfileSheet({
                   type="button"
                   role="switch"
                   aria-checked={isPrivacyMode}
-                  aria-label={language === 'en' ? 'Privacy mode' : 'Mode discret'}
+                  aria-label={t('profilePrivacyModeTitle')}
                   onClick={onTogglePrivacyMode}
                   className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors ${
                     isPrivacyMode ? 'bg-[#7C3AED]' : 'bg-slate-300 dark:bg-slate-700'
@@ -385,6 +421,42 @@ export function ProfileSheet({
                 />
               </div>
 
+              {profileError ? (
+                <p role="alert" className="text-xs font-medium text-red-600 dark:text-red-400">
+                  {profileError}
+                </p>
+              ) : null}
+              {profileStatus ? (
+                <p role="status" className="text-xs font-medium text-emerald-600 dark:text-emerald-400">
+                  {profileStatus}
+                </p>
+              ) : null}
+
+              <Button
+                type="submit"
+                variant="violet"
+                fullWidth
+                disabled={isSavingProfile || !isProfileDirty}
+              >
+                {isSavingProfile ? t('onboardingSaving') : t('profileSaveButton')}
+              </Button>
+            </form>
+
+            <Button variant="danger" fullWidth onClick={handleLogout}>
+              <LogOut className="h-4 w-4" aria-hidden="true" />
+              {t('profileLogoutButton')}
+            </Button>
+          </div>
+        ) : null}
+
+        {activeSection === 'preferences' ? (
+          <div className="space-y-4">
+            <form
+              id="profile-preferences-form"
+              method="post"
+              onSubmit={handleProfileSubmit}
+              className="space-y-4 rounded-2xl border border-slate-100 bg-slate-50/70 p-3.5 dark:border-slate-800 dark:bg-slate-800/40"
+            >
               <div className="space-y-2">
                 <div>
                   <span className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-200">
@@ -416,7 +488,7 @@ export function ProfileSheet({
                   </div>
                 </div>
                 <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                  Le jour de début de cycle se règle individuellement dans les paramètres de chaque espace budget.
+                  {t('profileCyclePerSpaceNote')}
                 </p>
               </div>
 
@@ -486,21 +558,68 @@ export function ProfileSheet({
                 type="submit"
                 variant="violet"
                 fullWidth
-                disabled={isSavingProfile}
+                disabled={isSavingProfile || !isPreferencesDirty}
               >
-                {isSavingProfile ? t('onboardingSaving') : t('profileSaveButton')}
+                {isSavingProfile ? t('onboardingSaving') : t('profilePreferencesSaveButton')}
               </Button>
             </form>
 
-            <Button variant="danger" fullWidth onClick={handleLogout}>
-              <LogOut className="h-4 w-4" aria-hidden="true" />
-              {t('profileLogoutButton')}
-            </Button>
+            <NotificationsSettingsSection initialPreferences={user?.notificationPreferences} />
 
-            <div className="flex items-center justify-center gap-1.5 text-[11px] font-medium text-slate-400 dark:text-slate-500">
-              <img src="/icon.svg" alt="Eparnio" className="h-4 w-4 rounded" />
-              <span>Eparnio v{packageJson.version}</span>
-            </div>
+            {isNotificationsSupported ? (
+              <div className="space-y-2 rounded-2xl border border-slate-100 bg-slate-50/70 p-3.5 dark:border-slate-800 dark:bg-slate-800/40">
+                <h3 className="flex items-center gap-1.5 text-sm font-bold text-slate-800 dark:text-slate-100">
+                  <Bell className="h-4 w-4 text-violet-600 dark:text-violet-400" aria-hidden="true" />
+                  {t('profileLocalRemindersHeading')}
+                </h3>
+                <p className="text-xs text-slate-500 dark:text-slate-400">
+                  {remindersEnabled
+                    ? t('profileLocalRemindersActiveDesc', {
+                        frequency:
+                          reminderFrequency === 'daily'
+                            ? t('profileLocalRemindersFrequencyDaily')
+                            : t('profileLocalRemindersFrequencyWeekly')
+                      })
+                    : t('profileLocalRemindersInactiveDesc')}
+                </p>
+                <div className="flex items-center gap-2">
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    fullWidth
+                    onClick={async () => {
+                      if (remindersEnabled) {
+                        disableReminders();
+                        setProfileStatus(t('profileLocalRemindersDisabledStatus'));
+                        return;
+                      }
+                      const ok = await enableReminders(reminderFrequency);
+                      if (ok) {
+                        setProfileStatus(t('profileLocalRemindersEnabledStatus'));
+                      } else {
+                        setProfileError(t('profileLocalRemindersDeniedError'));
+                      }
+                    }}
+                  >
+                    <Bell className="h-4 w-4 text-violet-600 dark:text-violet-400" aria-hidden="true" />
+                    {remindersEnabled ? t('profileLocalRemindersDisableButton') : t('profileLocalRemindersEnableButton')}
+                  </Button>
+                  {remindersEnabled ? (
+                    <select
+                      aria-label={t('profileLocalRemindersFrequencyAriaLabel')}
+                      value={reminderFrequency}
+                      onChange={(e) =>
+                        setReminderFrequency(e.target.value === 'weekly' ? 'weekly' : 'daily')
+                      }
+                      className="min-h-11 rounded-xl border border-slate-200 bg-white px-2.5 text-xs font-semibold text-slate-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
+                    >
+                      <option value="daily">{t('profileLocalRemindersOptionDaily')}</option>
+                      <option value="weekly">{t('profileLocalRemindersOptionWeekly')}</option>
+                    </select>
+                  ) : null}
+                </div>
+              </div>
+            ) : null}
           </div>
         ) : null}
 
@@ -707,68 +826,12 @@ export function ProfileSheet({
               </div>
             ) : null}
 
-            <ProfileDangerZone onClose={onClose} />
-          </div>
-        ) : null}
-
-        {activeSection === 'alerts' ? (
-          <div className="space-y-4">
-            <NotificationsSettingsSection initialPreferences={user?.notificationPreferences} />
-
-            {isNotificationsSupported ? (
-              <div className="space-y-2 rounded-2xl border border-slate-100 bg-slate-50/70 p-3.5 dark:border-slate-800 dark:bg-slate-800/40">
-                <h3 className="flex items-center gap-1.5 text-sm font-bold text-slate-800 dark:text-slate-100">
-                  <Bell className="h-4 w-4 text-violet-600 dark:text-violet-400" aria-hidden="true" />
-                  {t('profileLocalRemindersHeading')}
-                </h3>
-                <p className="text-xs text-slate-500 dark:text-slate-400">
-                  {remindersEnabled
-                    ? t('profileLocalRemindersActiveDesc', {
-                        frequency:
-                          reminderFrequency === 'daily'
-                            ? t('profileLocalRemindersFrequencyDaily')
-                            : t('profileLocalRemindersFrequencyWeekly')
-                      })
-                    : t('profileLocalRemindersInactiveDesc')}
-                </p>
-                <div className="flex items-center gap-2">
-                  <Button
-                    type="button"
-                    variant="secondary"
-                    fullWidth
-                    onClick={async () => {
-                      if (remindersEnabled) {
-                        disableReminders();
-                        setProfileStatus(t('profileLocalRemindersDisabledStatus'));
-                        return;
-                      }
-                      const ok = await enableReminders(reminderFrequency);
-                      if (ok) {
-                        setProfileStatus(t('profileLocalRemindersEnabledStatus'));
-                      } else {
-                        setProfileError(t('profileLocalRemindersDeniedError'));
-                      }
-                    }}
-                  >
-                    <Bell className="h-4 w-4 text-violet-600 dark:text-violet-400" aria-hidden="true" />
-                    {remindersEnabled ? t('profileLocalRemindersDisableButton') : t('profileLocalRemindersEnableButton')}
-                  </Button>
-                  {remindersEnabled ? (
-                    <select
-                      aria-label={t('profileLocalRemindersFrequencyAriaLabel')}
-                      value={reminderFrequency}
-                      onChange={(e) =>
-                        setReminderFrequency(e.target.value === 'weekly' ? 'weekly' : 'daily')
-                      }
-                      className="min-h-11 rounded-xl border border-slate-200 bg-white px-2.5 text-xs font-semibold text-slate-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
-                    >
-                      <option value="daily">{t('profileLocalRemindersOptionDaily')}</option>
-                      <option value="weekly">{t('profileLocalRemindersOptionWeekly')}</option>
-                    </select>
-                  ) : null}
-                </div>
-              </div>
-            ) : null}
+            <div className="border-t border-rose-200/70 pt-3 dark:border-rose-900/50">
+              <p className="mb-2 text-[11px] font-semibold uppercase tracking-wide text-rose-600 dark:text-rose-400">
+                {t('profileDangerZoneSectionTitle')}
+              </p>
+              <ProfileDangerZone onClose={onClose} />
+            </div>
           </div>
         ) : null}
       </div>
