@@ -97,10 +97,10 @@ describe('Étape 31 — Calculatrice intégrée, FAB 2 actions & QuickAddExpense
     );
 
     fireEvent.click(screen.getByRole('button', { name: 'Actions Enveloppes' }));
-    expect(screen.getByRole('menuitem', { name: 'Ajouter une dépense' })).toBeInTheDocument();
-    expect(screen.getByRole('menuitem', { name: 'Nouvelle enveloppe' })).toBeInTheDocument();
+    expect(screen.getByRole('menuitem', { name: /Ajouter une dépense/i })).toBeInTheDocument();
+    expect(screen.getByRole('menuitem', { name: /Nouvelle enveloppe/i })).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('menuitem', { name: 'Ajouter une dépense' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: /Ajouter une dépense/i }));
     expect(onExpense).toHaveBeenCalledTimes(1);
   });
 

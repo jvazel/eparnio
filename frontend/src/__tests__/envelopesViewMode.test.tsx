@@ -64,7 +64,26 @@ const ENVELOPES: EnvelopeItem[] = [
   }
 ];
 
-describe('Étape 111 — EnvelopesList : Grille | Liste compacte & Tri rapide', () => {
+const FOUR_ENVELOPES: EnvelopeItem[] = [
+  ...ENVELOPES,
+  {
+    id: 'env-4',
+    budgetId: 'b1',
+    budgetPeriodId: 'p1',
+    pillar: 'variable_envelope',
+    name: 'Santé',
+    icon: '🩺',
+    color: '#10B981',
+    allocatedAmount: 100,
+    spentOrPaidAmount: 10,
+    isRecurring: true,
+    isPaid: false,
+    date: '2026-12-01',
+    order: 3
+  }
+];
+
+describe('Étapes 111 & 126 — EnvelopesList : Grille | Liste compacte & Tri à la demande', () => {
   beforeEach(() => {
     window.localStorage.clear();
   });
@@ -98,8 +117,8 @@ describe('Étape 111 — EnvelopesList : Grille | Liste compacte & Tri rapide', 
     expect(onCoverOverspend).toHaveBeenCalledWith(ENVELOPES[1]);
   });
 
-  it('trie les enveloppes par Restant, % utilisé et Budget dans les 2 modes', () => {
-    render(
+  it('masque le tri avec moins de 4 enveloppes et masque Grille/Liste avec 1 seule enveloppe', () => {
+    const { rerender } = render(
       <EnvelopesList
         items={ENVELOPES}
         summary={SUMMARY}
@@ -108,27 +127,67 @@ describe('Étape 111 — EnvelopesList : Grille | Liste compacte & Tri rapide', 
       />
     );
 
+    // 3 enveloppes : pas de bouton Trier ni de chips de tri
+    expect(screen.queryByRole('button', { name: /Trier les enveloppes/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^Restant$/i })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Vue grille/i })).toBeInTheDocument();
+
+    // 1 seule enveloppe : pas de switch Grille/Liste non plus
+    rerender(
+      <EnvelopesList
+        items={[ENVELOPES[0]]}
+        summary={SUMMARY}
+        onAddEnvelope={vi.fn()}
+        onSelectEnvelope={vi.fn()}
+      />
+    );
+    expect(screen.queryByRole('button', { name: /Vue grille/i })).not.toBeInTheDocument();
+  });
+
+  it('affiche le bouton Trier dès 4 enveloppes, déplie les options au clic et trie correctement', () => {
+    render(
+      <EnvelopesList
+        items={FOUR_ENVELOPES}
+        summary={SUMMARY}
+        onAddEnvelope={vi.fn()}
+        onSelectEnvelope={vi.fn()}
+      />
+    );
+
+    // Par défaut : le bouton Trier est présent mais les chips sont repliés
+    const sortToggleBtn = screen.getByRole('button', { name: /Trier les enveloppes/i });
+    expect(sortToggleBtn).toHaveAttribute('aria-expanded', 'false');
+    expect(sortToggleBtn).toHaveTextContent('Trier');
+    expect(screen.queryByRole('button', { name: /^Restant$/i })).not.toBeInTheDocument();
+
     // Bascule en mode liste pour vérifier l'ordre des noms rendus
     fireEvent.click(screen.getByRole('button', { name: /Vue liste compacte/i }));
 
-    // Tri par Restant croissant : Sorties (-20) puis Loisirs (150) puis Courses (300)
-    fireEvent.click(screen.getByRole('button', { name: /^Restant$/i }));
-    const headingsAfterRemaining = screen
-      .getAllByText(/Courses|Sorties|Loisirs/)
-      .map((el) => el.textContent);
-    expect(headingsAfterRemaining).toEqual(['Sorties', 'Loisirs', 'Courses']);
+    // Dépliage du tri
+    fireEvent.click(sortToggleBtn);
+    expect(sortToggleBtn).toHaveAttribute('aria-expanded', 'true');
 
-    // Tri par % utilisé décroissant : Sorties (110%) puis Courses (40%) puis Loisirs (25%)
-    fireEvent.click(screen.getByRole('button', { name: /% utilisé/i }));
-    const headingsAfterPercent = screen
-      .getAllByText(/Courses|Sorties|Loisirs/)
+    // Tri par Restant croissant : Sorties (-20), Santé (90), Loisirs (150), Courses (300)
+    fireEvent.click(screen.getByRole('button', { name: /^Restant$/i }));
+    expect(sortToggleBtn).toHaveTextContent('Restant');
+    const headingsAfterRemaining = screen
+      .getAllByText(/Courses|Sorties|Loisirs|Santé/)
       .map((el) => el.textContent);
-    expect(headingsAfterPercent).toEqual(['Sorties', 'Courses', 'Loisirs']);
+    expect(headingsAfterRemaining).toEqual(['Sorties', 'Santé', 'Loisirs', 'Courses']);
+
+    // Tri par % utilisé décroissant : Sorties (110%), Courses (40%), Loisirs (25%), Santé (10%)
+    fireEvent.click(screen.getByRole('button', { name: /% utilisé/i }));
+    expect(sortToggleBtn).toHaveTextContent('% utilisé');
+    const headingsAfterPercent = screen
+      .getAllByText(/Courses|Sorties|Loisirs|Santé/)
+      .map((el) => el.textContent);
+    expect(headingsAfterPercent).toEqual(['Sorties', 'Courses', 'Loisirs', 'Santé']);
 
     // Tri par Budget décroissant : Courses (500) en tête
     fireEvent.click(screen.getByRole('button', { name: /^Budget$/i }));
+    expect(sortToggleBtn).toHaveTextContent('Budget');
     const headingsAfterBudget = screen
-      .getAllByText(/Courses|Sorties|Loisirs/)
+      .getAllByText(/Courses|Sorties|Loisirs|Santé/)
       .map((el) => el.textContent);
     expect(headingsAfterBudget[0]).toBe('Courses');
   });

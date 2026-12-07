@@ -181,6 +181,12 @@ describe('Étape 28 — MonthClosingWizard & Clôture guidée (modes clair & som
       />
     );
 
+    // Passer en mode détaillé (Étape 107 ouvre en mode Stories par défaut)
+    const detailedBtn = screen.queryByRole('button', { name: /Mode détaillé/i });
+    if (detailedBtn) {
+      await user.click(detailedBtn);
+    }
+
     // Étape 1 — Bilan du cycle
     const stepsNav = screen.getByRole('navigation', { name: 'Étapes de clôture du mois' });
     expect(stepsNav.querySelector('ol')).toHaveClass('dark:bg-slate-800/90');
@@ -252,10 +258,16 @@ describe('Étape 28 — MonthClosingWizard & Clôture guidée (modes clair & som
       />
     );
 
+    const detailedBtn = screen.queryByRole('button', { name: /Mode détaillé/i });
+    if (detailedBtn) {
+      fireEvent.click(detailedBtn);
+    }
+
     fireEvent.click(screen.getByRole('button', { name: 'Suivant' }));
     expect(
       screen.getByText('Aucun surplus positif à répartir sur ce cycle.')
     ).toBeInTheDocument();
+
     fireEvent.click(screen.getByRole('button', { name: 'Suivant' }));
     fireEvent.click(screen.getByRole('button', { name: /Clôturer et ouvrir Décembre 2026/i }));
 
@@ -288,6 +300,7 @@ describe('Étape 28 — MonthClosingWizard & Clôture guidée (modes clair & som
     );
 
     expect(screen.queryByText('Clôturé')).not.toBeInTheDocument();
+    await user.click(screen.getByRole('tab', { name: /Outils/i }));
     const closeBtn = screen.getByRole('button', { name: 'Clôturer le mois' });
     await user.click(closeBtn);
     expect(onOpenMonthClosing).toHaveBeenCalledTimes(1);

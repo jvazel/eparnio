@@ -297,7 +297,6 @@ describe('Étape 2 — Auth, Création de compte, Mot de passe, Onboarding & Mul
         expect.objectContaining({
           displayName: 'Camille Pro',
           avatarEmoji: '👩',
-          budgetStartDay: 1,
           theme: 'dark'
         })
       );

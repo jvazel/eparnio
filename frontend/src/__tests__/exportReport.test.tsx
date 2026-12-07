@@ -245,6 +245,8 @@ describe('Étape 29 — Exports CSV / Bilan PDF & Sauvegarde JSON', () => {
 
     expect(screen.queryByRole('button', { name: /Ajouter/i })).not.toBeInTheDocument();
 
+    await user.click(screen.getByRole('tab', { name: /Outils/i }));
+
     const csvBtn = screen.getByRole('button', { name: 'Exporter en CSV (Excel)' });
     const pdfBtn = screen.getByRole('button', { name: 'Télécharger le bilan PDF' });
     const jsonBtn = screen.getByRole('button', { name: 'Sauvegarde complète (.json)' });

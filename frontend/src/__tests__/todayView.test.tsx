@@ -1,8 +1,17 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen } from '@testing-library/react';
+import type { ReactNode } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { BudgetTodayView } from '../features/budget/BudgetTodayView';
 import type { EnvelopeItem } from '../types/budget.types';
 import { getNextUpcomingFixedCharge, selectTopDailyEnvelopes } from '../utils/todayView';
+
+function renderWithQuery(ui: ReactNode) {
+  const queryClient = new QueryClient({
+    defaultOptions: { queries: { retry: false } }
+  });
+  return render(<QueryClientProvider client={queryClient}>{ui}</QueryClientProvider>);
+}
 
 function makeEnvelope(overrides: Partial<EnvelopeItem>): EnvelopeItem {
   return {
@@ -88,7 +97,7 @@ describe("Étape 91 — Vue Aujourd'hui (todayView & BudgetTodayView)", () => {
       })
     ];
 
-    render(
+    renderWithQuery(
       <BudgetTodayView
         dailyBudget={{
           daysRemaining: 12,
@@ -127,7 +136,7 @@ describe("Étape 91 — Vue Aujourd'hui (todayView & BudgetTodayView)", () => {
     const onUndoInstantQuickAdd = vi.fn().mockResolvedValue(undefined);
     const coursesEnv = makeEnvelope({ id: 'env-1', name: 'Courses', icon: '🛒', allocatedAmount: 400, spentOrPaidAmount: 100 });
 
-    render(
+    renderWithQuery(
       <BudgetTodayView
         dailyBudget={{
           startDate: '2026-12-01T00:00:00.000Z',

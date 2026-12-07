@@ -1,4 +1,4 @@
-import { Bell, CreditCard, Eye, EyeOff, Search } from 'lucide-react';
+import { Bell, CreditCard, EyeOff, Search } from 'lucide-react';
 import { useTranslation } from '../../i18n';
 
 export interface TopHeaderProps {
@@ -69,23 +69,15 @@ export function TopHeader({
           </button>
         ) : null}
 
-        {onTogglePrivacyMode ? (
+        {onTogglePrivacyMode && isPrivacyMode ? (
           <button
             type="button"
             onClick={onTogglePrivacyMode}
-            aria-pressed={isPrivacyMode}
-            aria-label={isPrivacyMode ? t('header.showAmountsAria') : t('header.hideAmountsAria')}
-            className={`inline-flex h-10 w-10 items-center justify-center rounded-full shadow-card transition-transform active:scale-95 sm:h-11 sm:w-11 ${
-              isPrivacyMode
-                ? 'border border-violet-300 bg-violet-50 text-violet-700 dark:border-violet-500/60 dark:bg-violet-950/60 dark:text-violet-300'
-                : 'bg-white text-slate-900 dark:border dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100'
-            }`}
+            aria-pressed={true}
+            aria-label={t('header.showAmountsAria')}
+            className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-violet-300 bg-violet-50 text-violet-700 shadow-card transition-transform active:scale-95 dark:border-violet-500/60 dark:bg-violet-950/60 dark:text-violet-300 sm:h-11 sm:w-11"
           >
-            {isPrivacyMode ? (
-              <EyeOff className="h-4 w-4 sm:h-5 sm:w-5" />
-            ) : (
-              <Eye className="h-4 w-4 sm:h-5 sm:w-5" />
-            )}
+            <EyeOff className="h-4 w-4 sm:h-5 sm:w-5" />
           </button>
         ) : null}
 

@@ -195,12 +195,12 @@ describe('Étape 103 — BudgetKpiStrip & CollapsibleSection', () => {
       />
     );
 
-    expect(screen.getByTestId('collapsible-section-essential')).toBeInTheDocument();
-    expect(screen.getByTestId('collapsible-section-health')).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: /Essentiel/i })).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: /Santé/i })).toBeInTheDocument();
     expect(screen.getByText('1 alerte')).toBeInTheDocument();
 
-    const toolsBtn = screen.getByRole('button', { name: /Outils & Actions/i });
-    await user.click(toolsBtn);
+    const toolsTab = screen.getByRole('tab', { name: /Outils/i });
+    await user.click(toolsTab);
     await user.click(screen.getByRole('button', { name: /Simuler un achat/i }));
     await user.click(screen.getByRole('button', { name: /Bilan annuel/i }));
 

@@ -2803,3 +2803,41 @@
     * l'absence de doublon d'exports dans `BudgetToolsSheet`,
     * la navigation interne `← Retour` dans `BudgetSettingsSheet` et `ShareBudgetModal` (zéro tiroir imbriqué).
   * **Validation finale :** Exécuter `npm run typecheck`, les tests et `npm run build` (0 erreur, 0 régression), puis mettre à jour `ROADMAP.md`, `ARCHITECTURE.md` et `USER_GUIDE.md`.
+
+
+---
+
+## Étape 126 : Épuration de la Barre de Contrôles de l'Onglet « Enveloppes » (`EnvelopesList.tsx`) *(100 % Frontend — Zéro Recompilation Android)*
+
+> **Objectif :** Garder l'onglet **Enveloppes** visuellement calme et aéré par défaut en évitant d'afficher en permanence la barre de 4 chips de tri (`Ordre | Restant | % utilisé | Budget`) lorsqu'il y a peu d'enveloppes, tout en conservant un accès immédiat au tri et à la bascule `Grille | Liste` dès que nécessaire.
+
+- [x] **1. Affichage Conditionnel & Compact du Tri (`frontend/src/features/budget/EnvelopesList.tsx`) :**
+  * Masquer automatiquement la barre de chips de tri lorsque le nombre d'enveloppes variables est `< 4` (et réinitialiser/ignorer le tri secondaire si inutile).
+  * À partir de `4` enveloppes, remplacer la rangée permanente de 4 chips par un **bouton discret `Trier`** (icône `ArrowUpDown` + libellé du tri actif si différent de `Ordre`) dans l'en-tête *Les enveloppes*, dépliant les chips de tri uniquement à la demande (ou les affichant tant qu'un tri personnalisé est actif).
+  * Conserver le switch compact `Grille | Liste` dans l'en-tête (affiché dès qu'il y a au moins `2` enveloppes) avec persistance `localStorage`.
+- [x] **2. Tests, Accessibilité & Documentation :**
+  * **Tests Frontend (`frontend/src/__tests__/envelopesViewMode.test.tsx`) :**
+    * Vérifier que la barre de tri est masquée avec `< 4` enveloppes.
+    * Vérifier que le bouton `Trier` apparaît dès `4` enveloppes, déplie les options (`Ordre`, `Restant`, `% utilisé`, `Budget`) au clic et indique le tri actif.
+    * Vérifier la non-régression de la bascule `Grille | Liste` et du mode sombre / i18n (`FR` / `EN`).
+  * **Validation finale :** Exécuter `npm run typecheck`, les tests et `npm run build` (0 erreur, 0 régression), puis mettre à jour `ROADMAP.md`, `ARCHITECTURE.md` et `USER_GUIDE.md`.
+
+
+---
+
+## Étape 127 : Allègement du Haut d'Écran (`TopHeader`) & Bandeau Contextuel Unique Priorisé *(100 % Frontend — Zéro Recompilation Android)*
+
+> **Objectif :** Rendre le haut de chaque écran mobile plus respirant et garantir que la carte principale (jauge, donut ou cockpit) reste immédiatement visible au-dessus de la ligne de flottaison, en limitant les icônes permanentes du `TopHeader` et en empêchant l'empilement simultané de plusieurs bandeaux système.
+
+- [x] **1. Allègement de `TopHeader` & Déplacement du Mode Discret (`TopHeader.tsx`, `ProfileSheet.tsx`, `App.tsx`) :**
+  * Masquer le bouton rond `👁️ Mode privé` dans `TopHeader` lorsqu'il est **inactif** (ne l'afficher dans le header que lorsque `isPrivacyMode === true` comme repère visuel + désactivation en 1 tap), afin de libérer de l'espace pour le prénom et le nom du budget sur mobile (`360–390 px`).
+  * Ajouter un **interrupteur rapide « Mode discret (masquer les montants) »** en haut de l'onglet Profil dans `ProfileSheet.tsx` pour activer/désactiver le mode privé à tout moment.
+- [x] **2. Arbitre de Bandeau Contextuel Unique (`App.tsx`) :**
+  * Remplacer l'empilement libre de `OfflineBanner`, `PwaInstallBanner`, `periodClosedBanner` et `GettingStartedMiniBar` par une logique de **bandeau unique priorisé** (1 seul bandeau système affiché à la fois) :
+    1. **Priorité 1 :** `OfflineBanner` (hors-ligne),
+    2. **Priorité 2 :** `periodClosedBanner` (mois clôturé en lecture seule + bouton `Rouvrir`),
+    3. **Priorité 3 :** `GettingStartedMiniBar` (premiers pas actifs hors onglet Budget),
+    4. **Priorité 4 :** `PwaInstallBanner` (installation PWA).
+- [x] **3. Tests, Accessibilité & Documentation :**
+  * **Tests Frontend :** vérifier le masquage du bouton Mode discret inactif dans `TopHeader`, son affichage actif en 1 tap, le toggle dans `ProfileSheet`, et le respect strict de l'ordre de priorité du bandeau unique (jamais plus d'un bandeau système affiché simultanément).
+  * **Validation finale :** Exécuter `npm run typecheck`, les tests et `npm run build` (0 erreur, 0 régression), puis mettre à jour `ROADMAP.md`, `ARCHITECTURE.md` et `USER_GUIDE.md`.

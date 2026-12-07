@@ -43,6 +43,8 @@ export interface ProfileSheetProps {
   isOpen: boolean;
   onClose: () => void;
   onProfileSaved?: () => void;
+  isPrivacyMode?: boolean;
+  onTogglePrivacyMode?: () => void;
 }
 
 const PROFILE_EMOJIS = [
@@ -54,7 +56,13 @@ const PROFILE_EMOJIS = [
  * Tiroir de profil utilisateur (ouvert via l'avatar violet du TopHeader) :
  * édition prénom/avatar, jour de début de cycle, thème, clé de récupération, mot de passe et déconnexion.
  */
-export function ProfileSheet({ isOpen, onClose, onProfileSaved }: ProfileSheetProps) {
+export function ProfileSheet({
+  isOpen,
+  onClose,
+  onProfileSaved,
+  isPrivacyMode = false,
+  onTogglePrivacyMode
+}: ProfileSheetProps) {
   const { t } = useTranslation('authDomain');
   const queryClient = useQueryClient();
   const user = useAuthStore((state) => state.user);
@@ -286,6 +294,47 @@ export function ProfileSheet({ isOpen, onClose, onProfileSaved }: ProfileSheetPr
 
         {activeSection === 'profile' ? (
           <div className="space-y-4">
+            {onTogglePrivacyMode ? (
+              <div className="flex items-center justify-between gap-3 rounded-2xl border border-slate-100 bg-slate-50/70 px-3.5 py-2.5 dark:border-slate-800 dark:bg-slate-800/40">
+                <div className="flex min-w-0 items-center gap-2.5">
+                  <span
+                    className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-xl ${
+                      isPrivacyMode
+                        ? 'bg-violet-100 text-violet-700 dark:bg-violet-950/70 dark:text-violet-300'
+                        : 'bg-white text-slate-600 shadow-sm dark:bg-slate-800 dark:text-slate-300'
+                    }`}
+                    aria-hidden="true"
+                  >
+                    {isPrivacyMode ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                  </span>
+                  <div className="min-w-0">
+                    <p className="truncate text-xs font-bold text-slate-900 dark:text-slate-100">
+                      {language === 'en' ? 'Privacy mode' : 'Mode discret'}
+                    </p>
+                    <p className="truncate text-[11px] text-slate-500 dark:text-slate-400">
+                      {language === 'en' ? 'Blur amounts on screen' : 'Masquer les montants à l’écran'}
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={isPrivacyMode}
+                  aria-label={language === 'en' ? 'Privacy mode' : 'Mode discret'}
+                  onClick={onTogglePrivacyMode}
+                  className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors ${
+                    isPrivacyMode ? 'bg-[#7C3AED]' : 'bg-slate-300 dark:bg-slate-700'
+                  }`}
+                >
+                  <span
+                    className={`inline-block h-4 w-4 transform rounded-full bg-white shadow transition-transform ${
+                      isPrivacyMode ? 'translate-x-6' : 'translate-x-1'
+                    }`}
+                  />
+                </button>
+              </div>
+            ) : null}
+
             <form
               id="profile-settings-form"
               method="post"

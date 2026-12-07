@@ -2,6 +2,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import { runViewTransition } from './utils/viewTransition';
 import { useAppModals } from './hooks/useAppModals';
+import { useOfflineSync } from './hooks/useOfflineSync';
 import { usePrivacyMode } from './hooks/usePrivacyMode';
 import { useUndoableAction } from './hooks/useUndoableAction';
 import { useBudgetMutations } from './hooks/useBudgetMutations';
@@ -251,6 +252,7 @@ export function App() {
     () => loadProgressiveDisclosureState().checklistDismissed
   );
   const { isPrivacyMode, togglePrivacyMode } = usePrivacyMode();
+  const { isOnline, pendingCount } = useOfflineSync();
 
   const {
     toast: actionToast,
@@ -1114,32 +1116,59 @@ export function App() {
         hasUnreadActivity={hasUnreadActivity}
         onBudgetSwitcherClick={() => setIsSwitcherOpen(true)}
       >
-        <OfflineBanner />
-        <PwaInstallBanner />
-        {activePeriod?.closedAt && activeBudget && (
-          <div
-            role="status"
-            className="mb-3 flex items-center justify-between gap-2 rounded-2xl border border-amber-200 bg-amber-50/90 px-3.5 py-2.5 text-xs text-amber-900 dark:border-amber-900/60 dark:bg-amber-950/40 dark:text-amber-200"
-          >
-            <span className="font-semibold">{tBudgetTools('periodClosedBanner')}</span>
-            <button
-              type="button"
-              onClick={async () => {
-                await reopenPeriod(activeBudget.id, activePeriod.id);
-                await Promise.all([
-                  queryClient.invalidateQueries({ queryKey: ['period'] }),
-                  queryClient.invalidateQueries({ queryKey: ['envelopes'] }),
-                  queryClient.invalidateQueries({ queryKey: ['transactions'] }),
-                  queryClient.invalidateQueries({ queryKey: ['analytics'] }),
-                  queryClient.invalidateQueries({ queryKey: ['calendar'] })
-                ]);
-              }}
-              className="rounded-xl bg-amber-600 px-3 py-1.5 text-xs font-semibold text-white shadow-sm transition hover:bg-amber-700"
-            >
-              {tBudgetTools('periodReopenBtn')}
-            </button>
-          </div>
-        )}
+        {(() => {
+          const showOfflineBanner = !isOnline || pendingCount > 0;
+          const showClosedBanner = !showOfflineBanner && Boolean(activePeriod?.closedAt && activeBudget);
+          const showGettingStartedBanner =
+            !showOfflineBanner &&
+            !showClosedBanner &&
+            !(periodQuery.isLoading && !activePeriod) &&
+            activeTab !== 'budget' &&
+            !isMiniBarDismissed &&
+            !gettingStartedChecklist.isComplete;
+          const showPwaBanner = !showOfflineBanner && !showClosedBanner && !showGettingStartedBanner;
+
+          return (
+            <>
+              {showOfflineBanner ? <OfflineBanner /> : null}
+              {showClosedBanner && activePeriod && activeBudget ? (
+                <div
+                  role="status"
+                  className="mb-3 flex items-center justify-between gap-2 rounded-2xl border border-amber-200 bg-amber-50/90 px-3.5 py-2.5 text-xs text-amber-900 dark:border-amber-900/60 dark:bg-amber-950/40 dark:text-amber-200"
+                >
+                  <span className="font-semibold">{tBudgetTools('periodClosedBanner')}</span>
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      await reopenPeriod(activeBudget.id, activePeriod.id);
+                      await Promise.all([
+                        queryClient.invalidateQueries({ queryKey: ['period'] }),
+                        queryClient.invalidateQueries({ queryKey: ['envelopes'] }),
+                        queryClient.invalidateQueries({ queryKey: ['transactions'] }),
+                        queryClient.invalidateQueries({ queryKey: ['analytics'] }),
+                        queryClient.invalidateQueries({ queryKey: ['calendar'] })
+                      ]);
+                    }}
+                    className="rounded-xl bg-amber-600 px-3 py-1.5 text-xs font-semibold text-white shadow-sm transition hover:bg-amber-700"
+                  >
+                    {tBudgetTools('periodReopenBtn')}
+                  </button>
+                </div>
+              ) : null}
+              {showGettingStartedBanner ? (
+                <GettingStartedMiniBar
+                  checklist={gettingStartedChecklist}
+                  onNavigateToTab={setActiveTab}
+                  onDismiss={() => {
+                    dismissChecklist();
+                    setIsMiniBarDismissed(true);
+                  }}
+                />
+              ) : null}
+              {showPwaBanner ? <PwaInstallBanner /> : null}
+            </>
+          );
+        })()}
         {periodQuery.isLoading && !activePeriod ? (
           <div className="space-y-4" aria-busy="true" aria-label="Chargement de la période">
             <Card className="h-44 animate-pulse bg-slate-100/70">
@@ -1150,19 +1179,7 @@ export function App() {
             </Card>
           </div>
         ) : (
-          <>
-            {activeTab !== 'budget' && !isMiniBarDismissed && !gettingStartedChecklist.isComplete ? (
-              <GettingStartedMiniBar
-                checklist={gettingStartedChecklist}
-                onNavigateToTab={setActiveTab}
-                onDismiss={() => {
-                  dismissChecklist();
-                  setIsMiniBarDismissed(true);
-                }}
-              />
-            ) : null}
-            <Suspense fallback={<TabSkeleton />}>{renderTabContent()}</Suspense>
-          </>
+          <Suspense fallback={<TabSkeleton />}>{renderTabContent()}</Suspense>
         )}
 
         </MobileShell>
@@ -1306,6 +1323,8 @@ export function App() {
         <ProfileSheet
           isOpen={isProfileOpen}
           onClose={() => setIsProfileOpen(false)}
+          isPrivacyMode={isPrivacyMode}
+          onTogglePrivacyMode={togglePrivacyMode}
           onProfileSaved={() => showToastMessage('Modification du profil enregistrée !')}
         />
       ) : null}
