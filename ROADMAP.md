@@ -2716,3 +2716,90 @@
 - [x] **3. Tests, Accessibilité & Documentation :**
   * **Tests Frontend (`frontend/src/__tests__/envelopeQuickAdd.test.tsx`) :** vérifier que le clic sur la tuile ouvre toujours le détail, que le clic sur le bouton `+` appelle `onQuickAddExpense` sans déclencher `onSelectEnvelope`, et que l'appui long déclenche `onQuickAddExpense`.
   * **Validation finale :** Exécuter `npm run typecheck`, les tests et `npm run build` (0 erreur), puis mettre à jour `ROADMAP.md`, `ARCHITECTURE.md` et `USER_GUIDE.md`.
+
+
+---
+
+## Étape 123 : Unification & Épuration de la Saisie de Dépense (`AddExpenseSheet` Unique & FAB Enveloppes 1-Tap) *(100 % Frontend — Zéro Recompilation Android)*
+
+> **Objectif :** Supprimer la redondance entre `QuickAddExpenseSheet.tsx` (~880 lignes) et `AddExpenseSheet.tsx` (~700 lignes) en les unifiant en **un seul tiroir de saisie ultra-rapide** (< 5 secondes) centré sur **Montant → Enveloppe → Libellé → Valider**, replier toutes les options *power-user* derrière un bloc discret `Plus d'options`, et supprimer le menu intermédiaire du FAB `+` sur l'onglet **Enveloppes** pour revenir à une action directe en 1 tap.
+
+- [x] **1. Tiroir Unique & Vue par Défaut Ultra-Épurée (`frontend/src/features/transactions/AddExpenseSheet.tsx`) :**
+  * Enrichir `AddExpenseSheet.tsx` pour absorber les capacités propres à `QuickAddExpenseSheet.tsx` tout en gardant un affichage initial minimaliste (Niveau 1) :
+    1. **Montant Hero centré** + sous-titre dynamique `Restant dans [Enveloppe] : X €` (en rouge si dépassement) + pavé numérique tactile (`NumericKeypad`) ouvert par défaut.
+    2. **Sélecteur d'enveloppe en pilules horizontales** (pré-sélectionné automatiquement selon `envelope` ou `initialPrefill`, sinon dernière enveloppe utilisée).
+    3. **Champ Libellé** (avec suggestions rapides cliquables si pertinentes).
+    4. *(En budget commun uniquement)* **Payé par…** pré-sélectionné sur l'utilisateur connecté, modifiable en 1 tap.
+    5. **Bouton principal pleine largeur `Ajouter`** (ou `Enregistrer` + `Supprimer` en mode édition quand `initialTransaction` est fourni).
+  * Supporter `initialPrefill` (deep-link, widget Android, tuile d'enveloppe, vue *Aujourd'hui*) et la détection de seuil d'anomalie (`anomalyThresholds`).
+- [x] **2. Options Secondaires Repliées par Défaut (`Plus d'options ▾`) :**
+  * Masquer par défaut toutes les fonctions avancées dans un bloc dépliable discret (fermé en création, ouvert automatiquement en édition si une option avancée est utilisée) :
+    * **Date** (`Aujourd'hui` par défaut, modifiable via `QuickDateChips` ou calendrier),
+    * **Type** (`Dépense` / `Remboursement`),
+    * **Répartir (Split)** multi-enveloppes,
+    * **Notes & Tags** (`TagInput`),
+    * **Favoris / Templates rapides** (`quickTemplates`, enregistrement et suppression),
+    * **Saisie assistée** : *Scanner un ticket (OCR)* (`ReceiptScanButton`) et *Dictée vocale / saisie naturelle* (`useSpeechRecognition`, `parseNaturalExpense`).
+  * Extraire les sous-blocs avancés si besoin pour garder un composant lisible et maintenable.
+  * Supporter intégralement les **modes clair et sombre** et la parité **i18n `FR` / `EN`** dans `transactionsDomain.ts`.
+- [x] **3. Branchement Unique, Suppression de `QuickAddExpenseSheet` & FAB Enveloppes 1-Tap (`frontend/src/App.tsx`) :**
+  * Rebrancher tous les points d'entrée (`App.tsx`, `EnvelopeDetailPage`, `BudgetTodayView`, `useQuickAddDeepLink`, bouton `+` / appui long sur les tuiles d'enveloppes) sur ce seul tiroir unifié `AddExpenseSheet`.
+  * Supprimer `frontend/src/features/transactions/QuickAddExpenseSheet.tsx` et nettoyer les imports/états devenus inutiles dans `App.tsx` et `useAppModals.ts`.
+  * Retirer `fabMenuActions` sur l'onglet **Enveloppes** dans `App.tsx` : le FAB `+` crée **directement une nouvelle enveloppe** en 1 tap (tandis que le `+` / appui long sur une tuile saisit directement une dépense).
+- [x] **4. Tests, Accessibilité & Documentation :**
+  * **Tests Frontend :** migrer/adapter les tests existants (`quickAddVoice.test.tsx`, `envelopeQuickAdd.test.tsx`, etc.) vers le tiroir unifié et vérifier :
+    * l'affichage minimaliste par défaut (Montant, Enveloppe, Libellé, Valider) sans options avancées visibles,
+    * le dépliage de `Plus d'options` (date, remboursement, split, notes, tags, OCR, voix, favoris),
+    * le mode édition + suppression et le pré-remplissage (`initialPrefill`),
+    * le FAB Enveloppes en 1 tap direct (sans menu intermédiaire).
+  * **Validation finale :** Exécuter `npm run typecheck`, les tests et `npm run build` (0 erreur, 0 régression), puis mettre à jour `ROADMAP.md`, `ARCHITECTURE.md` et `USER_GUIDE.md`.
+
+
+---
+
+## Étape 124 : Harmonisation Minimaliste & Découpage de `CreationFormModal` (Dépenses Fixes & Enveloppes) *(100 % Frontend — Zéro Recompilation Android)*
+
+> **Objectif :** Aligner les formulaires de création **Dépense fixe** (`fixed_charge`) et **Enveloppe variable** (`variable_envelope`) sur la même simplicité 1-tap que la popin Revenu (Étape 121), et découper `CreationFormModal.tsx` (> 1 160 lignes) en sous-composants clairs et maintenables.
+
+- [x] **1. Alignement Minimaliste de « Dépense fixe » (`fixed_charge`) :**
+  * Remplacer l'en-tête décoratif en création par une rangée scrollable de **chips 1-tap** (`🏠 Loyer`, `⚡ Électricité`, `📱 Mobile`, `🌐 Internet`, `🛡️ Assurance`, `🍿 Abonnement`) pré-remplissant nom, icône, couleur et récurrence.
+  * Recentrer la vue par défaut (Niveau 1) sur : **Montant Hero + pavé numérique**, **Nom + pastille icône/couleur cliquable**, **pilule compacte `🔄 Tous les mois`** (remplaçant les 2 cartes séparées Date + Récurrence), et **Bouton `Ajouter`**.
+  * Replier dans `▸ Plus d'options` (fermé par défaut en création, ouvert automatiquement en édition si option active) : **Date de prélèvement** (aujourd'hui par défaut), **Fréquence personnalisée & limite** (nombre d'occurrences / date de fin), **Détection d'abonnement + coût annualisé**, et **Payé par…** (en budget commun).
+- [x] **2. Alignement Minimaliste de « Enveloppe variable » (`variable_envelope`) :**
+  * Ajouter une rangée scrollable de **chips 1-tap** (`🛒 Courses`, `🍽️ Sorties`, `🚗 Transports`, `🎉 Loisirs`, `🩺 Santé`, `🛍️ Shopping`) en création.
+  * Recentrer la vue par défaut (Niveau 1) sur : **Montant Hero (plafond mensuel) + pavé numérique**, **Nom + pastille icône/couleur cliquable**, et **Bouton `Ajouter`**.
+  * Replier le **Report de solde (Rollover)** (`positive_only` / `both`) et les options secondaires dans `▸ Plus d'options` (fermé par défaut en création, ouvert automatiquement en édition si rollover actif).
+- [x] **3. Découpage Modulaire (`frontend/src/features/budget/`) :**
+  * Extraire 3 sous-composants dédiés pour alléger durablement `CreationFormModal.tsx` :
+    * `QuickPresetChips.tsx` : barre horizontale de suggestions 1-tap partagée entre Revenus, Dépenses fixes et Enveloppes.
+    * `RecurrenceAdvancedFields.tsx` : fréquence, limite d'occurrences/date de fin et flag abonnement.
+    * `EnvelopeRolloverFields.tsx` : configuration du report de solde (Rollover).
+  * Supporter intégralement les **modes clair et sombre** et la parité **i18n `FR` / `EN`**.
+- [x] **4. Tests, Accessibilité & Documentation :**
+  * **Tests Frontend :** étendre/créer les tests (`creationFormMinimal.test.tsx`) vérifiant les chips 1-tap sur Dépenses fixes et Enveloppes, le masquage par défaut des options avancées, leur ouverture automatique en édition si option active, et la soumission complète.
+  * **Validation finale :** Exécuter `npm run typecheck`, les tests et `npm run build` (0 erreur, 0 régression), puis mettre à jour `ROADMAP.md`, `ARCHITECTURE.md` et `USER_GUIDE.md`.
+
+
+---
+
+## Étape 125 : Nettoyage des Paramètres & Aplatissement des Tiroirs Imbriqués *(100 % Frontend — Zéro Recompilation Android)*
+
+> **Objectif :** Éliminer les doublons dans les réglages (`budgetStartDay`, exports) et supprimer les cascades de modales imbriquées (jusqu'à 3 couches superposées sur mobile) afin que l'utilisateur n'ait jamais plus d'un seul tiroir actif à l'écran et retrouve chaque réglage à un emplacement unique et évident.
+
+- [x] **1. Source de Vérité Unique pour `budgetStartDay` (`ProfileSheet.tsx`, `BudgetSettingsSheet.tsx`) :**
+  * Conserver le réglage du jour de début de cycle (`budgetStartDay`) **uniquement dans `BudgetSettingsSheet.tsx`** (spécifique à chaque espace budgétaire : perso, couple, etc.).
+  * Retirer le sélecteur redondant de `ProfileSheet.tsx` (ou le remplacer par une mention discrète renvoyant vers les réglages de l'espace budgétaire actif).
+- [x] **2. Point d'Entrée Unique pour les Imports / Exports (`BudgetToolsSheet.tsx`, `BudgetSettingsSheet.tsx`) :**
+  * **Onglet *Budget → Outils* (`BudgetToolsSheet`) :** recentrer uniquement sur les outils de pilotage et d'analyse du cycle (*Simulateur What-If*, *Comparateur de mois*, *Clôture de mois*, *Bilan hebdo / Wrapped*).
+  * **Paramètres du budget (`BudgetSettingsSheet` → onglet *Données*) :** centraliser toutes les actions fichiers (*Exports CSV / PDF / JSON*, *Import CSV*, *Import / Restauration JSON*) à un seul endroit.
+- [x] **3. Aplatissement des Modales Imbriquées (`BudgetSwitcher.tsx`, `BudgetSettingsSheet.tsx`) :**
+  * Fermer automatiquement `BudgetSwitcherOverlay` dès l'ouverture de `BudgetSettingsSheet` ou de `ShareBudgetModal`.
+  * Remplacer les 4 sous-tiroirs empilés dans `BudgetSettingsSheet` (`JsonImportSheet`, `BudgetTemplatesSheet`, `PayeeRulesSheet`, `ApplePayShortcutGuideSheet`) par une **navigation interne par vue avec bouton `← Retour`** (`subView: 'root' | 'jsonImport' | 'templates' | 'payeeRules' | 'applePay'`), garantissant un seul `BottomSheet` monté à la fois.
+  * Dans `ShareBudgetModal`, afficher le **QR Code** en vue interne (`← Retour`) au lieu d'ouvrir `QrCodeModal` en 3e couche par-dessus.
+  * Supporter intégralement les **modes clair et sombre** et la parité **i18n `FR` / `EN`**.
+- [x] **4. Tests, Accessibilité & Documentation :**
+  * **Tests Frontend :** adapter les tests (`budgetSettings`, `budgetToolsSheet`, `profileSheet`, `budgetSwitcher`) pour vérifier :
+    * l'absence de `budgetStartDay` dans `ProfileSheet` et sa présence dans `BudgetSettingsSheet`,
+    * l'absence de doublon d'exports dans `BudgetToolsSheet`,
+    * la navigation interne `← Retour` dans `BudgetSettingsSheet` et `ShareBudgetModal` (zéro tiroir imbriqué).
+  * **Validation finale :** Exécuter `npm run typecheck`, les tests et `npm run build` (0 erreur, 0 régression), puis mettre à jour `ROADMAP.md`, `ARCHITECTURE.md` et `USER_GUIDE.md`.

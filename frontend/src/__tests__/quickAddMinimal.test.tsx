@@ -36,8 +36,8 @@ const ENVELOPES: EnvelopeItem[] = [
   }
 ];
 
-describe('QuickAddExpenseSheet — Vue minimaliste & barre d’icônes (Étape 120)', () => {
-  it('affiche uniquement Montant, chips enveloppes, Libellé, Valider et la barre d’icônes par défaut', () => {
+describe('AddExpenseSheet unifié — Vue minimaliste & Options avancées (Étape 123)', () => {
+  it('affiche uniquement Montant, chips enveloppes, Libellé, Valider et Options avancées repliées par défaut', () => {
     render(
       <QuickAddExpenseSheet
         isOpen
@@ -48,24 +48,21 @@ describe('QuickAddExpenseSheet — Vue minimaliste & barre d’icônes (Étape 1
       />
     );
 
-    // Barre d'icônes discrète visible
-    expect(screen.getByRole('button', { name: 'Dictée ou saisie naturelle' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Scanner un ticket' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /répartir/i })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Plus d’options' })).toBeInTheDocument();
-
     // Enveloppes en chips horizontaux (role=radio)
     const coursesChip = screen.getByRole('radio', { name: /Courses/i });
     const sortiesChip = screen.getByRole('radio', { name: /Sorties/i });
     expect(coursesChip).toHaveAttribute('aria-checked', 'true');
     expect(sortiesChip).toHaveAttribute('aria-checked', 'false');
 
+    // Accordéon Options avancées fermé par défaut
+    const moreBtn = screen.getByRole('button', { name: /Options avancées/i });
+    expect(moreBtn).toHaveAttribute('aria-expanded', 'false');
+
     // Panneaux avancés masqués par défaut
-    expect(document.querySelector('#quick-add-natural-input')).not.toBeInTheDocument();
     expect(screen.queryByText(/Aujourd’hui/i)).not.toBeInTheDocument();
   });
 
-  it('déplie chaque outil uniquement à la demande et permet la soumission après sélection d’un chip', async () => {
+  it('déplie Options avancées à la demande et permet la soumission après sélection d’un chip', async () => {
     const onSubmit = vi.fn().mockResolvedValue(undefined);
     const onClose = vi.fn();
 
@@ -79,24 +76,19 @@ describe('QuickAddExpenseSheet — Vue minimaliste & barre d’icônes (Étape 1
       />
     );
 
-    // Déplier Dictée
-    fireEvent.click(screen.getByRole('button', { name: 'Dictée ou saisie naturelle' }));
-    expect(document.querySelector('#quick-add-natural-input')).toBeInTheDocument();
-
-    // Déplier Plus d'options (Date & Tags)
-    fireEvent.click(screen.getByRole('button', { name: 'Plus d’options' }));
-    expect(screen.getByRole('button', { name: 'Plus d’options' })).toHaveAttribute(
-      'aria-expanded',
-      'true'
-    );
+    // Déplier Options avancées (Date, Split, OCR, Voix, Notes & Tags)
+    const moreBtn = screen.getByRole('button', { name: /Options avancées/i });
+    fireEvent.click(moreBtn);
+    expect(moreBtn).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByRole('button', { name: /Répartir sur plusieurs enveloppes/i })).toBeInTheDocument();
 
     // Sélectionner l'enveloppe Sorties via chip, saisir montant et libellé, puis soumettre
     fireEvent.click(screen.getByRole('radio', { name: /Sorties/i }));
     fireEvent.click(screen.getByText('2'));
     fireEvent.click(screen.getByText('5'));
-    fireEvent.change(screen.getByLabelText(/libellé/i), { target: { value: 'Bistro' } });
+    fireEvent.change(screen.getByLabelText(/Nom/i), { target: { value: 'Bistro' } });
 
-    fireEvent.click(screen.getByRole('button', { name: /enregistrer/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Ajouter/i }));
 
     await waitFor(() => {
       expect(onSubmit).toHaveBeenCalledWith(

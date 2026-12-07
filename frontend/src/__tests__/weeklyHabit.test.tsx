@@ -93,13 +93,18 @@ describe('Point du dimanche & Jalons de régularité (Étape 64)', () => {
       />
     );
 
-    expect(screen.getByText('Internet')).toBeInTheDocument();
-    expect(screen.getByText('Sorties')).toBeInTheDocument();
+    // Slide 1 : note positive
     expect(screen.getByText(/200 € d’épargne/i)).toBeInTheDocument();
 
+    // Slide 2 : charges fixes à venir
+    fireEvent.click(screen.getByRole('button', { name: /Suivant/i }));
+    expect(screen.getByText('Internet')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: /pointer internet comme payée/i }));
     expect(onMarkPaid).toHaveBeenCalledWith('p1', 'f1');
 
+    // Slide 3 : enveloppes à surveiller
+    fireEvent.click(screen.getByRole('button', { name: /Suivant/i }));
+    expect(screen.getByText('Sorties')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: /sorties/i }));
     expect(onSelectEnvelope).toHaveBeenCalledWith('e1');
     expect(onClose).toHaveBeenCalled();

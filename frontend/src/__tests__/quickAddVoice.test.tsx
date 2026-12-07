@@ -71,17 +71,17 @@ describe('Étape 50 — QuickAddExpenseSheet (Saisie Vocale & Langage Naturel)',
       />
     );
 
-    const input = screen.getByLabelText(/Saisie express/i);
+    await user.click(screen.getByRole('button', { name: /Options avancées/i }));
+    const input = screen.getByRole('textbox', { name: /saisie|naturel|express/i });
     await user.type(input, '42,50 € Carrefour courses');
-    await user.click(screen.getByRole('button', { name: /appliquer/i }));
 
-    expect(screen.getByText('Détecté :')).toBeInTheDocument();
     expect(screen.getByDisplayValue('Carrefour')).toBeInTheDocument();
     // Aucune soumission automatique tant que l'utilisateur n'a pas validé
     expect(onSubmit).not.toHaveBeenCalled();
   });
 
-  it('masque le bouton micro lorsque SpeechRecognition n’est pas supporté', () => {
+  it('masque le bouton micro lorsque SpeechRecognition n’est pas supporté', async () => {
+    const user = userEvent.setup();
     render(
       <QuickAddExpenseSheet
         isOpen={true}
@@ -91,8 +91,9 @@ describe('Étape 50 — QuickAddExpenseSheet (Saisie Vocale & Langage Naturel)',
       />
     );
 
-    expect(screen.queryByRole('button', { name: /Dicter une dépense/i })).not.toBeInTheDocument();
-    expect(screen.getByLabelText(/Saisie express/i)).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: /Options avancées/i }));
+    expect(screen.queryByRole('button', { name: /Dicter/i })).not.toBeInTheDocument();
+    expect(screen.getByRole('textbox', { name: /saisie|naturel|express/i })).toBeInTheDocument();
   });
 
   it('gère la dictée vocale (écoute, transcription finale et erreur not-allowed) en mode sombre', async () => {
@@ -134,7 +135,8 @@ describe('Étape 50 — QuickAddExpenseSheet (Saisie Vocale & Langage Naturel)',
       />
     );
 
-    const micBtn = screen.getByRole('button', { name: 'Dicter une dépense' });
+    await user.click(screen.getByRole('button', { name: /Options avancées/i }));
+    const micBtn = screen.getByRole('button', { name: /Dicter/i });
     await user.click(micBtn);
 
     expect(activeInstance).not.toBeNull();
@@ -156,11 +158,10 @@ describe('Étape 50 — QuickAddExpenseSheet (Saisie Vocale & Langage Naturel)',
     });
 
     expect(screen.getByDisplayValue('Bistrot')).toBeInTheDocument();
-    expect(screen.getByText('Détecté :')).toBeInTheDocument();
     expect(onSubmit).not.toHaveBeenCalled();
 
     // Test erreur micro refusé
-    await user.click(screen.getByRole('button', { name: 'Dicter une dépense' }));
+    await user.click(screen.getByRole('button', { name: /Dicter/i }));
     act(() => {
       activeInstance?.onerror?.({ error: 'not-allowed' });
     });

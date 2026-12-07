@@ -80,6 +80,7 @@ describe('ReceiptScanButton & QuickAddExpenseSheet — Scan de ticket OCR (Étap
       />
     );
 
+    fireEvent.click(screen.getByRole('button', { name: /Options avancées/i }));
     const fileInput = screen.getByLabelText(/Choisir ou photographier un ticket de caisse/i);
     const fakeFile = new File(['fake-img'], 'ticket.jpg', { type: 'image/jpeg' });
     fireEvent.change(fileInput, { target: { files: [fakeFile] } });

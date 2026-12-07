@@ -71,7 +71,8 @@ describe('Étape 108 — Refonte UI/UX QuickAddExpenseSheet & AddExpenseSheet', 
       'false'
     );
 
-    // Sélection 1-tap Hier
+    // Déplier Options avancées pour accéder à la sélection 1-tap Hier
+    await user.click(screen.getByRole('button', { name: /Options avancées/i }));
     const hierBtn = screen.getByRole('button', { name: 'Hier' });
     await user.click(hierBtn);
     expect(hierBtn).toHaveAttribute('aria-pressed', 'true');
@@ -90,11 +91,11 @@ describe('Étape 108 — Refonte UI/UX QuickAddExpenseSheet & AddExpenseSheet', 
       />
     );
 
-    // Dictée repliée par défaut, dépliable au tap
-    const dictationBtn = screen.getByRole('button', { name: /Dictée/i });
-    expect(dictationBtn).toHaveAttribute('aria-expanded', 'false');
-    await user.click(dictationBtn);
-    expect(dictationBtn).toHaveAttribute('aria-expanded', 'true');
+    // Options avancées repliées par défaut, dépliables au tap
+    const moreBtn = screen.getByRole('button', { name: /Options avancées/i });
+    expect(moreBtn).toHaveAttribute('aria-expanded', 'false');
+    await user.click(moreBtn);
+    expect(moreBtn).toHaveAttribute('aria-expanded', 'true');
 
     // Saisie d'un montant via le pavé (25)
     await user.click(screen.getByRole('button', { name: 'Chiffre 2' }));
@@ -104,7 +105,7 @@ describe('Étape 108 — Refonte UI/UX QuickAddExpenseSheet & AddExpenseSheet', 
     expect(screen.getByRole('button', { name: /25,00\s*€/i })).toBeInTheDocument();
 
     // Focus sur le libellé replie le pavé
-    const labelInput = screen.getByRole('textbox', { name: /Libellé/i });
+    const labelInput = screen.getByLabelText(/Nom/i);
     await user.click(labelInput);
     expect(screen.getByRole('button', { name: /Clavier ▾/i })).toHaveAttribute(
       'aria-expanded',

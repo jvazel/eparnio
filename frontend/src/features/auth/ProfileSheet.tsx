@@ -336,28 +336,7 @@ export function ProfileSheet({ isOpen, onClose, onProfileSaved }: ProfileSheetPr
                 />
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label
-                    htmlFor="profile-start-day"
-                    className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-200"
-                  >
-                    {t('profileStartDayLabel')}
-                  </label>
-                  <input
-                    id="profile-start-day"
-                    name="budgetStartDay"
-                    type="number"
-                    inputMode="numeric"
-                    min={1}
-                    max={31}
-                    required
-                    value={budgetStartDay}
-                    onChange={(e) => setBudgetStartDay(Number(e.target.value))}
-                    className="min-h-11 w-full rounded-xl border border-slate-200 bg-white px-3.5 text-sm font-bold tabular-nums text-slate-900 focus:border-violet-500 focus:outline-none focus:ring-2 focus:ring-violet-200 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-50"
-                  />
-                </div>
-
+              <div className="space-y-2">
                 <div>
                   <span className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-200">
                     {t('profileThemeLabel')}
@@ -387,6 +366,9 @@ export function ProfileSheet({ isOpen, onClose, onProfileSaved }: ProfileSheetPr
                     </button>
                   </div>
                 </div>
+                <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                  Le jour de début de cycle se règle individuellement dans les paramètres de chaque espace budget.
+                </p>
               </div>
 
               <div className="space-y-1">

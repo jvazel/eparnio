@@ -2,14 +2,9 @@ import {
   ArrowLeftRight,
   CalendarCheck2,
   ChevronRight,
-  Download,
-  FileJson,
-  FileSpreadsheet,
-  FileText,
   Lock,
   Sparkles,
-  TrendingUp,
-  Upload
+  TrendingUp
 } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { BottomSheet } from '../../components/ui/BottomSheet';
@@ -98,8 +93,12 @@ export function BudgetToolsSheet({
   const hasReportsSection = Boolean(
     (hasWeeklyDigest && onOpenWeeklyDigest) || onOpenWrapped || onOpenMonthClosing
   );
-  const hasExports = Boolean(onExportCsv || onExportPdf || onExportAnnualPdf || onExportJson);
-  const hasDataSection = Boolean(onOpenCsvImport || hasExports);
+  // Les exports & imports sont centralisés dans BudgetSettingsSheet (onglet Données)
+  void onOpenCsvImport;
+  void onExportCsv;
+  void onExportPdf;
+  void onExportAnnualPdf;
+  void onExportJson;
 
   return (
     <BottomSheet isOpen={isOpen} onClose={onClose} title={t('budgetToolsTitle')}>
@@ -185,68 +184,9 @@ export function BudgetToolsSheet({
           </section>
         )}
 
-        {hasDataSection && (
-          <section aria-label={t('budgetToolsSectionData')} className="space-y-2">
-            <h3 className="px-1 text-[11px] font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">
-              {t('budgetToolsSectionData')}
-            </h3>
-            <div className="space-y-2">
-              {onOpenCsvImport && (
-                <ToolRow
-                  icon={<Upload className="h-4 w-4" />}
-                  iconClassName="bg-indigo-100 text-indigo-600 dark:bg-indigo-950/70 dark:text-indigo-300"
-                  title={t('budgetToolsCsvImportTitle')}
-                  description={t('budgetToolsCsvImportDesc')}
-                  onClick={() => triggerAndClose(onOpenCsvImport)}
-                />
-              )}
-              {hasExports && (
-                <div className="grid grid-cols-2 gap-2 pt-0.5">
-                  {onExportCsv && (
-                    <button
-                      type="button"
-                      onClick={() => triggerAndClose(onExportCsv)}
-                      className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-2xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 transition-colors hover:border-violet-300 hover:text-violet-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:border-violet-500"
-                    >
-                      <FileSpreadsheet className="h-4 w-4 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
-                      <span>{t('budgetToolsExportCsv')}</span>
-                    </button>
-                  )}
-                  {onExportPdf && (
-                    <button
-                      type="button"
-                      onClick={() => triggerAndClose(onExportPdf)}
-                      className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-2xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 transition-colors hover:border-violet-300 hover:text-violet-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:border-violet-500"
-                    >
-                      <FileText className="h-4 w-4 text-rose-600 dark:text-rose-400" aria-hidden="true" />
-                      <span>{t('budgetToolsExportPdf')}</span>
-                    </button>
-                  )}
-                  {onExportAnnualPdf && (
-                    <button
-                      type="button"
-                      onClick={() => triggerAndClose(onExportAnnualPdf)}
-                      className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-2xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 transition-colors hover:border-violet-300 hover:text-violet-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:border-violet-500"
-                    >
-                      <Download className="h-4 w-4 text-blue-600 dark:text-blue-400" aria-hidden="true" />
-                      <span>{t('budgetToolsExportAnnualPdf')}</span>
-                    </button>
-                  )}
-                  {onExportJson && (
-                    <button
-                      type="button"
-                      onClick={() => triggerAndClose(onExportJson)}
-                      className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-2xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 transition-colors hover:border-violet-300 hover:text-violet-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:border-violet-500"
-                    >
-                      <FileJson className="h-4 w-4 text-violet-600 dark:text-violet-400" aria-hidden="true" />
-                      <span>{t('budgetToolsExportJson')}</span>
-                    </button>
-                  )}
-                </div>
-              )}
-            </div>
-          </section>
-        )}
+        <p className="px-1 text-[11px] text-slate-400 dark:text-slate-500">
+          Les exports (CSV, PDF, JSON) et imports sont centralisés dans les paramètres de votre espace budget (onglet Données).
+        </p>
       </div>
     </BottomSheet>
   );

@@ -64,10 +64,11 @@ describe('Étape 32 — Auto-complétion & Favoris 1-Tap (Frontend)', () => {
       />
     );
 
-    fireEvent.click(screen.getByRole('button', { name: /^Espresso/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Options avancées/i }));
+    fireEvent.click(screen.getByRole('button', { name: /^⭐ Espresso/i }));
 
-    expect(screen.getByLabelText('Libellé de la dépense')).toHaveValue('Espresso');
-    expect(screen.getByText(/Restant dans Café & Sorties/)).toBeInTheDocument();
+    expect(screen.getByLabelText(/Nom/i)).toHaveValue('Espresso');
+    expect(screen.getByTestId('live-remaining-in-envelope')).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: 'Supprimer le favori Espresso' }));
     await waitFor(() => {
@@ -92,16 +93,16 @@ describe('Étape 32 — Auto-complétion & Favoris 1-Tap (Frontend)', () => {
       />
     );
 
-    fireEvent.change(screen.getByLabelText('Libellé de la dépense'), {
+    fireEvent.change(screen.getByLabelText(/Nom/i), {
       target: { value: 'Star' }
     });
 
     const suggestionChip = screen.getByRole('button', { name: /Starbucks/i });
     fireEvent.click(suggestionChip);
 
-    expect(screen.getByLabelText('Libellé de la dépense')).toHaveValue('Starbucks');
-    expect(screen.getByText(/Restant dans Café & Sorties/)).toBeInTheDocument();
+    expect(screen.getByLabelText(/Nom/i)).toHaveValue('Starbucks');
 
+    fireEvent.click(screen.getByRole('button', { name: /Options avancées/i }));
     fireEvent.click(screen.getByRole('button', { name: /Enregistrer en favori/i }));
     await waitFor(() => {
       expect(onSave).toHaveBeenCalledWith({

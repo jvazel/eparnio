@@ -38,7 +38,7 @@ describe('BudgetToolsSheet & ViewModePillBar (Étape 119)', () => {
     expect(screen.getByText('Outils & Bilans')).toBeInTheDocument();
     expect(screen.getByText('Simuler & Comparer')).toBeInTheDocument();
     expect(screen.getByText('Bilans & Clôture')).toBeInTheDocument();
-    expect(screen.getByText('Données & Import / Export')).toBeInTheDocument();
+    expect(screen.queryByText('Données & Import / Export')).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByText('Simulateur « Et si… ? »'));
     expect(onOpenWhatIf).toHaveBeenCalledTimes(1);
@@ -55,22 +55,7 @@ describe('BudgetToolsSheet & ViewModePillBar (Étape 119)', () => {
     fireEvent.click(screen.getByText('Clôture du mois'));
     expect(onOpenMonthClosing).toHaveBeenCalledTimes(1);
 
-    fireEvent.click(screen.getByText('Importer un relevé CSV'));
-    expect(onOpenCsvImport).toHaveBeenCalledTimes(1);
-
-    fireEvent.click(screen.getByText('Exporter CSV'));
-    expect(onExportCsv).toHaveBeenCalledTimes(1);
-
-    fireEvent.click(screen.getByText('PDF du mois'));
-    expect(onExportPdf).toHaveBeenCalledTimes(1);
-
-    fireEvent.click(screen.getByText('PDF annuel'));
-    expect(onExportAnnualPdf).toHaveBeenCalledTimes(1);
-
-    fireEvent.click(screen.getByText('Sauvegarde JSON'));
-    expect(onExportJson).toHaveBeenCalledTimes(1);
-
-    expect(onClose).toHaveBeenCalledTimes(10);
+    expect(onClose).toHaveBeenCalledTimes(5);
   });
 
   it('shows closed period description when isPeriodClosed is true', () => {

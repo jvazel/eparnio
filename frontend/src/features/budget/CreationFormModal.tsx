@@ -1,4 +1,4 @@
-import { RefreshCw, Trash2, Tv } from 'lucide-react';
+import { RefreshCw, Trash2 } from 'lucide-react';
 import { resolvePastelTheme } from '../../components/ui/PastelEnvelopeCard';
 import { type FormEvent, useEffect, useId, useMemo, useState } from 'react';
 import { useTranslation } from '../../i18n';
@@ -18,9 +18,11 @@ import type {
   RecurrenceFrequency
 } from '../../types/budget.types';
 import { formatCurrency, toDateInputValue } from '../../utils/format';
-import { computeAnnualizedCost, isLikelySubscriptionName } from '../../utils/subscriptionUtils';
+import { isLikelySubscriptionName } from '../../utils/subscriptionUtils';
 import { loadProgressiveDisclosureState } from '../../utils/progressiveDisclosure';
-import { RECURRENCE_FREQUENCY_OPTIONS } from './recurrence';
+import { EnvelopeRolloverFields } from './EnvelopeRolloverFields';
+import { QuickPresetChips } from './QuickPresetChips';
+import { RecurrenceAdvancedFields } from './RecurrenceAdvancedFields';
 import {
   AmountHeroField,
   ColorSwatchPicker,
@@ -131,10 +133,9 @@ export function CreationFormModal({
   onDelete
 }: CreationFormModalProps) {
   const { t } = useTranslation('transactionsDomain');
-  const { t: tCommon } = useTranslation('common');
   const config = PILLAR_FORM_CONFIG[pillar];
   const isEditing = Boolean(initialItem);
-  const { defaultIcon, defaultColor, headerIcons, emojis: emojiChoices, showScheduleCards } = config;
+  const { defaultIcon, defaultColor, emojis: emojiChoices, showScheduleCards } = config;
   const resolvedDefaultDate = useMemo(
     () => defaultDate ?? toDateInputValue(new Date()),
     [defaultDate]
@@ -164,10 +165,6 @@ export function CreationFormModal({
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   const nameInputId = useId();
-  const remainingCountInputId = useId();
-  const remainingCountHintId = useId();
-  const endDateInputId = useId();
-  const endDateHintId = useId();
 
   useEffect(() => {
     if (!isOpen) return;
@@ -388,33 +385,23 @@ export function CreationFormModal({
         ) : pillar === 'variable_envelope' ? (
           <div className="space-y-2.5">
             {!isEditing && (
-              <div
-                aria-label="Suggestions d'enveloppes"
-                className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-              >
-                {[
+              <QuickPresetChips
+                ariaLabel="Suggestions d'enveloppes"
+                activeName={name}
+                presets={[
                   { name: 'Courses', icon: '🛒', color: '#16A34A' },
                   { name: 'Sorties', icon: '🍽️', color: '#F472B6' },
                   { name: 'Carburant', icon: '🚗', color: '#38BDF8' },
                   { name: 'Loisirs', icon: '🎉', color: '#4F46E5' },
                   { name: 'Santé', icon: '🩺', color: '#34D399' },
                   { name: 'Imprévus', icon: '🛡️', color: '#FB923C' }
-                ].map((chip) => (
-                  <button
-                    key={chip.name}
-                    type="button"
-                    onClick={() => {
-                      setName(chip.name);
-                      setIcon(chip.icon);
-                      setColor(chip.color);
-                    }}
-                    className="inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3 py-1 text-xs font-semibold text-slate-700 shadow-xs transition-colors hover:border-violet-300 hover:bg-violet-50 hover:text-violet-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
-                  >
-                    <span aria-hidden="true">{chip.icon}</span>
-                    <span>{chip.name}</span>
-                  </button>
-                ))}
-              </div>
+                ]}
+                onSelect={(chip) => {
+                  setName(chip.name);
+                  setIcon(chip.icon);
+                  setColor(chip.color);
+                }}
+              />
             )}
 
             <div
@@ -439,19 +426,28 @@ export function CreationFormModal({
               </div>
             </div>
           </div>
-        ) : (
-          <div className="flex items-center justify-center gap-3 pt-1" aria-hidden="true">
-            <span className="flex h-11 w-11 items-center justify-center rounded-full bg-blue-100/85 text-xl shadow-sm ring-4 ring-blue-100/40">
-              {headerIcons[0]}
-            </span>
-            <span className="flex h-14 w-14 items-center justify-center rounded-full bg-orange-100/90 text-2xl shadow-sm ring-4 ring-orange-100/50">
-              {headerIcons[1]}
-            </span>
-            <span className="flex h-11 w-11 items-center justify-center rounded-full bg-rose-100/85 text-xl shadow-sm ring-4 ring-rose-100/40">
-              {headerIcons[2]}
-            </span>
-          </div>
-        )}
+        ) : !isEditing ? (
+          <QuickPresetChips
+            ariaLabel="Suggestions de dépenses fixes"
+            activeName={name}
+            presets={[
+              { name: 'Loyer', icon: '🏠', color: '#4F46E5', isRecurring: true },
+              { name: 'Électricité', icon: '⚡', color: '#F59E0B', isRecurring: true },
+              { name: 'Mobile', icon: '📱', color: '#0EA5E9', isRecurring: true },
+              { name: 'Internet', icon: '🌐', color: '#8B5CF6', isRecurring: true },
+              { name: 'Assurance', icon: '🛡️', color: '#10B981', isRecurring: true },
+              { name: 'Abonnement', icon: '🍿', color: '#EC4899', isRecurring: true }
+            ]}
+            onSelect={(chip) => {
+              setName(chip.name);
+              setIcon(chip.icon);
+              setColor(chip.color);
+              if (chip.isRecurring !== undefined) {
+                setIsRecurring(chip.isRecurring);
+              }
+            }}
+          />
+        ) : null}
 
         {/* Montant Hero centré + pastille dynamique Base Zéro & bouton Solder */}
         <div className="space-y-2">
@@ -563,16 +559,14 @@ export function CreationFormModal({
 
           {showScheduleCards && pillar === 'fixed_charge' && (
             <>
-              {/* Date en pleine largeur + barre compacte Récurrence (Mensuelle / Ponctuelle) */}
-              <DateCardField value={dateValue} onChange={setDateValue} />
-
+              {/* Pilule compacte Récurrence (Mensuelle / Ponctuelle) */}
               <div className="flex items-center justify-between gap-3 rounded-2xl border border-slate-100 bg-white px-4 py-2.5 shadow-card dark:border-slate-800 dark:bg-slate-900">
                 <div className="flex items-center gap-2.5">
                   <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-violet-50 text-violet-600 dark:bg-violet-950/60 dark:text-violet-300">
                     <RefreshCw className="h-4 w-4" aria-hidden="true" />
                   </span>
                   <span className="text-sm font-semibold text-slate-900 dark:text-slate-50">
-                    Récurrence
+                    Tous les mois
                   </span>
                 </div>
                 <div
@@ -607,7 +601,7 @@ export function CreationFormModal({
                 </div>
               </div>
 
-              {/* Bloc pliable Plus d'options (Abonnement + badge €/an, Fréquence/Durée, Membre) */}
+              {/* Bloc pliable Plus d'options (Date, Abonnement, Fréquence/Durée, Membre) */}
               <div className="space-y-3 rounded-2xl border border-slate-100 bg-white px-4 py-3 shadow-card dark:border-slate-800 dark:bg-slate-900">
                 <button
                   type="button"
@@ -616,196 +610,49 @@ export function CreationFormModal({
                   className="flex min-h-9 w-full items-center justify-between text-left text-xs font-semibold text-slate-600 transition-colors hover:text-violet-600 dark:text-slate-300 dark:hover:text-violet-300"
                 >
                   <span>
-                    {showFixedAdvancedOptions ? '▾' : '▸'} Plus d’options
+                    {showFixedAdvancedOptions ? '▾' : '▸'} ⚙️ Plus d’options
                   </span>
                   <span className="text-[11px] font-normal text-slate-400">
-                    {isSubscription && numericAmount > 0
-                      ? `≈ ${formatCurrency(computeAnnualizedCost(numericAmount, isRecurring ? recurrenceFrequency : 'monthly'))}/an`
-                      : 'Abonnement, fréquence, durée'}
+                    Date, abonnement, fréquence{isSharedBudget ? ', membre' : ''}
                   </span>
                 </button>
 
                 {showFixedAdvancedOptions && (
                   <div className="space-y-3 border-t border-slate-100 pt-3 dark:border-slate-800">
-                    <label className="flex cursor-pointer items-center justify-between gap-3">
-                      <div className="flex min-w-0 items-center gap-2.5">
-                        <span
-                          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-sky-50 text-sky-600 dark:bg-sky-950/60 dark:text-sky-300"
-                          aria-hidden="true"
-                        >
-                          <Tv className="h-4 w-4" />
-                        </span>
-                        <div className="min-w-0">
-                          <div className="flex flex-wrap items-center gap-2">
-                            <p className="text-sm font-semibold text-slate-800 dark:text-slate-100">
-                              Abonnement (streaming, télécom, sport…)
-                            </p>
-                            {isSubscription && numericAmount > 0 && (
-                              <span
-                                data-testid="subscription-annual-badge"
-                                className="rounded-full bg-violet-100 px-2 py-0.5 text-[11px] font-bold tabular-nums text-violet-700 dark:bg-violet-950/70 dark:text-violet-300"
-                              >
-                                ≈{' '}
-                                {formatCurrency(
-                                  computeAnnualizedCost(
-                                    numericAmount,
-                                    isRecurring ? recurrenceFrequency : 'monthly'
-                                  )
-                                )}
-                                /an
-                              </span>
-                            )}
-                          </div>
-                          <p className="text-xs text-slate-500 dark:text-slate-400">
-                            Suivez le coût annuel cumulé dans la vue Abonnements
-                          </p>
-                        </div>
-                      </div>
-                      <input
-                        type="checkbox"
-                        aria-label="Marquer comme abonnement"
-                        checked={isSubscription}
-                        onChange={(event) => {
-                          setHasTouchedSubscription(true);
-                          setIsSubscription(event.target.checked);
-                          if (event.target.checked && !isRecurring) {
-                            setIsRecurring(true);
-                          }
-                        }}
-                        className="h-5 w-5 rounded border-slate-300 text-violet-600 focus:ring-violet-500 dark:border-slate-600 dark:bg-slate-800"
+                    <DateCardField value={dateValue} onChange={setDateValue} />
+
+                    {isSharedBudget && (
+                      <MemberPayerSelector
+                        label={t(config.memberLabelKey)}
+                        members={members}
+                        selectedMemberId={memberId}
+                        currentUserId={currentUserId}
+                        onSelect={setMemberId}
                       />
-                    </label>
-
-                    {isRecurring && (
-                      <div className="space-y-3 border-t border-slate-100 pt-3 dark:border-slate-800">
-                        <fieldset>
-                          <legend className="mb-1.5 text-xs font-semibold text-slate-500 dark:text-slate-400">
-                            {t('frequencyLegend')}
-                          </legend>
-                          <div className="grid grid-cols-2 gap-2">
-                            {RECURRENCE_FREQUENCY_OPTIONS.map((option) => {
-                              const isSelected = recurrenceFrequency === option.value;
-                              return (
-                                <label
-                                  key={option.value}
-                                  className={`flex min-h-11 cursor-pointer items-center justify-center rounded-xl border px-3 py-2 text-xs font-semibold transition-colors focus-within:ring-2 focus-within:ring-violet-500 ${
-                                    isSelected
-                                      ? 'border-violet-600 bg-violet-50 text-violet-700 dark:border-violet-500 dark:bg-violet-950/60 dark:text-violet-200'
-                                      : 'border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700'
-                                  }`}
-                                >
-                                  <input
-                                    type="radio"
-                                    name="recurrenceFrequency"
-                                    value={option.value}
-                                    checked={isSelected}
-                                    onChange={() => setRecurrenceFrequency(option.value)}
-                                    className="sr-only"
-                                  />
-                                  <span>{option.label}</span>
-                                </label>
-                              );
-                            })}
-                          </div>
-                        </fieldset>
-
-                        <fieldset>
-                          <legend className="mb-1.5 text-xs font-semibold text-slate-500 dark:text-slate-400">
-                            {t('optionalLimitLegend')}
-                          </legend>
-                          <div className="grid grid-cols-3 gap-1.5">
-                            {(
-                              [
-                                { value: 'none', label: t('limitNone') },
-                                { value: 'count', label: t('limitCount') },
-                                { value: 'end_date', label: t('limitEndDate') }
-                              ] as const
-                            ).map((modeOption) => {
-                              const isSelected = recurrenceLimitMode === modeOption.value;
-                              return (
-                                <label
-                                  key={modeOption.value}
-                                  className={`flex min-h-11 cursor-pointer items-center justify-center rounded-xl border px-2 py-2 text-center text-xs font-semibold transition-colors focus-within:ring-2 focus-within:ring-violet-500 ${
-                                    isSelected
-                                      ? 'border-violet-600 bg-violet-50 text-violet-700 dark:border-violet-500 dark:bg-violet-950/60 dark:text-violet-200'
-                                      : 'border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700'
-                                  }`}
-                                >
-                                  <input
-                                    type="radio"
-                                    name="recurrenceLimitMode"
-                                    value={modeOption.value}
-                                    checked={isSelected}
-                                    onChange={() => setRecurrenceLimitMode(modeOption.value)}
-                                    className="sr-only"
-                                  />
-                                  <span>{modeOption.label}</span>
-                                </label>
-                              );
-                            })}
-                          </div>
-                        </fieldset>
-
-                        {recurrenceLimitMode === 'count' && (
-                          <div className="space-y-1">
-                            <label
-                              htmlFor={remainingCountInputId}
-                              className="block text-xs font-semibold text-slate-600 dark:text-slate-300"
-                            >
-                              {t('remainingInstallmentsLabel')}
-                            </label>
-                            <input
-                              id={remainingCountInputId}
-                              name="recurrenceRemainingCount"
-                              type="text"
-                              inputMode="numeric"
-                              pattern="[0-9]*"
-                              maxLength={3}
-                              value={remainingCountInput}
-                              onChange={(event) =>
-                                setRemainingCountInput(event.target.value.replace(/\D+/g, ''))
-                              }
-                              aria-describedby={remainingCountHintId}
-                              placeholder={t('remainingInstallmentsPlaceholder')}
-                              className="min-h-11 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm font-semibold tabular-nums text-slate-900 focus:border-violet-500 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-50"
-                            />
-                            <p
-                              id={remainingCountHintId}
-                              className="text-[11px] text-slate-500 dark:text-slate-400"
-                            >
-                              {t('remainingInstallmentsHint')}
-                            </p>
-                          </div>
-                        )}
-
-                        {recurrenceLimitMode === 'end_date' && (
-                          <div className="space-y-1">
-                            <label
-                              htmlFor={endDateInputId}
-                              className="block text-xs font-semibold text-slate-600 dark:text-slate-300"
-                            >
-                              {t('recurrenceEndDateLabel')}
-                            </label>
-                            <input
-                              id={endDateInputId}
-                              name="recurrenceEndDate"
-                              type="date"
-                              min={dateValue}
-                              value={endDateValue}
-                              onChange={(event) => setEndDateValue(event.target.value)}
-                              aria-describedby={endDateHintId}
-                              className="min-h-11 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm font-semibold text-slate-900 focus:border-violet-500 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-50"
-                            />
-                            <p
-                              id={endDateHintId}
-                              className="text-[11px] text-slate-500 dark:text-slate-400"
-                            >
-                              {t('recurrenceEndDateHint')}
-                            </p>
-                          </div>
-                        )}
-                      </div>
                     )}
+
+                    <RecurrenceAdvancedFields
+                      isRecurring={isRecurring}
+                      recurrenceFrequency={recurrenceFrequency}
+                      onChangeFrequency={setRecurrenceFrequency}
+                      recurrenceLimitMode={recurrenceLimitMode}
+                      onChangeLimitMode={setRecurrenceLimitMode}
+                      remainingCountInput={remainingCountInput}
+                      onChangeRemainingCount={setRemainingCountInput}
+                      endDateValue={endDateValue}
+                      minEndDate={dateValue}
+                      onChangeEndDate={setEndDateValue}
+                      showSubscriptionToggle
+                      isSubscription={isSubscription}
+                      onToggleSubscription={(checked) => {
+                        setHasTouchedSubscription(true);
+                        setIsSubscription(checked);
+                        if (checked && !isRecurring) {
+                          setIsRecurring(true);
+                        }
+                      }}
+                      numericAmount={numericAmount}
+                    />
                   </div>
                 )}
               </div>
@@ -886,136 +733,18 @@ export function CreationFormModal({
                       />
                     )}
 
-                    {isRecurring && (
-                      <div className="space-y-3 border-t border-slate-100 pt-3 dark:border-slate-800">
-                    <fieldset>
-                      <legend className="mb-1.5 text-xs font-semibold text-slate-500 dark:text-slate-400">
-                        {t('frequencyLegend')}
-                      </legend>
-                      <div className="grid grid-cols-2 gap-2">
-                        {RECURRENCE_FREQUENCY_OPTIONS.map((option) => {
-                          const isSelected = recurrenceFrequency === option.value;
-                          return (
-                            <label
-                              key={option.value}
-                              className={`flex min-h-11 cursor-pointer items-center justify-center rounded-xl border px-3 py-2 text-xs font-semibold transition-colors focus-within:ring-2 focus-within:ring-violet-500 ${
-                                isSelected
-                                  ? 'border-violet-600 bg-violet-50 text-violet-700 dark:border-violet-500 dark:bg-violet-950/60 dark:text-violet-200'
-                                  : 'border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700'
-                              }`}
-                            >
-                              <input
-                                type="radio"
-                                name="recurrenceFrequency"
-                                value={option.value}
-                                checked={isSelected}
-                                onChange={() => setRecurrenceFrequency(option.value)}
-                                className="sr-only"
-                              />
-                              <span>{option.label}</span>
-                            </label>
-                          );
-                        })}
-                      </div>
-                    </fieldset>
-
-                    <fieldset>
-                      <legend className="mb-1.5 text-xs font-semibold text-slate-500 dark:text-slate-400">
-                        {t('optionalLimitLegend')}
-                      </legend>
-                      <div className="grid grid-cols-3 gap-1.5">
-                        {(
-                          [
-                            { value: 'none', label: t('limitNone') },
-                            { value: 'count', label: t('limitCount') },
-                            { value: 'end_date', label: t('limitEndDate') }
-                          ] as const
-                        ).map((modeOption) => {
-                          const isSelected = recurrenceLimitMode === modeOption.value;
-                          return (
-                            <label
-                              key={modeOption.value}
-                              className={`flex min-h-11 cursor-pointer items-center justify-center rounded-xl border px-2 py-2 text-center text-xs font-semibold transition-colors focus-within:ring-2 focus-within:ring-violet-500 ${
-                                isSelected
-                                  ? 'border-violet-600 bg-violet-50 text-violet-700 dark:border-violet-500 dark:bg-violet-950/60 dark:text-violet-200'
-                                  : 'border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700'
-                              }`}
-                            >
-                              <input
-                                type="radio"
-                                name="recurrenceLimitMode"
-                                value={modeOption.value}
-                                checked={isSelected}
-                                onChange={() => setRecurrenceLimitMode(modeOption.value)}
-                                className="sr-only"
-                              />
-                              <span>{modeOption.label}</span>
-                            </label>
-                          );
-                        })}
-                      </div>
-                    </fieldset>
-
-                    {recurrenceLimitMode === 'count' && (
-                      <div className="space-y-1">
-                        <label
-                          htmlFor={remainingCountInputId}
-                          className="block text-xs font-semibold text-slate-600 dark:text-slate-300"
-                        >
-                          {t('remainingInstallmentsLabel')}
-                        </label>
-                        <input
-                          id={remainingCountInputId}
-                          name="recurrenceRemainingCount"
-                          type="text"
-                          inputMode="numeric"
-                          pattern="[0-9]*"
-                          maxLength={3}
-                          value={remainingCountInput}
-                          onChange={(event) =>
-                            setRemainingCountInput(event.target.value.replace(/\D+/g, ''))
-                          }
-                          aria-describedby={remainingCountHintId}
-                          placeholder={t('remainingInstallmentsPlaceholder')}
-                          className="min-h-11 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm font-semibold tabular-nums text-slate-900 focus:border-violet-500 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-50"
-                        />
-                        <p
-                          id={remainingCountHintId}
-                          className="text-[11px] text-slate-500 dark:text-slate-400"
-                        >
-                          {t('remainingInstallmentsHint')}
-                        </p>
-                      </div>
-                    )}
-
-                    {recurrenceLimitMode === 'end_date' && (
-                      <div className="space-y-1">
-                        <label
-                          htmlFor={endDateInputId}
-                          className="block text-xs font-semibold text-slate-600 dark:text-slate-300"
-                        >
-                          {t('recurrenceEndDateLabel')}
-                        </label>
-                        <input
-                          id={endDateInputId}
-                          name="recurrenceEndDate"
-                          type="date"
-                          min={dateValue}
-                          value={endDateValue}
-                          onChange={(event) => setEndDateValue(event.target.value)}
-                          aria-describedby={endDateHintId}
-                          className="min-h-11 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm font-semibold text-slate-900 focus:border-violet-500 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-50"
-                        />
-                        <p
-                          id={endDateHintId}
-                          className="text-[11px] text-slate-500 dark:text-slate-400"
-                        >
-                          {t('recurrenceEndDateHint')}
-                        </p>
-                      </div>
-                    )}
-                  </div>
-                )}
+                    <RecurrenceAdvancedFields
+                      isRecurring={isRecurring}
+                      recurrenceFrequency={recurrenceFrequency}
+                      onChangeFrequency={setRecurrenceFrequency}
+                      recurrenceLimitMode={recurrenceLimitMode}
+                      onChangeLimitMode={setRecurrenceLimitMode}
+                      remainingCountInput={remainingCountInput}
+                      onChangeRemainingCount={setRemainingCountInput}
+                      endDateValue={endDateValue}
+                      minEndDate={dateValue}
+                      onChangeEndDate={setEndDateValue}
+                    />
                   </div>
                 )}
               </div>
@@ -1023,72 +752,17 @@ export function CreationFormModal({
           )}
 
           {pillar === 'variable_envelope' && showRolloverOption && (
-            <div className="space-y-2 rounded-2xl bg-white p-4 shadow-sm dark:bg-slate-900">
-              <button
-                type="button"
-                aria-expanded={showAdvancedOptions}
-                onClick={() => setShowAdvancedOptions((prev) => !prev)}
-                className="flex w-full items-center justify-between text-left text-xs font-semibold text-slate-600 transition-colors hover:text-violet-600 dark:text-slate-300 dark:hover:text-violet-300"
-              >
-                <span>
-                  {showAdvancedOptions ? '▾' : '▸'} {tCommon('advancedOptions')}
-                </span>
-                <span className="text-[11px] font-normal text-slate-400">
-                  {rolloverEnabled ? t('rolloverTitle') : 'Rollover'}
-                </span>
-              </button>
-
-              {showAdvancedOptions && (
-                <div className="space-y-2 pt-2 border-t border-slate-100 dark:border-slate-800">
-                  <label className="flex cursor-pointer items-center justify-between gap-3">
-                    <div>
-                      <p className="text-sm font-semibold text-slate-900 dark:text-slate-50">
-                        {t('rolloverTitle')}
-                      </p>
-                      <p className="text-xs text-slate-500">
-                        {t('rolloverSubtitle')}
-                      </p>
-                    </div>
-                    <input
-                      type="checkbox"
-                      checked={rolloverEnabled}
-                      onChange={(event) => setRolloverEnabled(event.target.checked)}
-                      className="h-5 w-5 rounded border-slate-300 text-violet-600 focus:ring-violet-500"
-                    />
-                  </label>
-
-                  {rolloverEnabled && (
-                    <div className="flex gap-2 pt-2">
-                      <button
-                        type="button"
-                        onClick={() => setRolloverMode('positive_only')}
-                        className={`flex-1 rounded-xl px-3 py-2 text-xs font-semibold transition ${
-                          rolloverMode === 'positive_only'
-                            ? 'bg-violet-600 text-white'
-                            : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300'
-                        }`}
-                      >
-                        {t('rolloverPositiveOnly')}
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setRolloverMode('both')}
-                        className={`flex-1 rounded-xl px-3 py-2 text-xs font-semibold transition ${
-                          rolloverMode === 'both'
-                            ? 'bg-violet-600 text-white'
-                            : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300'
-                        }`}
-                      >
-                        {t('rolloverBoth')}
-                      </button>
-                    </div>
-                  )}
-                </div>
-              )}
-            </div>
+            <EnvelopeRolloverFields
+              isOpen={showAdvancedOptions}
+              onToggleOpen={() => setShowAdvancedOptions((prev) => !prev)}
+              rolloverEnabled={rolloverEnabled}
+              onToggleRollover={setRolloverEnabled}
+              rolloverMode={rolloverMode}
+              onChangeRolloverMode={setRolloverMode}
+            />
           )}
 
-          {isSharedBudget && pillar !== 'income' && (
+          {isSharedBudget && pillar === 'variable_envelope' && (
             <MemberPayerSelector
               label={t(config.memberLabelKey)}
               members={members}

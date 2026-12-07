@@ -61,7 +61,7 @@ describe('Étape 105 — Transitions fluides (runViewTransition & classes spring
       </BottomSheet>
     );
     const dialog = container.querySelector('dialog');
-    expect(dialog).toHaveClass('animate-eparnio-sheet-up');
+    expect(dialog).toHaveClass('eparnio-sheet');
 
     const { container: switcherContainer } = render(
       <BudgetSwitcherOverlay

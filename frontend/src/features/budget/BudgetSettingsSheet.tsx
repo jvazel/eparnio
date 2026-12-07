@@ -232,12 +232,16 @@ export function BudgetSettingsSheet({
     setConfirmDelete(false);
   };
 
+  const hasActiveSubSheet =
+    isJsonImportOpen || isTemplatesOpen || isPayeeRulesOpen || isApplePayGuideOpen;
+
   return (
-    <BottomSheet
-      isOpen={isOpen}
-      onClose={onClose}
-      title={mode === 'create' ? t('settingsTitleCreate') : t('settingsTitleEdit')}
-    >
+    <>
+      <BottomSheet
+        isOpen={isOpen && !hasActiveSubSheet}
+        onClose={onClose}
+        title={mode === 'create' ? t('settingsTitleCreate') : t('settingsTitleEdit')}
+      >
       <div className="space-y-4 pb-2">
         {mode === 'edit' && currentBudget ? (
           <div
@@ -562,6 +566,7 @@ export function BudgetSettingsSheet({
           />
         ) : null}
       </div>
+      </BottomSheet>
 
       <JsonImportSheet
         isOpen={isJsonImportOpen}
@@ -616,6 +621,6 @@ export function BudgetSettingsSheet({
           />
         </>
       ) : null}
-    </BottomSheet>
+    </>
   );
 }

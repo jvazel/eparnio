@@ -75,11 +75,6 @@ const GoalWithdrawalSheet = lazy(() =>
   }))
 );
 
-const QuickAddExpenseSheet = lazy(() =>
-  import('./features/transactions/QuickAddExpenseSheet').then((m) => ({
-    default: m.QuickAddExpenseSheet
-  }))
-);
 const CreationFormModal = lazy(() =>
   import('./features/budget/CreationFormModal').then((m) => ({
     default: m.CreationFormModal
@@ -1111,23 +1106,6 @@ export function App() {
         onNextPeriod={handleNextPeriod}
         onQuickAdd={activePeriod?.closedAt ? undefined : handleQuickAdd}
         quickAddLabel={activePeriod?.closedAt ? undefined : currentConfig.addTitle || undefined}
-        fabMenuActions={
-          !activePeriod?.closedAt &&
-          activeTab === 'enveloppes' &&
-          envelopes.some((env) => env.pillar === 'variable_envelope')
-            ? [
-                {
-                  label: 'Ajouter une dépense',
-                  primary: true,
-                  onClick: () => setIsQuickAddExpenseOpen(true)
-                },
-                {
-                  label: 'Nouvelle enveloppe',
-                  onClick: handleQuickAdd
-                }
-              ]
-            : undefined
-        }
         onProfileClick={() => setIsProfileOpen(true)}
         onSearchClick={() => setIsSearchOpen(true)}
         isPrivacyMode={isPrivacyMode}
@@ -1216,6 +1194,8 @@ export function App() {
             isOpen={expenseEditorState.isOpen && Boolean(selectedEnvelope)}
             suggestions={suggestionsQuery.data ?? []}
             envelopes={envelopes.filter((env) => env.pillar === 'variable_envelope')}
+            quickTemplates={activeBudget?.quickTemplates ?? []}
+            anomalyThresholds={anomaliesQuery.data?.envelopeThresholds ?? {}}
             onSplitSubmit={
               (user.preferences?.budgetViewMode ?? 'essential') === 'advanced'
                 ? async (payload) => {
@@ -1232,6 +1212,14 @@ export function App() {
               activeBudget
                 ? async (payload) => {
                     await createQuickTemplate(activeBudget.id, payload);
+                    void queryClient.invalidateQueries({ queryKey: ['budgets'] });
+                  }
+                : undefined
+            }
+            onDeleteQuickTemplate={
+              activeBudget
+                ? async (templateId) => {
+                    await deleteQuickTemplate(activeBudget.id, templateId);
                     void queryClient.invalidateQueries({ queryKey: ['budgets'] });
                   }
                 : undefined
@@ -1501,9 +1489,10 @@ export function App() {
       ) : null}
 
       {activePeriod && isQuickAddExpenseOpen ? (
-        <QuickAddExpenseSheet
+        <AddExpenseSheet
           isOpen={isQuickAddExpenseOpen}
           initialPrefill={quickAddPrefill}
+          defaultDate={defaultEntryDate}
           onClose={() => {
             setIsQuickAddExpenseOpen(false);
             setQuickAddPrefill(null);

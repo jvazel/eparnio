@@ -378,7 +378,10 @@ export function BudgetSwitcherOverlay({
                 </button>
                 <button
                   type="button"
-                  onClick={() => onOpenSettings(currentCard)}
+                  onClick={() => {
+                    onClose();
+                    onOpenSettings(currentCard);
+                  }}
                   aria-label={t('switcherOptionsAria', { name: currentCard.name })}
                   className="inline-flex h-11 w-11 items-center justify-center rounded-full bg-white/90 text-slate-800 shadow-sm transition-transform active:scale-95"
                 >

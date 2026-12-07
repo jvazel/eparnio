@@ -118,16 +118,16 @@ describe('Étape 31 — Calculatrice intégrée, FAB 2 actions & QuickAddExpense
     );
 
     // Courses : 300 + 50 (rollover) - 100 = 250 €
-    expect(screen.getByText(/Restant dans Courses : 250,00\s*€/)).toBeInTheDocument();
+    expect(screen.getByTestId('live-remaining-in-envelope')).toHaveTextContent(/250,00\s*€/);
 
     fireEvent.click(screen.getByRole('button', { name: 'Chiffre 5' }));
     fireEvent.click(screen.getByRole('button', { name: 'Chiffre 0' }));
-    expect(screen.getByText(/Restant dans Courses : 200,00\s*€/)).toBeInTheDocument();
+    expect(screen.getByTestId('live-remaining-in-envelope')).toHaveTextContent(/200,00\s*€/);
 
-    fireEvent.change(screen.getByLabelText('Libellé de la dépense'), {
+    fireEvent.change(screen.getByLabelText(/Nom/i), {
       target: { value: 'Super U' }
     });
-    fireEvent.click(screen.getByRole('button', { name: 'Enregistrer la dépense' }));
+    fireEvent.click(screen.getByRole('button', { name: /Ajouter/i }));
 
     await waitFor(() => {
       expect(onSubmit).toHaveBeenCalledWith(

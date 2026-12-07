@@ -60,11 +60,12 @@ describe('Étape 33 — Fractionnement de Ticket (Frontend)', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Chiffre 0' }));
     fireEvent.click(screen.getByRole('button', { name: 'Chiffre 0' }));
 
-    fireEvent.change(screen.getByLabelText('Libellé de la dépense'), {
+    fireEvent.change(screen.getByLabelText(/Nom/i), {
       target: { value: 'Leclerc' }
     });
 
-    // Activer le mode fractionné
+    // Ouvrir Plus d'options puis activer le mode fractionné
+    fireEvent.click(screen.getByRole('button', { name: /Options avancées/i }));
     fireEvent.click(screen.getByRole('button', { name: /Répartir sur plusieurs enveloppes/i }));
 
     fireEvent.change(screen.getByLabelText('Montant part 1'), { target: { value: '70' } });
@@ -74,7 +75,7 @@ describe('Étape 33 — Fractionnement de Ticket (Frontend)', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Compléter' }));
     expect(screen.getByText(/^0,00\s*€$/)).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Enregistrer la dépense' }));
+    fireEvent.click(screen.getByRole('button', { name: /Ajouter/i }));
 
     await waitFor(() => {
       expect(onSplitSubmit).toHaveBeenCalledWith(
