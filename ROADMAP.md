@@ -2720,6 +2720,29 @@
 
 ---
 
+## Étape 123 : Retour Haptique Généralisé & Sémantique sur Tous les Boutons *(100 % Frontend — Zéro Recompilation Android)*
+
+> **Objectif :** Offrir un ressenti tactile cohérent et natif sur l'ensemble de l'application en généralisant `triggerHaptic` à **tous les boutons interactifs** (boutons d'ajout de dépense fixe/variable/revenu/enveloppe/épargne, FAB `+`, boutons d'enregistrement, de validation, d'annulation et de suppression), avec une intensité sémantique adaptée à chaque action.
+
+- [x] **1. Retour Haptique Automatique dans les Composants UI de Base (`Button.tsx`, `QuickAddButton.tsx`, `BottomSheet.tsx`) :**
+  * Enrichir le composant partagé **`Button.tsx`** d'une prop optionnelle `haptic?: HapticPattern | false` avec une valeur par défaut sémantique selon la variante (`primary` → `'light'` ou `'medium'`, `danger` → `'warning'`, `secondary` / `ghost` → `'light'`, désactivé si `disabled` ou `haptic={false}`), garantissant automatiquement un retour haptique sur tous les boutons d'enregistrement, d'annulation, de confirmation et de validation qui utilisent `Button`.
+  * Ajouter `triggerHaptic('light')` sur le **FAB `+`** (`QuickAddButton.tsx`) — aussi bien à l'ouverture du menu d'actions qu'au clic sur chaque action (*Ajouter une dépense*, *Ajouter une enveloppe*, *Ajouter un revenu*, *Ajouter une dépense fixe*, *Ajouter un objectif*) — et sur le bouton de fermeture (`✕`) de **`BottomSheet.tsx`**.
+- [x] **2. Couverture Complète des Actions de Création, Validation, Annulation & Suppression :**
+  * Vérifier et compléter les boutons natifs (`<button>`) hors `Button.tsx` dans les tiroirs et écrans clés :
+    * **Création & Saisie :** `QuickAddExpenseSheet.tsx` (bouton *Enregistrer*, toggles de barre d'icônes), `AddExpenseSheet.tsx` (bouton *Ajouter* / *Annuler*), `CreationFormModal.tsx` (*Ajouter* / *Enregistrer*, *Supprimer*, *Annuler*), `GoalFormSheet.tsx`, `GoalContributionSheet.tsx`, `GoalWithdrawalSheet.tsx`.
+    * **Actions de liste & Modales :** `RevenuesTab` / `FixedChargesTab` / `EnvelopesTab` / `SavingsTab` (boutons d'ajout, filtres, modes de vue, annulation/confirmation de suppression).
+  * Appliquer une **charte haptique homogène** :
+    * `'light'` : ouverture de tiroir, changement d'onglet/filtre, annulation (`Annuler` / `Fermer`).
+    * `'medium'` : déclenchement d'une action principale (ajout, pointage `✓`, appui long).
+    * `'success'` : enregistrement / validation réussie d'un formulaire.
+    * `'warning'` : action destructive (suppression, confirmation de réinitialisation).
+- [x] **3. Tests, Accessibilité & Documentation :**
+  * **Tests Frontend (`frontend/src/__tests__/hapticsButtons.test.tsx`) :** mocker `triggerHaptic` et vérifier qu'il est bien appelé avec le bon niveau sémantique sur `Button` (`primary`, `secondary`, `danger`, `haptic={false}`, `disabled`), `QuickAddButton` (FAB + actions du menu) et `BottomSheet` (fermeture).
+  * **Validation finale :** Exécuter `npm run typecheck`, les tests et `npm run build` (0 erreur), puis mettre à jour `ROADMAP.md`, `ARCHITECTURE.md` et `USER_GUIDE.md`.
+
+
+---
+
 ## Étape 123 : Unification & Épuration de la Saisie de Dépense (`AddExpenseSheet` Unique & FAB Enveloppes 1-Tap) *(100 % Frontend — Zéro Recompilation Android)*
 
 > **Objectif :** Supprimer la redondance entre `QuickAddExpenseSheet.tsx` (~880 lignes) et `AddExpenseSheet.tsx` (~700 lignes) en les unifiant en **un seul tiroir de saisie ultra-rapide** (< 5 secondes) centré sur **Montant → Enveloppe → Libellé → Valider**, replier toutes les options *power-user* derrière un bloc discret `Plus d'options`, et supprimer le menu intermédiaire du FAB `+` sur l'onglet **Enveloppes** pour revenir à une action directe en 1 tap.
@@ -2841,3 +2864,57 @@
 - [x] **3. Tests, Accessibilité & Documentation :**
   * **Tests Frontend :** vérifier le masquage du bouton Mode discret inactif dans `TopHeader`, son affichage actif en 1 tap, le toggle dans `ProfileSheet`, et le respect strict de l'ordre de priorité du bandeau unique (jamais plus d'un bandeau système affiché simultanément).
   * **Validation finale :** Exécuter `npm run typecheck`, les tests et `npm run build` (0 erreur, 0 régression), puis mettre à jour `ROADMAP.md`, `ARCHITECTURE.md` et `USER_GUIDE.md`.
+
+
+---
+
+## Étape 128 : Allègement du Haut d'Écran de l'Onglet « Budget » & Compaction de `PillarInfoPopover` *(100 % Frontend — Zéro Recompilation Android)*
+
+> **Objectif :** Réduire l'empilement vertical avant le premier chiffre utile sur mobile (jusqu'à 5 étages de contrôles aujourd'hui sur l'onglet Budget) en déplaçant les réglages occasionnels d'affichage dans `BudgetToolsSheet` et en compactant `PillarInfoPopover`, afin de faire remonter le contenu principal d'environ `100–120 px`.
+
+- [x] **1. Intégration de `ViewModePillBar` dans `BudgetToolsSheet` (`BudgetTab.tsx`, `BudgetToolsSheet.tsx`) :**
+  * Retirer la barre permanente `ViewModePillBar` (`Essentiel | Détaillé` + `Outils` + `Personnaliser`) sous les sous-vues dans `BudgetTab.tsx`.
+  * Placer un **bouton compact unique** (`Outils`, icône `SlidersHorizontal` ou `Wrench`, `min-h-10 min-w-10`) directement à droite de la barre de sous-vues (`Aujourd'hui | Synthèse | Calendrier | Patrimoine`).
+  * Ajouter une section **« Affichage »** en haut de `BudgetToolsSheet.tsx` regroupant :
+    * le sélecteur **Essentiel / Détaillé** (switch 2 options),
+    * l'action **« Personnaliser le tableau de bord »** ouvrant `BudgetDashboardConfigSheet` (avec pastille d'état si layout personnalisé).
+- [x] **2. Compaction & Mode Sombre de `PillarInfoPopover` (`MobileShell.tsx`, `PillarInfoPopover.tsx`) :**
+  * Masquer la ligne dédiée `PillarInfoPopover` sur l'onglet **Budget** (où la barre de sous-vues joue déjà le rôle de titre de vue).
+  * Sur les 4 autres onglets (`Revenus`, `Dépenses`, `Enveloppes`, `Épargne`), réduire l'encombrement vertical de `PillarInfoPopover` tout en conservant une cible tactile confortable (`min-h-11` sur le bouton `ⓘ`).
+  * Corriger la prise en charge du **mode sombre** dans `PillarInfoPopover.tsx` (`dark:text-slate-100`, `dark:bg-slate-800`, `dark:border-slate-700`, etc.) et vérifier la parité **i18n `FR` / `EN`**.
+- [x] **3. Tests, Accessibilité & Documentation :**
+  * **Tests Frontend :** adapter/ajouter les tests (`viewModeSwitch.test.tsx`, `budgetToolsSheet.test.tsx`, `ui-layout.test.tsx`) pour vérifier :
+    * l'absence de `ViewModePillBar` en ligne dédiée sur `BudgetTab` et l'accès au switch `Essentiel | Détaillé` + `Personnaliser` depuis `BudgetToolsSheet`,
+    * le masquage de `PillarInfoPopover` sur l'onglet `Budget` et sa présence sur les autres onglets,
+    * la non-régression du mode sombre et des cibles tactiles.
+  * **Validation finale :** Exécuter `npm run typecheck`, les tests et `npm run build` (0 erreur, 0 régression), puis mettre à jour `ROADMAP.md`, `ARCHITECTURE.md` et `USER_GUIDE.md`.
+
+
+---
+
+## Étape 129 : Clarification de l'Icône de Changement d'Espace dans `TopHeader` *(100 % Frontend — Zéro Recompilation Android)*
+
+> **Objectif :** Lever l'ambiguïté visuelle du bouton de changement d'espace budgétaire dans `TopHeader.tsx` (icône `CreditCard` identique à l'onglet « Dépenses » dans `BottomNav.tsx`) tout en conservant la mise en page épurée à icône ronde à droite.
+
+- [x] **1. Remplacement de l'icône `CreditCard` par `Layers` (`frontend/src/components/layout/TopHeader.tsx`) :**
+  * Conserver la mise en page d'origine (bloc Profil à gauche + bouton rond dédié à droite pour `onBudgetSwitcherClick`).
+  * Remplacer l'icône `CreditCard` par **`Layers`** (évoquant les espaces budgétaires empilés du `BudgetSwitcherOverlay`) afin de la distinguer clairement de l'onglet « Dépenses ».
+- [x] **2. Tests & Validation :**
+  * **Tests Frontend (`ui-layout.test.tsx`, `headerAndBannerSimplification.test.tsx`) :** vérifier la présence de l'icône `Layers` sur le bouton `Changer d'espace budget` et la non-régression complète du `TopHeader`.
+  * **Validation finale :** Exécuter `npm run typecheck`, les tests et `npm run build` (0 erreur, 0 régression).
+
+
+---
+
+## Étape 130 : Sélecteur Rapide de Mois & d'Année dans `PeriodSelector` *(100 % Frontend — Zéro Recompilation Android)*
+
+> **Objectif :** Permettre à l'utilisateur de sauter directement vers n'importe quel mois ou année en 2 taps (et de revenir au mois actuel en 1 tap) sans avoir à cliquer plusieurs fois sur `<` / `>`.
+
+- [x] **1. Tiroir Sélecteur de Période (`PeriodSelector.tsx`, `MobileShell.tsx`, `App.tsx`) :**
+  * Rendre le libellé du mois actif dans `PeriodSelector.tsx` cliquable (avec chevron discret `⌄`, cible tactile `min-h-11`) lorsque `onSelectPeriod` est fourni.
+  * Ouvrir un `BottomSheet` **« Choisir une période »** contenant un sélecteur d'année (`< Année >`), une **grille 3×4 des 12 mois** (mois actif mis en valeur en violet `#7C3AED`, repère discret sur le mois courant), et un bouton rapide **« Revenir au mois actuel »** dès que la période affichée diffère du mois courant.
+  * Connecter `periodYear`, `periodMonth` et `onSelectPeriod` entre `App.tsx`, `MobileShell.tsx` et `PeriodSelector.tsx`.
+  * Assurer la prise en charge complète du **mode sombre** et de la parité **i18n `FR` / `EN`**.
+- [x] **2. Tests & Validation :**
+  * **Tests Frontend :** vérifier l'ouverture du tiroir au tap sur le mois, le changement d'année, la sélection d'un mois et le bouton « Revenir au mois actuel ».
+  * **Validation finale :** Exécuter `npm run typecheck`, les tests et `npm run build` (0 erreur, 0 régression).

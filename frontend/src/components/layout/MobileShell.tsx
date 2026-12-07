@@ -10,6 +10,8 @@ export interface MobileShellProps {
   avatarEmoji?: string;
   activeBudgetName?: string;
   periodLabel: string;
+  periodYear?: number;
+  periodMonth?: number;
   isPeriodClosed?: boolean;
   isPeriodLoading?: boolean;
   activeTab: TabId;
@@ -18,6 +20,7 @@ export interface MobileShellProps {
   onTabChange: (tab: TabId) => void;
   onPreviousPeriod: () => void;
   onNextPeriod: () => void;
+  onSelectPeriod?: (year: number, month: number) => void;
   onQuickAdd?: () => void;
   quickAddLabel?: string;
   fabMenuActions?: QuickAddMenuAction[];
@@ -39,6 +42,8 @@ export function MobileShell({
   avatarEmoji,
   activeBudgetName,
   periodLabel,
+  periodYear,
+  periodMonth,
   isPeriodClosed = false,
   isPeriodLoading = false,
   activeTab,
@@ -47,6 +52,7 @@ export function MobileShell({
   onTabChange,
   onPreviousPeriod,
   onNextPeriod,
+  onSelectPeriod,
   onQuickAdd,
   quickAddLabel,
   fabMenuActions,
@@ -78,15 +84,20 @@ export function MobileShell({
 
       <PeriodSelector
         label={periodLabel}
+        selectedYear={periodYear}
+        selectedMonth={periodMonth}
         isClosed={isPeriodClosed}
         isLoading={isPeriodLoading}
         onPrevious={onPreviousPeriod}
         onNext={onNextPeriod}
+        onSelectPeriod={onSelectPeriod}
       />
 
-      <div className="px-4 pb-2 pt-1">
-        <PillarInfoPopover title={sectionTitle} description={sectionDescription} />
-      </div>
+      {activeTab !== 'budget' ? (
+        <div className="px-4 pb-1 pt-0.5">
+          <PillarInfoPopover title={sectionTitle} description={sectionDescription} />
+        </div>
+      ) : null}
 
       <main key={activeTab} className="animate-eparnio-fade-in px-4 py-2">
         {children}

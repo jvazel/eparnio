@@ -1,4 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { SlidersHorizontal } from 'lucide-react';
 import { lazy, Suspense, useEffect, useMemo, useState, type ComponentProps } from 'react';
 import type { TabId } from '../../components/layout/BottomNav';
 import { TabSkeleton } from '../../components/ui/TabSkeleton';
@@ -20,7 +21,6 @@ import { BudgetDashboardConfigSheet } from '../analytics/BudgetDashboardConfigSh
 import { ContextualNudgeBanner } from '../analytics/ContextualNudgeBanner';
 import { DASHBOARD_PRESETS, resolveDashboardLayout } from '../analytics/dashboardWidgets';
 import { GettingStartedCard } from '../analytics/GettingStartedCard';
-import { ViewModePillBar } from '../analytics/ViewModePillBar';
 import {
   computeGettingStartedChecklist,
   dismissChecklist,
@@ -156,6 +156,7 @@ export function BudgetTab({
 }: BudgetTabProps) {
   const queryClient = useQueryClient();
   const { t } = useTranslation('budget');
+  const { t: tTools } = useTranslation('budgetToolsDomain');
   const user = useAuthStore((state) => state.user);
   const updateUser = useAuthStore((state) => state.updateUser);
   const [isDashboardConfigOpen, setIsDashboardConfigOpen] = useState(false);
@@ -300,44 +301,39 @@ export function BudgetTab({
   return (
     <>
     <div className="space-y-4">
-      <div className="space-y-2">
-        <div className="flex items-center gap-2">
-          <div className="flex-1 bg-slate-200/70 dark:bg-slate-800 p-1 rounded-2xl flex items-center gap-1">
-            {visibleSubViews.map((view) => (
-              <button
-                key={view}
-                type="button"
-                onClick={() => onChangeSubView(view)}
-                className={`flex-1 py-2 rounded-xl text-xs font-semibold transition-all ${
-                  effectiveBudgetSubView === view
-                    ? 'bg-white dark:bg-slate-700 text-slate-900 dark:text-slate-100 shadow-sm'
-                    : 'text-slate-500 dark:text-slate-400'
-                }`}
-              >
-                {t(`subViews.${view}`)}
-              </button>
-            ))}
-          </div>
+      <div className="flex items-center gap-2">
+        <div className="flex flex-1 items-center gap-1 rounded-2xl bg-slate-200/70 p-1 dark:bg-slate-800">
+          {visibleSubViews.map((view) => (
+            <button
+              key={view}
+              type="button"
+              onClick={() => onChangeSubView(view)}
+              className={`flex-1 rounded-xl py-2 text-xs font-semibold transition-all ${
+                effectiveBudgetSubView === view
+                  ? 'bg-white text-slate-900 shadow-sm dark:bg-slate-700 dark:text-slate-100'
+                  : 'text-slate-500 dark:text-slate-400'
+              }`}
+            >
+              {t(`subViews.${view}`)}
+            </button>
+          ))}
         </div>
 
-        {effectiveBudgetSubView !== 'aujourdhui' ? (
-          <ViewModePillBar
-            budgetViewMode={budgetViewMode}
-            isSwitching={updateDashboardLayoutMutation.isPending}
-            isCustomLayout={resolvedLayout.isCustom}
-            onSwitchMode={async (nextMode) => {
-              await updateDashboardLayoutMutation.mutateAsync({
-                layout:
-                  nextMode === 'advanced'
-                    ? DASHBOARD_PRESETS.complete.layout
-                    : DASHBOARD_PRESETS.essential.layout,
-                budgetViewMode: nextMode
-              });
-            }}
-            onOpenTools={() => setIsToolsSheetOpen(true)}
-            onOpenCustomize={() => setIsDashboardConfigOpen(true)}
-          />
-        ) : null}
+        <button
+          type="button"
+          onClick={() => setIsToolsSheetOpen(true)}
+          aria-label={tTools('budgetToolsBtn')}
+          title={tTools('budgetToolsBtn')}
+          className="relative inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border border-slate-200/80 bg-white text-slate-700 shadow-sm transition-colors hover:border-violet-300 hover:text-violet-700 active:scale-95 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:border-violet-500 dark:hover:text-violet-300"
+        >
+          <SlidersHorizontal className="h-4 w-4" aria-hidden="true" />
+          {resolvedLayout.isCustom ? (
+            <span
+              aria-hidden="true"
+              className="absolute right-2 top-2 h-2 w-2 rounded-full bg-[#7C3AED] ring-2 ring-white dark:ring-slate-800"
+            />
+          ) : null}
+        </button>
       </div>
 
       <div key={effectiveBudgetSubView} className="animate-eparnio-fade-in space-y-4">
@@ -482,6 +478,19 @@ export function BudgetTab({
       onClose={() => setIsToolsSheetOpen(false)}
       isPeriodClosed={Boolean(activePeriod?.closedAt)}
       hasWeeklyDigest={Boolean(weeklyDigest)}
+      budgetViewMode={budgetViewMode}
+      isSwitchingViewMode={updateDashboardLayoutMutation.isPending}
+      isCustomLayout={resolvedLayout.isCustom}
+      onSwitchViewMode={async (nextMode) => {
+        await updateDashboardLayoutMutation.mutateAsync({
+          layout:
+            nextMode === 'advanced'
+              ? DASHBOARD_PRESETS.complete.layout
+              : DASHBOARD_PRESETS.essential.layout,
+          budgetViewMode: nextMode
+        });
+      }}
+      onOpenCustomize={() => setIsDashboardConfigOpen(true)}
       onOpenWhatIf={activePeriod ? onOpenWhatIf : undefined}
       onOpenMonthComparator={
         activeBudget && activePeriod ? () => setIsMonthComparatorOpen(true) : undefined

@@ -43,7 +43,7 @@ export function ViewModePillBar({
           onClick={() => {
             if (!isEssential) void onSwitchMode('essential');
           }}
-          className={`inline-flex min-h-8 items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold transition-all disabled:opacity-60 ${
+          className={`inline-flex min-h-11 items-center gap-1.5 rounded-full px-3.5 py-2 text-xs font-semibold transition-all disabled:opacity-60 ${
             isEssential
               ? 'bg-white text-[#7C3AED] shadow-sm dark:bg-slate-700 dark:text-violet-300'
               : 'text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200'
@@ -60,7 +60,7 @@ export function ViewModePillBar({
           onClick={() => {
             if (isEssential) void onSwitchMode('advanced');
           }}
-          className={`inline-flex min-h-8 items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold transition-all disabled:opacity-60 ${
+          className={`inline-flex min-h-11 items-center gap-1.5 rounded-full px-3.5 py-2 text-xs font-semibold transition-all disabled:opacity-60 ${
             !isEssential
               ? 'bg-white text-[#7C3AED] shadow-sm dark:bg-slate-700 dark:text-violet-300'
               : 'text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200'
@@ -76,7 +76,7 @@ export function ViewModePillBar({
           <button
             type="button"
             onClick={onOpenTools}
-            className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-slate-200/80 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 shadow-sm transition-colors hover:border-violet-300 hover:text-violet-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:border-violet-500 dark:hover:text-violet-300"
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-slate-200/80 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 shadow-sm transition-colors hover:border-violet-300 hover:text-violet-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:border-violet-500 dark:hover:text-violet-300"
           >
             <Wrench className="h-3.5 w-3.5 text-violet-600 dark:text-violet-400" aria-hidden="true" />
             <span>{tTools('budgetToolsBtn')}</span>
@@ -89,7 +89,7 @@ export function ViewModePillBar({
             onClick={onOpenCustomize}
             aria-label={tAnalytics('customizeDashboard')}
             title={tAnalytics('customizeDashboard')}
-            className="relative inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-slate-200/80 bg-white text-slate-600 shadow-sm transition-colors hover:border-violet-300 hover:text-violet-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:border-violet-500 dark:hover:text-violet-300"
+            className="relative inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-slate-200/80 bg-white text-slate-600 shadow-sm transition-colors hover:border-violet-300 hover:text-violet-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:border-violet-500 dark:hover:text-violet-300"
           >
             <SlidersHorizontal className="h-4 w-4" aria-hidden="true" />
             {isCustomLayout ? (

@@ -2,6 +2,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { TopHeader } from '../components/layout/TopHeader';
+import { PeriodSelector } from '../components/layout/PeriodSelector';
 import { ProfileSheet } from '../features/auth/ProfileSheet';
 import { useAuthStore } from '../store/useAuthStore';
 import type { UserProfile } from '../types/budget.types';
@@ -79,5 +80,58 @@ describe('Étape 127 — Allègement de TopHeader & Mode discret dans ProfileShe
     expect(privacySwitch).toHaveAttribute('aria-checked', 'false');
     fireEvent.click(privacySwitch);
     expect(onTogglePrivacyMode).toHaveBeenCalledTimes(1);
+  });
+
+  it('affiche un bouton dédié avec icône distincte (Layers) pour changer d’espace budget — Étape 129', () => {
+    const onProfileClick = vi.fn();
+    const onBudgetSwitcherClick = vi.fn();
+
+    render(
+      <TopHeader
+        firstName="Alex"
+        activeBudgetName="Budget Perso"
+        onProfileClick={onProfileClick}
+        onBudgetSwitcherClick={onBudgetSwitcherClick}
+      />
+    );
+
+    const profileBtn = screen.getByRole('button', { name: /Alex/i });
+    const switcherBtn = screen.getByRole('button', { name: /Changer d'espace budget/i });
+
+    expect(switcherBtn.querySelector('svg.lucide-layers')).toBeInTheDocument();
+
+    fireEvent.click(profileBtn);
+    expect(onProfileClick).toHaveBeenCalledTimes(1);
+
+    fireEvent.click(switcherBtn);
+    expect(onBudgetSwitcherClick).toHaveBeenCalledTimes(1);
+  });
+
+  it('ouvre le sélecteur rapide de mois/année au clic sur la période — Étape 130', () => {
+    const onSelectPeriod = vi.fn();
+
+    render(
+      <PeriodSelector
+        label="Mars 2025"
+        selectedYear={2025}
+        selectedMonth={3}
+        onPrevious={vi.fn()}
+        onNext={vi.fn()}
+        onSelectPeriod={onSelectPeriod}
+      />
+    );
+
+    const periodBtn = screen.getByRole('button', { name: /Choisir une période/i });
+    fireEvent.click(periodBtn);
+
+    expect(screen.getByText('Choisir une période')).toBeInTheDocument();
+    expect(screen.getByText('2025')).toBeInTheDocument();
+
+    // Changer d'année puis choisir Octobre
+    fireEvent.click(screen.getByRole('button', { name: 'Année suivante' }));
+    expect(screen.getByText('2026')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Oct.' }));
+    expect(onSelectPeriod).toHaveBeenCalledWith(2026, 10);
   });
 });

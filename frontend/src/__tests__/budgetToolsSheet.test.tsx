@@ -87,4 +87,34 @@ describe('BudgetToolsSheet & ViewModePillBar (Étape 119)', () => {
     fireEvent.click(toolsBtn);
     expect(onOpenTools).toHaveBeenCalledTimes(1);
   });
+
+  it('renders Display section in BudgetToolsSheet (Essentiel/Détaillé + Personnaliser) — Étape 128', () => {
+    const onClose = vi.fn();
+    const onSwitchViewMode = vi.fn();
+    const onOpenCustomize = vi.fn();
+
+    render(
+      <BudgetToolsSheet
+        isOpen
+        onClose={onClose}
+        budgetViewMode="essential"
+        isCustomLayout
+        onSwitchViewMode={onSwitchViewMode}
+        onOpenCustomize={onOpenCustomize}
+      />
+    );
+
+    expect(screen.getByText('Affichage')).toBeInTheDocument();
+    const essentialBtn = screen.getByRole('button', { name: /Essentiel/i });
+    const detailedBtn = screen.getByRole('button', { name: /Détaillé/i });
+    expect(essentialBtn).toHaveAttribute('aria-pressed', 'true');
+    expect(detailedBtn).toHaveAttribute('aria-pressed', 'false');
+
+    fireEvent.click(detailedBtn);
+    expect(onSwitchViewMode).toHaveBeenCalledWith('advanced');
+
+    fireEvent.click(screen.getByText('Personnaliser le dashboard'));
+    expect(onOpenCustomize).toHaveBeenCalledTimes(1);
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
 });

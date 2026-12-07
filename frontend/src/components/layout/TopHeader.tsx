@@ -1,4 +1,4 @@
-import { Bell, CreditCard, EyeOff, Search } from 'lucide-react';
+import { Bell, EyeOff, Layers, Search } from 'lucide-react';
 import { useTranslation } from '../../i18n';
 
 export interface TopHeaderProps {
@@ -104,7 +104,7 @@ export function TopHeader({
           aria-label={t('header.switchBudgetAria')}
           className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-white text-slate-900 shadow-card transition-transform active:scale-95 dark:border dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 sm:h-11 sm:w-11"
         >
-          <CreditCard className="h-4 w-4 sm:h-5 sm:w-5" />
+          <Layers className="h-4 w-4 sm:h-5 sm:w-5" aria-hidden="true" />
         </button>
       </div>
     </header>

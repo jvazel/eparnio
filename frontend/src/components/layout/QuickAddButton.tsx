@@ -1,6 +1,7 @@
 import { ChevronRight, MailPlus, Plus, Receipt } from 'lucide-react';
 import { type ReactNode, useState } from 'react';
 import { useTranslation } from '../../i18n';
+import { triggerHaptic } from '../../utils/haptics';
 
 export interface QuickAddMenuAction {
   label: string;
@@ -35,6 +36,7 @@ export function QuickAddButton({
   const hasMenu = Boolean(menuActions && menuActions.length > 0);
 
   const handleMainClick = () => {
+    triggerHaptic('light');
     if (hasMenu) {
       setIsMenuOpen((prev) => !prev);
       return;
@@ -75,6 +77,7 @@ export function QuickAddButton({
                   type="button"
                   role="menuitem"
                   onClick={() => {
+                    triggerHaptic('medium');
                     setIsMenuOpen(false);
                     action.onClick();
                   }}

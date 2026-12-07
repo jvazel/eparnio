@@ -1,6 +1,7 @@
 import { X } from 'lucide-react';
 import { type ReactNode, type TouchEvent, useEffect, useId, useRef, useState } from 'react';
 import { useTranslation } from '../../i18n';
+import { triggerHaptic } from '../../utils/haptics';
 
 const SWIPE_DISMISS_THRESHOLD_PX = 80;
 
@@ -187,7 +188,10 @@ export function BottomSheet({ isOpen, onClose, title, children }: BottomSheetPro
             </h2>
             <button
               type="button"
-              onClick={onClose}
+              onClick={() => {
+                triggerHaptic('light');
+                onClose();
+              }}
               aria-label={t('closeSheet')}
               className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-full bg-slate-100 text-slate-600 transition-colors hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700"
             >

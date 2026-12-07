@@ -250,7 +250,7 @@ describe('Layout MobileShell, BottomNav et App', () => {
     await user.click(screen.getByRole('button', { name: 'Fermer le tiroir' }));
 
     await user.click(screen.getByRole('button', { name: 'Budget' }));
-    expect(screen.getByRole('heading', { level: 1, name: 'Budget' })).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { level: 1, name: 'Budget' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Ajouter/i })).not.toBeInTheDocument();
   });
 

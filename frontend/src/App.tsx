@@ -498,6 +498,11 @@ export function App() {
     setReferenceDate((prev) => new Date(prev.getFullYear(), prev.getMonth() + 1, 1));
   };
 
+  const handleSelectPeriod = (year: number, month: number) => {
+    setSelectedEnvelopeId(null);
+    setReferenceDate(new Date(year, month - 1, 1));
+  };
+
   const handleQuickAdd = () => {
     if (activeTab === 'revenus') {
       setEditorState({ isOpen: true, pillar: 'income', item: null });
@@ -1098,6 +1103,8 @@ export function App() {
         avatarEmoji={user.avatarEmoji}
         activeBudgetName={activeBudget?.name ?? 'Budget Perso'}
         periodLabel={periodLabel}
+        periodYear={referenceDate.getFullYear()}
+        periodMonth={referenceDate.getMonth() + 1}
         isPeriodClosed={Boolean(activePeriod?.closedAt)}
         isPeriodLoading={periodQuery.isFetching}
         activeTab={activeTab}
@@ -1106,6 +1113,7 @@ export function App() {
         onTabChange={(nextTab) => runViewTransition(() => setActiveTab(nextTab))}
         onPreviousPeriod={handlePreviousPeriod}
         onNextPeriod={handleNextPeriod}
+        onSelectPeriod={handleSelectPeriod}
         onQuickAdd={activePeriod?.closedAt ? undefined : handleQuickAdd}
         quickAddLabel={activePeriod?.closedAt ? undefined : currentConfig.addTitle || undefined}
         onProfileClick={() => setIsProfileOpen(true)}

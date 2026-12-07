@@ -1,10 +1,20 @@
-import type { ButtonHTMLAttributes, ReactNode } from 'react';
+import type { ButtonHTMLAttributes, MouseEvent, ReactNode } from 'react';
+import { type HapticPattern, triggerHaptic } from '../../utils/haptics';
 
 export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   children: ReactNode;
   variant?: 'primary' | 'secondary' | 'violet' | 'ghost' | 'danger';
   fullWidth?: boolean;
+  haptic?: HapticPattern | false;
 }
+
+const DEFAULT_HAPTIC_BY_VARIANT: Record<NonNullable<ButtonProps['variant']>, HapticPattern> = {
+  primary: 'medium',
+  violet: 'medium',
+  secondary: 'light',
+  ghost: 'light',
+  danger: 'warning'
+};
 
 const VARIANT_CLASSES: Record<NonNullable<ButtonProps['variant']>, string> = {
   primary: 'bg-[#1D7DFA] text-white hover:bg-blue-600 active:bg-blue-700 shadow-sm',
@@ -17,7 +27,8 @@ const VARIANT_CLASSES: Record<NonNullable<ButtonProps['variant']>, string> = {
 };
 
 /**
- * Bouton tactile Mobile-First garantissant une zone de tap minimale de 44px.
+ * Bouton tactile Mobile-First garantissant une zone de tap minimale de 44px
+ * avec retour haptique sémantique intégré.
  */
 export function Button({
   children,
@@ -25,11 +36,23 @@ export function Button({
   variant = 'primary',
   fullWidth = false,
   type = 'button',
+  haptic,
+  disabled,
+  onClick,
   ...props
 }: ButtonProps) {
+  const handleClick = (event: MouseEvent<HTMLButtonElement>) => {
+    if (!disabled && haptic !== false) {
+      triggerHaptic(haptic ?? DEFAULT_HAPTIC_BY_VARIANT[variant]);
+    }
+    onClick?.(event);
+  };
+
   return (
     <button
       type={type}
+      disabled={disabled}
+      onClick={handleClick}
       className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-2xl px-4 py-2.5 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500 disabled:pointer-events-none disabled:opacity-50 ${VARIANT_CLASSES[variant]} ${fullWidth ? 'w-full' : ''} ${className}`.trim()}
       {...props}
     >
