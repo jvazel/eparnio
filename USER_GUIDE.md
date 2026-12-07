@@ -56,7 +56,7 @@ Eparnio est une **PWA** (application web installable) qui fonctionne comme une a
 3. **Créez vos enveloppes** dans l'onglet **Enveloppes** (*Courses*, *Carburant*, *Sorties*, *Imprévus*…) et répartissez votre budget jusqu'à ce que **Restant à répartir** affiche **`0 €`**.
 4. **Définissez vos objectifs** dans l'onglet **Épargne** (*Matelas de sécurité*, *Vacances*…).
 
-> 💡 **Astuce :** Eparnio démarre en **Mode essentiel** pour rester simple et épuré. Lorsque vous serez à l'aise, vous pourrez activer le **Mode détaillé** depuis votre profil (avatar en haut à gauche) pour débloquer tous les outils d'analyse avancés.
+> 💡 **Astuce :** Eparnio démarre en **Mode essentiel** pour rester simple et épuré. Lorsque vous serez à l'aise, vous pourrez activer le **Mode détaillé** depuis le tiroir **Outils & Bilans** (icône **`🎛️`** en haut à droite de l'onglet **Budget**) pour débloquer tous les outils d'analyse avancés.
 
 ---
 
@@ -131,7 +131,7 @@ Idéale pour un coup d'œil de 10 secondes chaque matin :
 
 ### 4.2. Vue « Synthèse » (bilan du mois)
 * **Ruban KPI horizontal & 4 onglets pilules :** un bandeau horizontal en tête affiche vos indicateurs clés en 2 secondes (*Reste à vivre*, *Budget/jour*, *Base Zéro*, + *Sérénité* et *Solde estimé* en Mode détaillé). En Mode détaillé, les cartes sont organisées en **4 onglets pilules** (*Essentiel*, *Santé* avec badge d'alerte, *Tendances*, *Outils*) pour passer d'un thème à l'autre en 1 tap sans scroller.
-* **Comparateur libre de 2 mois (`⇄ Comparer 2 mois`) :** accessible depuis l'onglet **Outils** de `Budget → Synthèse`, il compare librement n'importe quels 2 mois (*Mois A* vs *Mois B*, avec bouton d'inversion `⇄` et raccourcis *Mois dernier*, *Il y a 3 mois*, *An dernier*) poste par poste et enveloppe par enveloppe avec les écarts en `€` et `%` et filtres `Toutes | Hausses | Baisses`.
+* **Comparateur libre de 2 mois (`⇄ Comparer 2 mois`) :** accessible depuis le tiroir **Outils & Bilans** (icône **`🎛️`** en haut à droite de l'onglet **Budget**), il compare librement n'importe quels 2 mois (*Mois A* vs *Mois B*, avec bouton d'inversion `⇄` et raccourcis *Mois dernier*, *Il y a 3 mois*, *An dernier*) poste par poste et enveloppe par enveloppe avec les écarts en `€` et `%` et filtres `Toutes | Hausses | Baisses`.
 * **Entrées et sorties d'argent & Budget quotidien :** résumé complet du mois + phrase dynamique *« Il reste X jours avant la fin du mois & Y € à dépenser par jour ! »*.
 * **Indice de Sérénité (sur 100) :** score transparent basé sur 5 piliers, avec évolution sur 6 mois et conseils chiffrés pour progresser.
 * **Ma Répartition Cible (Fixes / Variables / Épargne) :** comparez votre répartition réelle à votre objectif. Appuyez sur **`Cible`** pour choisir un profil (`Classique 50/30/20`, `Loyer élevé 65/25/10`, `Épargne forte 50/20/30`) ou régler vos propres pourcentages à `100 %`.
@@ -151,11 +151,11 @@ Idéale pour un coup d'œil de 10 secondes chaque matin :
 * **Corriger une erreur :** ouvrez l'historique plein écran d'un compte et appuyez sur **`🗑️`** sur une ligne pour recalculer automatiquement le solde.
 * **Matelas d'urgence (`Budget > Pilotage`) :** calcule automatiquement combien de mois de charges fixes vous pouvez couvrir grâce à vos *Liquidités* et vos *Objectifs d'épargne* non liés (sans double comptage).
 
-### 4.5. Personnaliser votre tableau de bord (`🎛️`)
-Appuyez sur l'icône **`🎛️`** dans l'onglet **Budget** pour :
-* Choisir un profil rapide (**Essentiel**, **Pilotage** ou **Complet**).
-* Masquer ou réordonner vos cartes (`↑` / `↓`).
-* Afficher ou masquer les sous-onglets *Calendrier* et *Patrimoine*.
+### 4.5. Outils, Mode d'affichage & Personnalisation (`🎛️`)
+Appuyez sur le bouton **`🎛️`** (à droite des sous-vues dans l'onglet **Budget**) pour ouvrir le tiroir **Outils & Bilans** et :
+* Basculer entre le mode **Essentiel** et le mode **Détaillé**.
+* Ouvrir **Personnaliser le tableau de bord** pour choisir un profil rapide (**Essentiel**, **Pilotage** ou **Complet**), masquer ou réordonner vos cartes (`↑` / `↓`), et afficher ou masquer les sous-onglets *Calendrier* et *Patrimoine*.
+* Accéder au **Simulateur « Et si… ? »**, au **Comparateur de mois**, aux **Bilans** (*Point du dimanche*, *Wrapped*) et à la **Clôture du mois**.
 
 ---
 
@@ -164,11 +164,11 @@ Appuyez sur l'icône **`🎛️`** dans l'onglet **Budget** pour :
 Eparnio sépare totalement votre **Budget Perso** de vos espaces partagés (*Budget Commun*, *Vacances*, *Travaux*…), en illimité et gratuitement.
 
 ### Changer ou créer un espace
-1. Appuyez sur l'icône **Portefeuille (`💳`)** en haut à droite.
+1. Appuyez sur l'icône **Espaces** (calques empilés) en haut à droite de l'en-tête.
 2. **Swipez** horizontalement pour changer d'espace, ou créez-en un nouveau depuis les options (**`•••`**).
 
 ### Inviter un partenaire
-1. Ouvrez le sélecteur **`💳`** puis appuyez sur l'icône **Partager** sur la carte de l'espace.
+1. Ouvrez le sélecteur d'**Espaces** (calques empilés en haut à droite) puis appuyez sur l'icône **Partager** sur la carte de l'espace.
 2. Choisissez **Envoyer par SMS**, **Scanner le QR Code** ou **Copier l'URL d'invitation**.
 3. Les transactions et le budget se synchronisent alors **en temps réel** entre tous les membres.
 
@@ -181,7 +181,7 @@ Eparnio sépare totalement votre **Budget Perso** de vos espaces partagés (*Bud
 
 ## 6. Outils avancés & Productivité
 
-Ces outils sont disponibles selon vos besoins (notamment en **Mode détaillé** ou dans *Paramètres de l'espace `💳` → `•••`*) :
+Ces outils sont disponibles selon vos besoins (notamment via le tiroir **Outils & Bilans** `🎛️` dans l'onglet **Budget**, ou dans *Paramètres de l'espace → `•••`*) :
 
 * **Recherche globale multi-mois (`🔍`) :** depuis la loupe en haut à droite, profitez dès l'ouverture d'un **hub d'exploration 1-tap** (*Ce mois-ci*, `> 50 €`, `> 100 €`, *3 derniers mois*, *Par membre* en budget commun et recherches récentes). Ouvrez le bouton **Filtres (`SlidersHorizontal`)** à droite du champ pour combiner dates, plage de montants (`Min € / Max €`) et `#tag`, retirez chaque filtre actif en 1 tap via sa pilule `×`, **triez les résultats** (*Plus récent*, *Montant ↓*, *Montant ↑*), repérez le terme recherché grâce au **surlignage** et consultez le **sous-total instantané**.
 * **Clôture de fin de mois (`Budget`) :** en fin de cycle, parcourez votre bilan en **4 Stories guidées** (*1. Ce qui a bien marché*, *2. Enveloppe à ajuster*, *3. Décision sur le surplus*, *4. Prêt pour le mois suivant*) — ou basculez en 1 tap vers le *Mode détaillé* pour régler chaque enveloppe ligne par ligne. Une fois clôturé, le mois passe automatiquement en **lecture seule** (bandeau `🔒 Mois clôturé` et bouton `+` masqué) pour protéger votre historique ; vous pouvez le déverrouiller à tout moment en 1 tap via le bouton **« Rouvrir »**.
@@ -203,11 +203,11 @@ Ces outils sont disponibles selon vos besoins (notamment en **Mode détaillé** 
 
 ## 7. Confidentialité, Confort & Installation (PWA)
 
-* **Mode Discret (`👁️` en haut à droite ou `Alt + H`) :** floute instantanément tous les montants, jauges et graphiques pour consulter votre budget en public en toute discrétion.
+* **Mode Discret (`Mon profil` ou `Alt + H`) :** activez-le depuis le switch rapide en haut de votre **Profil** (tap sur votre avatar) ou via `Alt + H` sur ordinateur pour flouter instantanément tous les montants, jauges et graphiques. Lorsqu'il est actif, un badge violet **`👁️‍🗨️`** apparaît en haut à droite pour le désactiver en 1 tap.
 * **Annulation rapide (*Undo* 5 secondes) :** après une suppression ou un pointage (`✓`), un bandeau en bas d'écran vous permet d'**Annuler en 1 tap** pendant 5 secondes.
 * **Mode Hors-Ligne :** consultez votre budget et saisissez vos dépenses même sans réseau (avion, métro) ; tout se synchronise automatiquement dès le retour de la connexion.
-* **Feedback haptique :** de légères vibrations sur mobile confirment vos saisies au pavé numérique et vos pointages `✓`.
-* **Gestes tactiles natifs (Swipe) :** glissez une ligne de revenu ou de dépense fixe **vers la droite** pour la pointer `✓` en un geste, et glissez **à gauche ou à droite** sur la pilule du mois (`< Mois Année >`) pour changer de période au pouce.
+* **Feedback haptique :** de légères vibrations sur mobile confirment vos actions (boutons, bouton flottant `+`, pavé numérique, pointages `✓` et fermeture de tiroirs) avec une intensité adaptée.
+* **Navigation rapide & Gestes tactiles natifs (Swipe) :** glissez une ligne de revenu ou de dépense fixe **vers la droite** pour la pointer `✓` en un geste, glissez **à gauche ou à droite** sur la pilule du mois (`< Mois Année >`) pour changer de période au pouce, ou **touchez le nom du mois** (`⌄`) pour ouvrir le sélecteur rapide mois/année et revenir au mois actuel en 1 tap.
 * **Langue & Thème (`Mon profil`, avatar en haut à gauche) :**
   * Basculez entre **Français** et **English** en 1 tap (interface, dates, montants, dictée vocale, PDF et e-mails s'adaptent instantanément).
   * Choisissez le thème **Clair** ou **Sombre** et votre **onglet d'ouverture par défaut**.
@@ -236,14 +236,14 @@ Le **Reste à vivre** anticipe déjà toutes vos charges fixes du mois (même ce
 Vérifiez que la case **Récurrent** est bien cochée sur vos charges fixes. Vous pouvez aussi appuyer sur **« Reconduire le mois précédent »** dans l'onglet **Dépenses** pour les importer en 1 tap.
 
 **Je suis dans les transports et je ne veux pas qu'on voie mes montants.**  
-Appuyez sur l'icône **Œil (`👁️`)** en haut à droite (ou `Alt + H` sur ordinateur) pour flouter instantanément tous les chiffres et graphiques.
+Touchez votre **avatar** en haut à gauche et activez le switch **Mode discret** (ou appuyez sur `Alt + H` sur ordinateur) pour flouter instantanément tous les chiffres et graphiques. Un badge violet **`👁️‍🗨️`** s'affiche alors en haut à droite pour le désactiver en 1 tap.
 
 ---
 
 ### Mode Essentiel vs Mode Détaillé & Premier Lancement
 * **Démarrage en 1 tap :** à la fin de l'assistant de bienvenue, vous pouvez **créer directement votre premier mois avec les montants simulés** (revenu, charges fixes, enveloppes et épargne déjà équilibrés à `0 €`) ou partir d'un budget vide avec des suggestions 1-tap (`Courses`, `Loyer`, etc.).
 * **Mode Essentiel par défaut :** `Budget → Synthèse` affiche les 3 cartes clés (*Entrées et sorties*, *Budget quotidien*, *Équilibre Base Zéro*) pour une lecture immédiate.
-* **Passer en Mode Détaillé, Personnaliser & Outils & Bilans :** en haut de l'onglet `Budget` (hors vue *Aujourd'hui*), utilisez la pilule **`Essentiel | Détaillé`** pour afficher ou masquer les analyses avancées. Le bouton **`Outils & Bilans`** regroupe au même endroit le *Simulateur « Et si… ? »*, le *Comparateur de mois*, les *Bilans (hebdomadaire et Wrapped)*, la *Clôture du mois* et les *Imports / Exports (CSV, PDF, JSON)*. Le bouton **`SlidersHorizontal`** ouvre la personnalisation des cartes (*Essentiel*, *Santé*, *Tendances*).
+* **Passer en Mode Détaillé, Personnaliser & Outils & Bilans :** en haut à droite de l'onglet `Budget` (à droite des sous-vues), appuyez sur le bouton unique **`🎛️`** pour ouvrir le tiroir **Outils & Bilans** : il regroupe le switch **`Essentiel | Détaillé`**, l'accès **Personnaliser le tableau de bord**, le *Simulateur « Et si… ? »*, le *Comparateur de mois*, les *Bilans (hebdomadaire et Wrapped)* et la *Clôture du mois* (les *Imports / Exports CSV, PDF, JSON* sont centralisés dans *Paramètres de l'espace → Données*).
 * **Cockpit « Aujourd'hui » ultra-épuré :** affiche uniquement l'essentiel du quotidien en 3 blocs — *Reste du jour* (avec bouton `+ Ajouter une dépense` intégré), *Favoris 1-tap & Top 3 enveloppes* et *Prochaine échéance fixe* (plus une alerte préventive uniquement en cas de risque de découvert ou de grosse échéance à moins de 30 jours).
 * **Saisie rapide allégée (`+`) & Revenus 1-tap :**
   * La fenêtre **Ajouter une dépense rapide** affiche par défaut uniquement le *Montant*, les *Enveloppes en chips horizontaux*, le *Libellé* et le bouton *Enregistrer*. Les outils avancés (`🎤 Dictée`, `📷 Ticket`, `✂️ Split`, `⚙️ Plus` pour Date / Tags / Payé par / Favori) se déplient à la demande.
