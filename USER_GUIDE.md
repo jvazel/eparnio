@@ -208,6 +208,7 @@ Ces outils sont disponibles selon vos besoins (notamment via le tiroir **Outils 
 * **Mode Hors-Ligne :** consultez votre budget et saisissez vos dépenses même sans réseau (avion, métro) ; tout se synchronise automatiquement dès le retour de la connexion.
 * **Feedback haptique :** de légères vibrations sur mobile confirment vos actions (boutons, bouton flottant `+`, pavé numérique, pointages `✓` et fermeture de tiroirs) avec une intensité adaptée.
 * **Navigation rapide & Gestes tactiles natifs (Swipe) :** glissez une ligne de revenu ou de dépense fixe **vers la droite** pour la pointer `✓` en un geste, glissez **à gauche ou à droite** sur la pilule du mois (`< Mois Année >`) pour changer de période au pouce, ou **touchez le nom du mois** (`⌄`) pour ouvrir le sélecteur rapide mois/année et revenir au mois actuel en 1 tap.
+* **Tiroirs & popins au ressenti natif :** chaque fenêtre modale s'ouvre en glissant du bas vers le haut et se replie en douceur du haut vers le bas à la fermeture (par bouton `✕`, clic à l'extérieur, touche `Échap` ou glissement vers le bas), avec pied de validation collant accessible même lorsque le clavier mobile est ouvert.
 * **Langue & Thème (`Mon profil`, avatar en haut à gauche) :**
   * Basculez entre **Français** et **English** en 1 tap (interface, dates, montants, dictée vocale, PDF et e-mails s'adaptent instantanément).
   * Choisissez le thème **Clair** ou **Sombre** et votre **onglet d'ouverture par défaut**.

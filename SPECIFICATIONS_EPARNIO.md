@@ -287,7 +287,7 @@ L'interface doit être pensée **pouce-centrée (Mobile-First)** avec une struct
 * **Pastille de pointage (`CheckCircle`) :** Cercle `26px` à `28px` posé sur le bord droit des cartes d'historique (revenus et charges fixes), cliquable en 1 tap (`min-h-[44px]` sur la zone de tap).
 * **Barre de navigation inférieure (`BottomNav`) :** Fixée en bas (`height: 64px` + `env(safe-area-inset-bottom)`), fond blanc `#FFFFFF`, ombre légère vers le haut, 5 onglets (*Revenus*, *Dépenses*, *Enveloppes*, *Epargne*, *Budget*).
 * **Bouton Flottant (`FAB +`) :** Cercle `56px × 56px` bleu `#1D7DFA` avec icône `+` blanche, positionné au-dessus de la `BottomNav` à droite (`bottom-20 right-4`).
-* **Tiroirs modaux (`BottomSheet`) :** Ouverture depuis le bas (`rounded-t-3xl`) pour la saisie rapide au pouce (pavé numérique tactile + sélection par icône).
+* **Tiroirs modaux (`BottomSheet`) :** Ouverture fluide du bas vers le haut (`translateY(100%) → 0`, `rounded-t-3xl`) et fermeture symétrique du haut vers le bas (`0 → translateY(100%)`, compatible tous navigateurs/WebViews), en-tête fixe avec poignée de swipe-to-dismiss, corps scrollable, pied de validation collant (`footer`) adaptatif au clavier virtuel (`visualViewport`) et variante plein écran (`size="full"`) pour les vues analytiques denses.
 
 ---
 
