@@ -1,3 +1,4 @@
+import { AppError } from '../middlewares/error.middleware';
 import { EnvelopeModel, type IEnvelope } from '../models/Envelope.model';
 import { assertPeriodAccess } from './budgetAccess.service';
 import { recalculatePeriodSummary } from './remainingToLive.service';
@@ -126,7 +127,7 @@ export async function applyAutoBalance(
   targetEnvelopeId: string,
   deltaAmount: number
 ) {
-  await assertPeriodAccess(periodId, userId);
+  await assertPeriodAccess(periodId, userId, { requireWrite: true });
 
   const envelope = await EnvelopeModel.findOne({
     _id: targetEnvelopeId,
@@ -134,16 +135,16 @@ export async function applyAutoBalance(
   });
 
   if (!envelope) {
-    throw new Error('Enveloppe cible introuvable.');
+    throw new AppError('Enveloppe cible introuvable.', 404);
   }
   if (envelope.pillar !== 'variable_envelope' && envelope.pillar !== 'savings') {
-    throw new Error('Seules les enveloppes variables et d’épargne peuvent être ajustées.');
+    throw new AppError('Seules les enveloppes variables et d’épargne peuvent être ajustées.', 400);
   }
 
   const nextAllocated = roundCurrency((envelope.allocatedAmount || 0) + deltaAmount);
   const spent = roundCurrency(envelope.spentOrPaidAmount || 0);
   if (nextAllocated < spent) {
-    throw new Error('Impossible de réduire sous le montant déjà dépensé.');
+    throw new AppError('Impossible de réduire sous le montant déjà dépensé.', 400);
   }
 
   envelope.allocatedAmount = nextAllocated;

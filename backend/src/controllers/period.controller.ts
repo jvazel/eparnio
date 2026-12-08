@@ -347,6 +347,16 @@ export async function getAutoBalanceSuggestionHandler(
   }
 }
 
+export const applyAutoBalanceBodySchema = z.object({
+  targetEnvelopeId: z
+    .string()
+    .refine((value) => Types.ObjectId.isValid(value), 'Identifiant d’enveloppe cible invalide'),
+  deltaAmount: z
+    .number()
+    .refine((value) => Number.isFinite(value), 'Montant d’ajustement invalide')
+    .refine((value) => Math.abs(value) <= 1_000_000_000, 'Montant d’ajustement hors limites')
+});
+
 export async function applyAutoBalanceHandler(
   req: Request,
   res: Response,
@@ -359,14 +369,9 @@ export async function applyAutoBalanceHandler(
       return;
     }
     const { periodId } = req.params as { periodId: string };
-    const { targetEnvelopeId, deltaAmount } = req.body as {
-      targetEnvelopeId: string;
-      deltaAmount: number;
-    };
-    if (!targetEnvelopeId || typeof deltaAmount !== 'number') {
-      res.status(400).json({ message: 'Paramètres invalides.' });
-      return;
-    }
+    const { targetEnvelopeId, deltaAmount } = req.body as z.infer<
+      typeof applyAutoBalanceBodySchema
+    >;
     const { applyAutoBalance } = await import('../services/zeroBasedAutoBalance.service');
     const result = await applyAutoBalance(periodId, userId, targetEnvelopeId, deltaAmount);
     res.status(200).json({ status: 'ok', result });

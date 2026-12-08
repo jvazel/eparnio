@@ -184,7 +184,7 @@ export async function register(req: Request, res: Response, next: NextFunction):
       budgetStartDay: startDay
     });
 
-    const token = signAccessToken({
+    const { accessToken: token } = setAuthCookies(res, {
       id: user._id.toString(),
       email: user.email,
       tokenVersion: user.tokenVersion ?? 0

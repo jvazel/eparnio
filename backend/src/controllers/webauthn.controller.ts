@@ -7,10 +7,11 @@ import {
   type RegistrationResponseJSON,
   type AuthenticationResponseJSON
 } from '@simplewebauthn/server';
+import crypto from 'node:crypto';
 import type { NextFunction, Request, Response } from 'express';
 import { z } from 'zod';
 import { env } from '../config/env';
-import { signAccessToken } from '../middlewares/auth.middleware';
+import { setAuthCookies } from '../middlewares/auth.middleware';
 import { AppError } from '../middlewares/error.middleware';
 import { toUserResponse, UserModel } from '../models/User.model';
 
@@ -25,12 +26,38 @@ const loginVerifySchema = z.object({
   response: z.custom<AuthenticationResponseJSON>((val) => Boolean(val && typeof val === 'object'))
 });
 
+function getAllowedWebAuthnOrigins(): string[] {
+  return env.CORS_ORIGIN.split(',')
+    .map((entry) => entry.trim())
+    .filter((entry) => entry.length > 0)
+    .flatMap((entry) => {
+      try {
+        return [new URL(entry).origin];
+      } catch {
+        return [];
+      }
+    });
+}
+
 function resolveRpConfig(req: Request): { rpName: string; rpID: string; origin: string } {
+  const allowedOrigins = getAllowedWebAuthnOrigins();
+  const fallbackOrigin = allowedOrigins[0] ?? 'http://localhost:5173';
   const originHeader = req.headers.origin;
-  const origin =
-    typeof originHeader === 'string' && originHeader.startsWith('http')
-      ? originHeader
-      : env.CORS_ORIGIN;
+
+  let origin = fallbackOrigin;
+  if (typeof originHeader === 'string' && originHeader.trim().length > 0) {
+    let normalizedHeader: string | null = null;
+    try {
+      normalizedHeader = new URL(originHeader.trim()).origin;
+    } catch {
+      normalizedHeader = null;
+    }
+    if (!normalizedHeader || !allowedOrigins.includes(normalizedHeader)) {
+      throw new AppError('Origine WebAuthn non autorisée', 403);
+    }
+    origin = normalizedHeader;
+  }
+
   let rpID = 'localhost';
   try {
     rpID = new URL(origin).hostname;
@@ -193,12 +220,26 @@ export async function getWebAuthnLoginOptions(
 ): Promise<void> {
   try {
     const { email } = emailSchema.parse(req.body);
+    const { rpID } = resolveRpConfig(req);
     const user = await UserModel.findOne({ email: email.toLowerCase() });
+
     if (!user || user.webauthnCredentials.length === 0) {
-      throw new AppError('Aucune connexion biométrique configurée pour cet e-mail', 400);
+      // Réponse factice indiscernable (anti-énumération de comptes / passkeys).
+      const decoyCredentialId = crypto.randomBytes(32).toString('base64url');
+      const decoyOptions = await generateAuthenticationOptions({
+        rpID,
+        userVerification: 'preferred',
+        allowCredentials: [
+          {
+            id: decoyCredentialId,
+            transports: ['internal']
+          }
+        ]
+      });
+      res.json({ options: decoyOptions });
+      return;
     }
 
-    const { rpID } = resolveRpConfig(req);
     const options = await generateAuthenticationOptions({
       rpID,
       userVerification: 'preferred',
@@ -270,7 +311,7 @@ export async function verifyWebAuthnLogin(
     user.webauthnChallengeExpiresAt = undefined;
     await user.save();
 
-    const token = signAccessToken({
+    const { accessToken: token } = setAuthCookies(res, {
       id: user._id.toString(),
       email: user.email,
       tokenVersion: user.tokenVersion ?? 0

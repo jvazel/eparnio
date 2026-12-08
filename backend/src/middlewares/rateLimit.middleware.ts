@@ -6,6 +6,7 @@ export interface RateLimiterOptions {
   keyPrefix: string;
   windowMs: number;
   maxRequests: number;
+  maxEntries?: number;
   message?: string;
 }
 
@@ -44,13 +45,14 @@ export function createRateLimiter(options: RateLimiterOptions) {
 
   const defaultMessage =
     options.message ?? 'Trop de tentatives effectuées. Veuillez patienter avant de réessayer.';
+  const maxEntries = Math.max(1, options.maxEntries ?? 10_000);
 
   return function rateLimitMiddleware(req: Request, res: Response, next: NextFunction): void {
     const now = Date.now();
     const clientKey = resolveClientIdentifier(req);
     const bucketKey = `${options.keyPrefix}:${clientKey}`;
 
-    if (store.size > 1000) {
+    if (store.size >= Math.min(1000, maxEntries)) {
       for (const [key, value] of store.entries()) {
         if (value.resetAt <= now) {
           store.delete(key);
@@ -60,6 +62,12 @@ export function createRateLimiter(options: RateLimiterOptions) {
 
     const existing = store.get(bucketKey);
     if (!existing || existing.resetAt <= now) {
+      if (!existing && store.size >= maxEntries) {
+        const oldestKey = store.keys().next().value;
+        if (oldestKey !== undefined) {
+          store.delete(oldestKey);
+        }
+      }
       store.set(bucketKey, {
         count: 1,
         resetAt: now + options.windowMs

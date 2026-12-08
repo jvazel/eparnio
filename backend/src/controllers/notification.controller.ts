@@ -12,8 +12,42 @@ import {
   sendPushToUser
 } from '../services/pushNotification.service';
 
+const ALLOWED_PUSH_HOST_EXACT = new Set([
+  'fcm.googleapis.com',
+  'android.googleapis.com',
+  'updates.push.services.mozilla.com',
+  'updates-autopush.stage.mozaws.net',
+  'web.push.apple.com',
+]);
+
+const ALLOWED_PUSH_HOST_SUFFIXES = [
+  '.push.apple.com',
+  '.notify.windows.com',
+  '.push.services.mozilla.com',
+];
+
+/**
+ * Vérifie qu'un endpoint Web Push utilise HTTPS et cible un fournisseur push officiel
+ * afin d'empêcher toute attaque SSRF vers le réseau interne ou des hôtes arbitraires.
+ */
+export function isAllowedPushEndpoint(rawUrl: string): boolean {
+  try {
+    const parsed = new URL(rawUrl);
+    if (parsed.protocol !== 'https:') return false;
+    if (parsed.username || parsed.password) return false;
+    const host = parsed.hostname.toLowerCase();
+    if (ALLOWED_PUSH_HOST_EXACT.has(host)) return true;
+    return ALLOWED_PUSH_HOST_SUFFIXES.some((suffix) => host.endsWith(suffix));
+  } catch {
+    return false;
+  }
+}
+
 export const subscribeSchema = z.object({
-  endpoint: z.string().url(),
+  endpoint: z
+    .string()
+    .url()
+    .refine(isAllowedPushEndpoint, 'Endpoint Web Push non autorisé (HTTPS et fournisseur officiel requis)'),
   keys: z.object({
     p256dh: z.string().min(1),
     auth: z.string().min(1),

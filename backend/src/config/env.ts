@@ -76,3 +76,20 @@ export function parseEnvConfig(rawEnv: NodeJS.ProcessEnv = process.env) {
 }
 
 export const env = parseEnvConfig(process.env);
+
+/**
+ * Découpe et normalise la liste d'origines autorisées depuis `CORS_ORIGIN` (séparées par `,`).
+ */
+export function parseAllowedOrigins(rawCorsOrigin: string = env.CORS_ORIGIN): string[] {
+  return rawCorsOrigin
+    .split(',')
+    .map((entry) => entry.trim())
+    .filter((entry) => entry.length > 0)
+    .flatMap((entry) => {
+      try {
+        return [new URL(entry).origin];
+      } catch {
+        return [];
+      }
+    });
+}

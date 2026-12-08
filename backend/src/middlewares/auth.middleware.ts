@@ -143,7 +143,8 @@ export function signAccessToken(payload: AuthenticatedUser): string {
     {
       id: payload.id,
       email: payload.email,
-      tokenVersion: payload.tokenVersion ?? 0
+      tokenVersion: payload.tokenVersion ?? 0,
+      type: 'access'
     },
     env.JWT_SECRET,
     {
@@ -173,6 +174,7 @@ function verifyAccessToken(token: string): AuthenticatedUser {
     if (
       typeof decoded === 'object' &&
       decoded !== null &&
+      decoded.type === 'access' &&
       typeof decoded.id === 'string' &&
       typeof decoded.email === 'string'
     ) {
@@ -192,17 +194,29 @@ function verifyAccessToken(token: string): AuthenticatedUser {
 async function resolveAuthenticatedUser(token: string): Promise<AuthenticatedUser> {
   const authUser = verifyAccessToken(token);
 
-  if (mongoose.connection.readyState === 1 && Types.ObjectId.isValid(authUser.id)) {
-    const dbUser = await UserModel.findById(authUser.id).select('tokenVersion').lean();
-    if (!dbUser) {
-      throw new AppError('Compte introuvable ou supprimé. Veuillez vous reconnecter.', 401);
-    }
-    if ((dbUser.tokenVersion ?? 0) !== (authUser.tokenVersion ?? 0)) {
+  if (mongoose.connection.readyState !== 1) {
+    if (env.NODE_ENV !== 'test') {
       throw new AppError(
-        'Session expirée suite à une modification de sécurité. Veuillez vous reconnecter.',
-        401
+        'Service d’authentification temporairement indisponible. Veuillez réessayer.',
+        503
       );
     }
+    return authUser;
+  }
+
+  if (!Types.ObjectId.isValid(authUser.id)) {
+    throw new AppError('Jeton d’authentification invalide', 401);
+  }
+
+  const dbUser = await UserModel.findById(authUser.id).select('tokenVersion').lean();
+  if (!dbUser) {
+    throw new AppError('Compte introuvable ou supprimé. Veuillez vous reconnecter.', 401);
+  }
+  if ((dbUser.tokenVersion ?? 0) !== (authUser.tokenVersion ?? 0)) {
+    throw new AppError(
+      'Session expirée suite à une modification de sécurité. Veuillez vous reconnecter.',
+      401
+    );
   }
 
   return authUser;

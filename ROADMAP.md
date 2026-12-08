@@ -3158,3 +3158,115 @@
     * `ring` : `hsl(H, S, 45%)` (anneau toujours visible en clair comme en sombre).
 - [x] **2. Tests & Validation :**
   * Exécuter `npm run typecheck`, les tests (`uiUxPolish.test.tsx`) et `npm run build` (0 erreur, 0 régression).
+
+
+---
+
+## Étape 144 : Audit & Durcissement Sécurité — Correctifs Critiques *(WebAuthn, Séparation JWT & Anti-SSRF Push)*
+
+> **Objectif :** Corriger les vulnérabilités critiques identifiées lors de l'audit de sécurité applicatif côté backend (WebAuthn, séparation des jetons d'accès/rafraîchissement et validation des endpoints Web Push).
+
+- [x] **1. Verrouillage de l'origine et du RPID WebAuthn (`backend/src/controllers/webauthn.controller.ts`) :**
+  * Remplacer la lecture directe de `req.headers.origin` dans `resolveRpConfig` par une validation stricte contre la liste blanche serveur `env.CORS_ORIGIN`.
+  * Rejeter explicitement (`403`) toute requête WebAuthn présentant une origine non autorisée.
+- [x] **2. Séparation stricte Access Token / Refresh Token (`backend/src/middlewares/auth.middleware.ts`) :**
+  * Ajouter la revendication `type: 'access'` dans `signAccessToken`.
+  * Exiger `decoded.type === 'access'` dans `verifyAccessToken` afin d'empêcher l'utilisation d'un refresh token (30 jours) en tant que jeton d'accès Bearer (`401`).
+- [x] **3. Protection anti-SSRF sur les abonnements Web Push (`backend/src/controllers/notification.controller.ts`) :**
+  * Ajouter `isAllowedPushEndpoint` dans `subscribeSchema` pour imposer `HTTPS`, bloquer les identifiants dans l'URL et restreindre les hôtes aux fournisseurs Web Push officiels (FCM/Google, Apple, Mozilla, Windows).
+- [x] **4. Tests de Non-Régression & Validation (`backend/src/__tests__/securityHardening.test.ts`) :**
+  * Ajouter 3 tests de non-régression couvrant le rejet d'un refresh token en Bearer (`401`), le rejet d'une origine WebAuthn non autorisée (`403`) et le blocage SSRF des endpoints Push internes/arbitraires (`400`).
+  * Vérifier le build TypeScript (`npm --prefix backend run build`) et les tests (`webauthn.test.ts`, `securityHardening.test.ts`, `notifications.test.ts`, `auth-budget.test.ts`).
+
+
+---
+
+## Étape 145 : Durcissement Sécurité — Anti-CSRF, Harmonisation Cookies `HttpOnly` & En-têtes `CSP` / `HSTS`
+
+> **Objectif :** Renforcer la protection des sessions navigateur (cookies `SameSite=None` en production) et durcir les en-têtes de sécurité HTTP déployés sur Vercel.
+
+- [x] **1. Protection anti-CSRF par vérification `Origin` / `Referer` (`backend/src/middlewares/csrf.middleware.ts`, `backend/src/app.ts`) :**
+  * Créer `csrfOriginProtection` et le monter sur `/api` pour bloquer (`403`) toute requête mutante (`POST`, `PUT`, `PATCH`, `DELETE`) authentifiée par cookie sans en-tête `Authorization: Bearer` provenant d'une origine ou d'un referer hors `env.CORS_ORIGIN` (et exiger `Origin`/`Referer` en production).
+- [x] **2. Harmonisation des cookies `HttpOnly`, retrait du JWT de `localStorage` & anti-énumération WebAuthn (`backend/src/controllers/auth.controller.ts`, `backend/src/controllers/webauthn.controller.ts`, `frontend/src/store/useAuthStore.ts`) :**
+  * Appeler `setAuthCookies` de manière homogène sur `register` et `verifyWebAuthnLogin` (en plus de `login`) pour poser systématiquement les cookies `HttpOnly` d'accès et de rafraîchissement.
+  * Retirer `token` de la persistance `localStorage` (`partialize` + `merge` dans `useAuthStore.ts`) afin de ne conserver le JWT d'accès qu'en mémoire et de s'appuyer sur les cookies `HttpOnly` au rechargement de page.
+  * Empêcher l'énumération d'utilisateurs sur `POST /api/auth/webauthn/login/options` en retournant des options WebAuthn factices indiscernables (`200`) lorsque le compte est inconnu ou sans passkey.
+- [x] **3. En-têtes `HSTS` et `CSP` côté Frontend (`frontend/vercel.json`) :**
+  * Ajouter `Strict-Transport-Security: max-age=31536000; includeSubDomains` et une `Content-Security-Policy` compatible PWA / Vite / OCR WASM (`frame-ancestors 'none'`, `object-src 'none'`, `base-uri 'self'`, `form-action 'self'`).
+- [x] **4. Tests de Non-Régression & Validation (`backend/src/__tests__/securityHardening.test.ts`) :**
+  * Ajouter le test anti-CSRF (`403` sur requête mutante par cookie avec origine cross-site non autorisée).
+  * Vérifier le build TypeScript (`npm --prefix backend run build`) et les tests (`securityHardening.test.ts`, `webauthn.test.ts`, `auth-budget.test.ts`).
+
+
+---
+
+## Étape 146 : Durcissement Sécurité — Contrôle d'Accès `viewer` sur le Module Patrimoine (`NetWorth`)
+
+> **Objectif :** Empêcher un membre en lecture seule (`viewer`) d'un budget partagé de créer, modifier ou supprimer des comptes patrimoniaux, des opérations ou d'importer des objectifs.
+
+- [x] **1. Remplacement de `assertBudgetMember` par `assertBudgetAccess` (`backend/src/services/netWorth.service.ts`) :**
+  * Utiliser `assertBudgetAccess(budgetId, userId)` pour la lecture (`getBudgetNetWorth`) et `assertBudgetAccess(budgetId, userId, { requireWrite: true })` pour toutes les mutations (`createAssetAccount`, `updateAssetAccount`, `deleteAssetAccount`, `recordAssetOperation`, `deleteAssetOperation`, `importSavingsGoalsToAssets`).
+  * Retourner des erreurs HTTP propres (`403`/`404` via `AppError`) au lieu d'erreurs `500` génériques.
+- [x] **2. Tests de Non-Régression (`backend/src/__tests__/securityHardening.test.ts`) :**
+  * Vérifier qu'un membre `viewer` reçoit `403` sur les mutations `NetWorth` (création/modification/suppression d'actif, opération, import d'objectifs) tout en conservant l'accès en lecture (`200`).
+
+
+---
+
+## Étape 147 : Durcissement Sécurité — Contrôle d'Accès `viewer` & Validation Zod sur `applyAutoBalance`
+
+> **Objectif :** Empêcher un membre `viewer` d'ajuster les enveloppes via `POST /api/periods/:periodId/auto-balance/apply` et sécuriser la validation des paramètres d'entrée.
+
+- [x] **1. Contrôle d'accès en écriture & erreurs HTTP propres (`backend/src/services/zeroBasedAutoBalance.service.ts`) :**
+  * Passer `{ requireWrite: true }` à `assertPeriodAccess(periodId, userId, { requireWrite: true })` dans `applyAutoBalance`.
+  * Remplacer les `throw new Error(...)` métier par `AppError` (`400`/`404`).
+- [x] **2. Validation Zod stricte du corps de requête (`backend/src/controllers/period.controller.ts`, `backend/src/routes/index.ts`) :**
+  * Ajouter `applyAutoBalanceBodySchema` validant `targetEnvelopeId` (`ObjectId` valide) et `deltaAmount` (nombre fini et borné) via le middleware `validate`.
+- [x] **3. Tests de Non-Régression (`backend/src/__tests__/securityHardening.test.ts`) :**
+  * Vérifier qu'un membre `viewer` reçoit `403` sur `POST /api/periods/:periodId/auto-balance/apply` et qu'un payload invalide (`targetEnvelopeId` invalide ou `deltaAmount` non numérique/infini) est rejeté avec `400`.
+
+
+---
+
+## Étape 148 : Durcissement Sécurité — Mode *Fail-Closed* sur la Vérification de Révocation JWT
+
+> **Objectif :** Empêcher l'acceptation silencieuse d'un JWT potentiellement révoqué (`tokenVersion`) en cas d'indisponibilité temporaire de MongoDB hors environnement de test.
+
+- [x] **1. Passage en *fail-closed* (`backend/src/middlewares/auth.middleware.ts`) :**
+  * Dans `resolveAuthenticatedUser`, rejeter la requête avec `503 Service Unavailable` (`AppError`) lorsque `mongoose.connection.readyState !== 1` en dehors de `NODE_ENV === 'test'`, au lieu d'ignorer la vérification `tokenVersion` et d'existence du compte.
+- [x] **2. Tests de Non-Régression (`backend/src/__tests__/securityHardening.test.ts`) :**
+  * Vérifier que `requireAuth` rejette proprement (`401`/`503`) en cas d'identifiant invalide ou d'état déconnecté hors test.
+
+
+---
+
+## Étape 149 : Durcissement Sécurité — Harmonisation `CORS_ORIGIN` Multi-Origines
+
+> **Objectif :** Garantir un parsing identique de `env.CORS_ORIGIN` (liste séparée par des virgules) entre le middleware `cors` et `csrfOriginProtection`.
+
+- [x] **1. Helper partagé `getAllowedOrigins()` (`backend/src/config/env.ts`, `backend/src/app.ts`, `backend/src/middlewares/csrf.middleware.ts`) :**
+  * Centraliser `parseAllowedOrigins(rawCorsOrigin)` dans `env.ts` et l'utiliser dans `cors({ origin: allowedOrigins, credentials: true })` (`app.ts`) ainsi que dans `csrfOriginProtection` (`csrf.middleware.ts`).
+- [x] **2. Tests de Non-Régression (`backend/src/__tests__/securityHardening.test.ts`) :**
+  * Vérifier que `parseAllowedOrigins` découpe et normalise proprement une liste multi-origines séparée par des virgules en ignorant les entrées invalides.
+
+
+---
+
+## Étape 150 : Durcissement Sécurité — Plafond Mémoire Strict du Rate Limiter
+
+> **Objectif :** Éviter tout risque de saturation mémoire (OOM / DoS) du rate limiter en mémoire en cas de flood distribué depuis un grand nombre d'adresses IP.
+
+- [x] **1. Éviction bornée (`backend/src/middlewares/rateLimit.middleware.ts`) :**
+  * Ajouter une option `maxEntries` (par défaut `10000`) à `createRateLimiter` : purger d'abord les entrées expirées puis évincer les plus anciennes entrées (FIFO) si la taille atteint le plafond.
+- [x] **2. Tests de Non-Régression (`backend/src/__tests__/securityHardening.test.ts`) :**
+  * Vérifier qu'un `createRateLimiter` configuré avec un faible `maxEntries` borne strictement sa taille tout en continuant à bloquer (`429`) les clients dépassant le quota.
+
+
+---
+
+## Étape 151 : Durcissement Sécurité — Restriction de la CSP (`connect-src`) sur Vercel
+
+> **Objectif :** Réduire la surface d'exfiltration de données côté client en restreignant `connect-src` dans `frontend/vercel.json`.
+
+- [x] **1. Durcissement de `Content-Security-Policy` (`frontend/vercel.json`) :**
+  * Remplacer `connect-src 'self' https:;` par une liste blanche explicite (`'self'`, domaine API Render `https://*.onrender.com`, et endpoints de mise à jour/push nécessaires) au lieu d'autoriser tout domaine `https:` arbitraire.

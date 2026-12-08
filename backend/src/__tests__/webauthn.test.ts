@@ -25,7 +25,7 @@ describe('WebAuthn / Connexion Biométrique', () => {
     }
   });
 
-  it('génère les options d’enregistrement WebAuthn et refuse login/options sans credential', async () => {
+  it('génère les options d’enregistrement WebAuthn et renvoie des options factices anti-énumération sur login/options', async () => {
     const registerRes = await request(app).post('/api/auth/register').send({
       email: 'bio@eparnio.fr',
       password: 'Password123',
@@ -45,7 +45,14 @@ describe('WebAuthn / Connexion Biométrique', () => {
     const loginOptsRes = await request(app)
       .post('/api/auth/webauthn/login/options')
       .send({ email: 'bio@eparnio.fr' });
-    expect(loginOptsRes.status).toBe(400);
+    expect(loginOptsRes.status).toBe(200);
+    expect(loginOptsRes.body.options.challenge).toBeTruthy();
+
+    const unknownLoginOptsRes = await request(app)
+      .post('/api/auth/webauthn/login/options')
+      .send({ email: 'inconnu@eparnio.fr' });
+    expect(unknownLoginOptsRes.status).toBe(200);
+    expect(unknownLoginOptsRes.body.options.challenge).toBeTruthy();
 
     const deleteRes = await request(app)
       .delete('/api/auth/webauthn/credentials')

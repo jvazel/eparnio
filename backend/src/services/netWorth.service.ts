@@ -4,9 +4,9 @@ import {
   type AssetCounterpartyType,
   type AssetOperationType,
 } from '../models/AssetAccount.model';
-import { BudgetModel } from '../models/Budget.model';
 import { EnvelopeModel } from '../models/Envelope.model';
 import { SavingsGoalModel } from '../models/SavingsGoal.model';
+import { assertBudgetAccess } from './budgetAccess.service';
 import { recalculatePeriodSummary } from './remainingToLive.service';
 import { roundCurrency } from './zeroBasedBudget.service';
 
@@ -61,25 +61,13 @@ const CATEGORY_LABELS: Record<AssetCategory, string> = {
   liability: 'Crédits / Passifs',
 };
 
-async function assertBudgetMember(budgetId: string, userId: string) {
-  const budget = await BudgetModel.findOne({
-    _id: budgetId,
-    'members.userId': userId,
-  })
-    .select('_id')
-    .lean();
-  if (!budget) {
-    throw new Error('Budget introuvable ou accès refusé.');
-  }
-}
-
 export async function deleteAssetOperation(
   budgetId: string,
   assetId: string,
   operationId: string,
   userId: string
 ): Promise<AssetAccountDTO> {
-  await assertBudgetMember(budgetId, userId);
+  await assertBudgetAccess(budgetId, userId, { requireWrite: true });
 
   const account = await AssetAccountModel.findOne({ _id: assetId, budgetId });
   if (!account) {
@@ -160,7 +148,7 @@ export async function getBudgetNetWorth(
   budgetId: string,
   userId: string
 ): Promise<NetWorthResponse> {
-  await assertBudgetMember(budgetId, userId);
+  await assertBudgetAccess(budgetId, userId);
 
   const [accounts, goals] = await Promise.all([
     AssetAccountModel.find({ budgetId }).sort({ category: 1, name: 1 }).lean(),
@@ -282,7 +270,7 @@ export async function createAssetAccount(
   isCheckingAccount?: boolean;
   }
 ) {
-  await assertBudgetMember(budgetId, userId);
+  await assertBudgetAccess(budgetId, userId, { requireWrite: true });
   const balance = roundCurrency(input.currentBalance);
   const account = await AssetAccountModel.create({
     budgetId,
@@ -308,7 +296,7 @@ export async function updateAssetAccount(
     currentBalance?: number;
   }
 ) {
-  await assertBudgetMember(budgetId, userId);
+  await assertBudgetAccess(budgetId, userId, { requireWrite: true });
   const account = await AssetAccountModel.findOne({ _id: assetId, budgetId });
   if (!account) {
     throw new Error('Compte patrimonial introuvable.');
@@ -333,7 +321,7 @@ export async function deleteAssetAccount(
   assetId: string,
   userId: string
 ): Promise<void> {
-  await assertBudgetMember(budgetId, userId);
+  await assertBudgetAccess(budgetId, userId, { requireWrite: true });
   await AssetAccountModel.deleteOne({ _id: assetId, budgetId });
   await SavingsGoalModel.updateMany(
     { budgetId, assetAccountId: assetId },
@@ -345,7 +333,7 @@ export async function importSavingsGoalsToAssets(
   budgetId: string,
   userId: string
 ): Promise<{ importedCount: number }> {
-  await assertBudgetMember(budgetId, userId);
+  await assertBudgetAccess(budgetId, userId, { requireWrite: true });
   const unlinkedGoals = await SavingsGoalModel.find({
     budgetId,
     $or: [{ assetAccountId: { $exists: false } }, { assetAccountId: null }],
@@ -384,7 +372,7 @@ export async function recordAssetOperation(
     periodId?: string;
   }
 ) {
-  await assertBudgetMember(budgetId, userId);
+  await assertBudgetAccess(budgetId, userId, { requireWrite: true });
 
   const account = await AssetAccountModel.findOne({ _id: assetId, budgetId });
   if (!account) {

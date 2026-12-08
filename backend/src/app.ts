@@ -1,8 +1,9 @@
 import cors from 'cors';
 import express, { type Express } from 'express';
 import helmet from 'helmet';
-import { env } from './config/env';
+import { env, parseAllowedOrigins } from './config/env';
 import { compressionMiddleware } from './middlewares/compression.middleware';
+import { csrfOriginProtection } from './middlewares/csrf.middleware';
 import { errorHandler, notFoundHandler } from './middlewares/error.middleware';
 import { apiRateLimiter } from './middlewares/rateLimit.middleware';
 import { requestLoggerMiddleware } from './middlewares/requestLogger.middleware';
@@ -23,9 +24,10 @@ export function createApp(): Express {
       referrerPolicy: { policy: 'strict-origin-when-cross-origin' }
     })
   );
+  const allowedOrigins = parseAllowedOrigins(env.CORS_ORIGIN);
   app.use(
     cors({
-      origin: env.CORS_ORIGIN,
+      origin: allowedOrigins.length === 1 ? allowedOrigins[0] : allowedOrigins,
       credentials: true
     })
   );
@@ -33,7 +35,7 @@ export function createApp(): Express {
   app.use('/api/budgets/:budgetId/import/json', express.json({ limit: '10mb' }));
   app.use(express.json({ limit: env.JSON_BODY_LIMIT }));
 
-  app.use('/api', apiRateLimiter, apiRouter);
+  app.use('/api', apiRateLimiter, csrfOriginProtection, apiRouter);
 
   app.use(notFoundHandler);
   app.use(errorHandler);

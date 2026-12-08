@@ -47,10 +47,18 @@ export const useAuthStore = create<AuthState>()(
       name: 'eparnio-auth-storage',
       storage: createJSONStorage(() => localStorage),
       partialize: (state) => ({
-        token: state.token,
         user: state.user,
         isAuthenticated: state.isAuthenticated
-      })
+      }),
+      merge: (persistedState, currentState) => {
+        const persisted = (persistedState ?? {}) as Partial<AuthState>;
+        return {
+          ...currentState,
+          user: persisted.user ?? null,
+          isAuthenticated: Boolean(persisted.isAuthenticated && persisted.user),
+          token: null
+        };
+      }
     }
   )
 );

@@ -4,6 +4,7 @@ import { z } from 'zod';
 import { validate } from '../middlewares/validate.middleware';
 import { requireAuth } from '../middlewares/auth.middleware';
 import {
+  applyAutoBalanceBodySchema,
   applyAutoBalanceHandler,
   getAutoBalanceSuggestionHandler,
 } from '../controllers/period.controller';
@@ -129,7 +130,7 @@ apiRouter.get(
 apiRouter.post(
   '/periods/:periodId/auto-balance/apply',
   requireAuth,
-  validate({ params: periodAnalyticsParamsSchema }),
+  validate({ params: periodAnalyticsParamsSchema, body: applyAutoBalanceBodySchema }),
   applyAutoBalanceHandler
 );
 apiRouter.post(

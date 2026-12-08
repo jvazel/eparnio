@@ -92,7 +92,8 @@ Eparnio/
 │       │   ├── transaction.routes.ts
 │       │   └── goal.routes.ts
 │       ├── middlewares/
-│       │   ├── auth.middleware.ts      # Vérification JWT (TTL 24h) + tokenVersion en base et req.user
+│       │   ├── auth.middleware.ts      # Vérification JWT (type: 'access', TTL 24h) + tokenVersion en base et cookies HttpOnly
+│       │   ├── csrf.middleware.ts      # Protection anti-CSRF (vérification Origin / Referer sur mutations par cookie)
 │       │   ├── rateLimit.middleware.ts # Limitation de débit anti-brute-force (auth & /join)
 │       │   ├── validate.middleware.ts  # Validation Zod des body / query / params
 │       │   └── error.middleware.ts     # Format uniforme des erreurs API
@@ -446,3 +447,7 @@ En local, les 3 briques restent strictement découplées tout en offrant un pilo
     * **Jauge des enveloppes avec report (`EnvelopesList.tsx`) :** plafond de `RingGauge` calculé sur `totalAvailable` (`plannedEnvelopes + totalRollover`) + micro-badge discret `+ X € reportés` / `+ X € rolled over` lorsque `totalRollover > 0`.
     * **Saisie ultra-linéaire (`AddExpenseSheet.tsx`) :** raccourcis compacts **OCR (`Camera`)** et **Dictée vocale (`Mic`)** placés dans l'en-tête de la carte `Nom` (laissant 100 % de la largeur au champ texte), suppression du champ redondant `ExpressInputSection` tout en conservant `parseNaturalExpense` pour la dictée vocale.
     * **Contraste pastel garanti (`PastelEnvelopeCard.tsx`) :** normalisation HSL (`hexToHsl`) des couleurs hexadécimales personnalisées hors `PASTEL_THEME_MAP` (`L=90%` clair, `L=15%` sombre, `L=45%` anneau) pour garantir la lisibilité WCAG AA en modes clair et sombre.
+  * **Audit & Durcissement Sécurité (Étapes 144 & 145 — `webauthn.controller.ts`, `auth.middleware.ts`, `csrf.middleware.ts`, `notification.controller.ts`, `useAuthStore.ts`, `frontend/vercel.json`) :**
+    * **WebAuthn :** validation stricte de `Origin` / `rpID` contre la liste blanche serveur `env.CORS_ORIGIN` (`403` si non autorisé) et réponses factices indiscernables (`200`) sur `POST /api/auth/webauthn/login/options` contre l'énumération d'utilisateurs.
+    * **Sessions & Anti-CSRF :** séparation stricte `type: 'access'` vs `type: 'refresh'` dans les JWT, harmonisation des cookies `HttpOnly` (`setAuthCookies`) sur `register`, `login` et `verifyWebAuthnLogin`, retrait du JWT de `localStorage` (`useAuthStore.ts`), et middleware `csrfOriginProtection` sur `/api`.
+    * **Anti-SSRF & En-têtes HTTP :** liste blanche HTTPS des fournisseurs Web Push officiels (FCM/Google, Apple, Mozilla, Windows) dans `subscribeSchema`, et ajout de `Strict-Transport-Security` (HSTS) + `Content-Security-Policy` (CSP) dans `frontend/vercel.json`.
