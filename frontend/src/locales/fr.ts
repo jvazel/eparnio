@@ -181,6 +181,7 @@ export const fr = {
     remainingInEnvelopes: 'Reste dans les enveloppes',
     allocatedLabel: 'Budget alloué : ',
     spentLabel: 'Dépensé : ',
+    rolloverBadge: '+ {{amount}} reportés',
     emptyTitle: 'Aucune enveloppe budgétaire sur cette période.',
     emptySubtitle:
       'Créez vos enveloppes (Courses, Sorties, Transports…) et suivez chaque dépense au pouce.',

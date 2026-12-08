@@ -176,7 +176,11 @@ export const transactionsDomainFr = {
   receiptProgressAria: 'Progression de la lecture du ticket',
   receiptLocalPrivacyHint:
     "Analyse 100 % locale — aucune photo n'est envoyée sur nos serveurs.",
-  receiptOtherAmounts: 'Autres montants détectés :'
+  receiptOtherAmounts: 'Autres montants détectés :',
+  naturalInputPlaceholder: 'Ex : 42,50 € Carrefour courses',
+  naturalInputAria: 'Saisie express en langage naturel',
+  startVoiceAria: 'Dicter une dépense',
+  stopVoiceAria: 'Arrêter la dictée vocale'
 } as const;
 
 export const transactionsDomainEn: Record<keyof typeof transactionsDomainFr, string> = {
@@ -352,5 +356,9 @@ export const transactionsDomainEn: Record<keyof typeof transactionsDomainFr, str
   receiptScanButton: 'Scan a receipt',
   receiptProgressAria: 'Receipt reading progress',
   receiptLocalPrivacyHint: '100% local analysis — no photo is sent to our servers.',
-  receiptOtherAmounts: 'Other detected amounts:'
+  receiptOtherAmounts: 'Other detected amounts:',
+  naturalInputPlaceholder: 'E.g. 42.50 € Carrefour groceries',
+  naturalInputAria: 'Express natural language input',
+  startVoiceAria: 'Dictate an expense',
+  stopVoiceAria: 'Stop voice dictation'
 };

@@ -186,6 +186,7 @@ export const en: DeepString<TranslationSchema> = {
     remainingInEnvelopes: 'Remaining in envelopes',
     allocatedLabel: 'Allocated: ',
     spentLabel: 'Spent: ',
+    rolloverBadge: '+ {{amount}} rolled over',
     emptyTitle: 'No budget envelopes for this period.',
     emptySubtitle:
       'Create your envelopes (Groceries, Dining, Transport…) and track every expense on the go.',

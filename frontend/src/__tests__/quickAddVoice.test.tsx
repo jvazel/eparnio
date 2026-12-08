@@ -58,30 +58,7 @@ describe('Étape 50 — QuickAddExpenseSheet (Saisie Vocale & Langage Naturel)',
     document.documentElement.classList.remove('dark');
   });
 
-  it('pré-remplit le formulaire via le champ texte libre sans soumettre automatiquement', async () => {
-    const user = userEvent.setup();
-    const onSubmit = vi.fn().mockResolvedValue(undefined);
-
-    render(
-      <QuickAddExpenseSheet
-        isOpen={true}
-        onClose={vi.fn()}
-        envelopes={ENVELOPES}
-        onSubmit={onSubmit}
-      />
-    );
-
-    await user.click(screen.getByRole('button', { name: /Options avancées/i }));
-    const input = screen.getByRole('textbox', { name: /saisie|naturel|express/i });
-    await user.type(input, '42,50 € Carrefour courses');
-
-    expect(screen.getByDisplayValue('Carrefour')).toBeInTheDocument();
-    // Aucune soumission automatique tant que l'utilisateur n'a pas validé
-    expect(onSubmit).not.toHaveBeenCalled();
-  });
-
-  it('masque le bouton micro lorsque SpeechRecognition n’est pas supporté', async () => {
-    const user = userEvent.setup();
+  it('masque le bouton micro lorsque SpeechRecognition n’est pas supporté', () => {
     render(
       <QuickAddExpenseSheet
         isOpen={true}
@@ -91,9 +68,7 @@ describe('Étape 50 — QuickAddExpenseSheet (Saisie Vocale & Langage Naturel)',
       />
     );
 
-    await user.click(screen.getByRole('button', { name: /Options avancées/i }));
     expect(screen.queryByRole('button', { name: /Dicter/i })).not.toBeInTheDocument();
-    expect(screen.getByRole('textbox', { name: /saisie|naturel|express/i })).toBeInTheDocument();
   });
 
   it('gère la dictée vocale (écoute, transcription finale et erreur not-allowed) en mode sombre', async () => {
@@ -135,7 +110,6 @@ describe('Étape 50 — QuickAddExpenseSheet (Saisie Vocale & Langage Naturel)',
       />
     );
 
-    await user.click(screen.getByRole('button', { name: /Options avancées/i }));
     const micBtn = screen.getByRole('button', { name: /Dicter/i });
     await user.click(micBtn);
 

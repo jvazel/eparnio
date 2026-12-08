@@ -131,14 +131,24 @@ export function EnvelopesList({
   return (
     <div className="space-y-4">
       <Card>
-        <div className="mb-3 flex items-center justify-between text-xs">
-          <div>
-            <span className="text-slate-500">{t('allocatedLabel')}</span>
-            <span className="font-bold tabular-nums text-slate-900 dark:text-slate-50">
-              {formatCurrency(summary.plannedEnvelopes)}
-            </span>
+        <div className="mb-3 flex items-start justify-between gap-2 text-xs">
+          <div className="flex flex-wrap items-center gap-1.5">
+            <div>
+              <span className="text-slate-500">{t('allocatedLabel')}</span>
+              <span className="font-bold tabular-nums text-slate-900 dark:text-slate-50">
+                {formatCurrency(summary.plannedEnvelopes)}
+              </span>
+            </div>
+            {totalRollover > 0 && (
+              <span
+                data-testid="envelopes-rollover-badge"
+                className="inline-flex items-center rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold tabular-nums text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300"
+              >
+                {t('rolloverBadge', { amount: formatCurrency(totalRollover) })}
+              </span>
+            )}
           </div>
-          <div>
+          <div className="shrink-0">
             <span className="text-slate-500">{t('spentLabel')}</span>
             <span className="font-bold tabular-nums text-slate-900 dark:text-slate-50">
               {formatCurrency(summary.spentVariables)}
@@ -148,7 +158,7 @@ export function EnvelopesList({
 
         <RingGauge
           value={remainingInEnvelopes}
-          max={Math.max(summary.plannedEnvelopes, Math.abs(remainingInEnvelopes), 1)}
+          max={Math.max(totalAvailable, Math.abs(remainingInEnvelopes), 1)}
           label={t('remainingInEnvelopes')}
         />
       </Card>

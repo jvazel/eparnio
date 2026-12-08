@@ -740,4 +740,54 @@ describe('Intégration App — Onglet Enveloppes & Saisie complète', () => {
       expect.stringContaining('357,20')
     );
   });
+
+  it('utilise totalAvailable (alloué + report) comme max de la jauge et affiche le badge de report uniquement si > 0', () => {
+    const summaryWithRollover: BudgetPeriodSummary = {
+      plannedIncome: 2500,
+      plannedFixedCharges: 1000,
+      plannedEnvelopes: 400,
+      plannedSavings: 200,
+      spentVariables: 100,
+      remainingToAllocate: 900,
+      remainingToLive: 1200
+    };
+
+    const envelopeWithRollover: EnvelopeItem = {
+      ...coursesEnvelope,
+      allocatedAmount: 400,
+      rolloverAmount: 100,
+      spentOrPaidAmount: 100
+    };
+
+    const { rerender } = render(
+      <EnvelopesList
+        items={[envelopeWithRollover]}
+        summary={summaryWithRollover}
+        onAddEnvelope={vi.fn()}
+        onSelectEnvelope={vi.fn()}
+      />
+    );
+
+    // Badge de report affiché (+ 100,00 € reportés)
+    const badge = screen.getByTestId('envelopes-rollover-badge');
+    expect(normalizeSpaces(badge.textContent ?? '')).toContain('+ 100,00 € reportés');
+
+    // Jauge : value = 400 (500 - 100), max = 500 -> ratio = 0.8 (pas 1.0 comme avec max=400)
+    const svg = screen.getByRole('img', { name: /Reste dans les enveloppes/i });
+    const progressCircle = svg.querySelectorAll('circle')[1];
+    const circumference = Number(progressCircle.getAttribute('stroke-dasharray'));
+    const dashOffset = Number(progressCircle.getAttribute('stroke-dashoffset'));
+    expect(dashOffset).toBeCloseTo(circumference * (1 - 400 / 500), 2);
+
+    // Sans report : le badge n'est pas rendu
+    rerender(
+      <EnvelopesList
+        items={[{ ...coursesEnvelope, rolloverAmount: 0 }]}
+        summary={summaryWithRollover}
+        onAddEnvelope={vi.fn()}
+        onSelectEnvelope={vi.fn()}
+      />
+    );
+    expect(screen.queryByTestId('envelopes-rollover-badge')).not.toBeInTheDocument();
+  });
 });

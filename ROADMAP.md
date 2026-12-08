@@ -3110,3 +3110,51 @@
   * Vérifier que l'ensemble de la suite de tests existante passe sans modification de comportement (`npm run typecheck`, `npm run test --prefix frontend`, `npm run build`).
   * Ajouter ou enrichir des tests unitaires ciblés sur les nouveaux hôtes/sous-composants clés si nécessaire.
   * Mettre à jour `ROADMAP.md` et `ARCHITECTURE.md` avec la nouvelle arborescence des composants.
+
+
+---
+
+## Étape 141 : Cohérence de la Jauge des Enveloppes avec Report (`Rollover`) & Badge de Report *(100 % Frontend — Zéro Recompilation Android)*
+
+> **Objectif :** Corriger l'incohérence de calcul sur la jauge circulaire globale de l'onglet « Enveloppes » (`EnvelopesList.tsx`) lorsqu'un report (*rollover*) positif est présent, et rendre ce report visible de manière claire et discrète.
+
+- [x] **1. Calcul exact du plafond de jauge (`EnvelopesList.tsx`) :**
+  * Remplacer `summary.plannedEnvelopes` par `totalAvailable` (`summary.plannedEnvelopes + totalRollover`) dans la prop `max` transmise à `RingGauge` afin que l'arc de progression reflète fidèlement la part réellement consommée sur le budget disponible total (alloué + reporté).
+  * Conserver le garde-fou `Math.max(totalAvailable, Math.abs(remainingInEnvelopes), 1)` pour gérer les cas sans budget alloué ou en dépassement.
+- [x] **2. Micro-badge discret de report (`EnvelopesList.tsx` & i18n `FR` / `EN`) :**
+  * Lorsque `totalRollover > 0`, afficher un micro-badge discret à côté ou sous le montant alloué (ex. `+ X € reportés` / `+ X € rolled over`) avec styles adaptés au mode clair et au mode sombre.
+- [x] **3. Tests & Validation :**
+  * **Tests Frontend (`envelopes-transactions.test.tsx`) :** vérifier que la jauge `RingGauge` utilise bien `totalAvailable` comme `max` en présence d'un `rolloverAmount > 0` et que le micro-badge de report s'affiche uniquement lorsque `totalRollover > 0`.
+  * **Validation finale :** Exécuter `npm run typecheck`, les tests et `npm run build` (0 erreur, 0 régression), puis marquer l'étape comme terminée dans `ROADMAP.md`.
+
+
+---
+
+## Étape 142 : Saisie de Dépense Ultra-Linéaire & Raccourcis Compacts OCR / Voix (`AddExpenseSheet`) *(100 % Frontend — Zéro Recompilation Android)*
+
+> **Objectif :** Réduire la charge cognitive du tiroir de saisie `AddExpenseSheet.tsx` pour garantir un parcours « 3 secondes » ultra-linéaire (**Montant → Enveloppe pré-sélectionnée ou 1 tap → Valider**), tout en rendant le scan de ticket (OCR) et la dictée vocale accessibles immédiatement sous forme de raccourcis compacts plutôt que de sections supplémentaires.
+
+- [x] **1. Parcours 3 secondes ultra-linéaire (`AddExpenseSheet.tsx`) :**
+  * Épurer le niveau 1 par défaut autour de l'enchaînement direct : **Montant Hero + pavé numérique** → **Enveloppe** (pré-sélectionnée ou choix 1 tap) → **Libellé** (optionnel / suggestions rapides) → **Valider** (pied de tiroir collant).
+  * Conserver les options avancées (date, remboursement, fractionnement/split, favoris, notes, tags) dans la section pliable **`Plus d'options`** sans alourdir l'écran initial.
+- [x] **2. Raccourcis compacts OCR & Dictée vocale à côté du champ Libellé (`AddExpenseSheet.tsx` & `add-expense/ExpressInputSection.tsx`) :**
+  * Remplacer les blocs/sections dédiés par **2 boutons-icônes compacts** (`Camera` / OCR ticket et `Mic` / Dictée vocale, zone tactile ≥ 44×44 px avec `aria-label` `FR` / `EN`) intégrés directement à droite du champ **Libellé**.
+  * Conserver le retour visuel actif (état d'écoute micro / analyse OCR en cours) et le pré-remplissage automatique du montant, du libellé et de l'enveloppe.
+- [x] **3. Tests & Validation :**
+  * **Tests Frontend (`expenseSheetsUx.test.tsx`, `quickAddMinimal.test.tsx`, `quickAddVoice.test.tsx`, `receiptScanner.test.tsx`) :** vérifier la présence des raccourcis compacts OCR et Dictée vocale à côté du champ libellé, le bon fonctionnement du pré-remplissage et la simplicité du flux par défaut.
+  * **Validation finale :** Exécuter `npm run typecheck`, les tests et `npm run build` (0 erreur, 0 régression), puis marquer l'étape comme terminée dans `ROADMAP.md`.
+
+
+---
+
+## Étape 143 : Contraste Garanti des Couleurs Pastel Personnalisées (`PastelEnvelopeCard`) *(100 % Frontend — Zéro Recompilation Android)*
+
+> **Objectif :** Garantir un contraste lisible (WCAG AA) en modes clair et sombre sur les tuiles d'enveloppes utilisant une couleur hexadécimale personnalisée hors `PASTEL_THEME_MAP`.
+
+- [x] **1. Normalisation HSL des couleurs personnalisées (`PastelEnvelopeCard.tsx`) :**
+  * Remplacer le repli par opacité brute (`${normalized}24` / `${normalized}26`) dans `resolvePastelTheme` par une conversion `hexToHsl` conservant la teinte (`H`) tout en normalisant la saturation et la luminosité :
+    * `background` : `hsl(H, S, 90%)` (pastel clair lisible).
+    * `darkBackground` : `hsl(H, S, 15%)` + `darkBorder` : `hsla(H, S, 60%, 0.25)` (teinte nocturne apaisée).
+    * `ring` : `hsl(H, S, 45%)` (anneau toujours visible en clair comme en sombre).
+- [x] **2. Tests & Validation :**
+  * Exécuter `npm run typecheck`, les tests (`uiUxPolish.test.tsx`) et `npm run build` (0 erreur, 0 régression).

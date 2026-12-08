@@ -83,9 +83,42 @@ const PASTEL_THEME_MAP: Record<string, PastelTheme> = {
   }
 };
 
+function hexToHsl(hex: string): { h: number; s: number; l: number } {
+  const r = parseInt(hex.slice(1, 3), 16) / 255;
+  const g = parseInt(hex.slice(3, 5), 16) / 255;
+  const b = parseInt(hex.slice(5, 7), 16) / 255;
+  const max = Math.max(r, g, b);
+  const min = Math.min(r, g, b);
+  const delta = max - min;
+  const l = (max + min) / 2;
+
+  let h = 0;
+  let s = 0;
+  if (delta !== 0) {
+    s = delta / (1 - Math.abs(2 * l - 1));
+    if (max === r) {
+      h = ((g - b) / delta) % 6;
+    } else if (max === g) {
+      h = (b - r) / delta + 2;
+    } else {
+      h = (r - g) / delta + 4;
+    }
+    h = Math.round(h * 60);
+    if (h < 0) h += 360;
+  }
+
+  return {
+    h,
+    s: Math.round(s * 100),
+    l: Math.round(l * 100)
+  };
+}
+
 /**
  * Associe une couleur d'enveloppe à son thème pastel Finzee (Menthe, Glacier, Rose, Vanille, Lavande),
  * avec variante nocturne apaisée pour le mode sombre.
+ * Pour les couleurs hexadécimales personnalisées hors palette, normalise la saturation et la
+ * luminosité en HSL afin de garantir un contraste lisible en modes clair et sombre.
  */
 export function resolvePastelTheme(color: string): PastelTheme {
   const normalized = color.trim().toUpperCase();
@@ -93,18 +126,23 @@ export function resolvePastelTheme(color: string): PastelTheme {
     return PASTEL_THEME_MAP[normalized];
   }
   if (/^#[0-9A-F]{6}$/.test(normalized)) {
+    const { h, s } = hexToHsl(normalized);
+    const isNeutral = s < 8;
+    const bgS = isNeutral ? 10 : Math.min(55, Math.max(35, s));
+    const darkS = isNeutral ? 10 : Math.min(45, Math.max(30, s));
+    const ringS = isNeutral ? 12 : Math.min(75, Math.max(55, s));
     return {
-      background: `${normalized}24`,
-      darkBackground: `${normalized}26`,
-      darkBorder: `${normalized}44`,
-      ring: normalized,
+      background: `hsl(${h}, ${bgS}%, 90%)`,
+      darkBackground: `hsl(${h}, ${darkS}%, 15%)`,
+      darkBorder: `hsla(${h}, ${Math.min(60, Math.max(20, ringS))}%, 60%, 0.25)`,
+      ring: `hsl(${h}, ${ringS}%, 45%)`
     };
   }
   return {
     background: '#D6F0F3',
     darkBackground: '#0F2733',
     darkBorder: 'rgba(56, 189, 248, 0.24)',
-    ring: '#0EA5E9',
+    ring: '#0EA5E9'
   };
 }
 
