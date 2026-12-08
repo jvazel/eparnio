@@ -1,9 +1,8 @@
-import { AlertTriangle, CheckCircle2, Lock, PiggyBank, RefreshCw, Sparkles } from 'lucide-react';
 import { type FormEvent, useEffect, useId, useMemo, useState } from 'react';
 import { BottomSheet } from '../../components/ui/BottomSheet';
 import { Button } from '../../components/ui/Button';
 import { StoryDeck, type StorySlide } from '../../components/ui/StoryDeck';
-import { formatAmountToKeypadString, parseAmountString, sanitizeTypedAmount } from '../../components/ui/NumericKeypad';
+import { formatAmountToKeypadString, parseAmountString } from '../../components/ui/NumericKeypad';
 import { translate, useTranslation } from '../../i18n';
 import type {
   CloseEnvelopeAction,
@@ -13,6 +12,15 @@ import type {
 } from '../../services/period.service';
 import type { BudgetPeriod, EnvelopeItem, SavingsGoalItem } from '../../types/budget.types';
 import { formatCurrency, formatMonthLabel } from '../../utils/format';
+import {
+  isNextMonthCandidate,
+  round2,
+  type EnvelopeDecisionState,
+  type NextMonthRowState
+} from './closing/closingUtils';
+import { MonthClosingNextMonthStep } from './closing/MonthClosingNextMonthStep';
+import { MonthClosingSummaryStep } from './closing/MonthClosingSummaryStep';
+import { MonthClosingSurplusStep } from './closing/MonthClosingSurplusStep';
 
 export interface MonthClosingWizardProps {
   isOpen: boolean;
@@ -23,60 +31,6 @@ export interface MonthClosingWizardProps {
   isSubmitting?: boolean;
   defaultMode?: 'stories' | 'detailed';
   onConfirmClose: (payload: ClosePeriodPayload) => Promise<void> | void;
-}
-
-interface EnvelopeDecisionState {
-  action: CloseEnvelopeAction;
-  goalId: string;
-}
-
-interface NextMonthRowState {
-  include: boolean;
-  amountInput: string;
-}
-
-function round2(value: number): number {
-  return Math.round((value + Number.EPSILON) * 100) / 100;
-}
-
-function isNextMonthCandidate(
-  item: EnvelopeItem,
-  nextYear: number,
-  nextMonth: number
-): boolean {
-  if (item.pillar === 'variable_envelope') {
-    return true;
-  }
-  if (!item.isRecurring) {
-    return false;
-  }
-  const freq = item.recurrenceFrequency ?? 'monthly';
-  if (freq !== 'monthly') {
-    return false;
-  }
-  if (typeof item.recurrenceRemainingCount === 'number' && item.recurrenceRemainingCount <= 1) {
-    return false;
-  }
-  if (item.recurrenceEndDate) {
-    const sourceDate = new Date(item.date);
-    const daysInNext = new Date(Date.UTC(nextYear, nextMonth, 0)).getUTCDate();
-    const day = Math.min(sourceDate.getUTCDate(), daysInNext);
-    const targetMs = Date.UTC(nextYear, nextMonth - 1, day, 12, 0, 0, 0);
-    const end = new Date(item.recurrenceEndDate);
-    const endOfDayUtc = Date.UTC(
-      end.getUTCFullYear(),
-      end.getUTCMonth(),
-      end.getUTCDate(),
-      23,
-      59,
-      59,
-      999
-    );
-    if (targetMs > endOfDayUtc) {
-      return false;
-    }
-  }
-  return true;
 }
 
 /**
@@ -591,449 +545,55 @@ export function MonthClosingWizard({
         </nav>
 
         {step === 1 && (
-          <div className="space-y-3">
-            <div className="grid grid-cols-3 gap-2">
-              <div className="rounded-2xl border border-slate-100 bg-slate-50 p-3 dark:border-slate-800 dark:bg-slate-800/70">
-                <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
-                  {t('closingEnvelopesKept')}
-                </p>
-                <p className="mt-1 text-base font-bold tabular-nums text-slate-900 dark:text-slate-50">
-                  {keptCount} / {variableStatuses.length}
-                </p>
-              </div>
-              <div className="rounded-2xl border border-slate-100 bg-slate-50 p-3 dark:border-slate-800 dark:bg-slate-800/70">
-                <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
-                  {t('closingNetSavings')}
-                </p>
-                <p
-                  className={`mt-1 text-sm font-bold tabular-nums ${
-                    netVariableSavings >= 0
-                      ? 'text-emerald-700 dark:text-emerald-400'
-                      : 'text-red-600 dark:text-red-400'
-                  }`}
-                >
-                  {formatCurrency(netVariableSavings)}
-                </p>
-              </div>
-              <div className="rounded-2xl border border-slate-100 bg-slate-50 p-3 dark:border-slate-800 dark:bg-slate-800/70">
-                <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
-                  {t('closingSavingsRate')}
-                </p>
-                <p className="mt-1 text-base font-bold tabular-nums text-violet-700 dark:text-violet-300">
-                  {savingsRate} %
-                </p>
-              </div>
-            </div>
-
-            {variableStatuses.length === 0 ? (
-              <div className="rounded-2xl border border-slate-100 bg-white p-4 text-center text-xs text-slate-500 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-400">
-                {t('closingNoVariableEnvelopes')}
-              </div>
-            ) : (
-              <div className="space-y-2">
-                <p className="text-xs font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">
-                  {t('closingEnvelopesSummaryHeading')}
-                </p>
-                <ul className="space-y-2">
-                  {variableStatuses.map(({ envelope, remaining, isKept }) => (
-                    <li
-                      key={envelope.id}
-                      className="flex items-center justify-between gap-3 rounded-2xl border border-slate-100 bg-white px-3.5 py-2.5 dark:border-slate-800 dark:bg-slate-900"
-                    >
-                      <div className="flex min-w-0 items-center gap-2.5">
-                        <span aria-hidden="true" className="text-lg">
-                          {envelope.icon}
-                        </span>
-                        <div className="min-w-0">
-                          <p className="truncate text-sm font-semibold text-slate-900 dark:text-slate-50">
-                            {envelope.name}
-                          </p>
-                          <p
-                            className={`inline-flex items-center gap-1 text-[11px] font-semibold ${
-                              isKept
-                                ? 'text-emerald-700 dark:text-emerald-400'
-                                : 'text-red-600 dark:text-red-400'
-                            }`}
-                          >
-                            {isKept ? (
-                              <CheckCircle2 className="h-3 w-3" aria-hidden="true" />
-                            ) : (
-                              <AlertTriangle className="h-3 w-3" aria-hidden="true" />
-                            )}
-                            <span>{isKept ? t('closingStatusKept') : t('closingStatusExceeded')}</span>
-                          </p>
-                        </div>
-                      </div>
-                      <span
-                        className={`shrink-0 text-sm font-bold tabular-nums ${
-                          remaining >= 0
-                            ? 'text-emerald-700 dark:text-emerald-400'
-                            : 'text-red-600 dark:text-red-400'
-                        }`}
-                      >
-                        {remaining >= 0 ? `+ ${formatCurrency(remaining)}` : formatCurrency(remaining)}
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            )}
-
-            <Button
-              type="button"
-              variant="primary"
-              fullWidth
-              enterKeyHint="next"
-              onClick={() => {
-                setErrorMessage(null);
-                setStep(2);
-              }}
-            >
-              {t('closingNextButton')}
-            </Button>
-          </div>
+          <MonthClosingSummaryStep
+            keptCount={keptCount}
+            variableStatuses={variableStatuses}
+            netVariableSavings={netVariableSavings}
+            savingsRate={savingsRate}
+            onNext={() => {
+              setErrorMessage(null);
+              setStep(2);
+            }}
+          />
         )}
 
         {step === 2 && (
-          <div className="space-y-3">
-            {surplusEnvelopes.length === 0 ? (
-              <div className="rounded-2xl border border-slate-100 bg-slate-50 p-4 text-center text-xs text-slate-600 dark:border-slate-800 dark:bg-slate-800/70 dark:text-slate-300">
-                {t('closingNoSurplus')}
-              </div>
-            ) : (
-              <>
-                <div className="grid grid-cols-3 gap-2 rounded-2xl border border-violet-100 bg-violet-50/70 p-2.5 text-center text-[11px] dark:border-violet-900/60 dark:bg-violet-950/40">
-                  <div>
-                    <p className="text-slate-500 dark:text-slate-400">
-                      {t('closingSurplusRolledOver')}
-                    </p>
-                    <p className="font-bold tabular-nums text-violet-700 dark:text-violet-300">
-                      {formatCurrency(surplusSummary.rollover)}
-                    </p>
-                  </div>
-                  <div>
-                    <p className="text-slate-500 dark:text-slate-400">
-                      {t('closingSurplusSaved')}
-                    </p>
-                    <p className="font-bold tabular-nums text-emerald-700 dark:text-emerald-300">
-                      {formatCurrency(surplusSummary.savings)}
-                    </p>
-                  </div>
-                  <div>
-                    <p className="text-slate-500 dark:text-slate-400">
-                      {t('closingSurplusReset')}
-                    </p>
-                    <p className="font-bold tabular-nums text-slate-700 dark:text-slate-200">
-                      {formatCurrency(surplusSummary.reset)}
-                    </p>
-                  </div>
-                </div>
-
-                <div className="space-y-2.5">
-                  {surplusEnvelopes.map(({ envelope, remaining }) => {
-                    const currentDecision = decisions[envelope.id] ?? {
-                      action: 'reset_zero' as CloseEnvelopeAction,
-                      goalId: goals[0]?.id ?? ''
-                    };
-                    return (
-                      <fieldset
-                        key={envelope.id}
-                        className="space-y-2 rounded-2xl border border-slate-100 bg-white p-3 dark:border-slate-800 dark:bg-slate-900"
-                      >
-                        <legend className="sr-only">
-                          {t('closingAssignSurplusLegend', { name: envelope.name })}
-                        </legend>
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="flex min-w-0 items-center gap-2 text-sm font-bold text-slate-900 dark:text-slate-50">
-                            <span aria-hidden="true">{envelope.icon}</span>
-                            <span className="truncate">{envelope.name}</span>
-                          </span>
-                          <span className="shrink-0 rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-bold tabular-nums text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300">
-                            + {formatCurrency(remaining)}
-                          </span>
-                        </div>
-
-                        <div className="grid grid-cols-3 gap-1.5">
-                          {(
-                            [
-                              {
-                                id: 'rollover_next_month',
-                                label: t('closingActionRollover'),
-                                disabled: false
-                              },
-                              {
-                                id: 'transfer_to_goal',
-                                label: t('closingActionSave'),
-                                disabled: goals.length === 0
-                              },
-                              {
-                                id: 'reset_zero',
-                                label: t('closingActionReset'),
-                                disabled: false
-                              }
-                            ] as const
-                          ).map((option) => {
-                            const selected = currentDecision.action === option.id;
-                            return (
-                              <label
-                                key={option.id}
-                                className={`flex min-h-11 items-center justify-center rounded-xl border px-2 text-center text-xs font-semibold transition-colors focus-within:ring-2 focus-within:ring-violet-500 ${
-                                  option.disabled
-                                    ? 'cursor-not-allowed border-slate-100 bg-slate-50 text-slate-400 opacity-60 dark:border-slate-800 dark:bg-slate-800/40 dark:text-slate-500'
-                                    : selected
-                                      ? 'cursor-pointer border-violet-600 bg-violet-50 text-violet-700 dark:border-violet-500 dark:bg-violet-950/60 dark:text-violet-200'
-                                      : 'cursor-pointer border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700'
-                                }`}
-                              >
-                                <input
-                                  type="radio"
-                                  name={`decision-${envelope.id}`}
-                                  value={option.id}
-                                  disabled={option.disabled}
-                                  checked={selected}
-                                  onChange={() => handleDecisionActionChange(envelope.id, option.id)}
-                                  className="sr-only"
-                                />
-                                <span>{option.label}</span>
-                              </label>
-                            );
-                          })}
-                        </div>
-
-                        {goals.length === 0 && (
-                          <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                            {t('closingCreateGoalHint')}
-                          </p>
-                        )}
-
-                        {currentDecision.action === 'transfer_to_goal' && goals.length > 0 && (
-                          <div>
-                            <label
-                              htmlFor={`${formId}-goal-${envelope.id}`}
-                              className="mb-1 flex items-center gap-1.5 text-xs font-semibold text-slate-600 dark:text-slate-300"
-                            >
-                              <PiggyBank className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
-                              <span>{t('closingTargetGoalLabel', { name: envelope.name })}</span>
-                            </label>
-                            <select
-                              id={`${formId}-goal-${envelope.id}`}
-                              value={currentDecision.goalId}
-                              onChange={(event) =>
-                                handleDecisionGoalChange(envelope.id, event.target.value)
-                              }
-                              className="min-h-11 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 text-xs font-semibold text-slate-800 focus:border-violet-500 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
-                            >
-                              {goals.map((goal) => (
-                                <option key={goal.id} value={goal.id}>
-                                  {goal.icon} {goal.name}
-                                </option>
-                              ))}
-                            </select>
-                          </div>
-                        )}
-                      </fieldset>
-                    );
-                  })}
-                </div>
-              </>
-            )}
-
-            {errorMessage && (
-              <p
-                role="alert"
-                className="rounded-2xl bg-red-50 px-3.5 py-2.5 text-xs font-semibold text-red-600 dark:bg-red-950/60 dark:text-red-300"
-              >
-                {errorMessage}
-              </p>
-            )}
-
-            <div className="grid grid-cols-2 gap-2">
-              <Button
-                type="button"
-                variant="secondary"
-                enterKeyHint="previous"
-                onClick={() => {
-                  setErrorMessage(null);
-                  setStep(1);
-                }}
-              >
-                {t('closingPrevButton')}
-              </Button>
-              <Button
-                type="button"
-                variant="primary"
-                enterKeyHint="next"
-                onClick={handleValidateStep2}
-              >
-                {t('closingNextButton')}
-              </Button>
-            </div>
-          </div>
+          <MonthClosingSurplusStep
+            formId={formId}
+            surplusEnvelopes={surplusEnvelopes}
+            surplusSummary={surplusSummary}
+            decisions={decisions}
+            goals={goals}
+            errorMessage={errorMessage}
+            onDecisionActionChange={handleDecisionActionChange}
+            onDecisionGoalChange={handleDecisionGoalChange}
+            onPrev={() => {
+              setErrorMessage(null);
+              setStep(1);
+            }}
+            onNext={handleValidateStep2}
+          />
         )}
 
         {step === 3 && (
-          <div className="space-y-3">
-            <div className="rounded-2xl border border-violet-100 bg-gradient-to-r from-violet-50/90 to-blue-50/80 p-3 dark:border-violet-900/60 dark:from-violet-950/50 dark:to-blue-950/40">
-              <div className="flex items-center justify-between gap-2 text-xs">
-                <span className="font-bold text-slate-800 dark:text-slate-100">
-                  {t('closingNextMonthPreview', { month: nextMonthLabel })}
-                </span>
-                <span
-                  className={`font-bold tabular-nums ${
-                    Math.abs(nextMonthSummary.remainingToAllocate) < 0.01
-                      ? 'text-emerald-700 dark:text-emerald-400'
-                      : nextMonthSummary.remainingToAllocate < 0
-                        ? 'text-red-600 dark:text-red-400'
-                        : 'text-violet-700 dark:text-violet-300'
-                  }`}
-                >
-                  {t('closingRemainingToAllocate', {
-                    amount: formatCurrency(nextMonthSummary.remainingToAllocate)
-                  })}
-                </span>
-              </div>
-              <p className="mt-1 text-[11px] tabular-nums text-slate-600 dark:text-slate-300">
-                {t('closingNextMonthFlows', {
-                  income: formatCurrency(nextMonthSummary.plannedIncome),
-                  outflows: formatCurrency(nextMonthSummary.plannedOutflows)
-                })}
-              </p>
-            </div>
-
-            {carryoverCandidates.length === 0 ? (
-              <div className="rounded-2xl border border-slate-100 bg-slate-50 p-4 text-center text-xs text-slate-600 dark:border-slate-800 dark:bg-slate-800/70 dark:text-slate-300">
-                {t('closingNoCarryover')}
-              </div>
-            ) : (
-              <div className="space-y-2">
-                {carryoverCandidates.map((item) => {
-                  const rowState = nextRows[item.id] ?? {
-                    include: true,
-                    amountInput: formatAmountToKeypadString(item.allocatedAmount)
-                  };
-                  const surplusInfo = surplusEnvelopes.find((entry) => entry.envelope.id === item.id);
-                  const willRollover =
-                    surplusInfo && decisions[item.id]?.action === 'rollover_next_month';
-                  const rowCheckboxId = `${formId}-include-${item.id}`;
-                  const rowAmountId = `${formId}-amount-${item.id}`;
-
-                  return (
-                    <div
-                      key={item.id}
-                      className={`rounded-2xl border px-3 py-2.5 transition-colors ${
-                        rowState.include
-                          ? 'border-slate-100 bg-white dark:border-slate-800 dark:bg-slate-900'
-                          : 'border-slate-100 bg-slate-50 opacity-65 dark:border-slate-800 dark:bg-slate-900/50'
-                      }`}
-                    >
-                      <div className="flex items-center justify-between gap-2">
-                        <label
-                          htmlFor={rowCheckboxId}
-                          className="flex min-h-11 min-w-0 flex-1 cursor-pointer items-center gap-2.5"
-                        >
-                          <input
-                            id={rowCheckboxId}
-                            type="checkbox"
-                            checked={rowState.include}
-                            onChange={(event) =>
-                              setNextRows((prev) => ({
-                                ...prev,
-                                [item.id]: {
-                                  ...rowState,
-                                  include: event.target.checked
-                                }
-                              }))
-                            }
-                            className="h-5 w-5 shrink-0 rounded border-slate-300 text-violet-600 focus:ring-violet-500 dark:border-slate-600 dark:bg-slate-800"
-                          />
-                          <span aria-hidden="true">{item.icon}</span>
-                          <div className="min-w-0">
-                            <p className="truncate text-xs font-bold text-slate-900 dark:text-slate-50">
-                              {item.name}
-                            </p>
-                            {willRollover && surplusInfo ? (
-                              <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-violet-700 dark:text-violet-300">
-                                <Sparkles className="h-3 w-3" aria-hidden="true" />
-                                {t('closingRolledOverTag', {
-                                  amount: formatCurrency(surplusInfo.remaining)
-                                })}
-                              </span>
-                            ) : item.isRecurring ? (
-                              <span className="inline-flex items-center gap-1 text-[11px] text-slate-500 dark:text-slate-400">
-                                <RefreshCw className="h-3 w-3" aria-hidden="true" />
-                                {t('closingRecurringTag')}
-                              </span>
-                            ) : null}
-                          </div>
-                        </label>
-
-                        <div className="flex shrink-0 items-center gap-1">
-                          <label htmlFor={rowAmountId} className="sr-only">
-                            {t('closingAmountForAria', { name: item.name })}
-                          </label>
-                          <input
-                            id={rowAmountId}
-                            type="text"
-                            inputMode="decimal"
-                            disabled={!rowState.include}
-                            value={rowState.amountInput}
-                            onChange={(event) =>
-                              setNextRows((prev) => ({
-                                ...prev,
-                                [item.id]: {
-                                  ...rowState,
-                                  amountInput: sanitizeTypedAmount(event.target.value)
-                                }
-                              }))
-                            }
-                            className="min-h-11 w-24 rounded-xl border border-slate-200 bg-slate-50 px-2.5 text-right text-sm font-bold tabular-nums text-slate-900 focus:border-violet-500 focus:outline-none disabled:opacity-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-50"
-                          />
-                          <span className="text-xs font-bold text-slate-500 dark:text-slate-400">
-                            €
-                          </span>
-                        </div>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            )}
-
-            {errorMessage && (
-              <p
-                role="alert"
-                className="rounded-2xl bg-red-50 px-3.5 py-2.5 text-xs font-semibold text-red-600 dark:bg-red-950/60 dark:text-red-300"
-              >
-                {errorMessage}
-              </p>
-            )}
-
-            <div className="grid grid-cols-2 gap-2 pt-1">
-              <Button
-                type="button"
-                variant="secondary"
-                enterKeyHint="previous"
-                disabled={isSubmitting}
-                onClick={() => {
-                  setErrorMessage(null);
-                  setStep(2);
-                }}
-              >
-                {t('closingPrevButton')}
-              </Button>
-              <Button
-                type="submit"
-                variant="primary"
-                enterKeyHint="done"
-                disabled={isSubmitting}
-              >
-                <Lock className="h-4 w-4" aria-hidden="true" />
-                {isSubmitting
-                  ? t('closingSubmitting')
-                  : t('closingConfirmButton', { month: nextMonthLabel })}
-              </Button>
-            </div>
-          </div>
+          <MonthClosingNextMonthStep
+            formId={formId}
+            nextMonthLabel={nextMonthLabel}
+            nextMonthSummary={nextMonthSummary}
+            carryoverCandidates={carryoverCandidates}
+            surplusEnvelopes={surplusEnvelopes}
+            decisions={decisions}
+            nextRows={nextRows}
+            isSubmitting={isSubmitting}
+            errorMessage={errorMessage}
+            onUpdateRow={(envelopeId, nextRow) =>
+              setNextRows((prev) => ({ ...prev, [envelopeId]: nextRow }))
+            }
+            onPrev={() => {
+              setErrorMessage(null);
+              setStep(2);
+            }}
+          />
         )}
         </>
         )}

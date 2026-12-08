@@ -536,15 +536,17 @@ export function MonthlyInsights({
   return (
     <>
       <div className="space-y-4">
-        <BudgetKpiStrip
-          analytics={analytics}
-          budgetViewMode={budgetViewMode}
-          activeBalance={activeBalance ?? activeBalanceMetrics?.activeBalance}
-          showCheckingKpi={!resolvedLayout.hiddenSet.has('checking_account')}
-          onSelectSerenity={
-            analytics.serenityScore ? () => setIsSerenityDetailOpen(true) : undefined
-          }
-        />
+        {!isEssentialOnly ? (
+          <BudgetKpiStrip
+            analytics={analytics}
+            budgetViewMode={budgetViewMode}
+            activeBalance={activeBalance ?? activeBalanceMetrics?.activeBalance}
+            showCheckingKpi={!resolvedLayout.hiddenSet.has('checking_account')}
+            onSelectSerenity={
+              analytics.serenityScore ? () => setIsSerenityDetailOpen(true) : undefined
+            }
+          />
+        ) : null}
 
         {isEssentialOnly ? (
           <div className="space-y-4">

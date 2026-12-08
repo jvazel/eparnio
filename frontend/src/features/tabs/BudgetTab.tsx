@@ -17,6 +17,7 @@ import type {
   EnvelopeItem,
   SavingsGoalItem
 } from '../../types/budget.types';
+import { AnomalousExpensesCard } from '../analytics/AnomalousExpensesCard';
 import { BudgetDashboardConfigSheet } from '../analytics/BudgetDashboardConfigSheet';
 import { ContextualNudgeBanner } from '../analytics/ContextualNudgeBanner';
 import { DASHBOARD_PRESETS, resolveDashboardLayout } from '../analytics/dashboardWidgets';
@@ -27,6 +28,7 @@ import {
   dismissNudge,
   loadProgressiveDisclosureState,
   selectContextualNudge,
+  selectTopBudgetBanner,
   type ContextualNudgeId
 } from '../../utils/progressiveDisclosure';
 import { HabitMilestonesCard } from '../analytics/HabitMilestonesCard';
@@ -284,6 +286,20 @@ export function BudgetTab({
     ]
   );
 
+  const showGettingStarted =
+    !disclosureState.checklistDismissed && !gettingStartedChecklist.isComplete;
+
+  const topBanner = useMemo(
+    () =>
+      selectTopBudgetBanner({
+        isPeriodClosed: Boolean(activePeriod?.closedAt),
+        showGettingStarted,
+        hasAnomalies: anomalies.length > 0 && Boolean(onDismissAnomaly),
+        activeNudge
+      }),
+    [activePeriod?.closedAt, showGettingStarted, anomalies.length, activeNudge]
+  );
+
   const handleNudgeAction = async (nudgeId: ContextualNudgeId) => {
     setDisclosureState(dismissNudge(nudgeId));
     if (nudgeId === 'month_closing') {
@@ -374,14 +390,18 @@ export function BudgetTab({
         />
       ) : (
         <>
-          {!disclosureState.checklistDismissed && !gettingStartedChecklist.isComplete ? (
+          {topBanner === 'getting_started' ? (
             <GettingStartedCard
               checklist={gettingStartedChecklist}
               onNavigateToTab={onNavigateToTab}
               onDismiss={() => setDisclosureState(dismissChecklist())}
             />
-          ) : null}
-          {activeNudge ? (
+          ) : topBanner === 'anomalies' && onDismissAnomaly ? (
+            <AnomalousExpensesCard
+              anomalies={anomalies}
+              onDismiss={onDismissAnomaly}
+            />
+          ) : topBanner === 'contextual_nudge' && activeNudge ? (
             <ContextualNudgeBanner
               nudgeId={activeNudge}
               onAction={(id) => {
@@ -400,7 +420,7 @@ export function BudgetTab({
             currentUserId={currentUserId}
             isPeriodClosed={Boolean(activePeriod?.closedAt)}
             periodClosedAt={activePeriod?.closedAt}
-            anomalies={anomalies}
+            anomalies={topBanner === 'anomalies' ? [] : anomalies}
             onDismissAnomaly={onDismissAnomaly}
             milestones={milestones}
             showMilestones={showMilestones}

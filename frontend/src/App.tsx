@@ -11,11 +11,10 @@ import type { TabId } from './components/layout/BottomNav';
 import { OfflineBanner } from './components/pwa/OfflineBanner';
 import { PwaInstallBanner } from './components/pwa/PwaInstallBanner';
 import { MobileShell } from './components/layout/MobileShell';
-import { ActionToast } from './components/ui/ActionToast';
-import { BottomSheet } from './components/ui/BottomSheet';
 import { Button } from './components/ui/Button';
 import { Card } from './components/ui/Card';
 import { TabSkeleton } from './components/ui/TabSkeleton';
+import { AppModalsHost } from './features/app/AppModalsHost';
 import { computeEmergencyFundAmount } from './features/analytics/SavingsHealthCard';
 import { GettingStartedMiniBar } from './features/analytics/GettingStartedMiniBar';
 import {
@@ -25,22 +24,13 @@ import {
 } from './utils/progressiveDisclosure';
 import { useAndroidWidgetSync } from './hooks/useAndroidWidgetSync';
 import { useQuickAddDeepLink } from './hooks/useQuickAddDeepLink';
-import { createQuickTemplate, deleteQuickTemplate } from './services/budget.service';
-import {
-  dismissTransactionAnomaly,
-  splitTransaction
-} from './services/transaction.service';
+import { dismissTransactionAnomaly } from './services/transaction.service';
 import type { GlobalSearchItem } from './services/search.service';
 import type { ZeroBasedQuickActions } from './features/budget/ZeroBasedBanner';
 import type { AddExpensePayload } from './features/transactions/AddExpenseSheet';
 
 const AuthScreen = lazy(() =>
   import('./features/auth/AuthScreen').then((m) => ({ default: m.AuthScreen }))
-);
-const BudgetSwitcherOverlay = lazy(() =>
-  import('./components/layout/BudgetSwitcher').then((m) => ({
-    default: m.BudgetSwitcherOverlay
-  }))
 );
 const RevenuesTab = lazy(() =>
   import('./features/tabs/RevenuesTab').then((m) => ({ default: m.RevenuesTab }))
@@ -62,76 +52,8 @@ const EnvelopeDetailPage = lazy(() =>
     default: m.EnvelopeDetailPage
   }))
 );
-const GoalFormSheet = lazy(() =>
-  import('./features/savings/GoalFormSheet').then((m) => ({ default: m.GoalFormSheet }))
-);
-const GoalContributionSheet = lazy(() =>
-  import('./features/savings/GoalContributionSheet').then((m) => ({
-    default: m.GoalContributionSheet
-  }))
-);
-const GoalWithdrawalSheet = lazy(() =>
-  import('./features/savings/GoalWithdrawalSheet').then((m) => ({
-    default: m.GoalWithdrawalSheet
-  }))
-);
-
-const CreationFormModal = lazy(() =>
-  import('./features/budget/CreationFormModal').then((m) => ({
-    default: m.CreationFormModal
-  }))
-);
-const AddExpenseSheet = lazy(() =>
-  import('./features/transactions/AddExpenseSheet').then((m) => ({
-    default: m.AddExpenseSheet
-  }))
-);
-const ActivityFeedSheet = lazy(() =>
-  import('./features/shared-budget/ActivityFeedSheet').then((m) => ({
-    default: m.ActivityFeedSheet
-  }))
-);
-const WeeklyDigestSheet = lazy(() =>
-  import('./features/analytics/WeeklyDigestSheet').then((m) => ({
-    default: m.WeeklyDigestSheet
-  }))
-);
-const CoverOverspendSheet = lazy(() =>
-  import('./features/budget/CoverOverspendSheet').then((m) => ({
-    default: m.CoverOverspendSheet
-  }))
-);
-
-const TagDetailModal = lazy(() =>
-  import('./features/analytics/TagDetailModal').then((m) => ({ default: m.TagDetailModal }))
-);
-const CsvImportSheet = lazy(() =>
-  import('./features/transactions/CsvImportSheet').then((m) => ({ default: m.CsvImportSheet }))
-);
 const OnboardingWizard = lazy(() =>
   import('./features/auth/OnboardingWizard').then((m) => ({ default: m.OnboardingWizard }))
-);
-const ProfileSheet = lazy(() =>
-  import('./features/auth/ProfileSheet').then((m) => ({ default: m.ProfileSheet }))
-);
-const BudgetSettingsSheet = lazy(() =>
-  import('./features/budget/BudgetSettingsSheet').then((m) => ({ default: m.BudgetSettingsSheet }))
-);
-const GlobalSearchModal = lazy(() =>
-  import('./features/budget/GlobalSearchModal').then((m) => ({ default: m.GlobalSearchModal }))
-);
-const MonthClosingWizard = lazy(() =>
-  import('./features/budget/MonthClosingWizard').then((m) => ({ default: m.MonthClosingWizard }))
-);
-const ContributionCalculatorSheet = lazy(() =>
-  import('./features/shared-budget/ContributionCalculatorSheet').then((m) => ({
-    default: m.ContributionCalculatorSheet
-  }))
-);
-const InvitePartnerSheet = lazy(() =>
-  import('./features/shared-budget/InvitePartnerSheet').then((m) => ({
-    default: m.InvitePartnerSheet
-  }))
 );
 import { buildClientPeriodAnalytics } from './services/analytics.service';
 import {
@@ -140,8 +62,7 @@ import {
 } from './services/budget.service';
 import {
   type CreateEnvelopePayload,
-  transferEnvelopeBudget,
-  updateEnvelope
+  transferEnvelopeBudget
 } from './services/envelope.service';
 import {
   type CreateGoalPayload,
@@ -152,9 +73,6 @@ import {
   reopenPeriod,
   syncRecurringFromPrevious
 } from './services/period.service';
-import {
-  createTransaction
-} from './services/transaction.service';
 import { useAuthStore } from './store/useAuthStore';
 import { useBudgetStore } from './store/useBudgetStore';
 import type {
@@ -1193,398 +1111,43 @@ export function App() {
         </MobileShell>
       )}
 
-      <Suspense fallback={null}>
-        {editorState.isOpen ? (
-          <CreationFormModal
-            isOpen={editorState.isOpen}
-            onClose={() => setEditorState((previous) => ({ ...previous, isOpen: false }))}
-            pillar={editorState.pillar}
-            currentRemainingToAllocate={summary.remainingToAllocate}
-            defaultDate={defaultEntryDate}
-            initialItem={editorState.item}
-            members={activeBudget?.members ?? []}
-            currentUserId={user.id}
-            isSharedBudget={activeBudget?.type === 'shared'}
-            isSubmitting={isMutating}
-            showRolloverOption={(user.preferences?.budgetViewMode ?? 'essential') === 'advanced'}
-            onSubmit={handleSaveEnvelope}
-            onDelete={editorState.item ? handleDeleteById : undefined}
-          />
-        ) : null}
-
-        {/* Modales globales */}
-
-        {expenseEditorState.isOpen && Boolean(selectedEnvelope) ? (
-          <AddExpenseSheet
-            isOpen={expenseEditorState.isOpen && Boolean(selectedEnvelope)}
-            suggestions={suggestionsQuery.data ?? []}
-            envelopes={envelopes.filter((env) => env.pillar === 'variable_envelope')}
-            quickTemplates={activeBudget?.quickTemplates ?? []}
-            anomalyThresholds={anomaliesQuery.data?.envelopeThresholds ?? {}}
-            onSplitSubmit={
-              (user.preferences?.budgetViewMode ?? 'essential') === 'advanced'
-                ? async (payload) => {
-                    if (!activePeriod) return;
-                    await splitTransaction(activePeriod.id, payload);
-                    void queryClient.invalidateQueries({ queryKey: ['period-summary'] });
-                    void queryClient.invalidateQueries({ queryKey: ['envelopes'] });
-                    void queryClient.invalidateQueries({ queryKey: ['transactions'] });
-                    void queryClient.invalidateQueries({ queryKey: ['transaction-suggestions'] });
-                  }
-                : undefined
-            }
-            onSaveQuickTemplate={
-              activeBudget
-                ? async (payload) => {
-                    await createQuickTemplate(activeBudget.id, payload);
-                    void queryClient.invalidateQueries({ queryKey: ['budgets'] });
-                  }
-                : undefined
-            }
-            onDeleteQuickTemplate={
-              activeBudget
-                ? async (templateId) => {
-                    await deleteQuickTemplate(activeBudget.id, templateId);
-                    void queryClient.invalidateQueries({ queryKey: ['budgets'] });
-                  }
-                : undefined
-            }
-            onClose={() => setExpenseEditorState({ isOpen: false, transaction: null })}
-            envelope={selectedEnvelope}
-            defaultDate={defaultEntryDate}
-            initialTransaction={expenseEditorState.transaction}
-            members={activeBudget?.members ?? []}
-            currentUserId={user.id}
-            isSharedBudget={activeBudget?.type === 'shared'}
-            isSubmitting={isMutating}
-            onSubmit={handleSaveExpense}
-            onDelete={expenseEditorState.transaction ? handleDeleteExpense : undefined}
-          />
-        ) : null}
-
-        {goalFormState.isOpen ? (
-          <GoalFormSheet
-            isOpen={goalFormState.isOpen}
-            onClose={() => setGoalFormState({ isOpen: false, goal: null })}
-            budgetId={activeBudget?.id}
-            initialGoal={goalFormState.goal}
-            isSubmitting={isMutating}
-            onSubmit={handleSaveGoal}
-            onDelete={goalFormState.goal ? handleDeleteGoal : undefined}
-          />
-        ) : null}
-
-        {contributionState.isOpen && Boolean(contributionState.goal) ? (
-          <GoalContributionSheet
-            isOpen={contributionState.isOpen && Boolean(contributionState.goal)}
-            onClose={() => setContributionState({ isOpen: false, goal: null, envelope: null })}
-            goal={contributionState.goal}
-            currentRemainingToAllocate={summary.remainingToAllocate}
-            defaultDate={defaultEntryDate}
-            initialContribution={contributionState.envelope}
-            members={activeBudget?.members ?? []}
-            currentUserId={user.id}
-            isSharedBudget={activeBudget?.type === 'shared'}
-            isSubmitting={isMutating}
-            onSubmit={handleSaveContribution}
-            onDelete={contributionState.envelope ? handleDeleteById : undefined}
-          />
-        ) : null}
-
-        {withdrawalState.isOpen && Boolean(withdrawalState.goal) ? (
-          <GoalWithdrawalSheet
-            isOpen={withdrawalState.isOpen && Boolean(withdrawalState.goal)}
-            onClose={() => setWithdrawalState({ isOpen: false, goal: null, withdrawal: null })}
-            goal={withdrawalState.goal}
-            defaultDate={defaultEntryDate}
-            initialWithdrawal={withdrawalState.withdrawal}
-            members={activeBudget?.members ?? []}
-            currentUserId={user.id}
-            isSharedBudget={activeBudget?.type === 'shared'}
-            isSubmitting={isMutating}
-            onSubmit={handleSaveWithdrawal}
-            onDelete={
-              withdrawalState.withdrawal && withdrawalState.goal
-                ? (withdrawalId) => handleDeleteWithdrawal(withdrawalState.goal!.id, withdrawalId)
-                : undefined
-            }
-          />
-        ) : null}
-
-        <BottomSheet
-          isOpen={isPlaceholderAddOpen}
-          onClose={() => setIsPlaceholderAddOpen(false)}
-          title={currentConfig.addTitle || 'Action rapide'}
-        >
-          <div className="space-y-4">
-            <p className="text-sm text-slate-600">
-              Ce module ({currentConfig.addTitle.toLowerCase()}) sera disponible dès les prochaines
-              étapes de développement.
-            </p>
-            <Button fullWidth onClick={() => setIsPlaceholderAddOpen(false)}>
-              Fermer l’aperçu
-            </Button>
-          </div>
-        </BottomSheet>
-
-      {isProfileOpen ? (
-        <ProfileSheet
-          isOpen={isProfileOpen}
-          onClose={() => setIsProfileOpen(false)}
-          isPrivacyMode={isPrivacyMode}
-          onTogglePrivacyMode={togglePrivacyMode}
-          onProfileSaved={() => showToastMessage('Modification du profil enregistrée !')}
-        />
-      ) : null}
-
-      {isWeeklyDigestOpen ? (
-        <WeeklyDigestSheet
-          isOpen={isWeeklyDigestOpen}
-          onClose={() => setIsWeeklyDigestOpen(false)}
-          digest={weeklyHabitQuery.data?.digest ?? null}
-          onMarkFixedChargePaid={async (periodId, envelopeId) => {
-            await updateEnvelope(periodId, envelopeId, { isPaid: true });
-            void queryClient.invalidateQueries({ queryKey: ['envelopes'] });
-            void queryClient.invalidateQueries({ queryKey: ['period-summary'] });
-            void queryClient.invalidateQueries({ queryKey: ['weekly-habit'] });
-          }}
-          onSelectEnvelope={(envelopeId) => {
-            setActiveTab('enveloppes');
-            setSelectedEnvelopeId(envelopeId);
-          }}
-        />
-      ) : null}
-
-      {Boolean(coverTargetEnvelope) ? (
-        <CoverOverspendSheet
-          isOpen={Boolean(coverTargetEnvelope)}
-          onClose={() => setCoverTargetEnvelope(null)}
-          targetEnvelope={coverTargetEnvelope}
-          allEnvelopes={variableEnvelopes}
-          isSubmitting={isMutating}
-          onConfirmTransfer={async (transfers) => {
-            if (!activePeriod || !coverTargetEnvelope) return;
-            const res = await transferEnvelopeBudget(activePeriod.id, {
-              targetEnvelopeId: coverTargetEnvelope.id,
-              transfers
-            });
-            await Promise.all([
-              queryClient.invalidateQueries({ queryKey: ['envelopes'] }),
-              queryClient.invalidateQueries({ queryKey: ['period'] }),
-              queryClient.invalidateQueries({ queryKey: ['analytics'] })
-            ]);
-            showToastMessage(
-              `Dépassement comblé : +${res.totalTransferred.toFixed(2).replace('.', ',')} € transférés vers ${coverTargetEnvelope.icon} ${coverTargetEnvelope.name}`
-            );
-          }}
-        />
-      ) : null}
-
-      {isActivityOpen ? (
-        <ActivityFeedSheet
-          isOpen={isActivityOpen}
-          onClose={() => setIsActivityOpen(false)}
-          items={combinedActivityItems}
-          isLoading={activityQuery.isLoading}
-          hasMore={effectiveActivityHasMore}
-          isLoadingMore={isLoadingMoreActivity}
-          onLoadMore={() => void handleLoadMoreActivity()}
-        />
-      ) : null}
-
-      <ActionToast
-        message={actionToast?.message ?? null}
-        actionLabel={actionToast?.actionLabel}
-        onAction={actionToast?.hasAction ? handleToastUndo : undefined}
-        durationMs={actionToast?.durationMs}
-        onDismiss={dismissToast}
-      />
-
-      {isSwitcherOpen ? (
-        <BudgetSwitcherOverlay
-          isOpen={isSwitcherOpen}
-          budgets={budgets}
-          activeBudgetId={activeBudget?.id ?? null}
-          onClose={() => setIsSwitcherOpen(false)}
-          onSelectBudget={(id) => {
-            setSelectedEnvelopeId(null);
-            setGoalFormState({ isOpen: false, goal: null });
-            setContributionState({ isOpen: false, goal: null, envelope: null });
-            setWithdrawalState({ isOpen: false, goal: null, withdrawal: null });
-            setActiveBudgetId(id);
-          }}
-          onOpenSettings={(targetBudget) => {
-            setIsSwitcherOpen(false);
-            setSettingsState({ isOpen: true, mode: 'edit', budget: targetBudget });
-          }}
-          onCreateNewBudget={() => {
-            setIsSwitcherOpen(false);
-            setSettingsState({ isOpen: true, mode: 'create', budget: null });
-          }}
-          onJoinBudget={() => {
-            setIsSwitcherOpen(false);
-            setJoinInitialCode('');
-            setIsJoinOpen(true);
-          }}
-          onGenerateInvite={handleGenerateInvite}
-        />
-      ) : null}
-
-      {settingsState.isOpen ? (
-        <BudgetSettingsSheet
-          isOpen={settingsState.isOpen}
-          onClose={() => setSettingsState((prev) => ({ ...prev, isOpen: false }))}
-          budget={settingsState.budget}
-          initialMode={settingsState.mode}
-          canDelete={budgets.length > 1}
-          currentUserId={user.id}
-          activePeriod={settingsState.budget?.id === activeBudget?.id ? activePeriod : null}
-          activeAnalytics={settingsTargetAnalytics}
-          activeEnvelopes={settingsState.budget?.id === activeBudget?.id ? envelopes : []}
-          activeGoals={settingsState.budget?.id === activeBudget?.id ? goals : []}
-          onBudgetCreated={(created) => setActiveBudgetId(created.id)}
-          onBudgetDeleted={(deletedId) => {
-            if (activeBudgetId === deletedId) {
-              const next = budgets.find((item) => item.id !== deletedId);
-              setActiveBudgetId(next?.id ?? null);
-            }
-          }}
-          onOpenCalculator={(targetBudget) => setCalculatorBudget(targetBudget)}
-          budgetViewMode={user.preferences?.budgetViewMode ?? 'essential'}
-        />
-      ) : null}
-
-      {isJoinOpen ? (
-        <InvitePartnerSheet
-          isOpen={isJoinOpen}
-          initialCode={joinInitialCode}
-          onClose={handleCloseJoinSheet}
-          onJoined={(joinedBudget) => {
-            setSelectedEnvelopeId(null);
-            setGoalFormState({ isOpen: false, goal: null });
-            setContributionState({ isOpen: false, goal: null, envelope: null });
-            setActiveBudgetId(joinedBudget.id);
-          }}
-        />
-      ) : null}
-
-      {Boolean(calculatorBudget) ? (
-        <ContributionCalculatorSheet
-          isOpen={Boolean(calculatorBudget)}
-          budget={calculatorBudget}
-          periodId={
-            calculatorBudget?.id === activeBudget?.id ? activePeriod?.id : undefined
-          }
-          defaultTargetAmount={calculatorTargetAmount}
-          currentUserId={user.id}
-          onClose={() => setCalculatorBudget(null)}
-        />
-      ) : null}
-
-      {isClosingWizardOpen ? (
-        <MonthClosingWizard
-          isOpen={isClosingWizardOpen}
-          onClose={() => setIsClosingWizardOpen(false)}
-          period={activePeriod}
-          envelopes={envelopes}
-          goals={goals}
-          isSubmitting={closePeriodMutation.isPending}
-          onConfirmClose={async (payload) => {
-            if (!activeBudget || !activePeriod) return;
-            await closePeriodMutation.mutateAsync({
-              budgetId: activeBudget.id,
-              periodId: activePeriod.id,
-              payload
-            });
-          }}
-        />
-      ) : null}
-
-      {activePeriod && isCsvImportOpen ? (
-        <CsvImportSheet
-          isOpen={isCsvImportOpen}
-          onClose={() => setIsCsvImportOpen(false)}
-          periodId={activePeriod.id}
-          envelopes={envelopes.filter((env) => env.pillar === 'variable_envelope')}
-          existingTransactions={[]}
-          onImported={() => {
-            void queryClient.invalidateQueries({ queryKey: ['period-summary'] });
-            void queryClient.invalidateQueries({ queryKey: ['envelopes'] });
-            void queryClient.invalidateQueries({ queryKey: ['transactions'] });
-          }}
-        />
-      ) : null}
-
-      {activePeriod && isQuickAddExpenseOpen ? (
-        <AddExpenseSheet
-          isOpen={isQuickAddExpenseOpen}
-          initialPrefill={quickAddPrefill}
-          defaultDate={defaultEntryDate}
-          onClose={() => {
+      <AppModalsHost
+        transactions={{
+          activeBudget,
+          activePeriod,
+          currentUserId: user.id,
+          budgetViewMode: user.preferences?.budgetViewMode ?? 'essential',
+          defaultEntryDate,
+          remainingToAllocate: summary.remainingToAllocate,
+          envelopes,
+          variableEnvelopes,
+          selectedEnvelope,
+          suggestions: suggestionsQuery.data ?? [],
+          anomalyThresholds: anomaliesQuery.data?.envelopeThresholds ?? {},
+          isMutating,
+          editorState,
+          onCloseEditor: () => setEditorState((previous) => ({ ...previous, isOpen: false })),
+          onSaveEnvelope: handleSaveEnvelope,
+          onDeleteEnvelopeById: handleDeleteById,
+          expenseEditorState,
+          onCloseExpenseEditor: () => setExpenseEditorState({ isOpen: false, transaction: null }),
+          onSaveExpense: handleSaveExpense,
+          onDeleteExpense: handleDeleteExpense,
+          coverTargetEnvelope,
+          onCloseCoverOverspend: () => setCoverTargetEnvelope(null),
+          isCsvImportOpen,
+          onCloseCsvImport: () => setIsCsvImportOpen(false),
+          isQuickAddExpenseOpen,
+          quickAddPrefill,
+          onCloseQuickAddExpense: () => {
             setIsQuickAddExpenseOpen(false);
             setQuickAddPrefill(null);
-          }}
-          envelopes={envelopes.filter((env) => env.pillar === 'variable_envelope')}
-          isSharedBudget={activeBudget?.type === 'shared'}
-          members={activeBudget?.members ?? []}
-          currentUserId={user.id}
-          quickTemplates={activeBudget?.quickTemplates ?? []}
-          suggestions={suggestionsQuery.data ?? []}
-          anomalyThresholds={anomaliesQuery.data?.envelopeThresholds ?? {}}
-          onSaveQuickTemplate={
-            activeBudget
-              ? async (payload) => {
-                  await createQuickTemplate(activeBudget.id, payload);
-                  void queryClient.invalidateQueries({ queryKey: ['budgets'] });
-                }
-              : undefined
-          }
-          onDeleteQuickTemplate={
-            activeBudget
-              ? async (templateId) => {
-                  await deleteQuickTemplate(activeBudget.id, templateId);
-                  void queryClient.invalidateQueries({ queryKey: ['budgets'] });
-                }
-              : undefined
-          }
-          onSplitSubmit={
-            (user.preferences?.budgetViewMode ?? 'essential') === 'advanced'
-              ? async (payload) => {
-                  await splitTransaction(activePeriod.id, payload);
-                  void queryClient.invalidateQueries({ queryKey: ['period-summary'] });
-                  void queryClient.invalidateQueries({ queryKey: ['envelopes'] });
-                  void queryClient.invalidateQueries({ queryKey: ['transactions'] });
-                  void queryClient.invalidateQueries({ queryKey: ['transaction-suggestions'] });
-                }
-              : undefined
-          }
-          onSubmit={async (payload) => {
-            await createTransaction(activePeriod.id, payload);
-            void queryClient.invalidateQueries({ queryKey: ['period-summary'] });
-            void queryClient.invalidateQueries({ queryKey: ['envelopes'] });
-            void queryClient.invalidateQueries({ queryKey: ['transactions'] });
-            void queryClient.invalidateQueries({ queryKey: ['transaction-suggestions'] });
-          }}
-        />
-      ) : null}
-
-      {activeBudget && Boolean(selectedTag) ? (
-        <TagDetailModal
-          isOpen={Boolean(selectedTag)}
-          budgetId={activeBudget.id}
-          tag={selectedTag}
-          onClose={() => setSelectedTag(null)}
-        />
-      ) : null}
-
-      {activeBudget && isSearchOpen ? (
-        <GlobalSearchModal
-          isOpen={isSearchOpen}
-          budgetId={activeBudget.id}
-          isSharedBudget={activeBudget.type === 'shared'}
-          members={activeBudget.members}
-          onClose={() => setIsSearchOpen(false)}
-          onSelectResult={(item: GlobalSearchItem) => {
+          },
+          selectedTag,
+          onCloseTagDetail: () => setSelectedTag(null),
+          isSearchOpen,
+          onCloseSearch: () => setIsSearchOpen(false),
+          onSelectSearchResult: (item: GlobalSearchItem) => {
             setReferenceDate(new Date(item.year, item.month - 1, 1));
             if (item.kind === 'income') {
               setSelectedEnvelopeId(null);
@@ -1596,10 +1159,127 @@ export function App() {
               setActiveTab('enveloppes');
               setSelectedEnvelopeId(item.envelopeId);
             }
-          }}
-        />
-      ) : null}
-      </Suspense>
+          },
+          showToastMessage
+        }}
+        savings={{
+          activeBudget,
+          currentUserId: user.id,
+          defaultEntryDate,
+          remainingToAllocate: summary.remainingToAllocate,
+          isMutating,
+          goalFormState,
+          onCloseGoalForm: () => setGoalFormState({ isOpen: false, goal: null }),
+          onSaveGoal: handleSaveGoal,
+          onDeleteGoal: handleDeleteGoal,
+          contributionState,
+          onCloseContribution: () =>
+            setContributionState({ isOpen: false, goal: null, envelope: null }),
+          onSaveContribution: handleSaveContribution,
+          onDeleteEnvelopeById: handleDeleteById,
+          withdrawalState,
+          onCloseWithdrawal: () =>
+            setWithdrawalState({ isOpen: false, goal: null, withdrawal: null }),
+          onSaveWithdrawal: handleSaveWithdrawal,
+          onDeleteWithdrawal: handleDeleteWithdrawal
+        }}
+        workspace={{
+          budgets,
+          activeBudget,
+          activeBudgetId,
+          activePeriod,
+          envelopes,
+          goals,
+          currentUserId: user.id,
+          budgetViewMode: user.preferences?.budgetViewMode ?? 'essential',
+          isPrivacyMode,
+          onTogglePrivacyMode: togglePrivacyMode,
+          isPlaceholderAddOpen,
+          placeholderTitle: currentConfig.addTitle,
+          onClosePlaceholderAdd: () => setIsPlaceholderAddOpen(false),
+          isProfileOpen,
+          onCloseProfile: () => setIsProfileOpen(false),
+          isWeeklyDigestOpen,
+          weeklyDigest: weeklyHabitQuery.data?.digest ?? null,
+          onCloseWeeklyDigest: () => setIsWeeklyDigestOpen(false),
+          onSelectEnvelopeFromDigest: (envelopeId) => {
+            setActiveTab('enveloppes');
+            setSelectedEnvelopeId(envelopeId);
+          },
+          isActivityOpen,
+          activityItems: combinedActivityItems,
+          isLoadingActivity: activityQuery.isLoading,
+          hasMoreActivity: effectiveActivityHasMore,
+          isLoadingMoreActivity,
+          onCloseActivity: () => setIsActivityOpen(false),
+          onLoadMoreActivity: () => void handleLoadMoreActivity(),
+          isSwitcherOpen,
+          onCloseSwitcher: () => setIsSwitcherOpen(false),
+          onSelectBudget: (id) => {
+            setSelectedEnvelopeId(null);
+            setGoalFormState({ isOpen: false, goal: null });
+            setContributionState({ isOpen: false, goal: null, envelope: null });
+            setWithdrawalState({ isOpen: false, goal: null, withdrawal: null });
+            setActiveBudgetId(id);
+          },
+          onOpenBudgetSettings: (targetBudget) => {
+            setIsSwitcherOpen(false);
+            setSettingsState({ isOpen: true, mode: 'edit', budget: targetBudget });
+          },
+          onCreateNewBudget: () => {
+            setIsSwitcherOpen(false);
+            setSettingsState({ isOpen: true, mode: 'create', budget: null });
+          },
+          onJoinBudgetFromSwitcher: () => {
+            setIsSwitcherOpen(false);
+            setJoinInitialCode('');
+            setIsJoinOpen(true);
+          },
+          onGenerateInvite: handleGenerateInvite,
+          settingsState,
+          settingsTargetAnalytics,
+          onCloseSettings: () => setSettingsState((prev) => ({ ...prev, isOpen: false })),
+          onBudgetCreated: (created) => setActiveBudgetId(created.id),
+          onBudgetDeleted: (deletedId) => {
+            if (activeBudgetId === deletedId) {
+              const next = budgets.find((item) => item.id !== deletedId);
+              setActiveBudgetId(next?.id ?? null);
+            }
+          },
+          onOpenCalculator: (targetBudget) => setCalculatorBudget(targetBudget),
+          isJoinOpen,
+          joinInitialCode,
+          onCloseJoinSheet: handleCloseJoinSheet,
+          onJoinedBudget: (joinedBudget) => {
+            setSelectedEnvelopeId(null);
+            setGoalFormState({ isOpen: false, goal: null });
+            setContributionState({ isOpen: false, goal: null, envelope: null });
+            setActiveBudgetId(joinedBudget.id);
+          },
+          calculatorBudget,
+          calculatorTargetAmount,
+          onCloseCalculator: () => setCalculatorBudget(null),
+          isClosingWizardOpen,
+          isClosingSubmitting: closePeriodMutation.isPending,
+          onCloseClosingWizard: () => setIsClosingWizardOpen(false),
+          onConfirmClosePeriod: async (payload) => {
+            if (!activeBudget || !activePeriod) return;
+            await closePeriodMutation.mutateAsync({
+              budgetId: activeBudget.id,
+              periodId: activePeriod.id,
+              payload
+            });
+          },
+          showToastMessage
+        }}
+        toast={{
+          message: actionToast?.message ?? null,
+          actionLabel: actionToast?.actionLabel,
+          onAction: actionToast?.hasAction ? handleToastUndo : undefined,
+          durationMs: actionToast?.durationMs,
+          onDismiss: dismissToast
+        }}
+      />
     </>
   );
 }

@@ -149,6 +149,25 @@ export function BudgetDashboardConfigSheet({
       isOpen={isOpen}
       onClose={onClose}
       title={t('customizeDashboard')}
+      size="full"
+      footer={
+        <div className="flex flex-col gap-2">
+          <Button type="button" fullWidth onClick={handleSave} disabled={isSaving}>
+            <SlidersHorizontal className="h-4 w-4" aria-hidden="true" />
+            {isSaving ? tCommon('saving') : t('saveLayout')}
+          </Button>
+          <Button
+            type="button"
+            variant="secondary"
+            fullWidth
+            onClick={handleReset}
+            disabled={isSaving}
+          >
+            <RotateCcw className="h-4 w-4" aria-hidden="true" />
+            {tCommon('reset')}
+          </Button>
+        </div>
+      }
     >
       <div className="space-y-5 pb-6">
         <p className="text-xs text-slate-500 dark:text-slate-400">
@@ -319,23 +338,6 @@ export function BudgetDashboardConfigSheet({
               );
             })}
           </div>
-        </div>
-
-        <div className="flex flex-col gap-2 pt-1">
-          <Button type="button" fullWidth onClick={handleSave} disabled={isSaving}>
-            <SlidersHorizontal className="h-4 w-4" aria-hidden="true" />
-            {isSaving ? tCommon('saving') : t('saveLayout')}
-          </Button>
-          <Button
-            type="button"
-            variant="secondary"
-            fullWidth
-            onClick={handleReset}
-            disabled={isSaving}
-          >
-            <RotateCcw className="h-4 w-4" aria-hidden="true" />
-            {tCommon('reset')}
-          </Button>
         </div>
       </div>
     </BottomSheet>

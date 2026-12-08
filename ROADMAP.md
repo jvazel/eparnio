@@ -3009,3 +3009,104 @@
 - [x] **3. Tests & Validation :**
   * **Tests Frontend (`i18n.test.tsx` + suites existantes) :** vérifier la parité stricte des clés `FR` / `EN` et l'absence de régression sur tous les écrans.
   * **Validation finale :** Exécuter `npm run typecheck`, les tests et `npm run build` (0 erreur, 0 régression), puis mettre à jour `ROADMAP.md`, `ARCHITECTURE.md` et `USER_GUIDE.md`.
+
+
+---
+
+## Étape 136 : Réduction de la Densité Cognitive & Slot Unique de Bandeaux sur l'Onglet « Budget » *(100 % Frontend — Zéro Recompilation Android)*
+
+> **Objectif :** Alléger la charge cognitive sur l'onglet **Budget** (`BudgetTab.tsx` / `MonthlyInsights.tsx`) en garantissant qu'un seul bandeau contextuel prioritaire s'affiche à la fois au-dessus de la ligne de flottaison et en appliquant la « règle des 3 secondes » en mode `Essentiel`.
+
+- [x] **1. Slot Unique de Bandeau Prioritaire (`progressiveDisclosure.ts`, `BudgetTab.tsx`, `MonthlyInsights.tsx`) :**
+  * Créer un résolveur pur `selectTopBudgetBanner(...)` dans `frontend/src/utils/progressiveDisclosure.ts` arbitrant un **seul bandeau contextuel actif à la fois** en haut de `Budget → Synthèse`, selon un ordre de priorité strict :
+    1. **Période clôturée** (`isPeriodClosed`),
+    2. **Checklist de démarrage** (`GettingStartedCard`, tant qu'elle n'est pas terminée ni fermée),
+    3. **Alerte d'anomalie non ignorée** (`AnomalousExpensesCard`),
+    4. **Nudge contextuel** (`ContextualNudgeBanner` : clôture de mois, preset pilotage, modèles rapides).
+  * Brancher ce résolveur entre `BudgetTab.tsx` et `MonthlyInsights.tsx` pour empêcher tout empilement simultané de bandeaux (« effet mille-feuille »), tout en révélant naturellement le bandeau suivant lorsque le précédent est fermé ou résolu.
+- [x] **2. Règle des 3 Secondes & Suppression des Redondances en Mode `Essentiel` (`MonthlyInsights.tsx`, `dashboardWidgets.ts`) :**
+  * En mode `Essentiel` (layout non personnalisé), masquer `BudgetKpiStrip` afin d'éviter la redondance immédiate avec `CashFlowSummaryCard` et `DailyBudgetCard`, et remonter l'information clé au-dessus de la ligne de flottaison.
+  * Alléger le rendu de la section essentielle en mode `Essentiel` (sans chrome de section pliable superflu) et conserver un point d'entrée discret vers `BudgetToolsSheet` / le mode `Détaillé`.
+  * En mode `Détaillé`, conserver `BudgetKpiStrip` et les 4 sections pliables en veillant à ce que les sections secondaires (`Tendances & Habitudes`, `Outils & Actions`) restent repliées par défaut à la première visite.
+  * Vérifier la cohérence des sous-vues visibles dans `BudgetTab.tsx` (`Aujourd'hui` + `Synthèse` uniquement en mode `Essentiel` par défaut) et l'absence de bandeau parasite au-dessus du montant principal dans `BudgetTodayView`.
+- [x] **3. Tests & Validation :**
+  * **Tests Frontend (`progressiveDisclosure.test.tsx`, `budgetCollapsibleSections.test.tsx`, `analytics.test.tsx`) :** vérifier l'arbitrage du slot unique (un seul bandeau rendu quand plusieurs conditions sont vraies simultanément, passage au suivant après fermeture) et la suppression de la redondance `BudgetKpiStrip` en mode `Essentiel`.
+  * **Validation finale :** Exécuter `npm run typecheck`, les tests et `npm run build` (0 erreur, 0 régression), puis mettre à jour `ROADMAP.md`, `ARCHITECTURE.md` et `USER_GUIDE.md`.
+
+
+---
+
+## Étape 137 : « Native Feel » Mobile, Sticky Footer & Vues Plein Écran (`BottomSheet` & `PeriodSelector`) *(100 % Frontend — Zéro Recompilation Android)*
+
+> **Objectif :** Améliorer le confort au pouce et le ressenti natif mobile sur les tiroirs (`BottomSheet.tsx`) et la navigation de période (`PeriodSelector.tsx`) en sécurisant la validation face au clavier virtuel, en offrant un gabarit plein écran aux vues analytiques denses et en ajoutant le swipe horizontal sur le sélecteur de mois.
+
+- [x] **1. En-tête Fixe, Pied de Tiroir Collant (`footer`) & Support `visualViewport` (`BottomSheet.tsx`) :**
+  * Restructurer `BottomSheet.tsx` en 3 zones (`flex max-h-[90dvh] flex-col`) : en-tête fixe (poignée de swipe + titre + `✕`), corps scrollable (`flex-1 overflow-y-auto overscroll-contain`) et prop optionnelle `footer?: ReactNode` collée en bas (`shrink-0 border-t pb-[calc(1rem+env(safe-area-inset-bottom))]` avec prise en charge claire/sombre).
+  * Écouter `window.visualViewport` lorsque le tiroir est ouvert afin d'ajuster dynamiquement la hauteur maximale quand le clavier virtuel mobile apparaît et garder le `footer` visible.
+  * Migrer les actions principales dans `footer` sur les formulaires longs prioritaires (`CreationFormModal.tsx`, `GoalFormSheet.tsx`, `BudgetDashboardConfigSheet.tsx`).
+- [x] **2. Variante Plein Écran `size="full"` pour les Vues Analytiques Denses (`BottomSheet.tsx`) :**
+  * Ajouter une prop `size?: 'default' | 'full'` à `BottomSheet.tsx` (`'full'` : `h-[94dvh] max-h-[94dvh]` avec en-tête fixe et fermeture par swipe conservée).
+  * Activer `size="full"` sur `WhatIfSimulatorSheet.tsx`, `MonthComparatorSheet.tsx` et `BudgetDashboardConfigSheet.tsx` afin de distinguer clairement les saisies courtes (`default`) des vues d'exploration/comparaison (`full`).
+- [x] **3. Swipe Horizontal sur le Sélecteur de Période (`PeriodSelector.tsx`) :**
+  * Ajouter la détection d'un geste de swipe horizontal (seuil tactile franc, verrouillage d'axe pour ne pas gêner le scroll vertical) sur la carte `PeriodSelector.tsx` pour naviguer au mois suivant/précédent avec retour haptique léger, en complément des flèches `<` / `>` et du sélecteur rapide.
+- [x] **4. Tests & Validation :**
+  * **Tests Frontend (`ui-layout.test.tsx`, `nativeFeelUx.test.tsx`, `swipeGestures.test.tsx`) :** vérifier le rendu du `footer` collant, la variante `size="full"` sur `BottomSheet` et le swipe gauche/droite sur `PeriodSelector`.
+  * **Validation finale :** Exécuter `npm run typecheck`, les tests et `npm run build` (0 erreur, 0 régression), puis mettre à jour `ROADMAP.md`, `ARCHITECTURE.md` et `USER_GUIDE.md`.
+
+
+---
+
+## Étape 138 : Refonte UI/UX du Tiroir « Objectif d'Épargne » (`GoalFormSheet`) *(100 % Frontend — Zéro Recompilation Android)*
+
+> **Objectif :** Aligner `GoalFormSheet.tsx` sur les nouveaux standards de saisie rapide d'Eparnio (divulgation progressive, chips de projets 1-tap, pied de tiroir collant et mode sombre complet).
+
+- [x] **1. Épuration, Chips Rapides & Divulgation Progressive (`GoalFormSheet.tsx`) :**
+  * Supprimer le trio d'icônes décoratif en tête pour réduire la hauteur initiale et remonter `AmountHeroField` + `NumericKeypad` + `Nom`.
+  * Ajouter 5 chips rapides de projets en création (`🛡️ Précaution`, `✈️ Vacances`, `🏠 Apport`, `🚗 Voiture`, `🎁 Cadeaux`) pré-remplissant nom, emoji et couleur en 1 tap (`FR` / `EN`).
+  * Regrouper les champs secondaires (*Déjà épargné*, *Échéance* + mensualité conseillée, *Compte patrimoine lié*, *Icône*, *Couleur*) dans une section pliable **`Options & personnalisation`** repliée par défaut en création et dépliée automatiquement en édition.
+- [x] **2. Sticky Footer & Mode Sombre (`GoalFormSheet.tsx`) :**
+  * Migrer les boutons principaux (`Ajouter` / `Enregistrer` et `Supprimer`) dans la prop `footer` collante de `BottomSheet` (liée via `form={formId}`).
+  * Corriger les classes manquantes en mode sombre sur la date d'échéance, les badges d'icônes et le bandeau d'erreur.
+- [x] **3. Tests & Validation :**
+  * **Tests Frontend (`savings.test.tsx`) :** vérifier le repli par défaut des options en création, le dépliage, le calcul en direct et la soumission depuis le footer collant.
+  * **Validation finale :** Exécuter `npm run typecheck`, les tests et `npm run build` (0 erreur, 0 régression), puis mettre à jour `ROADMAP.md`, `ARCHITECTURE.md` et `USER_GUIDE.md`.
+
+
+---
+
+## Étape 139 : Harmonisation du Design System & Raffinement du Mode Sombre (`PastelEnvelopeCard` & Tokens) *(100 % Frontend — Zéro Recompilation Android)*
+
+> **Objectif :** Apaiser le rendu du mode sombre sur les tuiles pastel d'enveloppes (`PastelEnvelopeCard.tsx`) et formaliser les tokens de hiérarchie typographique dans `index.css`.
+
+- [x] **1. Palette Nocturne Apaisée sur les Tuiles Pastel (`PastelEnvelopeCard.tsx`) :**
+  * Enrichir `PastelTheme` et `PASTEL_THEME_MAP` avec `darkBackground` et `darkBorder` (teintes profondes menthe, glacier, rose, vanille, lavande) injectées via variables CSS (`--eparnio-pastel-bg`, `--eparnio-pastel-dark-bg`, `--eparnio-pastel-dark-border`).
+  * Compléter l'ensemble des classes `dark:` sur les textes, montants, badges (`Dépassée`, `Presque vide`, report), cercle d'emoji et bouton `+` rapide.
+- [x] **2. Tokens de Surface & Hiérarchie Typographique (`index.css`) :**
+  * Ajouter la classe utilitaire `.eparnio-section-title` pour unifier les titres de section.
+- [x] **3. Tests & Validation :**
+  * **Validation finale :** Exécuter `npm run typecheck`, les tests (`envelopes-transactions.test.tsx`, `uiUxPolish.test.tsx`) et `npm run build` (0 erreur, 0 régression), puis mettre à jour `ROADMAP.md`.
+
+
+---
+
+## Étape 140 : Refactoring d'Architecture Frontend — Découpage de `App.tsx` & des Écrans Volumineux *(100 % Frontend — Maintenabilité & Performance)*
+
+> **Objectif :** Réduire la complexité structurelle du frontend sans aucune régression fonctionnelle ni visuelle, en déchargeant `App.tsx` (1 605 lignes) de l'orchestration des ~25 tiroirs/modales et en découpant les 5 composants les plus volumineux (> 800 lignes) en sous-composants métier cohésifs et plus faciles à tester.
+
+- [x] **1. Extraction de l'Orchestration des Modales hors de `App.tsx` (`frontend/src/features/app/`) :**
+  * Créer un dossier `frontend/src/features/app/` et extraire les tiroirs/modales lazy de `App.tsx` en hôtes dédiés par domaine fonctionnel :
+    * **`TransactionModalsHost.tsx` :** `AddExpenseSheet`, `CreationFormModal`, `CoverOverspendSheet`, `CsvImportSheet`, `GlobalSearchModal`, `TagDetailModal`.
+    * **`SavingsModalsHost.tsx` :** `GoalFormSheet`, `GoalContributionSheet`, `GoalWithdrawalSheet`.
+    * **`WorkspaceModalsHost.tsx` :** `BudgetSwitcherOverlay`, `BudgetSettingsSheet`, `ProfileSheet`, `ActivityFeedSheet`, `WeeklyDigestSheet`, `MonthClosingWizard`, `BudgetTemplatesSheet`, `OnboardingWizard` et modales secondaires.
+    * **`AppModalsHost.tsx` :** point d'entrée léger composant les 3 hôtes de domaine pour ramener `App.tsx` sous la barre des ~500 lignes et limiter les re-renders à la racine.
+  * Conserver strictement les imports `lazy()` + `Suspense` et l'ensemble des raccourcis clavier, deep-links, toasts Undo et transitions existants.
+- [x] **2. Découpage des Écrans & Tiroirs Volumineux (> 800 lignes) :**
+  * **`MonthClosingWizard.tsx` (1 043 lignes → `features/budget/closing/`) :** isoler chaque étape du wizard (récapitulatif de clôture, ventilation/report des enveloppes, épargne & confirmation finale) dans des sous-composants dédiés.
+  * **`AddExpenseSheet.tsx` (994 lignes → `features/transactions/add-expense/`) :** séparer la saisie express (voix/texte naturel + OCR ticket), le bloc montant/pavé numérique et le bloc métadonnées (enveloppe, fractionnement, tags, payeur).
+  * **`GlobalSearchModal.tsx` (922 lignes → `features/budget/search/`) :** extraire la barre de filtres avancés et la liste/groupement des résultats de recherche.
+  * **`ProfileSheet.tsx` (840 lignes → `features/auth/profile/`) :** extraire le contenu de chaque onglet (Compte & Sécurité/Passkeys, Préférences/i18n/Thème, Données/Export/Import) dans des panneaux dédiés.
+  * **`CreationFormModal.tsx` (835 lignes → `features/budget/creation/`) :** séparer les sections réutilisables (montant hero + pavé, récurrence, sélecteur icône/couleur, options avancées).
+- [x] **3. Tests de Non-Régression & Validation :**
+  * Vérifier que l'ensemble de la suite de tests existante passe sans modification de comportement (`npm run typecheck`, `npm run test --prefix frontend`, `npm run build`).
+  * Ajouter ou enrichir des tests unitaires ciblés sur les nouveaux hôtes/sous-composants clés si nécessaire.
+  * Mettre à jour `ROADMAP.md` et `ARCHITECTURE.md` avec la nouvelle arborescence des composants.

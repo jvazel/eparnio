@@ -1,10 +1,9 @@
-import { RefreshCw, Trash2 } from 'lucide-react';
+import { RefreshCw } from 'lucide-react';
 import { resolvePastelTheme } from '../../components/ui/PastelEnvelopeCard';
 import { type FormEvent, useEffect, useId, useMemo, useState } from 'react';
 import { translate, useTranslation } from '../../i18n';
 import { triggerHaptic } from '../../utils/haptics';
 import { BottomSheet } from '../../components/ui/BottomSheet';
-import { Button } from '../../components/ui/Button';
 import {
   formatAmountToKeypadString,
   NumericKeypad,
@@ -14,7 +13,6 @@ import type { CreateEnvelopePayload } from '../../services/envelope.service';
 import type {
   BudgetMember,
   EnvelopeItem,
-  PillarType,
   RecurrenceFrequency
 } from '../../types/budget.types';
 import { formatCurrency, toDateInputValue } from '../../utils/format';
@@ -31,69 +29,15 @@ import {
   IconAppearanceCard,
   MemberPayerSelector
 } from './SharedFormFields';
+import { CreationFormFooter } from './creation/CreationFormFooter';
+import {
+  PILLAR_FORM_CONFIG,
+  type CreationFormPreset,
+  type FormPillar
+} from './creation/creationFormConfig';
 
 export { CREATION_COLOR_SWATCHES };
-
-type FormPillar = Extract<PillarType, 'income' | 'fixed_charge' | 'variable_envelope'>;
-
-interface PillarFormConfig {
-  defaultIcon: string;
-  defaultColor: string;
-  headerIcons: readonly [string, string, string];
-  emojis: readonly string[];
-  createTitleKey: string;
-  editTitleKey: string;
-  namePlaceholderKey: string;
-  recurringLabelKey: string;
-  memberLabelKey: string;
-  showScheduleCards: boolean;
-}
-
-const PILLAR_FORM_CONFIG: Record<FormPillar, PillarFormConfig> = {
-  income: {
-    defaultIcon: '💵',
-    defaultColor: '#16A34A',
-    headerIcons: ['💵', '💰', '🏦'],
-    emojis: ['💵', '💰', '🏦', '💼', '🎁', '📈', '🧾', '🤝'],
-    createTitleKey: 'incomeCreateTitle',
-    editTitleKey: 'incomeEditTitle',
-    namePlaceholderKey: 'incomeNamePlaceholder',
-    recurringLabelKey: 'incomeRecurringLabel',
-    memberLabelKey: 'incomeMemberLabel',
-    showScheduleCards: true
-  },
-  fixed_charge: {
-    defaultIcon: '💡',
-    defaultColor: '#4F46E5',
-    headerIcons: ['🏠', '🚗', '📱'],
-    emojis: ['🏠', '⚡', '💧', '📱', '🚗', '🍿', '🛡️', '💡', '🔥', '💳', '🎓', '🏋️'],
-    createTitleKey: 'fixedChargeCreateTitle',
-    editTitleKey: 'fixedChargeEditTitle',
-    namePlaceholderKey: 'fixedChargeNamePlaceholder',
-    recurringLabelKey: 'fixedChargeRecurringLabel',
-    memberLabelKey: 'fixedChargeMemberLabel',
-    showScheduleCards: true
-  },
-  variable_envelope: {
-    defaultIcon: '🛒',
-    defaultColor: '#16A34A',
-    headerIcons: ['🛒', '🍽️', '🛍️'],
-    emojis: ['🛒', '🍽️', '🛍️', '⛽', '🎉', '🐶', '💅', '🏥', '🎁', '☕', '🚌', '🖤'],
-    createTitleKey: 'envelopeCreateTitle',
-    editTitleKey: 'envelopeEditTitle',
-    namePlaceholderKey: 'envelopeNamePlaceholder',
-    recurringLabelKey: '',
-    memberLabelKey: 'envelopeMemberLabel',
-    showScheduleCards: false
-  }
-};
-
-export interface CreationFormPreset {
-  name: string;
-  icon: string;
-  color: string;
-  isRecurring?: boolean;
-}
+export type { CreationFormPreset };
 
 export interface CreationFormModalProps {
   isOpen: boolean;
@@ -782,53 +726,16 @@ export function CreationFormModal({
           </p>
         )}
 
-        <div className="sticky bottom-0 z-10 -mx-3.5 space-y-2 border-t border-slate-200/70 bg-white/95 px-3.5 py-3 backdrop-blur-md dark:border-slate-800 dark:bg-slate-900/95">
-          <Button type="submit" variant="primary" fullWidth disabled={isSubmitting}>
-            {isSubmitting
-              ? t('savingButton')
-              : `${isEditing ? t('saveButton') : t('addButton')}${
-                  numericAmount > 0 ? ` · ${formatCurrency(numericAmount)}` : ''
-                }`}
-          </Button>
-
-          {isEditing && onDelete && (
-            <div>
-              {!isConfirmingDelete ? (
-                <Button
-                  type="button"
-                  variant="danger"
-                  fullWidth
-                  disabled={isSubmitting}
-                  onClick={() => setIsConfirmingDelete(true)}
-                >
-                  <Trash2 className="h-4 w-4" aria-hidden="true" />
-                  {t('deleteButton')}
-                </Button>
-              ) : (
-                <div className="flex gap-2">
-                  <Button
-                    type="button"
-                    variant="secondary"
-                    fullWidth
-                    disabled={isSubmitting}
-                    onClick={() => setIsConfirmingDelete(false)}
-                  >
-                    {t('cancelButton')}
-                  </Button>
-                  <Button
-                    type="button"
-                    variant="danger"
-                    fullWidth
-                    disabled={isSubmitting}
-                    onClick={handleConfirmDelete}
-                  >
-                    {t('confirmDeleteButton')}
-                  </Button>
-                </div>
-              )}
-            </div>
-          )}
-        </div>
+        <CreationFormFooter
+          isEditing={isEditing}
+          isSubmitting={isSubmitting}
+          numericAmount={numericAmount}
+          hasDelete={Boolean(onDelete)}
+          isConfirmingDelete={isConfirmingDelete}
+          onStartDelete={() => setIsConfirmingDelete(true)}
+          onCancelDelete={() => setIsConfirmingDelete(false)}
+          onConfirmDelete={handleConfirmDelete}
+        />
       </form>
     </BottomSheet>
   );

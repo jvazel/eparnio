@@ -11,7 +11,8 @@ import {
   dismissNudge,
   loadProgressiveDisclosureState,
   PROGRESSIVE_DISCLOSURE_STORAGE_KEY,
-  selectContextualNudge
+  selectContextualNudge,
+  selectTopBudgetBanner
 } from '../utils/progressiveDisclosure';
 
 function makeEnvelope(overrides: Partial<EnvelopeItem>): EnvelopeItem {
@@ -215,5 +216,52 @@ describe('Étape 98 — Dévoilement progressif (Progressive Disclosure)', () =>
       'aria-expanded',
       'true'
     );
+  });
+
+  it('arbitre un seul bandeau prioritaire (slot unique) dans selectTopBudgetBanner', () => {
+    expect(
+      selectTopBudgetBanner({
+        isPeriodClosed: true,
+        showGettingStarted: true,
+        hasAnomalies: true,
+        activeNudge: 'month_closing'
+      })
+    ).toBe('period_closed');
+
+    expect(
+      selectTopBudgetBanner({
+        isPeriodClosed: false,
+        showGettingStarted: true,
+        hasAnomalies: true,
+        activeNudge: 'pilotage_preset'
+      })
+    ).toBe('getting_started');
+
+    expect(
+      selectTopBudgetBanner({
+        isPeriodClosed: false,
+        showGettingStarted: false,
+        hasAnomalies: true,
+        activeNudge: 'pilotage_preset'
+      })
+    ).toBe('anomalies');
+
+    expect(
+      selectTopBudgetBanner({
+        isPeriodClosed: false,
+        showGettingStarted: false,
+        hasAnomalies: false,
+        activeNudge: 'quick_templates'
+      })
+    ).toBe('contextual_nudge');
+
+    expect(
+      selectTopBudgetBanner({
+        isPeriodClosed: false,
+        showGettingStarted: false,
+        hasAnomalies: false,
+        activeNudge: null
+      })
+    ).toBeNull();
   });
 });

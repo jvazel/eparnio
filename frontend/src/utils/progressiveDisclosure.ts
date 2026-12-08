@@ -152,3 +152,28 @@ export function selectContextualNudge(input: ContextualNudgeInput): ContextualNu
 
   return null;
 }
+
+export type TopBudgetBannerId =
+  | 'period_closed'
+  | 'getting_started'
+  | 'anomalies'
+  | 'contextual_nudge';
+
+export interface TopBudgetBannerInput {
+  isPeriodClosed: boolean;
+  showGettingStarted: boolean;
+  hasAnomalies: boolean;
+  activeNudge: ContextualNudgeId | null;
+}
+
+/**
+ * Arbitre un slot unique de bandeau contextuel prioritaire en haut de `Budget → Synthèse`
+ * afin d'éviter l'empilement simultané de plusieurs bandeaux (« effet mille-feuille »).
+ */
+export function selectTopBudgetBanner(input: TopBudgetBannerInput): TopBudgetBannerId | null {
+  if (input.isPeriodClosed) return 'period_closed';
+  if (input.showGettingStarted) return 'getting_started';
+  if (input.hasAnomalies) return 'anomalies';
+  if (input.activeNudge) return 'contextual_nudge';
+  return null;
+}

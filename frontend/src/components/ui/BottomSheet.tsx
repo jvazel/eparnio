@@ -10,13 +10,22 @@ export interface BottomSheetProps {
   onClose: () => void;
   title: string;
   children: ReactNode;
+  footer?: ReactNode;
+  size?: 'default' | 'full';
 }
 
 /**
  * Tiroir modal tactile glissant depuis le bas reposant sur `<dialog closedby="any">`
  * avec repli automatique pour les navigateurs ne supportant pas encore `closedBy`.
  */
-export function BottomSheet({ isOpen, onClose, title, children }: BottomSheetProps) {
+export function BottomSheet({
+  isOpen,
+  onClose,
+  title,
+  children,
+  footer,
+  size = 'default'
+}: BottomSheetProps) {
   const { t } = useTranslation('common');
   const dialogRef = useRef<HTMLDialogElement>(null);
   const isOpenRef = useRef(isOpen);
@@ -26,15 +35,36 @@ export function BottomSheet({ isOpen, onClose, title, children }: BottomSheetPro
   const dragStartYRef = useRef<number | null>(null);
   const [dragOffsetY, setDragOffsetY] = useState(0);
   const [isDragging, setIsDragging] = useState(false);
+  const [isClosing, setIsClosing] = useState(false);
   const [shouldRenderChildren, setShouldRenderChildren] = useState(isOpen);
+  const [viewportMaxHeight, setViewportMaxHeight] = useState<number | null>(null);
   const titleId = useId();
+
+  useEffect(() => {
+    if (!isOpen || typeof window === 'undefined' || !window.visualViewport) {
+      setViewportMaxHeight(null);
+      return;
+    }
+
+    const vv = window.visualViewport;
+    const syncViewport = () => {
+      const keyboardOpen = window.innerHeight - vv.height > 80;
+      setViewportMaxHeight(keyboardOpen ? Math.max(260, Math.round(vv.height * 0.94)) : null);
+    };
+
+    syncViewport();
+    vv.addEventListener('resize', syncViewport);
+    return () => {
+      vv.removeEventListener('resize', syncViewport);
+    };
+  }, [isOpen]);
 
   useEffect(() => {
     if (isOpen) {
       setShouldRenderChildren(true);
       return;
     }
-    const timer = window.setTimeout(() => setShouldRenderChildren(false), 220);
+    const timer = window.setTimeout(() => setShouldRenderChildren(false), 320);
     return () => window.clearTimeout(timer);
   }, [isOpen]);
 
@@ -45,27 +75,38 @@ export function BottomSheet({ isOpen, onClose, title, children }: BottomSheetPro
     const dialog = dialogRef.current;
     if (!dialog) return;
 
-    if (isOpen && !dialog.open) {
-      setDragOffsetY(0);
-      setIsDragging(false);
-      dragStartYRef.current = null;
-      previousActiveElementRef.current =
-        document.activeElement instanceof HTMLElement ? document.activeElement : null;
-      isProgrammaticCloseRef.current = false;
-      if (typeof dialog.showModal === 'function') {
-        dialog.showModal();
-      } else {
-        dialog.setAttribute('open', '');
+    if (isOpen) {
+      setIsClosing(false);
+      if (!dialog.open) {
+        setDragOffsetY(0);
+        setIsDragging(false);
+        dragStartYRef.current = null;
+        previousActiveElementRef.current =
+          document.activeElement instanceof HTMLElement ? document.activeElement : null;
+        isProgrammaticCloseRef.current = false;
+        if (typeof dialog.showModal === 'function') {
+          dialog.showModal();
+        } else {
+          dialog.setAttribute('open', '');
+        }
       }
-    } else if (!isOpen && dialog.open) {
-      isProgrammaticCloseRef.current = true;
-      if (typeof dialog.close === 'function') {
-        dialog.close();
-      } else {
-        dialog.removeAttribute('open');
-      }
-      previousActiveElementRef.current?.focus();
-      previousActiveElementRef.current = null;
+      return;
+    }
+
+    if (dialog.open) {
+      setIsClosing(true);
+      const timer = window.setTimeout(() => {
+        isProgrammaticCloseRef.current = true;
+        if (typeof dialog.close === 'function') {
+          dialog.close();
+        } else {
+          dialog.removeAttribute('open');
+        }
+        setIsClosing(false);
+        previousActiveElementRef.current?.focus();
+        previousActiveElementRef.current = null;
+      }, 280);
+      return () => window.clearTimeout(timer);
     }
   }, [isOpen]);
 
@@ -162,27 +203,38 @@ export function BottomSheet({ isOpen, onClose, title, children }: BottomSheetPro
     }
   };
 
+  const isFull = size === 'full';
+  const dialogStyle =
+    dragOffsetY > 0 || viewportMaxHeight !== null
+      ? {
+          ...(dragOffsetY > 0 ? { transform: `translateY(${dragOffsetY}px)` } : {}),
+          ...(viewportMaxHeight !== null ? { maxHeight: `${viewportMaxHeight}px` } : {})
+        }
+      : undefined;
+
   return (
     <dialog
       ref={dialogRef}
       aria-labelledby={titleId}
-      className={`eparnio-sheet ${isDragging ? 'eparnio-sheet-dragging' : ''}`}
-      style={dragOffsetY > 0 ? { transform: `translateY(${dragOffsetY}px)` } : undefined}
+      data-sheet-size={size}
+      data-closing={isClosing ? 'true' : undefined}
+      className={`eparnio-sheet ${isFull ? 'eparnio-sheet-full' : ''} ${isDragging ? 'eparnio-sheet-dragging' : ''} ${isClosing ? 'eparnio-sheet-closing' : ''}`}
+      style={dialogStyle}
       {...({ closedby: 'any' } as Record<string, string>)}
     >
-      <div className="p-5 pb-[calc(1.5rem+env(safe-area-inset-bottom))]">
+      <div className={`flex flex-col ${isFull ? 'h-full max-h-[94dvh]' : 'max-h-[90dvh]'}`}>
         <div
           onTouchStart={handleTouchStart}
           onTouchMove={handleTouchMove}
           onTouchEnd={handleTouchEnd}
           onTouchCancel={handleTouchEnd}
-          className="touch-none select-none"
+          className="shrink-0 touch-none select-none px-5 pt-5 pb-2"
         >
           <div
             className="mx-auto mb-4 h-1.5 w-12 rounded-full bg-slate-200 dark:bg-slate-700"
             aria-hidden="true"
           />
-          <div className="mb-4 flex items-center justify-between gap-3">
+          <div className="mb-2 flex items-center justify-between gap-3">
             <h2 id={titleId} className="text-lg font-bold text-slate-900 dark:text-slate-50">
               {title}
             </h2>
@@ -199,7 +251,21 @@ export function BottomSheet({ isOpen, onClose, title, children }: BottomSheetPro
             </button>
           </div>
         </div>
-        {shouldRenderChildren ? children : null}
+        <div
+          className={`flex-1 overflow-y-auto overscroll-contain px-5 ${
+            footer ? 'pb-4' : 'pb-[calc(1.5rem+env(safe-area-inset-bottom))]'
+          }`}
+        >
+          {shouldRenderChildren ? children : null}
+        </div>
+        {footer && shouldRenderChildren ? (
+          <div
+            data-testid="bottom-sheet-footer"
+            className="shrink-0 border-t border-slate-100 bg-white/95 px-5 pt-3 pb-[calc(1rem+env(safe-area-inset-bottom))] backdrop-blur dark:border-slate-800 dark:bg-slate-900/95"
+          >
+            {footer}
+          </div>
+        ) : null}
       </div>
     </dialog>
   );

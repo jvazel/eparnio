@@ -245,6 +245,7 @@ export function MonthComparatorSheet({
       isOpen={isOpen}
       onClose={onClose}
       title={isEn ? 'Compare 2 months' : 'Comparer 2 mois'}
+      size="full"
     >
       <div className="space-y-4 pb-2">
         {/* Sélecteurs Mois A vs Mois B + Inversion */}

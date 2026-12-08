@@ -32,6 +32,14 @@
   padding-bottom: env(safe-area-inset-bottom);
 }
 
+/* Tokens de hiérarchie typographique & surfaces unifiées (Étape 139) */
+.eparnio-section-title {
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
 dialog.eparnio-sheet {
   margin: auto auto 0 auto !important;
   padding: 0;
@@ -39,7 +47,7 @@ dialog.eparnio-sheet {
   width: 100%;
   max-width: 28rem;
   max-height: 90dvh;
-  overflow-y: auto;
+  overflow: hidden;
   overscroll-behavior: contain;
   touch-action: pan-y;
   border-radius: 1.5rem 1.5rem 0 0;
@@ -47,17 +55,34 @@ dialog.eparnio-sheet {
   color: var(--eparnio-text);
   box-shadow: 0 -10px 35px -5px rgba(15, 23, 42, 0.18);
   opacity: 0;
-  transform: translateY(28px);
+  transform: translateY(100%);
+  will-change: transform, opacity;
   transition:
-    opacity 200ms cubic-bezier(0.22, 1, 0.36, 1),
-    transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
-    overlay 220ms allow-discrete,
-    display 220ms allow-discrete;
+    opacity 240ms cubic-bezier(0.32, 0.72, 0, 1),
+    transform 300ms cubic-bezier(0.32, 0.72, 0, 1),
+    overlay 300ms allow-discrete,
+    display 300ms allow-discrete;
+}
+
+dialog.eparnio-sheet.eparnio-sheet-full {
+  height: 94dvh;
+  max-height: 94dvh;
 }
 
 dialog.eparnio-sheet[open] {
   opacity: 1;
   transform: translateY(0);
+}
+
+dialog.eparnio-sheet[open].eparnio-sheet-closing {
+  opacity: 0;
+  transform: translateY(100%);
+  pointer-events: none;
+}
+
+dialog.eparnio-sheet[open].eparnio-sheet-closing::backdrop {
+  background-color: transparent;
+  backdrop-filter: blur(0px);
 }
 
 dialog.eparnio-sheet.eparnio-sheet-dragging {
@@ -67,7 +92,7 @@ dialog.eparnio-sheet.eparnio-sheet-dragging {
 @starting-style {
   dialog.eparnio-sheet[open] {
     opacity: 0;
-    transform: translateY(28px);
+    transform: translateY(100%);
   }
 }
 
@@ -97,10 +122,10 @@ dialog.eparnio-sheet::backdrop {
   background-color: transparent;
   backdrop-filter: blur(0px);
   transition:
-    background-color 200ms ease,
-    backdrop-filter 200ms ease,
-    overlay 200ms allow-discrete,
-    display 200ms allow-discrete;
+    background-color 260ms ease,
+    backdrop-filter 260ms ease,
+    overlay 300ms allow-discrete,
+    display 300ms allow-discrete;
 }
 
 dialog.eparnio-sheet[open]::backdrop {
@@ -156,11 +181,22 @@ dialog.eparnio-sheet[open]::backdrop {
 @keyframes eparnio-sheet-up {
   from {
     opacity: 0;
-    transform: translateY(24px);
+    transform: translateY(100%);
   }
   to {
     opacity: 1;
     transform: translateY(0);
+  }
+}
+
+@keyframes eparnio-sheet-down {
+  from {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(100%);
   }
 }
 
@@ -187,7 +223,11 @@ dialog.eparnio-sheet[open]::backdrop {
 }
 
 .animate-eparnio-sheet-up {
-  animation: eparnio-sheet-up 240ms cubic-bezier(0.22, 1, 0.36, 1);
+  animation: eparnio-sheet-up 300ms cubic-bezier(0.32, 0.72, 0, 1) forwards;
+}
+
+.animate-eparnio-sheet-down {
+  animation: eparnio-sheet-down 280ms cubic-bezier(0.32, 0.72, 0, 1) forwards;
 }
 
 .animate-eparnio-page-push {
@@ -225,6 +265,7 @@ dialog.eparnio-sheet[open]::backdrop {
 
   .animate-eparnio-fade-in,
   .animate-eparnio-sheet-up,
+  .animate-eparnio-sheet-down,
   .animate-eparnio-page-push,
   .animate-eparnio-overlay-in,
   .animate-eparnio-celebrate {

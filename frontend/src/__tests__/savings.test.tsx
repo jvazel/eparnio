@@ -330,6 +330,13 @@ describe('Tiroirs Epargne — GoalFormSheet & GoalContributionSheet', () => {
     );
 
     await user.type(screen.getByLabelText('Montant en euros'), '5000');
+
+    // Options avancées repliées par défaut en création -> on les déplie pour renseigner l'épargne initiale et l'icône
+    const optionsToggle = screen.getByRole('button', { name: /Options & personnalisation/i });
+    expect(optionsToggle).toHaveAttribute('aria-expanded', 'false');
+    await user.click(optionsToggle);
+    expect(optionsToggle).toHaveAttribute('aria-expanded', 'true');
+
     await user.type(screen.getByLabelText('Épargne déjà constituée (optionnel)'), '500');
     expect(
       normalizeSpaces(screen.getByTestId('live-goal-target-remaining').textContent ?? '')
@@ -545,6 +552,7 @@ describe('Intégration App — Onglet Epargne complet', () => {
     // Créer l'objectif via le FAB (+)
     await user.click(screen.getByRole('button', { name: 'Ajouter un objectif d’épargne' }));
     await user.type(await screen.findByLabelText('Montant en euros'), '5000');
+    await user.click(screen.getByRole('button', { name: /Options & personnalisation/i }));
     await user.type(screen.getByLabelText('Épargne déjà constituée (optionnel)'), '300');
     await user.type(screen.getByLabelText('Nom'), 'Voyage Bali');
     await user.click(screen.getByRole('button', { name: 'Ajouter' }));

@@ -1,5 +1,5 @@
 import { Plus } from 'lucide-react';
-import { type TouchEvent, useRef } from 'react';
+import { type CSSProperties, type TouchEvent, useRef } from 'react';
 import { useTranslation } from '../../i18n';
 import type { EnvelopeItem } from '../../types/budget.types';
 import { formatCurrency } from '../../utils/format';
@@ -9,25 +9,83 @@ const LONG_PRESS_DELAY_MS = 450;
 
 export interface PastelTheme {
   background: string;
+  darkBackground: string;
+  darkBorder: string;
   ring: string;
 }
 
 const PASTEL_THEME_MAP: Record<string, PastelTheme> = {
-  '#16A34A': { background: '#CBEAD6', ring: '#16A34A' },
-  '#34D399': { background: '#CBEAD6', ring: '#15803D' },
-  '#6EE7B7': { background: '#CBEAD6', ring: '#16A34A' },
-  '#38BDF8': { background: '#D6F0F3', ring: '#0EA5E9' },
-  '#075985': { background: '#D6F0F3', ring: '#0284C7' },
-  '#F472B6': { background: '#F8D4E6', ring: '#EC4899' },
-  '#F87171': { background: '#F8D4E6', ring: '#EC4899' },
-  '#FCE96A': { background: '#FEF0C7', ring: '#F59E0B' },
-  '#FB923C': { background: '#FEF0C7', ring: '#F59E0B' },
-  '#4F46E5': { background: '#EDE9FE', ring: '#7C3AED' },
-  '#E879F9': { background: '#EDE9FE', ring: '#7C3AED' }
+  '#16A34A': {
+    background: '#CBEAD6',
+    darkBackground: '#132A22',
+    darkBorder: 'rgba(52, 211, 153, 0.22)',
+    ring: '#16A34A'
+  },
+  '#34D399': {
+    background: '#CBEAD6',
+    darkBackground: '#132A22',
+    darkBorder: 'rgba(52, 211, 153, 0.22)',
+    ring: '#15803D'
+  },
+  '#6EE7B7': {
+    background: '#CBEAD6',
+    darkBackground: '#132A22',
+    darkBorder: 'rgba(52, 211, 153, 0.22)',
+    ring: '#16A34A'
+  },
+  '#38BDF8': {
+    background: '#D6F0F3',
+    darkBackground: '#0F2733',
+    darkBorder: 'rgba(56, 189, 248, 0.24)',
+    ring: '#0EA5E9'
+  },
+  '#075985': {
+    background: '#D6F0F3',
+    darkBackground: '#0F2733',
+    darkBorder: 'rgba(56, 189, 248, 0.24)',
+    ring: '#0284C7'
+  },
+  '#F472B6': {
+    background: '#F8D4E6',
+    darkBackground: '#2F1927',
+    darkBorder: 'rgba(244, 114, 182, 0.24)',
+    ring: '#EC4899'
+  },
+  '#F87171': {
+    background: '#F8D4E6',
+    darkBackground: '#2F1927',
+    darkBorder: 'rgba(244, 114, 182, 0.24)',
+    ring: '#EC4899'
+  },
+  '#FCE96A': {
+    background: '#FEF0C7',
+    darkBackground: '#2E2412',
+    darkBorder: 'rgba(245, 158, 11, 0.25)',
+    ring: '#F59E0B'
+  },
+  '#FB923C': {
+    background: '#FEF0C7',
+    darkBackground: '#2E2412',
+    darkBorder: 'rgba(245, 158, 11, 0.25)',
+    ring: '#F59E0B'
+  },
+  '#4F46E5': {
+    background: '#EDE9FE',
+    darkBackground: '#221B3A',
+    darkBorder: 'rgba(139, 92, 246, 0.26)',
+    ring: '#7C3AED'
+  },
+  '#E879F9': {
+    background: '#EDE9FE',
+    darkBackground: '#221B3A',
+    darkBorder: 'rgba(139, 92, 246, 0.26)',
+    ring: '#7C3AED'
+  }
 };
 
 /**
- * Associe une couleur d'enveloppe à son thème pastel Finzee (Menthe, Glacier, Rose, Vanille, Lavande).
+ * Associe une couleur d'enveloppe à son thème pastel Finzee (Menthe, Glacier, Rose, Vanille, Lavande),
+ * avec variante nocturne apaisée pour le mode sombre.
  */
 export function resolvePastelTheme(color: string): PastelTheme {
   const normalized = color.trim().toUpperCase();
@@ -37,11 +95,15 @@ export function resolvePastelTheme(color: string): PastelTheme {
   if (/^#[0-9A-F]{6}$/.test(normalized)) {
     return {
       background: `${normalized}24`,
+      darkBackground: `${normalized}26`,
+      darkBorder: `${normalized}44`,
       ring: normalized,
     };
   }
   return {
     background: '#D6F0F3',
+    darkBackground: '#0F2733',
+    darkBorder: 'rgba(56, 189, 248, 0.24)',
     ring: '#0EA5E9',
   };
 }
@@ -133,8 +195,14 @@ export function PastelEnvelopeCard({
 
   return (
     <div
-      style={{ backgroundColor: theme.background }}
-      className="relative flex min-h-11 w-full flex-col justify-between gap-2.5 rounded-2xl p-3.5 text-left shadow-card transition-transform"
+      style={
+        {
+          '--eparnio-pastel-bg': theme.background,
+          '--eparnio-pastel-dark-bg': theme.darkBackground,
+          '--eparnio-pastel-dark-border': theme.darkBorder
+        } as CSSProperties
+      }
+      className="relative flex min-h-11 w-full flex-col justify-between gap-2.5 rounded-2xl border border-transparent [background-color:var(--eparnio-pastel-bg)] p-3.5 text-left shadow-card transition-transform dark:[background-color:var(--eparnio-pastel-dark-bg)] dark:[border-color:var(--eparnio-pastel-dark-border)]"
     >
       {onQuickAddExpense && (
         <button
@@ -145,7 +213,7 @@ export function PastelEnvelopeCard({
             onQuickAddExpense(envelope);
           }}
           aria-label={t('quickAddExpenseAria', { name: envelope.name })}
-          className="absolute right-2 top-2 z-10 inline-flex h-8 w-8 items-center justify-center rounded-full bg-white/85 text-slate-700 shadow-xs transition-all hover:bg-white hover:text-blue-600 active:scale-90"
+          className="absolute right-2 top-2 z-10 inline-flex h-8 w-8 items-center justify-center rounded-full bg-white/85 text-slate-700 shadow-xs transition-all hover:bg-white hover:text-blue-600 active:scale-90 dark:bg-slate-900/80 dark:text-slate-200 dark:hover:bg-slate-900 dark:hover:text-blue-400"
         >
           <Plus className="h-4 w-4" strokeWidth={2.5} aria-hidden="true" />
         </button>
@@ -179,6 +247,7 @@ export function PastelEnvelopeCard({
               r={radius}
               fill="none"
               stroke="rgba(255, 255, 255, 0.75)"
+              className="dark:opacity-25"
               strokeWidth={strokeWidth}
             />
             <circle
@@ -193,21 +262,21 @@ export function PastelEnvelopeCard({
               strokeDashoffset={dashOffset}
             />
           </svg>
-          <span className="absolute flex h-8 w-8 items-center justify-center rounded-full bg-white text-lg shadow-sm">
+          <span className="absolute flex h-8 w-8 items-center justify-center rounded-full bg-white text-lg shadow-sm dark:bg-slate-900/90">
             {envelope.icon}
           </span>
         </div>
 
         <div className="min-w-0 flex-1">
-          <p className="line-clamp-2 text-sm font-bold leading-tight text-slate-900">
+          <p className="line-clamp-2 text-sm font-bold leading-tight text-slate-900 dark:text-slate-100">
             {envelope.name}
           </p>
           {isOverBudget ? (
-            <span className="mt-0.5 inline-block rounded-full bg-red-500/15 px-1.5 py-0.5 text-[10px] font-bold text-red-700">
+            <span className="mt-0.5 inline-block rounded-full bg-red-500/15 px-1.5 py-0.5 text-[10px] font-bold text-red-700 dark:bg-red-500/25 dark:text-red-300">
               Dépassée
             </span>
           ) : usageRatio >= 0.95 && available > 0 ? (
-            <span className="mt-0.5 inline-block rounded-full bg-amber-500/20 px-1.5 py-0.5 text-[10px] font-bold text-amber-800">
+            <span className="mt-0.5 inline-block rounded-full bg-amber-500/20 px-1.5 py-0.5 text-[10px] font-bold text-amber-800 dark:bg-amber-500/25 dark:text-amber-300">
               Presque vide
             </span>
           ) : null}
@@ -215,8 +284,8 @@ export function PastelEnvelopeCard({
             <span
               className={`mt-0.5 inline-block rounded-full px-1.5 py-0.5 text-[10px] font-semibold ${
                 rollover > 0
-                  ? 'bg-emerald-500/15 text-emerald-800'
-                  : 'bg-red-500/15 text-red-700'
+                  ? 'bg-emerald-500/15 text-emerald-800 dark:bg-emerald-500/25 dark:text-emerald-300'
+                  : 'bg-red-500/15 text-red-700 dark:bg-red-500/25 dark:text-red-300'
               }`}
             >
               {rollover > 0 ? '+' : ''}
@@ -227,20 +296,20 @@ export function PastelEnvelopeCard({
       </div>
 
       <div className="space-y-1 text-xs">
-        <div className="flex items-center gap-1.5 text-slate-700">
+        <div className="flex items-center gap-1.5 text-slate-700 dark:text-slate-300">
           <span className="h-2 w-2 shrink-0 rounded-full bg-[#3B82F6]" aria-hidden="true" />
           <span className="truncate">{t('amount')} :</span>
-          <span className="ml-auto font-bold tabular-nums text-slate-900">
+          <span className="ml-auto font-bold tabular-nums text-slate-900 dark:text-slate-100">
             {formatCurrency(envelope.allocatedAmount)}
           </span>
         </div>
 
-        <div className="flex items-center gap-1.5 text-slate-700">
+        <div className="flex items-center gap-1.5 text-slate-700 dark:text-slate-300">
           <span className="h-2 w-2 shrink-0 rounded-full bg-[#EF4444]" aria-hidden="true" />
           <span className="truncate">{t('remaining')} :</span>
           <span
             className={`ml-auto font-bold tabular-nums ${
-              isOverBudget ? 'text-red-600' : 'text-slate-900'
+              isOverBudget ? 'text-red-600 dark:text-red-400' : 'text-slate-900 dark:text-slate-100'
             }`}
           >
             {formatCurrency(remaining)}

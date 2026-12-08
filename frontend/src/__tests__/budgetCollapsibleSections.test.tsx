@@ -181,7 +181,7 @@ describe('Étape 103 — BudgetKpiStrip & CollapsibleSection', () => {
       />
     );
 
-    expect(screen.getByTestId('budget-kpi-strip')).toBeInTheDocument();
+    expect(screen.queryByTestId('budget-kpi-strip')).not.toBeInTheDocument();
     expect(screen.queryByTestId('collapsible-section-health')).not.toBeInTheDocument();
     expect(screen.getByText("Entrées et sorties d'argent")).toBeInTheDocument();
 
@@ -194,6 +194,8 @@ describe('Étape 103 — BudgetKpiStrip & CollapsibleSection', () => {
         onOpenWrapped={onOpenWrapped}
       />
     );
+
+    expect(screen.getByTestId('budget-kpi-strip')).toBeInTheDocument();
 
     expect(screen.getByRole('tab', { name: /Essentiel/i })).toBeInTheDocument();
     expect(screen.getByRole('tab', { name: /Santé/i })).toBeInTheDocument();

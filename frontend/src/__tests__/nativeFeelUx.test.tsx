@@ -1,6 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { PeriodSelector } from '../components/layout/PeriodSelector';
+import { BottomSheet } from '../components/ui/BottomSheet';
 import { DonutSummaryCard } from '../components/ui/DonutChart';
 import { RingGauge } from '../components/ui/RingGauge';
 
@@ -33,5 +34,25 @@ describe('Finitions UX « App Native » — Étape 86', () => {
 
     expect(container.querySelector('[aria-busy="true"]')).toBeInTheDocument();
     expect(screen.getByLabelText('Chargement de la période')).toBeInTheDocument();
+  });
+
+  it('rend le footer collant et la variante size="full" sur BottomSheet (Étape 137)', () => {
+    const { container } = render(
+      <BottomSheet
+        isOpen
+        onClose={vi.fn()}
+        title="Comparer 2 mois"
+        size="full"
+        footer={<button type="button">Enregistrer</button>}
+      >
+        <p>Contenu analytique</p>
+      </BottomSheet>
+    );
+
+    const dialog = container.querySelector('dialog');
+    expect(dialog).toHaveAttribute('data-sheet-size', 'full');
+    expect(dialog).toHaveClass('eparnio-sheet-full');
+    expect(screen.getByTestId('bottom-sheet-footer')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Enregistrer' })).toBeInTheDocument();
   });
 });

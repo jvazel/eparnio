@@ -1,4 +1,4 @@
-import { ArrowUpRight, Mic, MicOff, RotateCcw, Sparkles, Star, Trash2, X } from 'lucide-react';
+import { ArrowUpRight, RotateCcw, Star, Trash2, X } from 'lucide-react';
 import { type FormEvent, useCallback, useEffect, useId, useMemo, useState } from 'react';
 import { BottomSheet } from '../../components/ui/BottomSheet';
 import { Button } from '../../components/ui/Button';
@@ -32,7 +32,8 @@ import { loadProgressiveDisclosureState } from '../../utils/progressiveDisclosur
 import type { QuickAddPrefill } from '../../utils/quickAddDeepLink';
 import { AmountHeroField, MemberPayerSelector } from '../budget/SharedFormFields';
 import { QuickDateChips } from './QuickDateChips';
-import { ReceiptScanButton } from './ReceiptScanButton';
+import { ExpressInputSection } from './add-expense/ExpressInputSection';
+import { SplitExpenseSection } from './add-expense/SplitExpenseSection';
 
 function normalizeEnvelopeName(name: string): string {
   return name
@@ -633,77 +634,30 @@ export function AddExpenseSheet({
 
                 {/* Saisie assistée : OCR + Dictée vocale / langage naturel */}
                 {!isEditing && !isRefund && (
-                  <div className="space-y-2.5">
-                    <ReceiptScanButton
-                      disabled={isSubmitting}
-                      onResult={(receipt: ParsedReceipt) => {
-                        if (receipt.amount !== null) {
-                          setAmountInput(formatAmountToKeypadString(receipt.amount));
-                        }
-                        if (receipt.merchant) {
-                          setLabel(receipt.merchant);
-                        }
-                        if (receipt.date) {
-                          setDateValue(receipt.date);
-                        }
-                        setErrorMessage(null);
-                        triggerHaptic('light');
-                      }}
-                      onSelectCandidateAmount={(candidate) => {
-                        setAmountInput(formatAmountToKeypadString(candidate));
-                        triggerHaptic('light');
-                      }}
-                    />
-
-                    <div className="flex items-center gap-2 rounded-2xl border border-slate-200 bg-slate-50/70 px-3 py-2 dark:border-slate-700 dark:bg-slate-800/50">
-                      <Sparkles className="h-4 w-4 shrink-0 text-violet-500" aria-hidden="true" />
-                      <input
-                        type="text"
-                        value={naturalInput}
-                        onChange={(e) => applyNaturalText(e.target.value)}
-                        placeholder={t('naturalInputPlaceholder')}
-                        aria-label={t('naturalInputAria')}
-                        className="min-h-8 w-full bg-transparent text-xs font-medium text-slate-800 placeholder:text-slate-400 focus:outline-none dark:text-slate-100"
-                      />
-                      {speech.isSupported && (
-                        <button
-                          type="button"
-                          onClick={() =>
-                            speech.isListening ? speech.stopListening() : speech.startListening()
-                          }
-                          aria-label={
-                            speech.isListening ? t('stopVoiceAria') : t('startVoiceAria')
-                          }
-                          className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl transition-colors ${
-                            speech.isListening
-                              ? 'bg-red-500 text-white'
-                              : 'bg-white text-violet-600 shadow-sm hover:bg-violet-50 dark:bg-slate-900 dark:text-violet-300'
-                          }`}
-                        >
-                          {speech.isListening ? (
-                            <MicOff className="h-4 w-4" aria-hidden="true" />
-                          ) : (
-                            <Mic className="h-4 w-4" aria-hidden="true" />
-                          )}
-                        </button>
-                      )}
-                    </div>
-                    {speech.isListening && (
-                      <p className="text-[11px] font-semibold text-violet-600 dark:text-violet-300">
-                        🎤 Écoute en cours…
-                      </p>
-                    )}
-                    {speech.error && (
-                      <p role="alert" className="text-[11px] font-semibold text-red-600 dark:text-red-400">
-                        {speech.error}
-                      </p>
-                    )}
-                    {parsedPreview && (
-                      <p className="text-[11px] font-medium text-violet-600 dark:text-violet-300">
-                        ✨ Pré-rempli automatiquement depuis la phrase
-                      </p>
-                    )}
-                  </div>
+                  <ExpressInputSection
+                    disabled={isSubmitting}
+                    naturalInput={naturalInput}
+                    onNaturalInputChange={applyNaturalText}
+                    speech={speech}
+                    hasParsedPreview={Boolean(parsedPreview)}
+                    onReceiptResult={(receipt: ParsedReceipt) => {
+                      if (receipt.amount !== null) {
+                        setAmountInput(formatAmountToKeypadString(receipt.amount));
+                      }
+                      if (receipt.merchant) {
+                        setLabel(receipt.merchant);
+                      }
+                      if (receipt.date) {
+                        setDateValue(receipt.date);
+                      }
+                      setErrorMessage(null);
+                      triggerHaptic('light');
+                    }}
+                    onSelectCandidateAmount={(candidate) => {
+                      setAmountInput(formatAmountToKeypadString(candidate));
+                      triggerHaptic('light');
+                    }}
+                  />
                 )}
 
                 {/* Favoris / Templates rapides */}
@@ -780,123 +734,27 @@ export function AddExpenseSheet({
 
                 {/* Split multi-enveloppes */}
                 {!isEditing && envelopes.length >= 2 && onSplitSubmit && (
-                  <div className="space-y-2">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setIsSplitMode((prev) => {
-                          const next = !prev;
-                          if (next && splitParts.length === 0) {
-                            const other =
-                              envelopes.find((e) => e.id !== activeEnvelope.id) ?? envelopes[0];
-                            setSplitParts([
-                              { envelopeId: activeEnvelope.id, amount: '' },
-                              { envelopeId: other.id, amount: '' }
-                            ]);
-                          }
-                          return next;
-                        });
-                      }}
-                      aria-pressed={isSplitMode}
-                      className={`w-full rounded-2xl border px-3 py-2 text-xs font-semibold transition ${
-                        isSplitMode
-                          ? 'border-violet-500 bg-violet-50 text-violet-700 dark:border-violet-400 dark:bg-violet-950/50 dark:text-violet-200'
-                          : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300'
-                      }`}
-                    >
-                      {t('splitAcrossEnvelopes')}
-                    </button>
-
-                    {isSplitMode && (
-                      <div className="space-y-2.5 rounded-2xl border border-violet-200/80 bg-violet-50/40 p-3 dark:border-violet-900/60 dark:bg-violet-950/20">
-                        <div className="flex items-center justify-between gap-2 text-xs font-semibold">
-                          <span className="text-slate-600 dark:text-slate-300">
-                            {t('splitRemainingLabel')}
-                          </span>
-                          <div className="flex items-center gap-2">
-                            <span
-                              className={`tabular-nums ${
-                                Math.abs(splitRemainingToAllocate) < 0.01
-                                  ? 'text-emerald-600 dark:text-emerald-400'
-                                  : 'text-amber-600 dark:text-amber-400'
-                              }`}
-                            >
-                              {formatCurrency(splitRemainingToAllocate)}
-                            </span>
-                            {splitParts.length > 0 && splitRemainingToAllocate > 0 && (
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  const lastIdx = splitParts.length - 1;
-                                  setSplitParts((prev) =>
-                                    prev.map((p, i) =>
-                                      i === lastIdx
-                                        ? {
-                                            ...p,
-                                            amount: formatAmountToKeypadString(
-                                              parseAmountString(p.amount) + splitRemainingToAllocate
-                                            )
-                                          }
-                                        : p
-                                    )
-                                  );
-                                }}
-                                className="rounded-full bg-violet-600 px-2.5 py-1 text-[11px] font-semibold text-white transition-colors hover:bg-violet-700"
-                              >
-                                {t('splitCompleteButton')}
-                              </button>
-                            )}
-                          </div>
-                        </div>
-
-                        {splitParts.map((part, idx) => (
-                          <div key={idx} className="flex items-center gap-2">
-                            <select
-                              value={part.envelopeId}
-                              onChange={(e) =>
-                                setSplitParts((prev) =>
-                                  prev.map((p, i) =>
-                                    i === idx ? { ...p, envelopeId: e.target.value } : p
-                                  )
-                                )
-                              }
-                              aria-label={t('splitEnvelopeAria', { index: idx + 1 })}
-                              className="h-10 min-w-0 flex-1 rounded-xl border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
-                            >
-                              {envelopes.map((env) => (
-                                <option key={env.id} value={env.id}>
-                                  {env.icon} {env.name}
-                                </option>
-                              ))}
-                            </select>
-                            <div className="relative w-24 shrink-0">
-                              <input
-                                type="text"
-                                inputMode="decimal"
-                                value={part.amount}
-                                onChange={(e) =>
-                                  setSplitParts((prev) =>
-                                    prev.map((p, i) =>
-                                      i === idx ? { ...p, amount: e.target.value } : p
-                                    )
-                                  )
-                                }
-                                placeholder="0,00"
-                                aria-label={t('splitAmountAria', { index: idx + 1 })}
-                                className="h-10 w-full rounded-xl border border-slate-200 bg-white pl-2.5 pr-6 text-right text-xs font-semibold tabular-nums text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
-                              />
-                              <span
-                                aria-hidden="true"
-                                className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-xs font-semibold text-slate-400"
-                              >
-                                €
-                              </span>
-                            </div>
-                          </div>
-                        ))}
-                      </div>
-                    )}
-                  </div>
+                  <SplitExpenseSection
+                    isSplitMode={isSplitMode}
+                    splitParts={splitParts}
+                    splitRemainingToAllocate={splitRemainingToAllocate}
+                    envelopes={envelopes}
+                    onToggleSplitMode={() => {
+                      setIsSplitMode((prev) => {
+                        const next = !prev;
+                        if (next && splitParts.length === 0) {
+                          const other =
+                            envelopes.find((e) => e.id !== activeEnvelope.id) ?? envelopes[0];
+                          setSplitParts([
+                            { envelopeId: activeEnvelope.id, amount: '' },
+                            { envelopeId: other.id, amount: '' }
+                          ]);
+                        }
+                        return next;
+                      });
+                    }}
+                    onChangeSplitParts={setSplitParts}
+                  />
                 )}
 
                 {/* Notes & Tags */}
