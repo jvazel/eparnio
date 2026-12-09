@@ -23,7 +23,7 @@ import { useQuickAddDeepLink } from './hooks/useQuickAddDeepLink';
 import { useUndoableAction } from './hooks/useUndoableAction';
 import { useTranslation } from './i18n';
 import { useAuthStore } from './store/useAuthStore';
-import { apiClient } from './services/api';
+import { attemptSilentRefresh } from './services/api';
 import { useBudgetStore } from './store/useBudgetStore';
 import type { BudgetSubViewId, EnvelopeItem } from './types/budget.types';
 import { formatMonthLabel } from './utils/format';
@@ -77,28 +77,38 @@ export function App() {
 
   const modals = useAppModals();
   const isOfflineCachedSession = Boolean(!isOnline && isAuthenticated && user && !token);
+  const needsSessionRestore = Boolean(isOnline && isAuthenticated && user && !token);
+  const [isRestoringSession, setIsRestoringSession] = useState<boolean>(needsSessionRestore);
   const canLoadApp = Boolean(
     isAuthenticated && user && (token || isOfflineCachedSession) && user.hasCompletedOnboarding
   );
 
-  // Reconnexion silencieuse automatique au retour du réseau après un démarrage à froid hors-ligne
+  // Restauration silencieuse de la session via le cookie HttpOnly (rafraîchissement de page ou retour en ligne)
   useEffect(() => {
-    if (!isOnline || !isAuthenticated || !user || token) return;
+    if (!needsSessionRestore) {
+      setIsRestoringSession(false);
+      return;
+    }
     let cancelled = false;
-    void apiClient
-      .post<{ token?: string; user?: typeof user }>('/auth/refresh')
-      .then(({ data }) => {
-        if (!cancelled && data.token && data.user) {
-          useAuthStore.getState().setSession(data.token, data.user);
+    setIsRestoringSession(true);
+    void attemptSilentRefresh()
+      .then((refreshedToken) => {
+        if (cancelled) return;
+        if (!refreshedToken) {
+          useAuthStore.getState().clearSession();
         }
+        setIsRestoringSession(false);
       })
       .catch(() => {
-        // Si le refresh échoue (ex. session expirée), l'écran AuthScreen prendra le relais.
+        if (!cancelled) {
+          useAuthStore.getState().clearSession();
+          setIsRestoringSession(false);
+        }
       });
     return () => {
       cancelled = true;
     };
-  }, [isOnline, isAuthenticated, user, token]);
+  }, [needsSessionRestore]);
 
   const { handleCloseJoinSheet } = useInviteDeepLink({
     canLoadApp,
@@ -242,6 +252,10 @@ export function App() {
       <div className="mt-4 h-2.5 w-24 animate-pulse rounded-full bg-slate-200 dark:bg-slate-800" />
     </div>
   );
+
+  if (isRestoringSession || needsSessionRestore) {
+    return authSplashFallback;
+  }
 
   if (!isAuthenticated || !user || (!token && !isOfflineCachedSession)) {
     return (

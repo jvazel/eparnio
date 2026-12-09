@@ -17,7 +17,7 @@ export const apiClient = axios.create({
 
 let refreshPromise: Promise<string | null> | null = null;
 
-async function attemptSilentRefresh(): Promise<string | null> {
+export async function attemptSilentRefresh(): Promise<string | null> {
   if (!refreshPromise) {
     refreshPromise = axios
       .post<{ status: string; token: string; user: NonNullable<ReturnType<typeof useAuthStore.getState>['user']> }>(
