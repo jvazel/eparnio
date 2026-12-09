@@ -37,6 +37,7 @@ export const authDomainFr = {
   authShowPasswordAriaLabel: 'Afficher le mot de passe',
   authPasswordConstraints:
     '8 caractères minimum, avec au moins 1 majuscule, 1 minuscule et 1 chiffre.',
+  authRememberMe: 'Se souvenir de moi',
   authForgotPasswordLink: 'Mot de passe oublié / Mettre à jour',
   authSubmitting: 'Validation en cours...',
   authSubmitLogin: 'Se connecter',
@@ -265,6 +266,7 @@ export const authDomainEn: Record<keyof typeof authDomainFr, string> = {
   authShowPasswordAriaLabel: 'Show password',
   authPasswordConstraints:
     'Minimum 8 characters, including at least 1 uppercase letter, 1 lowercase letter, and 1 digit.',
+  authRememberMe: 'Remember me',
   authForgotPasswordLink: 'Forgot password / Update',
   authSubmitting: 'Submitting...',
   authSubmitLogin: 'Sign in',

@@ -31,6 +31,28 @@ const AVATAR_EMOJIS = [
   '🐶', '🐼', '🦁', '🦉', '🚀', '🌟', '💼', '🎯'
 ];
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const REMEMBERED_EMAIL_STORAGE_KEY = 'eparnio_remembered_email';
+
+function readRememberedEmail(): string {
+  try {
+    return localStorage.getItem(REMEMBERED_EMAIL_STORAGE_KEY)?.trim() ?? '';
+  } catch {
+    return '';
+  }
+}
+
+function persistRememberedEmail(shouldRemember: boolean, value: string): void {
+  try {
+    const trimmed = value.trim();
+    if (shouldRemember && trimmed) {
+      localStorage.setItem(REMEMBERED_EMAIL_STORAGE_KEY, trimmed);
+    } else {
+      localStorage.removeItem(REMEMBERED_EMAIL_STORAGE_KEY);
+    }
+  } catch {
+    // Ignorer si localStorage est indisponible
+  }
+}
 
 /**
  * Écran Mobile-First d'authentification (Connexion, Création de compte et Mise à jour du mot de passe).
@@ -44,7 +66,8 @@ export function AuthScreen() {
   const [mode, setMode] = useState<AuthMode>('login');
   const [displayName, setDisplayName] = useState('');
   const [avatarEmoji, setAvatarEmoji] = useState('🧑');
-  const [email, setEmail] = useState('');
+  const [email, setEmail] = useState(() => readRememberedEmail());
+  const [rememberMe, setRememberMe] = useState(() => Boolean(readRememberedEmail()));
   const [recoveryOrCurrent, setRecoveryOrCurrent] = useState('');
   const [inviteCode, setInviteCode] = useState('');
   const [requiresInviteCode, setRequiresInviteCode] = useState(false);
@@ -172,6 +195,7 @@ export function AuthScreen() {
     try {
       if (mode === 'login') {
         const res = await loginUser({ email: email.trim(), password });
+        persistRememberedEmail(rememberMe, email);
         setSession(res.token, res.user);
       } else if (mode === 'register') {
         const res = await registerUser({
@@ -577,7 +601,27 @@ export function AuthScreen() {
           </div>
 
           {mode === 'login' ? (
-            <div className="flex justify-end">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <label
+                htmlFor="login-remember-me"
+                className="inline-flex min-h-11 cursor-pointer select-none items-center gap-2 text-xs font-medium text-slate-600 dark:text-slate-300"
+              >
+                <input
+                  id="login-remember-me"
+                  name="rememberMe"
+                  type="checkbox"
+                  checked={rememberMe}
+                  onChange={(e) => {
+                    const checked = e.target.checked;
+                    setRememberMe(checked);
+                    if (!checked) {
+                      persistRememberedEmail(false, '');
+                    }
+                  }}
+                  className="h-4 w-4 rounded border-slate-300 text-violet-600 accent-violet-600 focus:ring-2 focus:ring-violet-200"
+                />
+                <span>{t('authRememberMe')}</span>
+              </label>
               <button
                 type="button"
                 onClick={() => switchMode('reset-password')}
@@ -613,6 +657,7 @@ export function AuthScreen() {
                 setIsSubmitting(true);
                 try {
                   const response = await loginWithBiometrics(email.trim());
+                  persistRememberedEmail(rememberMe, email);
                   setSession(response.token, response.user);
                 } catch (err) {
                   setSubmitError(getApiErrorMessage(err, t('authBiometricsErrorFallback')));
