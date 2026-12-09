@@ -2,9 +2,13 @@ import type { NextFunction, Request, Response } from 'express';
 import { Types } from 'mongoose';
 import { z } from 'zod';
 import { AppError } from '../middlewares/error.middleware';
+import { AssetAccountModel } from '../models/AssetAccount.model';
 import { BudgetModel } from '../models/Budget.model';
+import { BudgetActivityModel } from '../models/BudgetActivity.model';
 import { BudgetPeriodModel, toBudgetPeriodResponse } from '../models/BudgetPeriod.model';
+import { BudgetTemplateModel } from '../models/BudgetTemplate.model';
 import { EnvelopeModel } from '../models/Envelope.model';
+import { PayeeRuleModel } from '../models/PayeeRule.model';
 import { SavingsGoalModel } from '../models/SavingsGoal.model';
 import { TransactionModel } from '../models/Transaction.model';
 import {
@@ -15,6 +19,7 @@ import {
   removeBudgetMember,
   updateBudgetContributionSplit
 } from '../services/invite.service';
+import { withOptionalTransaction } from '../utils/dbTransaction';
 
 const objectIdSchema = z
   .string()
@@ -202,11 +207,18 @@ export async function deleteBudget(req: Request, res: Response, next: NextFuncti
       throw new AppError('Impossible de supprimer votre dernier espace budgétaire', 400);
     }
 
-    await TransactionModel.deleteMany({ budgetId: budget._id });
-    await EnvelopeModel.deleteMany({ budgetId: budget._id });
-    await SavingsGoalModel.deleteMany({ budgetId: budget._id });
-    await BudgetPeriodModel.deleteMany({ budgetId: budget._id });
-    await budget.deleteOne();
+    await withOptionalTransaction(async (session) => {
+      const opts = session ? { session } : {};
+      await TransactionModel.deleteMany({ budgetId: budget._id }, opts);
+      await EnvelopeModel.deleteMany({ budgetId: budget._id }, opts);
+      await SavingsGoalModel.deleteMany({ budgetId: budget._id }, opts);
+      await AssetAccountModel.deleteMany({ budgetId: budget._id }, opts);
+      await BudgetPeriodModel.deleteMany({ budgetId: budget._id }, opts);
+      await BudgetTemplateModel.deleteMany({ budgetId: budget._id }, opts);
+      await PayeeRuleModel.deleteMany({ budgetId: budget._id }, opts);
+      await BudgetActivityModel.deleteMany({ budgetId: budget._id }, opts);
+      await budget.deleteOne(opts);
+    });
 
     res.status(200).json({
       status: 'ok',

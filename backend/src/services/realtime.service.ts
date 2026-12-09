@@ -51,6 +51,23 @@ function removeClient(client: RealtimeClient): void {
 }
 
 /**
+ * Ferme proprement toutes les connexions SSE actives (utilisé lors du graceful shutdown).
+ */
+export function closeAllRealtimeClients(): void {
+  for (const clients of clientsByBudget.values()) {
+    for (const client of Array.from(clients)) {
+      removeClient(client);
+      try {
+        client.res.end();
+      } catch {
+        // ignore
+      }
+    }
+  }
+  clientsByBudget.clear();
+}
+
+/**
  * Configure la réponse HTTP en flux SSE compatible Render / Cloudflare / Nginx
  * et enregistre le client pour recevoir les mises à jour en temps réel du budget.
  */

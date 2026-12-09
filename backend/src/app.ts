@@ -35,7 +35,18 @@ export function createApp(): Express {
   app.use('/api/budgets/:budgetId/import/json', express.json({ limit: '10mb' }));
   app.use(express.json({ limit: env.JSON_BODY_LIMIT }));
 
-  app.use('/api', apiRateLimiter, csrfOriginProtection, apiRouter);
+  app.use(
+    '/api',
+    (req, res, next) => {
+      if (req.path === '/health') {
+        next();
+        return;
+      }
+      apiRateLimiter(req, res, next);
+    },
+    csrfOriginProtection,
+    apiRouter
+  );
 
   app.use(notFoundHandler);
   app.use(errorHandler);

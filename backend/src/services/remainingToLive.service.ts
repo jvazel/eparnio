@@ -87,13 +87,13 @@ export async function recalculateSavingsGoalCurrentAmount(
 
 /**
  * Recalcule `spentOrPaidAmount` d'une enveloppe à partir de ses transactions,
- * met à jour les agrégats de la période (`spentVariables`, `plannedSavings`, `remainingToLive`)
- * et synchronise un éventuel objectif d'épargne lié.
+ * propage un éventuel rollover et synchronise un éventuel objectif d'épargne lié,
+ * sans recalculer le résumé global de la période.
  */
-export async function recalculateEnvelopeAndPeriod(
+export async function recalculateEnvelopeOnly(
   envelopeId: string | Types.ObjectId,
   periodId: string | Types.ObjectId
-): Promise<{ envelope: IEnvelope; period: IBudgetPeriod; goal?: ISavingsGoal }> {
+): Promise<{ envelope: IEnvelope; goal?: ISavingsGoal }> {
   const existingEnvelope = await EnvelopeModel.findOne({
     _id: envelopeId,
     budgetPeriodId: periodId
@@ -138,10 +138,42 @@ export async function recalculateEnvelopeAndPeriod(
     await propagateEnvelopeRollover(envelope._id);
   }
 
-  const period = await recalculatePeriodSummary(periodId);
   const goal = envelope.linkedGoalId
     ? await recalculateSavingsGoalCurrentAmount(envelope.linkedGoalId)
     : null;
 
+  return { envelope, ...(goal ? { goal } : {}) };
+}
+
+/**
+ * Recalcule `spentOrPaidAmount` d'une enveloppe à partir de ses transactions,
+ * met à jour les agrégats de la période (`spentVariables`, `plannedSavings`, `remainingToLive`)
+ * et synchronise un éventuel objectif d'épargne lié.
+ */
+export async function recalculateEnvelopeAndPeriod(
+  envelopeId: string | Types.ObjectId,
+  periodId: string | Types.ObjectId
+): Promise<{ envelope: IEnvelope; period: IBudgetPeriod; goal?: ISavingsGoal }> {
+  const { envelope, goal } = await recalculateEnvelopeOnly(envelopeId, periodId);
+  const period = await recalculatePeriodSummary(periodId);
+
   return { envelope, period, ...(goal ? { goal } : {}) };
+}
+
+/**
+ * Recalcule plusieurs enveloppes puis met à jour le résumé de la période une seule fois
+ * (évite les recalculs N+1 lors des opérations groupées comme le fractionnement ou la suppression de groupe).
+ */
+export async function recalculateEnvelopesAndPeriod(
+  envelopeIds: Array<string | Types.ObjectId>,
+  periodId: string | Types.ObjectId
+): Promise<{ envelopes: IEnvelope[]; period: IBudgetPeriod }> {
+  const envelopes: IEnvelope[] = [];
+  for (const envId of envelopeIds) {
+    const { envelope } = await recalculateEnvelopeOnly(envId, periodId);
+    envelopes.push(envelope);
+  }
+
+  const period = await recalculatePeriodSummary(periodId);
+  return { envelopes, period };
 }

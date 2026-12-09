@@ -1,4 +1,6 @@
 import { Router } from 'express';
+import { Types } from 'mongoose';
+import { z } from 'zod';
 import {
   createAssetHandler,
   createAssetSchema,
@@ -119,43 +121,81 @@ budgetRouter.patch(
 );
 budgetRouter.delete('/:id', validate({ params: budgetIdParamsSchema }), deleteBudget);
 
-budgetRouter.get('/:budgetId/trends', requireAuth, getBudgetTrends);
-budgetRouter.get('/:budgetId/weekly-digest', requireAuth, getWeeklyDigestHandler);
-budgetRouter.get('/:budgetId/wrapped', requireAuth, getBudgetWrappedHandler);
-budgetRouter.get('/:budgetId/net-worth', requireAuth, getNetWorthHandler);
+const budgetParamObjectIdSchema = z
+  .string()
+  .refine((value) => Types.ObjectId.isValid(value), 'Identifiant de budget invalide');
+
+const budgetIdParamSchema = z.object({
+  budgetId: budgetParamObjectIdSchema
+});
+
+const budgetAssetParamsSchema = z.object({
+  budgetId: budgetParamObjectIdSchema,
+  assetId: z.string().refine((value) => Types.ObjectId.isValid(value), 'Identifiant d’actif invalide')
+});
+
+const budgetAssetOperationParamsSchema = z.object({
+  budgetId: budgetParamObjectIdSchema,
+  assetId: z.string().refine((value) => Types.ObjectId.isValid(value), 'Identifiant d’actif invalide'),
+  operationId: z
+    .string()
+    .refine((value) => Types.ObjectId.isValid(value), 'Identifiant d’opération invalide')
+});
+
+const tagDetailAnalyticsParamsSchema = z.object({
+  id: budgetParamObjectIdSchema,
+  tag: z.string().trim().min(1, 'Le tag est requis').max(64)
+});
+
+budgetRouter.get('/:budgetId/trends', validate({ params: budgetIdParamSchema }), getBudgetTrends);
+budgetRouter.get(
+  '/:budgetId/weekly-digest',
+  validate({ params: budgetIdParamSchema }),
+  getWeeklyDigestHandler
+);
+budgetRouter.get(
+  '/:budgetId/wrapped',
+  validate({ params: budgetIdParamSchema }),
+  getBudgetWrappedHandler
+);
+budgetRouter.get(
+  '/:budgetId/net-worth',
+  validate({ params: budgetIdParamSchema }),
+  getNetWorthHandler
+);
 budgetRouter.put(
   '/:budgetId/checking-balance',
-  requireAuth,
-  validate({ body: updateCheckingBalanceSchema }),
+  validate({ params: budgetIdParamSchema, body: updateCheckingBalanceSchema }),
   updateCheckingBalanceHandler
 );
 budgetRouter.post(
   '/:budgetId/assets',
-  requireAuth,
-  validate({ body: createAssetSchema }),
+  validate({ params: budgetIdParamSchema, body: createAssetSchema }),
   createAssetHandler
 );
 budgetRouter.patch(
   '/:budgetId/assets/:assetId',
-  requireAuth,
-  validate({ body: updateAssetSchema }),
+  validate({ params: budgetAssetParamsSchema, body: updateAssetSchema }),
   updateAssetHandler
 );
-budgetRouter.delete('/:budgetId/assets/:assetId', requireAuth, deleteAssetHandler);
+budgetRouter.delete(
+  '/:budgetId/assets/:assetId',
+  validate({ params: budgetAssetParamsSchema }),
+  deleteAssetHandler
+);
 budgetRouter.post(
   '/:budgetId/assets/import-goals',
-  requireAuth,
+  validate({ params: budgetIdParamSchema }),
   importGoalsToAssetsHandler
 );
 budgetRouter.post(
   '/:budgetId/assets/:assetId/operations',
-  requireAuth,
-  validate({ body: recordAssetOperationSchema }),
+  validate({ params: budgetAssetParamsSchema, body: recordAssetOperationSchema }),
   recordAssetOperationHandler
 );
 budgetRouter.delete(
   '/:budgetId/assets/:assetId/operations/:operationId',
-  requireAuth,
+  validate({ params: budgetAssetOperationParamsSchema }),
   deleteAssetOperationHandler
 );
 
@@ -171,6 +211,7 @@ budgetRouter.get(
 );
 budgetRouter.get(
   '/:id/tags/:tag/analytics',
+  validate({ params: tagDetailAnalyticsParamsSchema }),
   getTagDetailAnalytics
 );
 

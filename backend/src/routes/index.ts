@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import mongoose from 'mongoose';
 import { z } from 'zod';
+import { env } from '../config/env';
 import { validate } from '../middlewares/validate.middleware';
 import { requireAuth } from '../middlewares/auth.middleware';
 import {
@@ -36,6 +37,7 @@ import {
 import { importRateLimiter } from '../middlewares/rateLimit.middleware';
 import { authRouter } from './auth.routes';
 import { budgetRouter } from './budget.routes';
+import { docsRouter } from './docs.routes';
 import { envelopeRouter } from './envelope.routes';
 import { goalRouter } from './goal.routes';
 import { notificationRouter } from './notification.routes';
@@ -57,13 +59,16 @@ apiRouter.get('/health', (_req, res) => {
   });
 });
 
-apiRouter.post('/health/echo', validate({ body: echoBodySchema }), (req, res) => {
-  const { message } = req.body as z.infer<typeof echoBodySchema>;
-  res.status(200).json({
-    status: 'ok',
-    echo: message
+if (env.NODE_ENV !== 'production') {
+  apiRouter.post('/health/echo', validate({ body: echoBodySchema }), (req, res) => {
+    const { message } = req.body as z.infer<typeof echoBodySchema>;
+    res.status(200).json({
+      status: 'ok',
+      echo: message
+    });
   });
-});
+  apiRouter.use('/docs', docsRouter);
+}
 
 apiRouter.use('/auth', authRouter);
 apiRouter.post(

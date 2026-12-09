@@ -54,6 +54,9 @@ export function compressionMiddleware(req: Request, res: Response, next: NextFun
       res.setHeader('Content-Type', 'application/json; charset=utf-8');
     }
     const serialized = JSON.stringify(body);
+    if (serialized === undefined) {
+      return originalJson(body);
+    }
     const buffer = Buffer.from(serialized, 'utf8');
     if (shouldCompress(buffer.byteLength)) {
       return sendCompressed(buffer, () => originalJson(body));

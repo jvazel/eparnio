@@ -191,6 +191,54 @@ function verifyAccessToken(token: string): AuthenticatedUser {
   }
 }
 
+const TOKEN_VERSION_CACHE_TTL_MS = 45_000;
+const TOKEN_VERSION_CACHE_MAX_SIZE = 2_000;
+
+interface TokenVersionCacheEntry {
+  tokenVersion: number;
+  expiresAt: number;
+}
+
+const tokenVersionCache = new Map<string, TokenVersionCacheEntry>();
+
+function getCachedTokenVersion(userId: string): number | null {
+  const entry = tokenVersionCache.get(userId);
+  if (!entry) return null;
+  if (Date.now() > entry.expiresAt) {
+    tokenVersionCache.delete(userId);
+    return null;
+  }
+  // Rafraîchit la position LRU
+  tokenVersionCache.delete(userId);
+  tokenVersionCache.set(userId, entry);
+  return entry.tokenVersion;
+}
+
+function setCachedTokenVersion(userId: string, tokenVersion: number): void {
+  if (tokenVersionCache.has(userId)) {
+    tokenVersionCache.delete(userId);
+  } else if (tokenVersionCache.size >= TOKEN_VERSION_CACHE_MAX_SIZE) {
+    const oldestKey = tokenVersionCache.keys().next().value;
+    if (oldestKey) tokenVersionCache.delete(oldestKey);
+  }
+  tokenVersionCache.set(userId, {
+    tokenVersion,
+    expiresAt: Date.now() + TOKEN_VERSION_CACHE_TTL_MS
+  });
+}
+
+/**
+ * Invalide le cache `tokenVersion` pour un utilisateur donné (ex. changement de mot de passe,
+ * révocation de sessions, suppression de compte) ou vide l'intégralité du cache si `userId` est omis.
+ */
+export function invalidateTokenVersionCache(userId?: string): void {
+  if (userId) {
+    tokenVersionCache.delete(userId);
+  } else {
+    tokenVersionCache.clear();
+  }
+}
+
 async function resolveAuthenticatedUser(token: string): Promise<AuthenticatedUser> {
   const authUser = verifyAccessToken(token);
 
@@ -208,11 +256,21 @@ async function resolveAuthenticatedUser(token: string): Promise<AuthenticatedUse
     throw new AppError('Jeton d’authentification invalide', 401);
   }
 
+  const expectedVersion = authUser.tokenVersion ?? 0;
+  const cachedVersion = getCachedTokenVersion(authUser.id);
+  if (cachedVersion !== null && cachedVersion === expectedVersion) {
+    return authUser;
+  }
+
   const dbUser = await UserModel.findById(authUser.id).select('tokenVersion').lean();
   if (!dbUser) {
+    tokenVersionCache.delete(authUser.id);
     throw new AppError('Compte introuvable ou supprimé. Veuillez vous reconnecter.', 401);
   }
-  if ((dbUser.tokenVersion ?? 0) !== (authUser.tokenVersion ?? 0)) {
+  const actualVersion = dbUser.tokenVersion ?? 0;
+  setCachedTokenVersion(authUser.id, actualVersion);
+
+  if (actualVersion !== expectedVersion) {
     throw new AppError(
       'Session expirée suite à une modification de sécurité. Veuillez vous reconnecter.',
       401

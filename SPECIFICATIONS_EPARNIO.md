@@ -6,7 +6,7 @@
 
 ## 1. Présentation Générale & Philosophie d'Eparnio
 
-* **Origine :** Application mobile française de gestion budgétaire personnelle fondée par Johann Nguelet (alias *Monsieur Budget* / AJL Budget).
+* **Origine :** Application mobile française de gestion budgétaire personnelle.
 * **Public cible :** Accessible à tous — étudiants, jeunes actifs, familles, couples, colocataires, indépendants — et particulièrement pensée pour les personnes qui n'aiment pas les chiffres, le jargon financier complexe ou les tableaux Excel.
 * **Promesse centrale :** Reprendre le contrôle de ses finances, éviter les découverts bancaires, réduire le stress et la charge mentale de fin de mois, et épargner plus sereinement.
 * **Méthode fondamentale — Le Budget Base Zéro (*Zero-Based Budgeting*) :**

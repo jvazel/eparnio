@@ -5,6 +5,7 @@ import { z } from 'zod';
 import { env } from '../config/env';
 import {
   clearAuthCookies,
+  invalidateTokenVersionCache,
   parseCookieHeader,
   REFRESH_COOKIE_NAME,
   setAuthCookies,
@@ -447,12 +448,14 @@ export async function updatePassword(
       user.resetEmailCodeAttempts = 0;
       user.tokenVersion = (user.tokenVersion ?? 0) + 1;
       await user.save();
+      invalidateTokenVersionCache(user._id.toString());
 
-      refreshedToken = signAccessToken({
+      const { accessToken } = setAuthCookies(res, {
         id: user._id.toString(),
         email: user.email,
         tokenVersion: user.tokenVersion
       });
+      refreshedToken = accessToken;
     } else {
       if (!email) {
         throw new AppError('L’adresse e-mail est requise pour réinitialiser le mot de passe', 400);
@@ -543,6 +546,7 @@ export async function updatePassword(
       user.resetEmailCodeAttempts = 0;
       user.tokenVersion = (user.tokenVersion ?? 0) + 1;
       await user.save();
+      invalidateTokenVersionCache(user._id.toString());
     }
 
     res.status(200).json({
@@ -588,6 +592,7 @@ export async function deleteMe(
     }
 
     const summary = await deleteUserAccountCascade(user._id.toString());
+    invalidateTokenVersionCache(user._id.toString());
     clearAuthCookies(res);
 
     res.status(200).json({

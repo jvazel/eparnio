@@ -30,13 +30,15 @@ async function registerUser(email: string, firstName: string) {
 
 describe('GET /api/budgets/:id/search', () => {
   beforeAll(async () => {
-    mongoServer = await MongoMemoryServer.create();
+    mongoServer = await MongoMemoryServer.create({
+      instance: { launchTimeout: 30_000 }
+    });
     await mongoose.connect(mongoServer.getUri());
-  });
+  }, 35_000);
 
   afterAll(async () => {
     await mongoose.disconnect();
-    await mongoServer.stop();
+    await mongoServer?.stop();
   });
 
   beforeEach(async () => {

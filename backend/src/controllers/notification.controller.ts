@@ -248,7 +248,16 @@ export async function runNotificationCron(
     }
 
     const now = new Date();
-    const hourStr = `${String(now.getHours()).padStart(2, '0')}:00`;
+    const cronTimeZone = process.env.CRON_TIMEZONE || 'Europe/Paris';
+    const localHour = new Intl.DateTimeFormat('fr-FR', {
+      timeZone: cronTimeZone,
+      hour: '2-digit',
+      hourCycle: 'h23'
+    })
+      .format(now)
+      .replace(/\D/g, '')
+      .padStart(2, '0');
+    const hourStr = `${localHour}:00`;
     const [dueAlerts, thresholdAlerts, dailyReminders, weeklyDigests] = await Promise.all([
       checkAndSendDueAlerts(now),
       checkAndSendEnvelopeThresholdAlerts(now),

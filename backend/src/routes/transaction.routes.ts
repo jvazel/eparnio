@@ -45,6 +45,7 @@ transactionRouter.post(
 );
 transactionRouter.post(
   '/reconcile',
+  requireOpenPeriod,
   validate({ params: transactionPeriodParamsSchema, body: reconcileBalanceBodySchema }),
   reconcilePeriodBalance
 );

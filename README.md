@@ -33,6 +33,7 @@ Application **Mobile-First (PWA)** de gestion budgétaire personnelle et partag�
 - **Souveraineté totale (Export / Import JSON v2 & Suppression RGPD) :** Sauvegarde complète `.json` (incluant le patrimoine), restauration guidée en 3 étapes (`create_new` ou `replace_existing` avec aperçu) et suppression définitive de compte `DELETE /api/auth/me` (transfert automatique des budgets partagés).
 - **Scénarios de Budget & Règles d'Auto-Catégorisation (`Payee Rules`) :** Création de modèles (*Mois Normal*, *Mois Serré*, *Vacances*) applicables avec aperçu Avant/Après, et règles `SI … ALORS …` (enveloppe, renommage, `#tags`, exclusion CSV) avec testeur en direct.
 - **Synchronisation Temps Réel (SSE), Apple Pay & Performance Mobile :** Mise à jour instantanée multi-appareils/foyer via SSE (`0 €`), deep-link `/quick-add` + Web Share Target (Raccourcis iOS / Apple Pay / Android) et code-splitting PWA (`React.lazy` + `manualChunks`, chunk principal réduit de **-75 %**).
+- **Mode Hors-Ligne Complet (Lecture & Écriture PWA) :** Persistance locale du cache React Query dans IndexedDB (TTL 7 jours, `offlineFirst`, démarrage à froid sans réseau + reconnexion silencieuse au retour en ligne, purge automatique à la déconnexion) combinée à la file d'attente de mutations hors-ligne.
 
 ## Prérequis
 
@@ -87,6 +88,8 @@ npm run dev --prefix frontend
 - **Application Web (Frontend) :** http://localhost:5173
 - **API REST (Backend) :** http://localhost:4000
 - **Santé de l'API (Health Check) :** http://localhost:4000/api/health
+- **Documentation API interactive (Swagger UI) :** http://localhost:4000/api/docs
+- **Spécification OpenAPI 3.1.0 (JSON généré depuis Zod v4) :** http://localhost:4000/api/docs/openapi.json
 
 ## Commandes de Vérification & Tests
 

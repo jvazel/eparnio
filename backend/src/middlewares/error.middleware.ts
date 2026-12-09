@@ -55,6 +55,22 @@ export function errorHandler(
     return;
   }
 
+  if (err.name === 'CastError') {
+    res.status(400).json({
+      status: 'error',
+      message: 'Identifiant invalide'
+    });
+    return;
+  }
+
+  if ((err as { code?: unknown }).code === 11000) {
+    res.status(409).json({
+      status: 'error',
+      message: 'Cette ressource existe déjà'
+    });
+    return;
+  }
+
   logger.error('Erreur serveur non gérée', {
     requestId: req.requestId,
     method: req.method,

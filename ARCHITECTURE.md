@@ -11,7 +11,7 @@
 * **Framework & Langage :** React 18+ avec TypeScript
 * **Build Tool :** Vite (`vite-plugin-pwa` pour l'installation sur écran d'accueil iOS/Android, icônes et manifeste PWA)
 * **Styling :** Tailwind CSS (configuré avec les *Design Tokens* d'Eparnio : mode clair/sombre, typographie `tabular-nums`, zones tactiles mobile)
-* **Navigation :** React Router
+* **Navigation :** Navigation par onglets pilotée par état (`activeTab` + `BottomNav`) avec transitions douces (`View Transitions API`)
 * **Gestion des données serveur & HTTP :** TanStack Query (`@tanstack/react-query`) + Axios (cache, invalidation automatique après ajout d'une transaction, gestion du token JWT)
 * **État client global :** Zustand (budget actif Perso/Commun, période mensuelle sélectionnée, thème)
 * **Icônes & Visualisations :** Lucide React (icônes UI) + Recharts (graphiques Donut et comparatifs prévu vs réel pour l'onglet Analyses)
@@ -82,9 +82,11 @@ Eparnio/
 │       │   ├── remainingToLive.service.ts  # Recalcul temps réel du "Reste à vivre / Reste à dépenser"
 │       │   ├── periodRollover.service.ts   # Reconduction automatique des récurrents et enveloppes
 │       │   ├── invite.service.ts           # Génération/validation d'invitations et calcul 50/50 & prorata
-│       │   └── email.service.ts            # Client SMTP natif TLS/STARTTLS (code reset gratuit Gmail)
+│       │   ├── email.service.ts            # Client SMTP natif TLS/STARTTLS (code reset gratuit Gmail)
+│       │   └── openapi.service.ts          # Génération de la spécification OpenAPI 3.1.0 depuis Zod v4
 │       ├── routes/                     # Définition des endpoints REST
 │       │   ├── index.ts                # Montage global sous /api
+│       │   ├── docs.routes.ts          # Documentation interactive Swagger UI (/api/docs) & OpenAPI JSON (/api/docs/openapi.json)
 │       │   ├── auth.routes.ts
 │       │   ├── budget.routes.ts
 │       │   ├── period.routes.ts
@@ -103,11 +105,11 @@ Eparnio/
     ├── AGENTS.md                       # Règles Mobile-First, Design System et tests frontend
     ├── package.json
     ├── tsconfig.json
-    ├── vite.config.ts                  # Proxy /api -> backend + configuration vite-plugin-pwa + Vitest
+    ├── vite.config.ts                  # Proxy /api -> backend + vite-plugin-pwa (cache fonts Google Fonts) + Vitest
     ├── vitest.config.ts                # Config Vitest & seuils de couverture v8 frontend
-    ├── tailwind.config.js              # Design tokens Eparnio (couleurs, polices, ombres)
+    ├── tailwind.config.js              # Design tokens Eparnio (couleurs eparnio-*, polices sans/display, ombres)
     ├── postcss.config.js               # Configuration PostCSS / Tailwind CSS
-    ├── index.html                      # Balises viewport mobile-first & meta PWA
+    ├── index.html                      # Balises viewport-fit=cover, theme-color clair/sombre, Google Fonts & meta PWA
     ├── .env.example                    # VITE_API_URL, VITE_PORT, VITE_API_PROXY_TARGET
     ├── public/
     │   └── manifest.webmanifest        # Métadonnées d'installation PWA (nom Eparnio, thème)
@@ -170,6 +172,13 @@ Eparnio/
         │       ├── QrCodeModal.tsx             # Affichage SVG du QR Code scannable généré 100 % côté client
         │       ├── ContributionCalculatorSheet.tsx # Calculateur d'apport équitable (50/50 ou Prorata)
         │       └── MembersList.tsx             # Liste, couleurs et gestion des membres du budget
+        ├── hooks/                      # Hooks métier & orchestration (queries, mutations, actions CRUD/undo)
+        │   ├── useBudgetQueries.ts     # Requêtes TanStack Query (période, enveloppes, analytics, objectifs)
+        │   ├── useBudgetMutations.ts   # Façade des mutations par domaine (hooks/mutations/*)
+        │   ├── useBudgetActions.ts     # Handlers CRUD, pointage avec undo et équilibrage Base Zéro
+        │   ├── useAppModalsProps.ts    # Assemblage typé des props de AppModalsHost
+        │   ├── useInviteDeepLink.ts    # Parsing ?invite= et ouverture automatique de la modale de jonction
+        │   └── useAppThemeSync.ts      # Synchronisation thème clair/sombre et langue i18n
         ├── i18n/                       # Moteur i18n React réactif (0 dépendance, lazy-loading EN)
         │   ├── index.ts                # Hooks useTranslation, translate, changeLanguage, getIntlLocale
         │   └── enResources.ts          # Chargement dynamique à la demande du dictionnaire anglais

@@ -9,7 +9,11 @@ import { toSavingsGoalResponse } from '../models/SavingsGoal.model';
 import { toTransactionResponse, TransactionModel } from '../models/Transaction.model';
 import { assertPeriodAccess } from '../services/budgetAccess.service';
 import { computeBalanceReconciliation, importTransactionsBatch } from '../services/csvImport.service';
-import { recalculateEnvelopeAndPeriod } from '../services/remainingToLive.service';
+import {
+  recalculateEnvelopeAndPeriod,
+  recalculateEnvelopeOnly,
+  recalculateEnvelopesAndPeriod
+} from '../services/remainingToLive.service';
 import {
   findPeriodTransactions,
   resolveValidPaidByMemberId
@@ -19,6 +23,19 @@ import { roundCurrency } from '../services/zeroBasedBudget.service';
 const objectIdSchema = z
   .string()
   .refine((value) => Types.ObjectId.isValid(value), 'Identifiant invalide');
+
+/**
+ * Normalise la liste des tags d'une transaction (retrait des `#`, minuscules, espaces -> tirets, déduplication, max 5).
+ */
+export function normalizeTags(tags: string[]): string[] {
+  return Array.from(
+    new Set(
+      tags
+        .map((t) => t.trim().replace(/^#+/, '').trim().toLowerCase().replace(/\s+/g, '-'))
+        .filter(Boolean)
+    )
+  ).slice(0, 5);
+}
 
 const transactionTypeEnum = z.enum(['expense', 'income', 'transfer']);
 
@@ -147,17 +164,7 @@ export async function createTransaction(
       label: payload.label,
       date: payload.date ?? new Date(),
       ...(payload.notes ? { notes: payload.notes } : {}),
-      ...(payload.tags
-        ? {
-            tags: Array.from(
-              new Set(
-                payload.tags
-                  .map((t) => t.replace(/^#+/, '').trim().toLowerCase().replace(/\s+/g, '-'))
-                  .filter(Boolean)
-              )
-            ).slice(0, 5)
-          }
-        : {})
+      ...(payload.tags ? { tags: normalizeTags(payload.tags) } : {})
     });
 
     const {
@@ -232,13 +239,7 @@ export async function updateTransaction(
       transaction.notes = payload.notes ? payload.notes : undefined;
     }
     if (payload.tags !== undefined) {
-      transaction.tags = Array.from(
-        new Set(
-          payload.tags
-            .map((t) => t.trim().toLowerCase().replace(/^#+/, ''))
-            .filter(Boolean)
-        )
-      ).slice(0, 5);
+      transaction.tags = normalizeTags(payload.tags);
     }
     if (payload.paidByUserId !== undefined) {
       transaction.paidByUserId = resolveValidPaidByMemberId(
@@ -251,7 +252,7 @@ export async function updateTransaction(
     await transaction.save();
 
     if (targetEnvelopeId !== previousEnvelopeId) {
-      await recalculateEnvelopeAndPeriod(previousEnvelopeId, period._id);
+      await recalculateEnvelopeOnly(previousEnvelopeId, period._id);
     }
 
     const {
@@ -396,13 +397,12 @@ export async function deleteTransaction(
       );
       await TransactionModel.deleteMany({ budgetPeriodId: period._id, splitGroupId });
 
-      let latestPeriod = period;
-      const updatedEnvelopes: ReturnType<typeof toEnvelopeResponse>[] = [];
-      for (const envId of touchedEnvelopeIds) {
-        const result = await recalculateEnvelopeAndPeriod(new Types.ObjectId(envId), period._id);
-        updatedEnvelopes.push(toEnvelopeResponse(result.envelope));
-        latestPeriod = result.period;
-      }
+      const { envelopes: recalculatedEnvelopes, period: latestPeriod } =
+        await recalculateEnvelopesAndPeriod(
+          touchedEnvelopeIds.map((envId) => new Types.ObjectId(envId)),
+          period._id
+        );
+      const updatedEnvelopes = recalculatedEnvelopes.map((env) => toEnvelopeResponse(env));
 
       res.status(200).json({
         status: 'ok',
@@ -577,32 +577,32 @@ export async function splitTransaction(
 
     const splitGroupId = new Types.ObjectId().toString();
     const txDate = body.date ?? new Date();
-    const createdTransactions: ReturnType<typeof toTransactionResponse>[] = [];
+    const authorObjectId = new Types.ObjectId(req.user!.id);
+    const paidByObjectId = new Types.ObjectId(paidByUserId);
 
-    for (const part of body.parts) {
-      const created = await TransactionModel.create({
+    const createdDocs = await TransactionModel.insertMany(
+      body.parts.map((part) => ({
         budgetId: budget._id,
         budgetPeriodId: period._id,
         envelopeId: new Types.ObjectId(part.envelopeId),
-        authorId: new Types.ObjectId(req.user!.id),
-        paidByUserId: new Types.ObjectId(paidByUserId),
-        type: 'expense',
+        authorId: authorObjectId,
+        paidByUserId: paidByObjectId,
+        type: 'expense' as const,
         amount: roundCurrency(part.amount),
         label: body.label.trim(),
         date: txDate,
         ...(body.notes ? { notes: body.notes.trim() } : {}),
         splitGroupId
-      });
-      createdTransactions.push(toTransactionResponse(created));
-    }
+      }))
+    );
+    const createdTransactions = createdDocs.map((doc) => toTransactionResponse(doc));
 
-    let latestPeriod = period;
-    const updatedEnvelopes: ReturnType<typeof toEnvelopeResponse>[] = [];
-    for (const envId of uniqueEnvelopeIds) {
-      const result = await recalculateEnvelopeAndPeriod(new Types.ObjectId(envId), period._id);
-      updatedEnvelopes.push(toEnvelopeResponse(result.envelope));
-      latestPeriod = result.period;
-    }
+    const { envelopes: recalculatedEnvelopes, period: latestPeriod } =
+      await recalculateEnvelopesAndPeriod(
+        uniqueEnvelopeIds.map((envId) => new Types.ObjectId(envId)),
+        period._id
+      );
+    const updatedEnvelopes = recalculatedEnvelopes.map((env) => toEnvelopeResponse(env));
 
     res.status(201).json({
       status: 'ok',

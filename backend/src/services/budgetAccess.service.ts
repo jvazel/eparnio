@@ -20,6 +20,10 @@ export async function assertBudgetAccess(
   userId: string | undefined,
   options: { requireWrite?: boolean } = {}
 ): Promise<BudgetAccessResult> {
+  if (!Types.ObjectId.isValid(budgetId.toString())) {
+    throw new AppError('Identifiant d’espace budgétaire invalide', 400);
+  }
+
   const budget = await BudgetModel.findById(budgetId);
   if (!budget) {
     throw new AppError('Espace budgétaire introuvable', 404);

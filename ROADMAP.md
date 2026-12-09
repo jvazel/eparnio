@@ -3270,3 +3270,96 @@
 
 - [x] **1. Durcissement de `Content-Security-Policy` (`frontend/vercel.json`) :**
   * Remplacer `connect-src 'self' https:;` par une liste blanche explicite (`'self'`, domaine API Render `https://*.onrender.com`, et endpoints de mise à jour/push nécessaires) au lieu d'autoriser tout domaine `https:` arbitraire.
+
+
+---
+
+## Étape 152 : Polish Typographique, Safe-Area PWA, Design Tokens & Découpage Modulaire (`App.tsx` / `BudgetTab.tsx`)
+
+> **Objectif :** Finaliser l'identité visuelle (polices réellement chargées et cachées hors-ligne, encoches iOS/Android, tokens `eparnio-*` et contrastes WCAG AA) et alléger l'orchestration frontend en extrayant les actions CRUD/undo hors de `App.tsx` et en regroupant les props de `BudgetTab.tsx`.
+
+- [x] **1. Chargement & cache PWA des polices (`frontend/index.html`, `frontend/tailwind.config.js`, `frontend/src/index.css`, `frontend/vite.config.ts`) :**
+  * Charger **Inter** (`400`–`800`) et **Plus Jakarta Sans** (`600`–`800`) via Google Fonts (`preconnect` + `display=swap`).
+  * Ajouter le token `font-display` (`Plus Jakarta Sans`) appliqué aux titres (`h1`, `h2`, `.eparnio-section-title`).
+  * Ajouter les règles Workbox `runtimeCaching` (`StaleWhileRevalidate` / `CacheFirst`) pour les polices afin d'assurer le rendu hors-ligne.
+- [x] **2. Intégration PWA, Safe-Area, Tokens & Contrastes (`frontend/index.html`, `frontend/src/index.css`, `TopHeader.tsx`, `MobileShell.tsx`, `BottomNav.tsx`, `PeriodSelector.tsx`, `QuickAddButton.tsx`, `Button.tsx`, `IncomeList.tsx`) :**
+  * Ajouter `viewport-fit=cover`, les balises `<meta name="theme-color">` adaptatives (clair `#7C3AED` / sombre `#0F172A`), la classe `.pt-safe` et `pt-[max(1rem,env(safe-area-inset-top))]` sur `TopHeader`.
+  * Remplacer les couleurs hexadécimales codées en dur par les tokens Tailwind (`eparnio-bg`, `eparnio-violet`, `eparnio-avatar`, `eparnio-blue`) et renforcer le contraste du sous-titre d'état vide dans `IncomeList.tsx`.
+- [x] **3. Découpage Modulaire & Complétude i18n (`frontend/src/hooks/useBudgetActions.ts`, `frontend/src/App.tsx`, `frontend/src/features/tabs/BudgetTab.tsx`, `frontend/src/locales/fr.ts`, `frontend/src/locales/en.ts`, `IncomeList.tsx`) :**
+  * Extraire les handlers CRUD, le pointage avec annulation (undo) et l'équilibrage Base Zéro de `App.tsx` vers `useBudgetActions.ts`.
+  * Regrouper les 45+ props à plat de `BudgetTab.tsx` en 5 objets métier (`view`, `context`, `insights`, `modals`, `actions`) et dédupliquer `EMPTY_SUMMARY` depuis `useBudgetQueries.ts`.
+  * Migrer vers `useTranslation` (FR/EN) les chaînes codées en dur (`TAB_CONFIG`, toasts d'annulation/dépassement, erreurs de chargement de période et CTA d'état vide dans `IncomeList.tsx`).
+
+
+---
+
+## Étape 153 : Documentation OpenAPI 3.1.0 & Swagger UI Générée depuis Zod v4
+
+> **Objectif :** Exposer un contrat d'API OpenAPI 3.1.0 vivant et une interface Swagger UI générés automatiquement depuis les schémas Zod v4 existants (0 dépendance supplémentaire), afin de faciliter le développement du client Web, de l'app Android Capacitor et d'éventuels clients externes.
+
+- [x] **1. Générateur OpenAPI 3.1.0 (`backend/src/services/openapi.service.ts`) :**
+  * Convertir les schémas Zod v4 existants (`registerSchema`, `loginSchema`, `createBudgetSchema`, `allocationTargetSchema`, `createEnvelopeBodySchema`, `createTransactionBodySchema`, `updateTransactionBodySchema`, `createWithdrawalBodySchema`, `applyAutoBalanceBodySchema`, `applyBudgetTemplateBodySchema`) via `z.toJSONSchema(...)`.
+  * Exposer les schémas de sécurité (`bearerAuth` JWT + `cookieAuth` HttpOnly) et les endpoints principaux groupés par domaines.
+- [x] **2. Routes de documentation (`backend/src/routes/docs.routes.ts`, `backend/src/routes/index.ts`) :**
+  * Exposer `GET /api/docs/openapi.json` (spécification OpenAPI 3.1.0 JSON) et `GET /api/docs` (interface Swagger UI avec CSP dédiée).
+- [x] **3. Tests de Non-Régression (`backend/src/__tests__/openapi.test.ts`) :**
+  * Vérifier la génération des schémas OpenAPI 3.1.0 et la disponibilité HTTP de `/api/docs/openapi.json` et `/api/docs`.
+
+
+---
+
+## Étape 154 : Fiabilisation Backend — Suppression en Cascade Complète, Gestion `CastError`, Graceful Shutdown & Garde Prod
+
+> **Objectif :** Éliminer les documents orphelins lors de la suppression d'un budget, éviter toute `500` sur identifiant malformé, assurer un arrêt propre HTTP/SSE/MongoDB et restreindre l'endpoint de debug hors production.
+
+- [x] **1. Suppression en cascade complète (`backend/src/controllers/budget.controller.ts`) :**
+  * Compléter `deleteBudget` pour supprimer également `AssetAccountModel`, `BudgetTemplateModel`, `PayeeRuleModel` et `BudgetActivityModel` en parallèle via `Promise.all(...)`.
+- [x] **2. Validation `ObjectId` & `CastError` → `400` (`budgetAccess.service.ts`, `budget.routes.ts`, `error.middleware.ts`) :**
+  * Vérifier `Types.ObjectId.isValid(budgetId)` dans `assertBudgetAccess`.
+  * Ajouter la validation Zod `params` sur les routes `/trends`, `/weekly-digest`, `/wrapped`, `/net-worth`, `/checking-balance`, `/assets*` et `/tags/:tag/analytics` (et retirer les `requireAuth` redondants).
+  * Mapper `CastError` Mongoose en HTTP `400` dans `errorHandler` en défense en profondeur.
+- [x] **3. Graceful Shutdown (`backend/src/server.ts`, `backend/src/services/realtime.service.ts`) :**
+  * Ajouter `closeAllRealtimeClients()` et écouter `SIGTERM`/`SIGINT` pour fermer les flux SSE, le serveur HTTP et `disconnectDB()` proprement (avec timeout de sécurité de 10 s).
+- [x] **4. Protection de l'endpoint de debug (`backend/src/routes/index.ts`) :**
+  * Restreindre `POST /api/health/echo` à `env.NODE_ENV !== 'production'`.
+
+
+---
+
+## Étape 155 : Découpage Complet de `App.tsx` (1 285 → 318 lignes) & Nettoyage Dépendances
+
+> **Objectif :** Ramener `frontend/src/App.tsx` à un orchestrateur concis et lisible en extrayant les sous-vues, la bannière prioritaire, les hooks de cycle de vie et le câblage des modales, et supprimer la dépendance inutilisée `react-router-dom`.
+
+- [x] **1. Nettoyage dépendances (`frontend/package.json`) :**
+  * Supprimer `react-router-dom` (non utilisé, navigation gérée par état).
+- [x] **2. Extraction des hooks transverses (`useInviteDeepLink.ts`, `useAppThemeSync.ts`, `useAppModalsProps.ts`) :**
+  * Déplacer le parsing `?invite=` / `sessionStorage` vers `useInviteDeepLink.ts`.
+  * Déplacer la synchronisation thème (`dark`, `colorScheme`, `dataset.theme`) et langue (`changeLanguage`) vers `useAppThemeSync.ts`.
+  * Déplacer l'assemblage des props de `AppModalsHost` vers `useAppModalsProps.ts`.
+- [x] **3. Extraction des composants d'orchestration (`AppStatusBanner.tsx`, `AppTabContent.tsx`, `EnvelopeDetailContainer.tsx`) :**
+  * Isoler la bannière prioritaire (`OfflineBanner` / période clôturée / checklist / PWA), le rendu des 5 onglets et la vue détail d'enveloppe dans `frontend/src/features/app/`.
+
+
+---
+
+## Étape 156 : Optimisations Backend (Index, N+1, Cache Auth, Transactions) & Frontend (Lecture Hors-Ligne IndexedDB, i18n, Contexte)
+
+> **Objectif :** Renforcer les performances et l'intégrité des données côté backend, offrir une vraie lecture hors-ligne PWA (y compris au démarrage à froid) via IndexedDB, compléter l'i18n FR/EN et réduire le prop-drilling dans `App.tsx`.
+
+- [x] **1. Performances & Intégrité Backend (`Envelope.model.ts`, `remainingToLive.service.ts`, `transaction.controller.ts`, `auth.middleware.ts`, `auth.controller.ts`, `dbTransaction.ts`, `budget.controller.ts`) :**
+  * Ajouter les index MongoDB manquants sur `EnvelopeModel` : `{ budgetId: 1, pillar: 1, linkedGoalId: 1 }` et `{ previousEnvelopeId: 1 }` (`sparse: true`).
+  * Éliminer les recalculs N+1 dans `splitTransaction` (`insertMany`), `deleteTransaction` (`scope === 'group'`) et `updateTransaction` (changement d'enveloppe) via `recalculateEnvelopeOnly` et `recalculateEnvelopesAndPeriod`.
+  * Unifier la normalisation des tags via un helper unique `normalizeTags` (création et mise à jour).
+  * Ajouter un cache mémoire LRU/TTL (`45 s`, max `2 000` entrées) pour `tokenVersion` dans `auth.middleware.ts`, avec invalidation immédiate (`invalidateTokenVersionCache`) lors du changement de mot de passe et de la suppression de compte.
+  * Introduire `withOptionalTransaction` (`backend/src/utils/dbTransaction.ts`) utilisant `session.withTransaction` en Replica Set / Atlas avec repli transparent sur MongoDB standalone, et l'appliquer à la suppression en cascade dans `deleteBudget`.
+- [x] **2. Complétude i18n FR/EN, Design Tokens & Polish UI (`PastelEnvelopeCard.tsx`, `BottomNav.tsx`, `RingGauge.tsx`, `tailwind.config.js`, `designTokens.ts`, `locales/fr.ts`, `locales/en.ts`) :**
+  * Remplacer les libellés français codés en dur (`Dépassée`, `Presque vide`, `reportés`, `Combler`, `Ouvrir l’enveloppe ...`, `Navigation principale`) par des clés `useTranslation` FR/EN.
+  * Ajouter un espacement `pr-8` sur le titre de `PastelEnvelopeCard` lorsque le bouton `+` rapide est affiché afin d'éviter tout chevauchement sur petit écran.
+  * Centraliser les tokens de couleurs sémantiques (`surface`, `info`, `success`, `warning`, `danger`, `track`) dans `tailwind.config.js` et leur miroir TypeScript `frontend/src/styles/designTokens.ts` (`EPARNIO_COLORS`), consommés par `RingGauge` et `PastelEnvelopeCard`.
+- [x] **3. Vrai Mode Lecture Hors-Ligne PWA & Démarrage à Froid (`queryCachePersister.ts`, `main.tsx`, `useAuthStore.ts`, `App.tsx`) :**
+  * Créer un persister IndexedDB sans dépendance (`frontend/src/lib/queryCachePersister.ts`) hydratant React Query au démarrage (TTL 7 jours) et persistant les requêtes réussies avec debounce (`500 ms`), purgé automatiquement à la déconnexion (`clearSession`).
+  * Configurer `networkMode: 'offlineFirst'` et `gcTime: 24h` dans `main.tsx`.
+  * Autoriser l'accès en lecture au cache hydraté lors d'un démarrage à froid 100 % hors-ligne (`isOfflineCachedSession` dans `App.tsx`), avec reconnexion silencieuse automatique (`POST /api/auth/refresh`) dès le retour du réseau.
+- [x] **4. Réduction du prop-drilling & Tests Unitaires (`BudgetActionsContext.tsx`, `App.tsx`, `AppTabContent.tsx`, `step156.unit.test.ts`, `step156.test.tsx`) :**
+  * Introduire `BudgetActionsProvider` pour fournir `actions`, `mutations`, `modals`, `exportHandlers`, `showToastMessage` et `onCoverOverspend` aux sous-arbres sans prop-drilling.
+  * Ajouter les tests unitaires dédiés (`backend/src/__tests__/step156.unit.test.ts` et `frontend/src/__tests__/step156.test.tsx`).
