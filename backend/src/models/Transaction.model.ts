@@ -1,6 +1,7 @@
 import mongoose, { type Document, Schema, type Types } from 'mongoose';
 
 export type TransactionType = 'expense' | 'income' | 'transfer';
+export type ReimbursementStatus = 'none' | 'expected' | 'partial' | 'reimbursed';
 
 export interface ITransaction extends Document {
   budgetId: Types.ObjectId;
@@ -16,6 +17,10 @@ export interface ITransaction extends Document {
   tags?: string[];
   splitGroupId?: string;
   isAnomalyDismissed?: boolean;
+  reimbursementStatus?: ReimbursementStatus;
+  reimbursementExpectedAmount?: number;
+  reimbursedAmount?: number;
+  reimbursementFrom?: string;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -34,6 +39,10 @@ export interface TransactionResponse {
   notes?: string;
   tags?: string[];
   splitGroupId?: string;
+  reimbursementStatus?: ReimbursementStatus;
+  reimbursementExpectedAmount?: number;
+  reimbursedAmount?: number;
+  reimbursementFrom?: string;
   createdAt: string;
   updatedAt: string;
 }
@@ -101,6 +110,25 @@ const transactionSchema = new Schema<ITransaction>(
     isAnomalyDismissed: {
       type: Boolean,
       default: false
+    },
+    reimbursementStatus: {
+      type: String,
+      enum: ['none', 'expected', 'partial', 'reimbursed'],
+      default: 'none'
+    },
+    reimbursementExpectedAmount: {
+      type: Number,
+      min: 0
+    },
+    reimbursedAmount: {
+      type: Number,
+      min: 0,
+      default: 0
+    },
+    reimbursementFrom: {
+      type: String,
+      trim: true,
+      maxlength: 80
     }
   },
   {
@@ -112,6 +140,7 @@ transactionSchema.index({ budgetPeriodId: 1, date: -1 });
 transactionSchema.index({ envelopeId: 1, date: -1 });
 transactionSchema.index({ budgetId: 1, date: -1 });
 transactionSchema.index({ budgetId: 1, tags: 1 });
+transactionSchema.index({ budgetId: 1, reimbursementStatus: 1 }, { sparse: true });
 
 /**
  * Sérialise une transaction Mongoose pour la réponse JSON de l'API.
@@ -131,6 +160,14 @@ export function toTransactionResponse(transaction: ITransaction): TransactionRes
     ...(transaction.notes ? { notes: transaction.notes } : {}),
     ...(transaction.tags && transaction.tags.length > 0 ? { tags: transaction.tags } : {}),
     ...(transaction.splitGroupId ? { splitGroupId: transaction.splitGroupId } : {}),
+    ...(transaction.reimbursementStatus && transaction.reimbursementStatus !== 'none'
+      ? {
+          reimbursementStatus: transaction.reimbursementStatus,
+          reimbursementExpectedAmount: transaction.reimbursementExpectedAmount ?? transaction.amount,
+          reimbursedAmount: transaction.reimbursedAmount ?? 0,
+          ...(transaction.reimbursementFrom ? { reimbursementFrom: transaction.reimbursementFrom } : {})
+        }
+      : {}),
     createdAt: transaction.createdAt.toISOString(),
     updatedAt: transaction.updatedAt.toISOString()
   };

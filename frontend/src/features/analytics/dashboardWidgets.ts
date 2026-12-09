@@ -167,6 +167,14 @@ export const DASHBOARD_WIDGET_REGISTRY: readonly DashboardWidgetDefinition[] = [
     defaultVisibleInEssential: false
   },
   {
+    id: 'reimbursements',
+    label: 'Remboursements en attente',
+    description: 'Suivi des dépenses avancées et recrédit d’enveloppe en 1 tap',
+    category: 'pilotage',
+    section: 'health',
+    defaultVisibleInEssential: false
+  },
+  {
     id: 'export_actions',
     label: 'Export & sauvegarde',
     description: 'Export CSV, PDF et sauvegarde JSON',

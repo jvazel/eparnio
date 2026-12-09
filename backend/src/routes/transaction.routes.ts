@@ -11,6 +11,8 @@ import {
   listTransactionsQuerySchema,
   reconcileBalanceBodySchema,
   reconcilePeriodBalance,
+  reimburseTransaction,
+  reimburseTransactionBodySchema,
   splitTransaction,
   splitTransactionBodySchema,
   transactionItemParamsSchema,
@@ -77,6 +79,12 @@ transactionRouter.patch(
   '/:id/dismiss-anomaly',
   validate({ params: transactionItemParamsSchema }),
   dismissTransactionAnomaly
+);
+transactionRouter.post(
+  '/:id/reimburse',
+  requireOpenPeriod,
+  validate({ params: transactionItemParamsSchema, body: reimburseTransactionBodySchema }),
+  reimburseTransaction
 );
 
 export { transactionRouter };

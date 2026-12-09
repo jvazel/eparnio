@@ -8,6 +8,8 @@ import {
   searchBudgetItems
 } from '../../services/search.service';
 import { formatCurrency } from '../../utils/format';
+import { filterQuickActions, type QuickPaletteAction } from './search/quickActions';
+import { QuickActionsSection } from './search/QuickActionsSection';
 import { SearchResultsList } from './search/SearchResultsList';
 import {
   clearRecentSearches,
@@ -26,6 +28,7 @@ export interface GlobalSearchModalProps {
   budgetId: string;
   isSharedBudget?: boolean;
   members?: SearchBudgetMember[];
+  quickActions?: QuickPaletteAction[];
   onClose: () => void;
   onSelectResult: (item: GlobalSearchItem) => void;
 }
@@ -35,6 +38,7 @@ export function GlobalSearchModal({
   budgetId,
   isSharedBudget = false,
   members = [],
+  quickActions = [],
   onClose,
   onSelectResult
 }: GlobalSearchModalProps) {
@@ -55,6 +59,7 @@ export function GlobalSearchModal({
   const [isLoading, setIsLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [recentSearches, setRecentSearches] = useState<string[]>([]);
+  const [highlightedActionIndex, setHighlightedActionIndex] = useState(-1);
   const inputRef = useRef<HTMLInputElement | null>(null);
 
   const activeFilterCount =
@@ -101,11 +106,63 @@ export function GlobalSearchModal({
     if (!isOpen) return;
     setRecentSearches(readRecentSearches(budgetId));
     setErrorMessage(null);
+    setHighlightedActionIndex(-1);
     const timer = window.setTimeout(() => {
       inputRef.current?.focus();
     }, 50);
     return () => window.clearTimeout(timer);
   }, [isOpen, budgetId]);
+
+  const idleQuickActions = useMemo(
+    () => filterQuickActions(quickActions, '', 6),
+    [quickActions]
+  );
+
+  const matchedQuickActions = useMemo(() => {
+    if (hasAdvancedFilter || !query.trim()) {
+      return [];
+    }
+    return filterQuickActions(quickActions, query, 4);
+  }, [quickActions, query, hasAdvancedFilter]);
+
+  useEffect(() => {
+    setHighlightedActionIndex(-1);
+  }, [query, isOpen]);
+
+  const handleRunQuickAction = (action: QuickPaletteAction) => {
+    onClose();
+    action.onRun();
+  };
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        onClose();
+        return;
+      }
+      const activeList = query.trim() ? matchedQuickActions : idleQuickActions;
+      if (activeList.length === 0) return;
+
+      if (event.key === 'ArrowDown') {
+        event.preventDefault();
+        setHighlightedActionIndex((prev) => (prev + 1) % activeList.length);
+      } else if (event.key === 'ArrowUp') {
+        event.preventDefault();
+        setHighlightedActionIndex((prev) => (prev <= 0 ? activeList.length - 1 : prev - 1));
+      } else if (event.key === 'Enter' && highlightedActionIndex >= 0) {
+        const selected = activeList[highlightedActionIndex];
+        if (selected) {
+          event.preventDefault();
+          onClose();
+          selected.onRun();
+        }
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isOpen, onClose, query, matchedQuickActions, idleQuickActions, highlightedActionIndex]);
 
   useEffect(() => {
     setQuery('');
@@ -539,8 +596,18 @@ export function GlobalSearchModal({
               ))}
             </div>
           ) : isIdle ? (
-            /* Hub d'exploration initial */
+            /* Hub d'exploration initial + Actions rapides */
             <div className="space-y-5">
+              {idleQuickActions.length > 0 ? (
+                <QuickActionsSection
+                  heading={t('searchQuickActionsHeading')}
+                  actions={idleQuickActions}
+                  activeIndex={highlightedActionIndex}
+                  compact
+                  onSelectAction={handleRunQuickAction}
+                />
+              ) : null}
+
               <div>
                 <p className="mb-2.5 px-1 text-xs font-bold uppercase tracking-wide text-slate-400">
                   {isEn ? 'Quick explore' : 'Explorer en 1 tap'}
@@ -657,16 +724,34 @@ export function GlobalSearchModal({
               ) : null}
             </div>
           ) : groupedResults.length === 0 ? (
-            <div className="rounded-2xl bg-white p-6 text-center shadow-card dark:bg-slate-900">
-              <p className="text-sm font-medium text-slate-700 dark:text-slate-200">
-                {t('searchNoResultsTitle')}
-              </p>
-              <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-                {t('searchNoResultsDesc')}
-              </p>
-            </div>
+            matchedQuickActions.length > 0 ? (
+              <QuickActionsSection
+                heading={t('searchMatchingActionsHeading')}
+                actions={matchedQuickActions}
+                activeIndex={highlightedActionIndex}
+                onSelectAction={handleRunQuickAction}
+              />
+            ) : (
+              <div className="rounded-2xl bg-white p-6 text-center shadow-card dark:bg-slate-900">
+                <p className="text-sm font-medium text-slate-700 dark:text-slate-200">
+                  {t('searchNoResultsTitle')}
+                </p>
+                <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+                  {t('searchNoResultsDesc')}
+                </p>
+              </div>
+            )
           ) : (
             <>
+              {matchedQuickActions.length > 0 ? (
+                <QuickActionsSection
+                  heading={t('searchMatchingActionsHeading')}
+                  actions={matchedQuickActions}
+                  activeIndex={highlightedActionIndex}
+                  onSelectAction={handleRunQuickAction}
+                />
+              ) : null}
+
               {/* Carte synthèse + tri + filtre membre */}
               {effectiveSummary && effectiveSummary.count > 0 && (
                 <div className="space-y-2.5 rounded-2xl border border-violet-200/80 bg-white p-3.5 shadow-card dark:border-violet-800/50 dark:bg-slate-900">

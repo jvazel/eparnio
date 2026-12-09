@@ -1,4 +1,8 @@
+import { RefreshCw } from 'lucide-react';
 import type { ReactNode } from 'react';
+import { usePullToRefresh } from '../../hooks/usePullToRefresh';
+import { useTranslation } from '../../i18n';
+import type { NavBadgesMap } from '../../utils/navBadges';
 import { PillarInfoPopover } from '../ui/PillarInfoPopover';
 import { BottomNav, type TabId } from './BottomNav';
 import { PeriodSelector } from './PeriodSelector';
@@ -31,6 +35,8 @@ export interface MobileShellProps {
   onActivityClick?: () => void;
   hasUnreadActivity?: boolean;
   onBudgetSwitcherClick?: () => void;
+  navBadges?: NavBadgesMap;
+  onRefresh?: () => Promise<void> | void;
   children: ReactNode;
 }
 
@@ -63,12 +69,48 @@ export function MobileShell({
   onActivityClick,
   hasUnreadActivity,
   onBudgetSwitcherClick,
+  navBadges,
+  onRefresh,
   children
 }: MobileShellProps) {
+  const { t } = useTranslation('common');
   const showFab = activeTab !== 'budget' && Boolean(onQuickAdd);
+  const { pullDistance, isPulling, isRefreshing, isReadyToRefresh, handlers } = usePullToRefresh({
+    onRefresh
+  });
 
   return (
-    <div className="relative mx-auto min-h-dvh w-full max-w-md bg-eparnio-bg pb-28 shadow-xl dark:bg-slate-950">
+    <div
+      {...handlers}
+      className="relative mx-auto min-h-dvh w-full max-w-md overscroll-y-contain bg-eparnio-bg pb-28 shadow-xl dark:bg-slate-950"
+    >
+      {isPulling || isRefreshing ? (
+        <div
+          role="status"
+          aria-live="polite"
+          style={{ height: `${Math.round(pullDistance)}px` }}
+          className="flex items-center justify-center overflow-hidden transition-[height] duration-150"
+        >
+          <div className="inline-flex items-center gap-1.5 rounded-full bg-white/95 px-3 py-1 text-[11px] font-semibold text-eparnio-violet shadow-card dark:bg-slate-800 dark:text-violet-300">
+            <RefreshCw
+              className={`h-3.5 w-3.5 transition-transform ${isRefreshing ? 'animate-spin' : ''}`}
+              style={
+                !isRefreshing
+                  ? { transform: `rotate(${Math.min(Math.round(pullDistance * 3), 240)}deg)` }
+                  : undefined
+              }
+              aria-hidden="true"
+            />
+            <span>
+              {isRefreshing
+                ? t('pwa.refreshing')
+                : isReadyToRefresh
+                  ? t('pwa.releaseToRefresh')
+                  : t('pwa.pullToRefresh')}
+            </span>
+          </div>
+        </div>
+      ) : null}
       <TopHeader
         firstName={firstName}
         avatarEmoji={avatarEmoji}
@@ -110,7 +152,7 @@ export function MobileShell({
         menuActions={fabMenuActions}
       />
 
-      <BottomNav activeTab={activeTab} onChange={onTabChange} />
+      <BottomNav activeTab={activeTab} onChange={onTabChange} badges={navBadges} />
     </div>
   );
 }

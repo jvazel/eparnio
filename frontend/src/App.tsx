@@ -1,4 +1,5 @@
-import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import type { TabId } from './components/layout/BottomNav';
 import { MobileShell } from './components/layout/MobileShell';
 import { BudgetActionsProvider } from './contexts/BudgetActionsContext';
@@ -27,6 +28,7 @@ import { attemptSilentRefresh } from './services/api';
 import { useBudgetStore } from './store/useBudgetStore';
 import type { BudgetSubViewId, EnvelopeItem } from './types/budget.types';
 import { formatMonthLabel } from './utils/format';
+import { computeNavBadges } from './utils/navBadges';
 import {
   computeGettingStartedChecklist,
   loadProgressiveDisclosureState
@@ -41,6 +43,7 @@ const OnboardingWizard = lazy(() =>
 );
 
 export function App() {
+  const queryClient = useQueryClient();
   const { t: tCommon } = useTranslation('common');
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
   const user = useAuthStore((state) => state.user);
@@ -66,7 +69,7 @@ export function App() {
   });
 
   const { isPrivacyMode, togglePrivacyMode } = usePrivacyMode();
-  const { isOnline, pendingCount } = useOfflineSync();
+  const { isOnline, pendingCount, conflictCount } = useOfflineSync();
   const {
     toast: actionToast,
     showMessage: showToastMessage,
@@ -203,12 +206,27 @@ export function App() {
     addTitle: tCommon(`tabs.${activeTab}.addTitle`)
   };
 
+  // Raccourci clavier global ⌘K / Ctrl+K pour ouvrir/fermer la palette de recherche et d'actions
+  useEffect(() => {
+    if (!canLoadApp) return;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
+        event.preventDefault();
+        modals.setIsSearchOpen((prev) => !prev);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [canLoadApp, modals]);
+
   const modalsHostProps = useAppModalsProps({
     user,
     activeBudgetId,
     setActiveBudgetId,
     setActiveTab,
+    setBudgetSubView,
     setReferenceDate,
+    exportHandlers,
     periodLabel,
     defaultEntryDate,
     placeholderTitle: currentConfig.addTitle,
@@ -239,6 +257,25 @@ export function App() {
     }),
     [actions, mutations, modals, exportHandlers, showToastMessage]
   );
+
+  const navBadges = useMemo(
+    () =>
+      computeNavBadges({
+        fixedCharges: queries.envelopes.filter((env) => env.pillar === 'fixed_charge'),
+        variableEnvelopes: queries.variableEnvelopes
+      }),
+    [queries.envelopes, queries.variableEnvelopes]
+  );
+
+  const handlePullRefresh = useCallback(async () => {
+    await Promise.all([
+      queryClient.invalidateQueries({ queryKey: ['period'] }),
+      queryClient.invalidateQueries({ queryKey: ['envelopes'] }),
+      queryClient.invalidateQueries({ queryKey: ['transactions'] }),
+      queryClient.invalidateQueries({ queryKey: ['goals'] }),
+      queryClient.invalidateQueries({ queryKey: ['analytics'] })
+    ]);
+  }, [queryClient]);
 
   const authSplashFallback = (
     <div
@@ -371,10 +408,13 @@ export function App() {
           onActivityClick={activity.isSharedBudgetActive ? activity.handleOpenActivity : undefined}
           hasUnreadActivity={activity.hasUnreadActivity}
           onBudgetSwitcherClick={() => modals.setIsSwitcherOpen(true)}
+          navBadges={navBadges}
+          onRefresh={handlePullRefresh}
         >
           <AppStatusBanner
             isOnline={isOnline}
             pendingCount={pendingCount}
+            conflictCount={conflictCount}
             activeBudget={queries.activeBudget}
             activePeriod={queries.activePeriod}
             isPeriodLoading={queries.periodQuery.isLoading}

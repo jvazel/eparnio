@@ -3363,3 +3363,104 @@
 - [x] **4. Réduction du prop-drilling & Tests Unitaires (`BudgetActionsContext.tsx`, `App.tsx`, `AppTabContent.tsx`, `step156.unit.test.ts`, `step156.test.tsx`) :**
   * Introduire `BudgetActionsProvider` pour fournir `actions`, `mutations`, `modals`, `exportHandlers`, `showToastMessage` et `onCoverOverspend` aux sous-arbres sans prop-drilling.
   * Ajouter les tests unitaires dédiés (`backend/src/__tests__/step156.unit.test.ts` et `frontend/src/__tests__/step156.test.tsx`).
+
+
+---
+
+## Étape 157 : Synchronisation Hors-Ligne Robuste (Offline Write Queue, Gestion des Conflits & Tiroir UI)
+
+> **Objectif :** Compléter la lecture hors-ligne à froid (Étape 156) par une file d'écriture hors-ligne résiliente : aucune action bloquante (pas de head-of-line blocking), aucun doublon à la reconnexion, isolation par utilisateur, synchronisation déclenchée après restauration du JWT et interface claire permettant d'inspecter, réessayer ou supprimer les actions en attente ou en conflit.
+
+- [x] **1. Enrichissement de la File d'Attente & Réactivité (`frontend/src/utils/offlineQueue.ts`, `frontend/src/store/useAuthStore.ts`) :**
+  * Étendre `OfflineAction` avec les métadonnées métier et de suivi : `userId`, `label` (libellé lisible, ex. *« Dépense Courses — 42,50 € »*), `status` (`'pending' | 'conflict' | 'failed'`), `retryCount`, `lastError?: string` et `httpStatus?: number`.
+  * Ajouter `updateOfflineAction(id, patch)` et le filtrage par `userId` (`getOfflineQueue(userId?)`) pour isoler la file d'attente par compte.
+  * Émettre un événement personnalisé (`eparnio-offline-queue-change`) sur chaque mutation de la file (`enqueueOfflineAction`, `updateOfflineAction`, `removeOfflineAction`, `clearOfflineQueue`) afin de synchroniser l'UI en temps réel.
+  * Appeler `clearOfflineQueue()` dans `clearSession()` (`useAuthStore.ts`) lors de la déconnexion pour ne laisser aucune mutation financière en attente sur un appareil partagé.
+- [x] **2. Moteur de Synchronisation Résilient & Anti-Doublon (`frontend/src/hooks/useOfflineSync.ts`, `frontend/src/App.tsx`) :**
+  * Ajouter un verrou synchrone `isSyncingRef` empêchant tout rejeu concurrent de la file (ex. événement `online` simultané avec un clic manuel).
+  * Envoyer un en-tête `X-Idempotency-Key: action.id` sur les requêtes `POST` rejouées depuis la file afin d'éviter les doublons en cas de coupure réseau pendant la réponse.
+  * Isoler chaque action dans un `try/catch` individuel :
+    * **Erreur réseau / `5xx` / `429` :** conserver l'action en `pending`, incrémenter `retryCount` et interrompre le cycle courant (reprise automatique au prochain retour réseau).
+    * **Erreur métier définitive (`400`, `403`, `404`, `409`, `423` période clôturée) :** marquer l'action en `conflict` / `failed` avec `httpStatus` et `lastError`, et **poursuivre la boucle** pour synchroniser les actions suivantes valides.
+  * Déclencher automatiquement `syncQueue()` dès que `isOnline && Boolean(token) && pendingCount > 0` afin de garantir la synchronisation après restauration silencieuse du JWT (`attemptSilentRefresh`) lors d'un démarrage à froid hors-ligne.
+  * Exposer `actions`, `pendingCount`, `conflictCount`, `isSyncing`, `syncQueue`, `retryAction(id)` et `discardAction(id)` depuis `useOfflineSync`.
+- [x] **3. Visibilité UI & Tiroir de Gestion de File (`OfflineBanner.tsx`, `OfflineQueueSheet.tsx`, `AppStatusBanner.tsx`, `locales/fr.ts`, `locales/en.ts`) :**
+  * Mettre à jour `OfflineBanner` pour afficher distinctement les actions en attente (`pendingCount`) et les conflits (`conflictCount`), et rendre la bannière cliquable pour ouvrir `OfflineQueueSheet`.
+  * Créer `OfflineQueueSheet` (`BottomSheet` compatible thèmes clair/sombre et i18n FR/EN) listant :
+    * Les actions **en attente** (`⏳`) avec leur libellé, horodatage relatif et bouton global *« Synchroniser maintenant »*.
+    * Les actions **en conflit / échec** (`⚠️`) avec la raison lisible (ex. *« Période clôturée »*, *« Enveloppe introuvable »*) et 2 boutons d'action : **Réessayer** et **Supprimer**.
+  * Ajouter les clés de traduction FR/EN dédiées dans `frontend/src/locales/fr.ts` et `frontend/src/locales/en.ts`.
+- [x] **4. Tests de Non-Régression (`frontend/src/__tests__/offlineSync.test.tsx`) :**
+  * Tester l'isolation par `userId`, la purge à la déconnexion (`clearSession`) et la mise à jour réactive via `eparnio-offline-queue-change`.
+  * Tester la non-régression du head-of-line blocking : une action `409` / `423` passe en `conflict` sans bloquer la synchronisation de l'action suivante.
+  * Tester le verrou anti-concurrence (`isSyncingRef`), le déclenchement post-refresh JWT (`token` restauré) et les interactions de `OfflineQueueSheet` (réessayer / supprimer un conflit).
+  * Valider par `npm run typecheck && npm run test:coverage && npm run build`.
+
+
+---
+
+## Étape 158 : Palette de Recherche & Actions Rapides Unifiée (`GlobalSearchModal` + `⌘K`)
+
+> **Objectif :** Réduire la surcharge cognitive de l'onglet `Budget` et rendre tous les outils avancés d'Eparnio accessibles en 1 tap + 3 lettres depuis n'importe quel onglet, en enrichissant `GlobalSearchModal` d'une palette d'actions rapides filtrable localement (sans appel réseau) et pilotable au clavier (`⌘K` / `Ctrl+K`).
+
+- [x] **1. Registre & Filtrage Local des Actions Rapides (`frontend/src/features/budget/search/quickActions.ts`) :**
+  * Définir le type `QuickPaletteAction` (`id`, `title`, `description`, `keywords`, `category`: `'action' | 'tool' | 'export' | 'navigation'`, `icon`, `isAvailable`, `onRun`).
+  * Créer un moteur de filtrage instantané insensible aux accents et à la casse (`filterQuickActions(actions, query)`), couvrant les mots-clés FR/EN (ex. *« pdf »*, *« export »*, *« simu »*, *« what »*, *« clot »*, *« import »*, *« csv »*, *« 50/50 »*, *« prorata »*, *« calendrier »*, *« patrimoine »*, *« wrapped »*).
+  * Masquer automatiquement les actions non applicables au contexte (ex. *Calculateur 50/50* uniquement en budget partagé, *Clôturer le mois* masqué si la période est déjà clôturée).
+- [x] **2. Intégration dans `GlobalSearchModal` & Raccourci `⌘K` / `Ctrl+K` (`GlobalSearchModal.tsx`, `useAppModalsProps.ts`, `App.tsx`) :**
+  * À l'état vide (avant toute saisie), afficher une rangée compacte de **4 à 6 raccourcis d'actions fréquentes** au-dessus des recherches récentes.
+  * Pendant la saisie (lorsqu'aucun filtre avancé de transaction n'est actif), afficher un bloc **« Actions & Outils »** instantané (jusqu'à 4 correspondances) au-dessus des résultats `searchBudgetItems`.
+  * Ajouter un listener global `⌘K` / `Ctrl+K` dans `App.tsx` pour ouvrir/fermer la palette sur desktop/tablette, ainsi que la navigation clavier `↑` / `↓` / `Entrée` / `Échap` dans `GlobalSearchModal`.
+  * Câbler les callbacks d'actions dans `useAppModalsProps.ts` (fermeture automatique de la palette puis ouverture de l'outil ou navigation vers la vue cible).
+- [x] **3. Traductions FR/EN (`frontend/src/locales/domains/budgetToolsDomain.ts`, `locales/fr.ts`, `locales/en.ts`) :**
+  * Ajouter les libellés de section (*Actions rapides*, *Actions & Outils*), descriptions courtes et indice de raccourci `⌘K` en français et en anglais.
+- [x] **4. Tests de Non-Régression (`frontend/src/__tests__/commandPalette.test.tsx`) :**
+  * Tester `filterQuickActions` (insensibilité accents/casse, mots-clés FR/EN, filtrage contextuel budget partagé / période clôturée).
+  * Tester l'affichage des raccourcis à l'état vide, l'exécution d'une action depuis `GlobalSearchModal` (avec fermeture de la modale) et l'ouverture via `Ctrl+K` / `⌘K`.
+  * Valider par `npm run typecheck && npm run test:coverage && npm run build`.
+
+
+---
+
+## Étape 159 : Micro-Interactions Mobile-First (Pull-to-Refresh Tactile & Badges Intelligents `BottomNav`)
+
+> **Objectif :** Renforcer le ressenti natif PWA/Mobile-First avec un Pull-to-Refresh tactile (retour haptique léger, idéal en budget partagé) et des pastilles d'alerte discrètes sur la `BottomNav` signalant immédiatement un dépassement d'enveloppe ou une charge fixe à échéance imminente (≤ 48 h).
+
+- [x] **1. Hook `usePullToRefresh` & Intégration `MobileShell` (`frontend/src/hooks/usePullToRefresh.ts`, `MobileShell.tsx`, `App.tsx`) :**
+  * Créer `usePullToRefresh({ onRefresh, disabled, thresholdPx })` gérant `onTouchStart` / `onTouchMove` / `onTouchEnd` uniquement lorsque `window.scrollY <= 0`, avec amortissement élastique (`pullDistance`), déclenchement unique de `triggerHaptic('light')` au franchissement du seuil (`56 px`) et état `isRefreshing`.
+  * Afficher dans `MobileShell` une pilule de rafraîchissement centrée avec rotation proportionnelle à la traction, animée pendant le rechargement, et appliquer `overscroll-y-contain`.
+  * Câbler `onRefresh` dans `App.tsx` pour invalider les requêtes actives React Query (`period`, `envelopes`, `transactions`, `goals`, `analytics`).
+- [x] **2. Calcul Pur & Affichage des Badges `BottomNav` (`frontend/src/utils/navBadges.ts`, `BottomNav.tsx`, `MobileShell.tsx`, `App.tsx`, `locales/fr.ts`, `locales/en.ts`) :**
+  * Créer `computeNavBadges({ fixedCharges, variableEnvelopes, now })` retournant un dictionnaire `Partial<Record<TabId, 'danger' | 'warning'>>` :
+    * `enveloppes`: `'danger'` (pastille rouge) si au moins une enveloppe variable est dépassée (`spentOrPaidAmount > allocatedAmount`), sinon `'warning'` (pastille ambre) si au moins une enveloppe atteint `>= 85 %` de son plafond.
+    * `depenses`: `'warning'` (pastille ambre) si au moins une charge fixe non payée (`!isPaid`) arrive à échéance dans les prochaines **48 h** (ou est déjà échue sur la période).
+  * Afficher la pastille discrète (`h-2 w-2 rounded-full ring-2`) dans le coin supérieur droit de l'icône dans `BottomNav`, avec un `aria-label` accessible FR/EN.
+- [x] **3. Tests de Non-Régression (`frontend/src/__tests__/mobileMicroInteractions.test.tsx`) :**
+  * Tester `computeNavBadges` sur les cas limites (enveloppe normale, ≥ 85 %, dépassée, charge fixe payée vs non payée à J+1 / J+3 / échue).
+  * Tester le rendu des pastilles et attributs accessibles dans `BottomNav`.
+  * Tester le geste tactile Pull-to-Refresh dans `MobileShell` (traction sous seuil vs au-dessus du seuil déclenchant `onRefresh` et `triggerHaptic`).
+  * Valider par `npm run typecheck && npm run test:coverage && npm run build`.
+
+
+---
+
+## Étape 160 : Remboursements & Dépenses Avancées (Suivi, Recrédit Enveloppe, Widget Dashboard & Mode Discret)
+
+> **Objectif :** Permettre de marquer une dépense comme « Remboursement attendu » (frais pro, restaurant entre amis, mutuelle), suivre ce qu'on nous doit tous mois confondus et recréditer automatiquement l'enveloppe d'origine lors de l'encaissement — sans jamais fausser les revenus, sans alourdir la saisie rapide par défaut, et en respectant le mode discret ainsi que le paramétrage du dashboard.
+
+- [x] **1. Modèle & Moteur Comptable Backend (`Transaction.model.ts`, `remainingToLive.service.ts`, `transaction.controller.ts`, `transaction.routes.ts`, `budget.routes.ts`) :**
+  * Ajouter 4 champs optionnels rétro-compatibles sur `Transaction` : `reimbursementStatus` (`'none' | 'expected' | 'partial' | 'reimbursed'`, défaut `'none'`), `reimbursementExpectedAmount?: number`, `reimbursedAmount?: number` (défaut `0`), `reimbursementFrom?: string`.
+  * Indexer `{ budgetId: 1, reimbursementStatus: 1 }` (`sparse: true`) pour lister rapidement les remboursements en attente.
+  * Mettre à jour `remainingToLive.service.ts` afin que le coût net d'une dépense variable soit `Math.max(0, tx.amount - (tx.reimbursedAmount ?? 0))` : avant remboursement l'enveloppe consomme 100 % du montant avancé (reste à vivre prudent) ; à la réception, l'enveloppe d'origine et le reste à vivre sont automatiquement recrédités sans gonfler les revenus.
+  * Exposer `POST /api/periods/:periodId/transactions/:id/reimburse` (encaissement total ou partiel `{ amount }`, recalcul enveloppe + période) et `GET /api/budgets/:budgetId/reimbursements/pending` (liste multi-mois des remboursements attendus + total).
+- [x] **2. Saisie Rapide Préservée & Encaissement (`AddExpenseSheet.tsx`, `TransactionHistory.tsx`, `EnvelopeDetailPage.tsx`) :**
+  * **Ne pas afficher les champs de remboursement par défaut** dans `AddExpenseSheet` afin de préserver la saisie au pouce en < 5 secondes : les placer dans un bloc replié à la demande (*« + Remboursement attendu »* dans les options avancées, ou déplié automatiquement en édition si la dépense est déjà marquée remboursable).
+  * Afficher dans `TransactionHistory` une pastille ambre `⏳ X € attendus` (ou verte `✓ Remboursé`) respectant le **mode discret** (`isPrivacyMode`), avec action rapide **« Encaisser »** (total en 1 tap ou partiel).
+- [x] **3. Widget Dashboard Configurable, Mode Discret & Palette `⌘K` (`PendingReimbursementsCard.tsx`, `dashboardWidgets.ts`, `BudgetDashboardConfigSheet.tsx`, `BudgetTab.tsx`, `useAppModalsProps.ts`) :**
+  * Créer `PendingReimbursementsCard` listant les remboursements en attente (tous mois confondus), le total à récupérer et un bouton « Reçu » en 1 tap, avec masquage complet des montants en **mode discret** (`isPrivacyMode`).
+  * Intégrer le widget `reimbursements` dans `dashboardWidgets.ts` (`BudgetWidgetId`, `DASHBOARD_WIDGET_META`, `DASHBOARD_PRESETS` Essentiel/Avancé) et `BudgetDashboardConfigSheet.tsx` pour permettre à l'utilisateur de l'afficher, le masquer ou le réordonner.
+  * Ajouter un raccourci *« Remboursements en attente »* dans la palette `⌘K` (`useAppModalsProps.ts`) et les traductions FR/EN associées.
+- [x] **4. Tests de Non-Régression (`backend/src/__tests__/reimbursements.test.ts`, `frontend/src/__tests__/reimbursements.test.tsx`) :**
+  * **Backend :** création d'une dépense avec remboursement attendu, remboursement partiel puis total, vérification du recrédit exact de `spentOrPaidAmount` et `remainingToLive`, endpoint `/reimbursements/pending` multi-mois.
+  * **Frontend :** vérifier que les champs de remboursement sont masqués par défaut dans `AddExpenseSheet`, tester le widget `PendingReimbursementsCard` (mode normal + mode discret) et sa présence dans `BudgetDashboardConfigSheet`.
+  * Valider par `npm run typecheck && npm run test:coverage && npm run build`.

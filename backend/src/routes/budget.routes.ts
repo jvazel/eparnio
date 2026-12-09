@@ -78,6 +78,10 @@ import {
   realtimeEventsParamsSchema,
   streamBudgetEvents
 } from '../controllers/realtime.controller';
+import {
+  listPendingReimbursements,
+  pendingReimbursementsParamsSchema
+} from '../controllers/transaction.controller';
 import { requireAuth } from '../middlewares/auth.middleware';
 import { inviteJoinRateLimiter } from '../middlewares/rateLimit.middleware';
 import { validate } from '../middlewares/validate.middleware';
@@ -235,6 +239,11 @@ budgetRouter.get(
   '/:budgetId/events',
   validate({ params: realtimeEventsParamsSchema }),
   streamBudgetEvents
+);
+budgetRouter.get(
+  '/:budgetId/reimbursements/pending',
+  validate({ params: pendingReimbursementsParamsSchema }),
+  listPendingReimbursements
 );
 budgetRouter.get(
   '/:budgetId/templates',

@@ -7,7 +7,7 @@ import { toBudgetPeriodResponse } from '../models/BudgetPeriod.model';
 import { EnvelopeModel, toEnvelopeResponse } from '../models/Envelope.model';
 import { toSavingsGoalResponse } from '../models/SavingsGoal.model';
 import { toTransactionResponse, TransactionModel } from '../models/Transaction.model';
-import { assertPeriodAccess } from '../services/budgetAccess.service';
+import { assertBudgetAccess, assertPeriodAccess } from '../services/budgetAccess.service';
 import { computeBalanceReconciliation, importTransactionsBatch } from '../services/csvImport.service';
 import {
   recalculateEnvelopeAndPeriod,
@@ -38,6 +38,7 @@ export function normalizeTags(tags: string[]): string[] {
 }
 
 const transactionTypeEnum = z.enum(['expense', 'income', 'transfer']);
+const reimbursementStatusEnum = z.enum(['none', 'expected', 'partial', 'reimbursed']);
 
 export const transactionPeriodParamsSchema = z.object({
   periodId: objectIdSchema
@@ -67,7 +68,10 @@ export const createTransactionBodySchema = z.object({
   type: transactionTypeEnum.optional(),
   paidByUserId: objectIdSchema.optional(),
   notes: z.string().trim().max(300, 'Les notes ne doivent pas dépasser 300 caractères').optional(),
-  tags: z.array(z.string().trim().max(32)).max(5).optional()
+  tags: z.array(z.string().trim().max(32)).max(5).optional(),
+  reimbursementStatus: reimbursementStatusEnum.optional(),
+  reimbursementExpectedAmount: z.coerce.number().min(0).optional(),
+  reimbursementFrom: z.string().trim().max(80).optional()
 });
 
 export const updateTransactionBodySchema = z.object({
@@ -88,7 +92,18 @@ export const updateTransactionBodySchema = z.object({
     .max(300, 'Les notes ne doivent pas dépasser 300 caractères')
     .nullable()
     .optional(),
-  tags: z.array(z.string().trim().max(32)).max(5).optional()
+  tags: z.array(z.string().trim().max(32)).max(5).optional(),
+  reimbursementStatus: reimbursementStatusEnum.optional(),
+  reimbursementExpectedAmount: z.coerce.number().min(0).nullable().optional(),
+  reimbursementFrom: z.string().trim().max(80).nullable().optional()
+});
+
+export const reimburseTransactionBodySchema = z.object({
+  amount: z.coerce.number().positive('Le montant du remboursement doit être strictement positif').optional()
+});
+
+export const pendingReimbursementsParamsSchema = z.object({
+  budgetId: objectIdSchema
 });
 
 /**
@@ -164,7 +179,17 @@ export async function createTransaction(
       label: payload.label,
       date: payload.date ?? new Date(),
       ...(payload.notes ? { notes: payload.notes } : {}),
-      ...(payload.tags ? { tags: normalizeTags(payload.tags) } : {})
+      ...(payload.tags ? { tags: normalizeTags(payload.tags) } : {}),
+      ...(payload.reimbursementStatus && payload.reimbursementStatus !== 'none'
+        ? {
+            reimbursementStatus: payload.reimbursementStatus,
+            reimbursementExpectedAmount: roundCurrency(
+              payload.reimbursementExpectedAmount ?? payload.amount
+            ),
+            reimbursedAmount: 0,
+            ...(payload.reimbursementFrom ? { reimbursementFrom: payload.reimbursementFrom } : {})
+          }
+        : {})
     });
 
     const {
@@ -247,6 +272,27 @@ export async function updateTransaction(
         payload.paidByUserId,
         req.user!.id
       );
+    }
+    if (payload.reimbursementStatus !== undefined) {
+      transaction.reimbursementStatus = payload.reimbursementStatus;
+      if (payload.reimbursementStatus === 'none') {
+        transaction.reimbursementExpectedAmount = undefined;
+        transaction.reimbursedAmount = 0;
+        transaction.reimbursementFrom = undefined;
+      } else if (transaction.reimbursementExpectedAmount === undefined) {
+        transaction.reimbursementExpectedAmount = transaction.amount;
+      }
+    }
+    if (payload.reimbursementExpectedAmount !== undefined) {
+      transaction.reimbursementExpectedAmount =
+        payload.reimbursementExpectedAmount === null
+          ? undefined
+          : roundCurrency(payload.reimbursementExpectedAmount);
+    }
+    if (payload.reimbursementFrom !== undefined) {
+      transaction.reimbursementFrom = payload.reimbursementFrom
+        ? payload.reimbursementFrom
+        : undefined;
     }
 
     await transaction.save();
@@ -666,6 +712,122 @@ export async function dismissTransactionAnomaly(
       status: 'ok',
       transactionId: id,
       isAnomalyDismissed: true
+    });
+  } catch (err) {
+    next(err);
+  }
+}
+
+/**
+ * Enregistre un remboursement total ou partiel sur une transaction et recrédite son enveloppe d'origine.
+ */
+export async function reimburseTransaction(
+  req: Request,
+  res: Response,
+  next: NextFunction
+): Promise<void> {
+  try {
+    const { periodId, id } = req.params as z.infer<typeof transactionItemParamsSchema>;
+    const payload = req.body as z.infer<typeof reimburseTransactionBodySchema>;
+
+    const { period } = await assertPeriodAccess(periodId, req.user?.id, {
+      requireWrite: true
+    });
+
+    const transaction = await TransactionModel.findOne({ _id: id, budgetPeriodId: period._id });
+    if (!transaction) {
+      throw new AppError('Transaction introuvable', 404);
+    }
+
+    const expected = roundCurrency(transaction.reimbursementExpectedAmount ?? transaction.amount);
+    const alreadyReimbursed = roundCurrency(transaction.reimbursedAmount ?? 0);
+    const remainingToReimburse = Math.max(0, roundCurrency(expected - alreadyReimbursed));
+    const receivedAmount =
+      payload.amount !== undefined ? roundCurrency(payload.amount) : remainingToReimburse || expected;
+
+    const nextReimbursed = Math.min(
+      transaction.amount,
+      roundCurrency(alreadyReimbursed + receivedAmount)
+    );
+    transaction.reimbursementExpectedAmount = expected;
+    transaction.reimbursedAmount = nextReimbursed;
+    transaction.reimbursementStatus = nextReimbursed >= expected ? 'reimbursed' : 'partial';
+
+    await transaction.save();
+
+    const {
+      envelope: updatedEnvelope,
+      period: updatedPeriod,
+      goal: updatedGoal
+    } = await recalculateEnvelopeAndPeriod(transaction.envelopeId, period._id);
+
+    emitBudgetActivity({
+      budgetId: String(period.budgetId),
+      periodId: String(period._id),
+      type: 'transaction.updated',
+      actorUserId: req.user!.id,
+      actorName: '',
+      summary: `a enregistré un remboursement sur ${transaction.label} (${receivedAmount.toFixed(2).replace('.', ',')} €)`,
+      invalidateKeys: ['period', 'envelopes', 'transactions', 'analytics', 'reimbursements']
+    });
+
+    res.status(200).json({
+      status: 'ok',
+      transaction: toTransactionResponse(transaction),
+      envelope: toEnvelopeResponse(updatedEnvelope),
+      period: toBudgetPeriodResponse(updatedPeriod),
+      ...(updatedGoal ? { goal: toSavingsGoalResponse(updatedGoal) } : {})
+    });
+  } catch (err) {
+    next(err);
+  }
+}
+
+/**
+ * Liste toutes les transactions en attente de remboursement (expected / partial) sur un budget, tous mois confondus.
+ */
+export async function listPendingReimbursements(
+  req: Request,
+  res: Response,
+  next: NextFunction
+): Promise<void> {
+  try {
+    const { budgetId } = req.params as z.infer<typeof pendingReimbursementsParamsSchema>;
+    await assertBudgetAccess(budgetId, req.user?.id, { requireWrite: false });
+
+    const pendingTxs = await TransactionModel.find({
+      budgetId: new Types.ObjectId(budgetId),
+      reimbursementStatus: { $in: ['expected', 'partial'] }
+    }).sort({ date: -1 });
+
+    const envelopeIds = Array.from(new Set(pendingTxs.map((tx) => tx.envelopeId.toString())));
+    const envelopes = envelopeIds.length
+      ? await EnvelopeModel.find({ _id: { $in: envelopeIds } }).select('name icon color')
+      : [];
+    const envelopeMap = new Map(envelopes.map((env) => [env._id.toString(), env]));
+
+    const items = pendingTxs.map((tx) => {
+      const env = envelopeMap.get(tx.envelopeId.toString());
+      const expected = roundCurrency(tx.reimbursementExpectedAmount ?? tx.amount);
+      const reimbursed = roundCurrency(tx.reimbursedAmount ?? 0);
+      const remainingAmount = Math.max(0, roundCurrency(expected - reimbursed));
+      return {
+        ...toTransactionResponse(tx),
+        remainingAmount,
+        envelopeName: env?.name ?? '',
+        envelopeIcon: env?.icon ?? '💸',
+        envelopeColor: env?.color ?? '#3B82F6'
+      };
+    });
+
+    const totalPending = roundCurrency(
+      items.reduce((acc, item) => acc + item.remainingAmount, 0)
+    );
+
+    res.status(200).json({
+      status: 'ok',
+      items,
+      totalPending
     });
   } catch (err) {
     next(err);

@@ -22,6 +22,7 @@ export type DashboardWidgetId =
   | 'weekly_digest'
   | 'habit_milestones'
   | 'checking_account'
+  | 'reimbursements'
   | 'export_actions';
 
 export type DashboardSubViewId = 'calendrier' | 'patrimoine';
@@ -203,6 +204,8 @@ export interface EnvelopeItem {
 
 export type TransactionType = 'expense' | 'income' | 'transfer';
 
+export type ReimbursementStatus = 'none' | 'expected' | 'partial' | 'reimbursed';
+
 export interface TransactionItem {
   id: string;
   budgetId: string;
@@ -217,8 +220,19 @@ export interface TransactionItem {
   notes?: string;
   tags?: string[];
   splitGroupId?: string;
+  reimbursementStatus?: ReimbursementStatus;
+  reimbursementExpectedAmount?: number;
+  reimbursedAmount?: number;
+  reimbursementFrom?: string;
   createdAt?: string;
   updatedAt?: string;
+}
+
+export interface PendingReimbursementItem extends TransactionItem {
+  remainingAmount: number;
+  envelopeName: string;
+  envelopeIcon: string;
+  envelopeColor: string;
 }
 
 export interface SavingsWithdrawalItem {

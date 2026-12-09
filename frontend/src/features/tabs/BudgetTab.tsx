@@ -33,6 +33,7 @@ import {
 } from '../../utils/progressiveDisclosure';
 import { HabitMilestonesCard } from '../analytics/HabitMilestonesCard';
 import type { MonthlyInsights as MonthlyInsightsComponent } from '../analytics/MonthlyInsights';
+import { PendingReimbursementsCard } from '../analytics/PendingReimbursementsCard';
 import { TagAnalyticsCard } from '../analytics/TagAnalyticsCard';
 import { WeeklyDigestCard } from '../analytics/WeeklyDigestCard';
 import { BudgetTodayView, type BudgetTodayViewProps } from '../budget/BudgetTodayView';
@@ -275,6 +276,10 @@ export function BudgetTab({ view, context, insights, modals, actions }: BudgetTa
     ? !resolvedLayout.hiddenSet.has('habit_milestones')
     : budgetViewMode === 'advanced';
 
+  const showReimbursements = resolvedLayout.isCustom
+    ? !resolvedLayout.hiddenSet.has('reimbursements')
+    : budgetViewMode === 'advanced';
+
   const gettingStartedChecklist = useMemo(
     () =>
       computeGettingStartedChecklist({
@@ -434,6 +439,9 @@ export function BudgetTab({ view, context, insights, modals, actions }: BudgetTa
               }}
               onDismiss={(id) => setDisclosureState(dismissNudge(id))}
             />
+          ) : null}
+          {showReimbursements && activeBudget ? (
+            <PendingReimbursementsCard budgetId={activeBudget.id} />
           ) : null}
           <MonthlyInsights
             analytics={resolvedAnalytics}

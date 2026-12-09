@@ -109,7 +109,11 @@ export async function recalculateEnvelopeOnly(
   });
 
   const rawTotal = transactions.reduce((acc, tx) => {
-    return tx.type === 'income' ? acc - tx.amount : acc + tx.amount;
+    if (tx.type === 'income') {
+      return acc - tx.amount;
+    }
+    const netAmount = Math.max(0, tx.amount - (tx.reimbursedAmount ?? 0));
+    return acc + netAmount;
   }, 0);
 
   const roundedTotal = roundCurrency(rawTotal);

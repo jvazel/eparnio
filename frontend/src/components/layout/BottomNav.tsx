@@ -1,6 +1,7 @@
 import { CreditCard, Mail, PieChart, PiggyBank, Wallet, type LucideIcon } from 'lucide-react';
 import { useTranslation } from '../../i18n';
 import { triggerHaptic } from '../../utils/haptics';
+import type { NavBadgesMap } from '../../utils/navBadges';
 
 export type TabId = 'revenus' | 'depenses' | 'enveloppes' | 'epargne' | 'budget';
 
@@ -21,12 +22,13 @@ export const BOTTOM_NAV_ITEMS: BottomNavItem[] = [
 export interface BottomNavProps {
   activeTab: TabId;
   onChange: (tab: TabId) => void;
+  badges?: NavBadgesMap;
 }
 
 /**
  * Barre de navigation inférieure fixe à 5 onglets (onglet actif en violet #7C3AED).
  */
-export function BottomNav({ activeTab, onChange }: BottomNavProps) {
+export function BottomNav({ activeTab, onChange, badges }: BottomNavProps) {
   const { t } = useTranslation('common');
 
   return (
@@ -38,6 +40,14 @@ export function BottomNav({ activeTab, onChange }: BottomNavProps) {
         {BOTTOM_NAV_ITEMS.map((item) => {
           const Icon = item.icon;
           const isActive = activeTab === item.id;
+          const badgeSeverity = badges?.[item.id];
+          const tabLabel = t(`nav.${item.id}`);
+          const ariaLabel = badgeSeverity
+            ? t(
+                badgeSeverity === 'danger' ? 'nav.badgeDangerAria' : 'nav.badgeWarningAria',
+                { tab: tabLabel }
+              )
+            : undefined;
 
           return (
             <li key={item.id}>
@@ -48,6 +58,7 @@ export function BottomNav({ activeTab, onChange }: BottomNavProps) {
                   onChange(item.id);
                 }}
                 aria-current={isActive ? 'page' : undefined}
+                aria-label={ariaLabel}
                 className={`flex min-h-14 w-full flex-col items-center justify-center gap-0.5 px-1 py-1.5 text-[11px] font-medium transition-all active:scale-95 ${
                   isActive
                     ? 'font-semibold text-eparnio-violet dark:text-violet-400'
@@ -55,13 +66,23 @@ export function BottomNav({ activeTab, onChange }: BottomNavProps) {
                 }`}
               >
                 <span
-                  className={`inline-flex items-center justify-center rounded-full px-3 py-0.5 transition-colors ${
+                  className={`relative inline-flex items-center justify-center rounded-full px-3 py-0.5 transition-colors ${
                     isActive ? 'bg-violet-50 dark:bg-violet-950/50' : ''
                   }`}
                 >
                   <Icon className="h-5 w-5" strokeWidth={isActive ? 2.4 : 2} />
+                  {badgeSeverity ? (
+                    <span
+                      aria-hidden="true"
+                      data-testid={`nav-badge-${item.id}`}
+                      data-severity={badgeSeverity}
+                      className={`absolute right-2 top-0 h-2 w-2 rounded-full ring-2 ring-white dark:ring-slate-900 ${
+                        badgeSeverity === 'danger' ? 'bg-rose-500' : 'bg-amber-500'
+                      }`}
+                    />
+                  ) : null}
                 </span>
-                <span>{t(`nav.${item.id}`)}</span>
+                <span>{tabLabel}</span>
               </button>
             </li>
           );

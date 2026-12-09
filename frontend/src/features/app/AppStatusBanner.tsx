@@ -16,6 +16,7 @@ import { GettingStartedMiniBar } from '../analytics/GettingStartedMiniBar';
 export interface AppStatusBannerProps {
   isOnline: boolean;
   pendingCount: number;
+  conflictCount?: number;
   activeBudget: BudgetSpace | null;
   activePeriod: BudgetPeriod | null;
   isPeriodLoading: boolean;
@@ -33,6 +34,7 @@ export interface AppStatusBannerProps {
 export function AppStatusBanner({
   isOnline,
   pendingCount,
+  conflictCount = 0,
   activeBudget,
   activePeriod,
   isPeriodLoading,
@@ -48,7 +50,7 @@ export function AppStatusBanner({
   const ctx = useOptionalBudgetActionsContext();
   const [isReopening, setIsReopening] = useState(false);
 
-  const showOfflineBanner = !isOnline || pendingCount > 0;
+  const showOfflineBanner = !isOnline || pendingCount > 0 || conflictCount > 0;
   const showClosedBanner = !showOfflineBanner && Boolean(activePeriod?.closedAt && activeBudget);
   const showGettingStartedBanner =
     !showOfflineBanner &&

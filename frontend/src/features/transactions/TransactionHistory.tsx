@@ -103,6 +103,24 @@ export function TransactionHistory({
                     {t('splitTicketBadge')}
                   </span>
                 ) : null}
+                {tx.reimbursementStatus === 'expected' || tx.reimbursementStatus === 'partial' ? (
+                  <span className="mt-1 inline-flex items-center gap-1 rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-semibold text-amber-800 dark:bg-amber-950/50 dark:text-amber-300">
+                    <span>⏳</span>
+                    <span className="privacy-amount tabular-nums">
+                      {formatCurrency(
+                        Math.max(
+                          0,
+                          (tx.reimbursementExpectedAmount ?? tx.amount) - (tx.reimbursedAmount ?? 0)
+                        )
+                      )}
+                    </span>
+                    {tx.reimbursementFrom ? <span>· {tx.reimbursementFrom}</span> : null}
+                  </span>
+                ) : tx.reimbursementStatus === 'reimbursed' ? (
+                  <span className="mt-1 inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300">
+                    ✓ Remboursé
+                  </span>
+                ) : null}
                 {tx.notes ? (
                   <p className="mt-1 flex items-start gap-1 text-xs text-slate-500 dark:text-slate-400">
                     <StickyNote

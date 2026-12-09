@@ -3,7 +3,11 @@ import type {
   TransactionMutationResponse,
   TransactionsListResponse
 } from '../types/api.types';
-import type { TransactionType } from '../types/budget.types';
+import type {
+  PendingReimbursementItem,
+  ReimbursementStatus,
+  TransactionType
+} from '../types/budget.types';
 import { apiClient } from './api';
 
 export interface CreateTransactionPayload {
@@ -15,6 +19,9 @@ export interface CreateTransactionPayload {
   paidByUserId?: string;
   notes?: string;
   tags?: string[];
+  reimbursementStatus?: ReimbursementStatus;
+  reimbursementExpectedAmount?: number;
+  reimbursementFrom?: string;
 }
 
 export interface UpdateTransactionPayload {
@@ -26,6 +33,15 @@ export interface UpdateTransactionPayload {
   paidByUserId?: string;
   notes?: string;
   tags?: string[];
+  reimbursementStatus?: ReimbursementStatus;
+  reimbursementExpectedAmount?: number | null;
+  reimbursementFrom?: string | null;
+}
+
+export interface PendingReimbursementsResponse {
+  status: 'ok';
+  items: PendingReimbursementItem[];
+  totalPending: number;
 }
 
 export async function listTransactions(
@@ -72,6 +88,27 @@ export async function deleteTransaction(
   const query = scope === 'group' ? '?scope=group' : '';
   const { data } = await apiClient.delete<TransactionDeleteResponse>(
     `/periods/${periodId}/transactions/${transactionId}${query}`
+  );
+  return data;
+}
+
+export async function reimburseTransaction(
+  periodId: string,
+  transactionId: string,
+  amount?: number
+): Promise<TransactionMutationResponse> {
+  const { data } = await apiClient.post<TransactionMutationResponse>(
+    `/periods/${periodId}/transactions/${transactionId}/reimburse`,
+    amount !== undefined ? { amount } : {}
+  );
+  return data;
+}
+
+export async function listPendingReimbursements(
+  budgetId: string
+): Promise<PendingReimbursementsResponse> {
+  const { data } = await apiClient.get<PendingReimbursementsResponse>(
+    `/budgets/${budgetId}/reimbursements/pending`
   );
   return data;
 }

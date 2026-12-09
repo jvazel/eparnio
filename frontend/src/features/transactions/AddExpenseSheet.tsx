@@ -51,6 +51,9 @@ export interface AddExpensePayload {
   paidByUserId?: string;
   notes?: string;
   tags?: string[];
+  reimbursementStatus?: 'none' | 'expected' | 'partial' | 'reimbursed';
+  reimbursementExpectedAmount?: number;
+  reimbursementFrom?: string;
 }
 
 export interface AddExpenseSheetProps {
@@ -121,6 +124,9 @@ export function AddExpenseSheet({
   const [label, setLabel] = useState('');
   const [notes, setNotes] = useState('');
   const [tags, setTags] = useState<string[]>([]);
+  const [isReimbursementExpected, setIsReimbursementExpected] = useState(false);
+  const [reimbursementExpectedInput, setReimbursementExpectedInput] = useState('');
+  const [reimbursementFrom, setReimbursementFrom] = useState('');
   const [dateValue, setDateValue] = useState(resolvedDefaultDate);
   const [paidByUserId, setPaidByUserId] = useState<string | undefined>(currentUserId);
   const [isConfirmingDelete, setIsConfirmingDelete] = useState(false);
@@ -228,6 +234,9 @@ export function AddExpenseSheet({
       setTags(initialPrefill?.tags ?? []);
       setDateValue(initialPrefill?.date ?? resolvedDefaultDate);
       setPaidByUserId(currentUserId);
+      setIsReimbursementExpected(false);
+      setReimbursementExpectedInput('');
+      setReimbursementFrom('');
       setShowAdvancedOptions(alwaysAdvanced);
     }
 
@@ -357,7 +366,21 @@ export function AddExpenseSheet({
         ...(shouldSendNotes ? { notes: trimmedNotes } : {}),
         ...(tags.length > 0 || (isEditing && (initialTransaction?.tags?.length ?? 0) > 0)
           ? { tags }
-          : {})
+          : {}),
+        ...(isReimbursementExpected && transactionType === 'expense'
+          ? {
+              reimbursementStatus: 'expected' as const,
+              reimbursementExpectedAmount:
+                parseAmountString(reimbursementExpectedInput) > 0
+                  ? parseAmountString(reimbursementExpectedInput)
+                  : numericAmount,
+              ...(reimbursementFrom.trim() ? { reimbursementFrom: reimbursementFrom.trim() } : {})
+            }
+          : isEditing &&
+              initialTransaction?.reimbursementStatus &&
+              initialTransaction.reimbursementStatus !== 'none'
+            ? { reimbursementStatus: 'none' as const }
+            : {})
       });
       triggerHaptic('success');
       onClose();
@@ -898,6 +921,53 @@ export function AddExpenseSheet({
                 </div>
 
                 <TagInput tags={tags} onChange={setTags} />
+
+                {/* Remboursement attendu (uniquement dans Plus d'options pour préserver la saisie rapide) */}
+                {transactionType === 'expense' && (
+                  <div className="rounded-xl border border-slate-200/80 bg-slate-50/70 p-2.5 dark:border-slate-700/80 dark:bg-slate-800/50">
+                    <label className="flex cursor-pointer items-center gap-2 text-xs font-semibold text-slate-700 dark:text-slate-200">
+                      <input
+                        type="checkbox"
+                        checked={isReimbursementExpected}
+                        onChange={(event) => setIsReimbursementExpected(event.target.checked)}
+                        className="h-4 w-4 rounded border-slate-300 text-eparnio-violet focus:ring-eparnio-violet"
+                      />
+                      <span>Remboursement attendu</span>
+                    </label>
+                    {isReimbursementExpected && (
+                      <div className="mt-2.5 grid grid-cols-2 gap-2">
+                        <div>
+                          <label className="block text-[11px] font-medium text-slate-500 dark:text-slate-400">
+                            Montant attendu (€)
+                          </label>
+                          <input
+                            type="text"
+                            inputMode="decimal"
+                            value={reimbursementExpectedInput}
+                            onChange={(event) => setReimbursementExpectedInput(event.target.value)}
+                            placeholder={numericAmount > 0 ? String(numericAmount) : '0,00'}
+                            aria-label="Montant attendu"
+                            className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-900 focus:border-eparnio-violet focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-[11px] font-medium text-slate-500 dark:text-slate-400">
+                            De qui ?
+                          </label>
+                          <input
+                            type="text"
+                            maxLength={80}
+                            value={reimbursementFrom}
+                            onChange={(event) => setReimbursementFrom(event.target.value)}
+                            placeholder="Mutuelle, Alex, Pro..."
+                            aria-label="Attendu de"
+                            className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-900 focus:border-eparnio-violet focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+                          />
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                )}
               </div>
             )}
           </div>

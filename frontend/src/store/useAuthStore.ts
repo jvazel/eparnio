@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 import { clearPersistedQueryCache } from '../lib/queryCachePersister';
 import type { UserProfile } from '../types/budget.types';
+import { clearOfflineQueue } from '../utils/offlineQueue';
 
 export interface AuthState {
   token: string | null;
@@ -38,6 +39,7 @@ export const useAuthStore = create<AuthState>()(
         }),
       clearSession: () => {
         void clearPersistedQueryCache();
+        clearOfflineQueue();
         set({
           token: null,
           user: null,

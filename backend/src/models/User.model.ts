@@ -24,6 +24,7 @@ export const DASHBOARD_WIDGET_IDS = [
   'weekly_digest',
   'habit_milestones',
   'checking_account',
+  'reimbursements',
   'export_actions'
 ] as const;
 

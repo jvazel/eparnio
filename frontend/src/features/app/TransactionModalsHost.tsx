@@ -19,6 +19,7 @@ import type {
   EnvelopeItem
 } from '../../types/budget.types';
 import type { QuickAddPrefill } from '../../utils/quickAddDeepLink';
+import type { QuickPaletteAction } from '../budget/search/quickActions';
 import type { CreationFormModal as CreationFormModalType } from '../budget/CreationFormModal';
 import type { AddExpensePayload } from '../transactions/AddExpenseSheet';
 
@@ -87,6 +88,7 @@ export interface TransactionModalsHostProps {
   isSearchOpen: boolean;
   onCloseSearch: () => void;
   onSelectSearchResult: (item: GlobalSearchItem) => void;
+  searchQuickActions?: QuickPaletteAction[];
 
   showToastMessage: (message: string) => void;
   setActiveTab?: (tab: TabId) => void;
@@ -125,6 +127,7 @@ export function TransactionModalsHost({
   isSearchOpen,
   onCloseSearch,
   onSelectSearchResult,
+  searchQuickActions,
   showToastMessage
 }: TransactionModalsHostProps) {
   const queryClient = useQueryClient();
@@ -284,6 +287,7 @@ export function TransactionModalsHost({
           budgetId={activeBudget.id}
           isSharedBudget={activeBudget.type === 'shared'}
           members={activeBudget.members}
+          quickActions={searchQuickActions}
           onClose={onCloseSearch}
           onSelectResult={onSelectSearchResult}
         />
