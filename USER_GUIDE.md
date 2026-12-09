@@ -17,6 +17,7 @@ Bienvenue dans **Eparnio**, votre application mobile de gestion budgétaire pers
 6. [Outils avancés & Productivité](#6-outils-avancés--productivité)
 7. [Confidentialité, Confort & Installation (PWA)](#7-confidentialité-confort--installation-pwa)
 8. [FAQ & Dépannage rapide](#8-faq--dépannage-rapide)
+9. [Référence complète des Règles de Gestion (Pour aller plus loin)](#9-référence-complète-des-règles-de-gestion-pour-aller-plus-loin)
 
 ---
 
@@ -262,3 +263,107 @@ Touchez votre **avatar** en haut à gauche et activez le switch **Mode discret**
   * **Paramètres de l'espace repensés (`•••`) :** un bandeau d'identité résume l'espace actif (type, membres, cycle) en haut de la popin ; le jour de début de cycle propose des raccourcis rapides (`1er`, `25`, `27`, `28`) avec aperçu dynamique, la suppression est isolée dans une **Zone de danger**, le **Calculateur 50/50 & Prorata** est regroupé dans l'onglet **Membres (N)** et l'onglet **Données** sépare clairement *Rapports & Exports* et *Sauvegarde & Restauration*.
   * **Tiroir « Profil » réorganisé en 3 onglets :** touchez votre avatar pour retrouver un bandeau d'identité (prénom, e-mail, version) suivi de 3 onglets clairs — **Profil** (mode discret, avatar, prénom, déconnexion), **Préférences** (thème, langue `FR`/`EN`, onglet par défaut, notifications et rappels) et **Sécurité** (mot de passe, clé de récupération, Face ID / Empreinte et *Zone de danger*).
   * **Micro-interactions & accessibilité :** les montants clés (*Reste à dépenser*, *Reste dans les enveloppes*, *Restant à répartir*) s'animent en douceur à chaque mise à jour, une micro-célébration discrète souligne l'atteinte de **`0 €`** (Budget Base Zéro) ou d'un objectif d'épargne complété, et l'interface respecte `prefers-reduced-motion`, le contraste renforcé de la barre de navigation et les cibles tactiles `44×44 px` en haut d'écran.
+
+---
+
+## 9. Référence complète des Règles de Gestion (Pour aller plus loin)
+
+Cette section détaille de façon exhaustive les règles de calcul, comportements automatiques et garde-fous appliqués par **Eparnio**.
+
+### 9.1. Formules financières & Moteur Budget Base Zéro
+
+Tous les montants sont arrondis au centime près (`2` décimales) afin d'éviter toute dérive d'arrondi flottant.
+
+| Indicateur | Formule exacte | Règle métier |
+| :--- | :--- | :--- |
+| **Restant à répartir** *(Base Zéro)* | `Revenus prévus − Dépenses fixes prévues − Plafonds des enveloppes − Épargne prévue` | Objectif : **`0,00 €`**. Un montant positif signifie que des euros n'ont pas encore de mission ; un montant négatif indique un budget sur-alloué. |
+| **Reste à vivre** *(Reste à dépenser)* | `Revenus prévus − Dépenses fixes prévues − Épargne prévue − Dépenses variables nettes saisies` | Déduit dès le début du cycle les charges fixes et l'épargne pour protéger contre le découvert. |
+| **Reste dans les enveloppes** | `Somme(Plafond alloué + Rollover) − Somme(Dépenses variables nettes)` | Mesure ce qu'il reste à dépenser spécifiquement dans les enveloppes du quotidien. |
+| **Solde estimé en compte** | `Revenus pointés (✓) − Charges fixes pointées (✓) − Épargne du mois − Dépenses variables nettes` | Reflète au plus près le solde réel visible sur votre compte bancaire à l'instant T. |
+| **Budget quotidien** | `Reste à vivre / Nombre de jours restants dans le cycle` | Recalculé chaque jour selon la date de fin de période (`budgetStartDay`). |
+| **Répartition `%`** | `Fixe = Fixes / Revenus` · `Variable = Variables / Revenus` · `Épargne = Épargne / Revenus` | Comparée à la cible configurée sur le budget (`50/30/20`, `65/25/10`, `50/20/30` ou personnalisée à `100 %`). |
+
+* **Projection de fin de mois (*Burn Rate*) :** estime le rythme moyen de dépense journalier depuis le début du cycle (`Dépenses variables / Jours écoulés`) pour projeter l'atterrissage de fin de mois et détecter une éventuelle date de passage en négatif.
+* **Indice de Sérénité (0 à 100) :** agrège `5` piliers notés sur `20` points chacun (équilibre Base Zéro, tenue des enveloppes, taux d'épargne, matelas de sécurité, régularité de saisie) avec suivi du delta mensuel.
+* **Âge de l'Argent :** estime depuis combien de jours l'argent dépensé aujourd'hui a été perçu sur votre compte (objectif pédagogique : **30 jours**).
+
+---
+
+### 9.2. Cycles budgétaires, Reconduction, Rollover & Clôture
+
+* **Cycle personnalisé (`budgetStartDay`) :** configurable du `1` au `31` par espace budgétaire. Si un mois comporte moins de jours que `budgetStartDay` (ex. `31` en février), la date de début est automatiquement bornée au dernier jour valide du mois.
+* **Reconduction automatique au changement de mois :** lorsqu'une nouvelle période est ouverte :
+  * Les **revenus** et **dépenses fixes** marqués `Récurrent` (`isRecurring: true`) sont dupliqués avec leur montant prévu et `isPaid` remis à `false` (les abonnements `isSubscription: true` conservent leur marquage et leur fréquence).
+  * Les **enveloppes variables** sont reconduites avec leur nom, icône, couleur et plafond, avec `spentOrPaidAmount` remis à `0,00 €`.
+* **Report d'enveloppe (*Rollover*) :**
+  * **Désactivé :** chaque mois repart strictement à `0 €` de report.
+  * **Positif uniquement :** un surplus en fin de mois (`alloué − dépensé > 0`) s'ajoute au budget disponible du mois suivant (`+ X € reportés`). Un dépassement n'est pas reporté.
+  * **Positif et négatif :** un surplus augmente le mois suivant et un dépassement le réduit.
+  * **Propagation rétroactive :** modifier une dépense sur un mois précédent recalcule automatiquement le report chaîné sur les périodes suivantes.
+* **Clôture de période :**
+  * Une période clôturée (`closedAt` défini) passe en **lecture seule** (toute tentative de création/modification/suppression renvoie une erreur de verrouillage `423`).
+  * La réouverture en 1 tap lève immédiatement le verrou sans perte de données.
+
+---
+
+### 9.3. Transactions, Remboursements & Tickets partagés
+
+* **Dépenses avancées & Remboursements :**
+  * Une dépense peut être marquée **« Remboursement attendu »** dans *Options avancées* (masqué par défaut pour préserver la saisie rapide) avec un statut `expected`, un montant attendu (par défaut 100 % de la dépense) et un émetteur optionnel (*Mutuelle*, *Alex*, *Frais pro*…).
+  * **Règle comptable :** avant réception du remboursement, l'enveloppe consomme **100 % du montant avancé** afin que le *Reste à vivre* reste prudent.
+  * **À l'encaissement** (partiel ou total via `✓ Reçu`) :
+    ```text
+    Coût net de la transaction = max(0, Montant initial − Montant remboursé)
+    ```
+  * Si `reimbursedAmount < reimbursementExpectedAmount`, le statut passe à `partial` ; dès que `reimbursedAmount >= reimbursementExpectedAmount`, il passe à `reimbursed`.
+  * Le montant remboursé **recrédite directement l'enveloppe d'origine et le Reste à vivre**, sans jamais créer de faux revenu ni fausser les statistiques de dépenses.
+  * Le suivi dans `Budget → Synthèse` (`Remboursements en attente`, configurable dans le paramétrage du dashboard) agrège les remboursements attendus **tous mois confondus**.
+* **Tickets fractionnés (*Split*) :** un ticket réparti sur plusieurs enveloppes crée des transactions liées par un même `splitGroupId` dont la somme est égale au total du ticket. Lors de la suppression, vous pouvez supprimer une seule part ou l'ensemble du groupe.
+* **Règles d'auto-catégorisation (*Payee Rules*) :** évaluées dans l'ordre défini lors de la saisie ou de l'import CSV ; la première règle correspondante applique l'enveloppe, le renommage, les `#tags` ou l'exclusion CSV.
+* **Rééquilibrage d'enveloppe (`Combler`) :** transfère un montant exact d'une ou plusieurs enveloppes excédentaires vers une enveloppe dépassée à **delta net nul** (le *Restant à répartir* reste inchangé à `0 €`).
+
+---
+
+### 9.4. Épargne, Objectifs & Patrimoine Net
+
+* **Calcul de l'épargne cumulée d'un objectif :**
+  ```text
+  Total épargné (currentAmount) = max(0, Montant initial + Somme des versements mensuels − Somme des retraits)
+  ```
+* **Projection de date d'atteinte :** calculée à partir de la moyenne réelle des versements effectués sur les **3 derniers mois** ; le simulateur permet de tester un versement mensuel supérieur ou inférieur sans modifier le budget.
+* **Liaison Objectif ↔ Compte patrimonial (zéro double comptage) :** lorsqu'un objectif d'épargne est lié à un compte patrimonial (ex. *Livret A*), chaque versement ou retrait ajuste automatiquement le solde du compte lié, et les liquidités ne sont comptées qu'une seule fois dans le **Patrimoine Net** et le **Matelas de sécurité**.
+* **Patrimoine Net :** `Somme des actifs (liquidités, placements, immobilier, crypto, autres) − Somme des passifs (crédits, dettes)`.
+
+---
+
+### 9.5. Budget Commun, Rôles & Partage
+
+* **Isolation stricte :** chaque espace budgétaire (*Budget Perso*, *Budget Commun*, *Vacances*…) possède ses propres périodes, enveloppes, transactions, objectifs et règles.
+* **Rôles & Permissions :**
+
+| Rôle | Lecture | Saisie / Modification | Gestion des membres & Invitations | Suppression de l'espace |
+| :--- | :---: | :---: | :---: | :---: |
+| **Propriétaire (`owner`)** | ✅ | ✅ | ✅ | ✅ |
+| **Éditeur (`editor`)** | ✅ | ✅ | ❌ | ❌ |
+| **Lecteur (`viewer`)** | ✅ | ❌ | ❌ | ❌ |
+
+* **Calculateur d'apport :**
+  * **50 / 50 :** chaque membre contribue à parts égales au total des dépenses communes.
+  * **Prorata des revenus :** la quote-part de chaque membre est proportionnelle à son revenu net saisi (`Revenu membre / Somme des revenus`).
+  * **Libre (`custom`) :** montants définis manuellement.
+* **Invitations :** les liens et QR codes d'invitation expirent automatiquement après **24 heures** (HTTP `410` au-delà) et peuvent être régénérés à tout moment.
+* **Suppression de compte RGPD :** supprime définitivement le compte et les budgets personnels ; les budgets partagés contenant d'autres membres leur sont automatiquement transférés (un autre membre devient `owner`).
+
+---
+
+### 9.6. Alertes, Badges, Mode Hors-Ligne & Confidentialité
+
+* **Pastilles intelligentes sur la `BottomNav` (0 appel réseau) :**
+  * Onglet **Enveloppes** : pastille **rouge** si au moins une enveloppe variable est dépassée (`dépensé > alloué`), sinon pastille **ambre** si au moins une enveloppe atteint **`≥ 85 %`** de son plafond.
+  * Onglet **Dépenses** : pastille **ambre** si au moins une charge fixe non payée (`isPaid: false`) a une date d'échéance dans les **prochaines 48 heures** (ou déjà dépassée).
+* **Détection d'anomalies :** compare chaque dépense à l'historique médian de son enveloppe pour signaler préventivement un montant inhabituellement élevé (alerte ignorable par transaction).
+* **Mode Hors-Ligne PWA (Lecture & Écriture) :**
+  * **Lecture à froid :** le cache React Query est persisté dans IndexedDB (TTL **7 jours**) et purgé automatiquement à la déconnexion.
+  * **File d'écriture résiliente :** chaque mutation hors-ligne est isolée par `userId`, envoyée avec un verrou anti-doublon et un en-tête `X-Idempotency-Key` sur les créations (`POST`).
+  * **Gestion des conflits :** une erreur réseau ou `5xx` met en pause la file pour reprise ultérieure ; une erreur métier définitive (`400`, `403`, `404`, `409`, `423` période clôturée) passe l'action en statut `conflict`/`failed` **sans bloquer les actions suivantes**, et peut être réessayée ou supprimée depuis le tiroir **File de synchronisation**.
+* **Mode Discret (`privacy-mode`) :** floute instantanément tous les montants (listes, jauges, graphiques, remboursements attendus) sans décalage de mise en page (`CLS = 0`), tout en laissant les champs de saisie lisibles pendant l'édition.
