@@ -31,7 +31,7 @@ export function BottomNav({ activeTab, onChange }: BottomNavProps) {
 
   return (
     <nav
-      aria-label="Navigation principale"
+      aria-label={t('nav.mainAria')}
       className="fixed bottom-0 left-1/2 z-20 w-full max-w-md -translate-x-1/2 border-t border-slate-100 bg-white pb-safe shadow-[0_-4px_20px_-2px_rgba(15,23,42,0.05)] dark:border-slate-800 dark:bg-slate-900"
     >
       <ul className="grid grid-cols-5">
@@ -50,7 +50,7 @@ export function BottomNav({ activeTab, onChange }: BottomNavProps) {
                 aria-current={isActive ? 'page' : undefined}
                 className={`flex min-h-14 w-full flex-col items-center justify-center gap-0.5 px-1 py-1.5 text-[11px] font-medium transition-all active:scale-95 ${
                   isActive
-                    ? 'font-semibold text-[#7C3AED] dark:text-violet-400'
+                    ? 'font-semibold text-eparnio-violet dark:text-violet-400'
                     : 'text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200'
                 }`}
               >

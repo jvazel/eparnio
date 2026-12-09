@@ -259,7 +259,7 @@ export function PeriodSelector({
                     }}
                     className={`relative inline-flex min-h-11 items-center justify-center rounded-2xl px-2 py-2.5 text-sm font-semibold transition-all active:scale-95 ${
                       isSelected
-                        ? 'bg-[#7C3AED] text-white shadow-sm'
+                        ? 'bg-eparnio-violet text-white shadow-sm'
                         : isCurrent
                           ? 'border border-violet-300 bg-violet-50/70 text-violet-700 hover:bg-violet-100/70 dark:border-violet-600 dark:bg-violet-950/40 dark:text-violet-300'
                           : 'bg-slate-50 text-slate-700 hover:bg-slate-100 dark:bg-slate-800/70 dark:text-slate-200 dark:hover:bg-slate-800'
@@ -269,7 +269,7 @@ export function PeriodSelector({
                     {isCurrent && !isSelected ? (
                       <span
                         aria-hidden="true"
-                        className="absolute right-2 top-2 h-1.5 w-1.5 rounded-full bg-[#7C3AED] dark:bg-violet-400"
+                        className="absolute right-2 top-2 h-1.5 w-1.5 rounded-full bg-eparnio-violet dark:bg-violet-400"
                       />
                     ) : null}
                   </button>

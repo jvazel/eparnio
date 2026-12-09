@@ -17,7 +17,7 @@ import { fetchBudgetWeeklyHabit } from '../services/weeklyHabit.service';
 import type { BudgetPeriodSummary } from '../types/budget.types';
 import { computeActiveAccountBalance } from '../utils/activeBalance';
 
-const EMPTY_SUMMARY: BudgetPeriodSummary = {
+export const EMPTY_SUMMARY: BudgetPeriodSummary = {
   plannedIncome: 0,
   plannedFixedCharges: 0,
   plannedEnvelopes: 0,

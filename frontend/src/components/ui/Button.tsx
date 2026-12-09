@@ -17,10 +17,10 @@ const DEFAULT_HAPTIC_BY_VARIANT: Record<NonNullable<ButtonProps['variant']>, Hap
 };
 
 const VARIANT_CLASSES: Record<NonNullable<ButtonProps['variant']>, string> = {
-  primary: 'bg-[#1D7DFA] text-white hover:bg-blue-600 active:bg-blue-700 shadow-sm',
+  primary: 'bg-eparnio-blue text-white hover:bg-blue-600 active:bg-blue-700 shadow-sm',
   secondary:
     'bg-slate-100 text-slate-900 hover:bg-slate-200 active:bg-slate-300 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700',
-  violet: 'bg-[#7C3AED] text-white hover:bg-violet-700 active:bg-violet-800 shadow-sm',
+  violet: 'bg-eparnio-violet text-white hover:bg-violet-700 active:bg-violet-800 shadow-sm',
   ghost: 'bg-transparent text-slate-700 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800',
   danger:
     'bg-red-50 text-red-600 hover:bg-red-100 dark:bg-red-950/60 dark:text-red-400 dark:hover:bg-red-900/60'

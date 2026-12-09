@@ -61,27 +61,38 @@ const MonthComparatorSheet = lazy(() =>
 
 type MonthlyInsightsProps = ComponentProps<typeof MonthlyInsightsComponent>;
 
-export interface BudgetTabProps {
-  budgetSubView: BudgetSubViewId;
+export interface BudgetTabViewProps {
+  subView: BudgetSubViewId;
   onChangeSubView: (view: BudgetSubViewId) => void;
-  budgetViewMode: 'essential' | 'advanced';
+  mode: 'essential' | 'advanced';
+}
+
+export interface BudgetTabContextProps {
   activeBudget: { id: string; name: string; allocationTarget?: AllocationTarget } | null;
   activePeriod: BudgetPeriod | null;
   summary: BudgetPeriodSummary;
-  resolvedAnalytics: MonthlyInsightsProps['analytics'];
   envelopes: EnvelopeItem[];
   variableEnvelopes: EnvelopeItem[];
   goals: SavingsGoalItem[];
-  trends: NonNullable<MonthlyInsightsProps['trends']>;
+  currentUserId: string;
+  activeBalance: number;
   emergencyFundAmount: number;
   hasLiquidAssets: boolean;
-  activeBalance: number;
-  currentUserId: string;
+  quickTemplates?: BudgetTodayViewProps['quickTemplates'];
+}
+
+export interface BudgetTabInsightsProps {
+  resolvedAnalytics: MonthlyInsightsProps['analytics'];
+  trends: NonNullable<MonthlyInsightsProps['trends']>;
   anomalies: NonNullable<MonthlyInsightsProps['anomalies']>;
   tags: ComponentProps<typeof TagAnalyticsCard>['tags'];
   weeklyDigest: ComponentProps<typeof WeeklyDigestCard>['digest'] | null;
   milestones: ComponentProps<typeof HabitMilestonesCard>['milestones'] | null;
-  isAutoBalancing: boolean;
+  onDismissAnomaly?: MonthlyInsightsProps['onDismissAnomaly'];
+  onSelectTag: (tag: string) => void;
+}
+
+export interface BudgetTabModalsProps {
   isWhatIfOpen: boolean;
   isWrappedOpen: boolean;
   onOpenWhatIf: () => void;
@@ -91,71 +102,85 @@ export interface BudgetTabProps {
   onOpenWeeklyDigest: () => void;
   onOpenMonthClosing?: () => void;
   onOpenCsvImport?: () => void;
-  onDismissAnomaly?: MonthlyInsightsProps['onDismissAnomaly'];
+  onOpenCalculator?: () => void;
+  onOpenQuickAdd?: () => void;
+}
+
+export interface BudgetTabActionsProps {
+  isAutoBalancing: boolean;
   onExportCsv?: MonthlyInsightsProps['onExportCsv'];
   onExportPdf?: MonthlyInsightsProps['onExportPdf'];
   onExportAnnualPdf?: MonthlyInsightsProps['onExportAnnualPdf'];
   onExportJson?: MonthlyInsightsProps['onExportJson'];
-  onOpenCalculator?: () => void;
   onAutoBalanceToEnvelope: MonthlyInsightsProps['onAutoBalanceToEnvelope'];
   onAutoBalanceToGoal: MonthlyInsightsProps['onAutoBalanceToGoal'];
   onNavigateToTab: (tab: TabId) => void;
-  onSelectTag: (tag: string) => void;
   onSelectEnvelopeForExpense?: (envelope: EnvelopeItem) => void;
   onToggleFixedChargePaid?: (envelope: EnvelopeItem) => Promise<void> | void;
-  quickTemplates?: BudgetTodayViewProps['quickTemplates'];
   onInstantQuickAdd?: BudgetTodayViewProps['onInstantQuickAdd'];
   onUndoInstantQuickAdd?: BudgetTodayViewProps['onUndoInstantQuickAdd'];
-  onOpenQuickAdd?: () => void;
 }
 
-export function BudgetTab({
-  budgetSubView,
-  onChangeSubView,
-  budgetViewMode,
-  activeBudget,
-  activePeriod,
-  summary,
-  resolvedAnalytics,
-  envelopes,
-  variableEnvelopes,
-  goals,
-  trends,
-  emergencyFundAmount,
-  hasLiquidAssets,
-  activeBalance,
-  currentUserId,
-  anomalies,
-  tags,
-  weeklyDigest,
-  milestones,
-  isAutoBalancing,
-  isWhatIfOpen,
-  isWrappedOpen,
-  onOpenWhatIf,
-  onCloseWhatIf,
-  onOpenWrapped,
-  onCloseWrapped,
-  onOpenWeeklyDigest,
-  onOpenMonthClosing,
-  onOpenCsvImport,
-  onDismissAnomaly,
-  onExportCsv,
-  onExportPdf,
-  onExportAnnualPdf,
-  onExportJson,
-  onOpenCalculator,
-  onAutoBalanceToEnvelope,
-  onAutoBalanceToGoal,
-  onNavigateToTab,
-  onSelectTag,
-  onSelectEnvelopeForExpense,
-  onToggleFixedChargePaid,
-  quickTemplates,
-  onInstantQuickAdd,
-  onUndoInstantQuickAdd,
-  onOpenQuickAdd
-}: BudgetTabProps) {
+export interface BudgetTabProps {
+  view: BudgetTabViewProps;
+  context: BudgetTabContextProps;
+  insights: BudgetTabInsightsProps;
+  modals: BudgetTabModalsProps;
+  actions: BudgetTabActionsProps;
+}
+
+export function BudgetTab({ view, context, insights, modals, actions }: BudgetTabProps) {
+  const { subView: budgetSubView, onChangeSubView, mode: budgetViewMode } = view;
+  const {
+    activeBudget,
+    activePeriod,
+    summary,
+    envelopes,
+    variableEnvelopes,
+    goals,
+    currentUserId,
+    activeBalance,
+    emergencyFundAmount,
+    hasLiquidAssets,
+    quickTemplates
+  } = context;
+  const {
+    resolvedAnalytics,
+    trends,
+    anomalies,
+    tags,
+    weeklyDigest,
+    milestones,
+    onDismissAnomaly,
+    onSelectTag
+  } = insights;
+  const {
+    isWhatIfOpen,
+    isWrappedOpen,
+    onOpenWhatIf,
+    onCloseWhatIf,
+    onOpenWrapped,
+    onCloseWrapped,
+    onOpenWeeklyDigest,
+    onOpenMonthClosing,
+    onOpenCsvImport,
+    onOpenCalculator,
+    onOpenQuickAdd
+  } = modals;
+  const {
+    isAutoBalancing,
+    onExportCsv,
+    onExportPdf,
+    onExportAnnualPdf,
+    onExportJson,
+    onAutoBalanceToEnvelope,
+    onAutoBalanceToGoal,
+    onNavigateToTab,
+    onSelectEnvelopeForExpense,
+    onToggleFixedChargePaid,
+    onInstantQuickAdd,
+    onUndoInstantQuickAdd
+  } = actions;
   const queryClient = useQueryClient();
   const { t } = useTranslation('budget');
   const { t: tTools } = useTranslation('budgetToolsDomain');
@@ -346,7 +371,7 @@ export function BudgetTab({
           {resolvedLayout.isCustom ? (
             <span
               aria-hidden="true"
-              className="absolute right-2 top-2 h-2 w-2 rounded-full bg-[#7C3AED] ring-2 ring-white dark:ring-slate-800"
+              className="absolute right-2 top-2 h-2 w-2 rounded-full bg-eparnio-violet ring-2 ring-white dark:ring-slate-800"
             />
           ) : null}
         </button>
@@ -466,19 +491,23 @@ export function BudgetTab({
       </div>
 
       {activePeriod && (
-        <WhatIfSimulatorSheet
-          isOpen={isWhatIfOpen}
-          onClose={onCloseWhatIf}
-          periodId={activePeriod.id}
-          remainingToLive={summary.remainingToLive}
-          remainingToAllocate={summary.remainingToAllocate}
-          daysRemaining={resolvedAnalytics.dailyBudget.daysRemaining}
-          totalIncome={summary.plannedIncome}
-          variableEnvelopes={variableEnvelopes}
-        />
+        <Suspense fallback={null}>
+          <WhatIfSimulatorSheet
+            isOpen={isWhatIfOpen}
+            onClose={onCloseWhatIf}
+            periodId={activePeriod.id}
+            remainingToLive={summary.remainingToLive}
+            remainingToAllocate={summary.remainingToAllocate}
+            daysRemaining={resolvedAnalytics.dailyBudget.daysRemaining}
+            totalIncome={summary.plannedIncome}
+            variableEnvelopes={variableEnvelopes}
+          />
+        </Suspense>
       )}
       {activeBudget && (
-        <WrappedModal isOpen={isWrappedOpen} onClose={onCloseWrapped} budgetId={activeBudget.id} />
+        <Suspense fallback={null}>
+          <WrappedModal isOpen={isWrappedOpen} onClose={onCloseWrapped} budgetId={activeBudget.id} />
+        </Suspense>
       )}
       {activeBudget && activePeriod && (
         <Suspense fallback={null}>

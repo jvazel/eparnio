@@ -12,12 +12,57 @@ export const fr = {
     closeSheet: 'Fermer le tiroir',
     advancedOptions: 'Options avancées',
     reset: 'Réinitialiser par défaut',
+    retry: 'Réessayer',
     nav: {
+      mainAria: 'Navigation principale',
       revenus: 'Revenus',
       depenses: 'Dépenses',
       enveloppes: 'Enveloppes',
       epargne: 'Epargne',
       budget: 'Budget'
+    },
+    tabs: {
+      revenus: {
+        title: 'Revenus',
+        description:
+          'Recensez toutes vos entrées d’argent du mois (salaires, primes, aides ou apports communs).',
+        addTitle: 'Ajouter un revenu'
+      },
+      depenses: {
+        title: 'Dépenses fixes',
+        description:
+          'Regroupez vos charges mensuelles récurrentes, abonnements et mensualités de crédits.',
+        addTitle: 'Ajouter une dépense fixe'
+      },
+      enveloppes: {
+        title: 'Dépenses variables',
+        description:
+          'Allouez un plafond à vos enveloppes du quotidien (courses, sorties, loisirs) et suivez le restant.',
+        addTitle: 'Ajouter une enveloppe'
+      },
+      epargne: {
+        title: 'Epargne',
+        description:
+          'Suivez vos cagnottes et versements mensuels vers vos projets et votre matelas de sécurité.',
+        addTitle: 'Ajouter un objectif d’épargne'
+      },
+      budget: {
+        title: 'Budget',
+        description:
+          'Vue d’ensemble Base Zéro : revenus, dépenses fixes, enveloppes variables, épargne et reste quotidien.',
+        addTitle: ''
+      }
+    },
+    toasts: {
+      expenseDeleted: 'Dépense « {{label}} » supprimée',
+      markedPaid: '« {{name}} » pointé comme payé',
+      markedUpcoming: '« {{name}} » remis à venir',
+      overspendCovered: 'Dépassement comblé : +{{amount}} € transférés vers {{icon}} {{name}}'
+    },
+    loading: {
+      periodAria: 'Chargement de la période',
+      summarySr: 'Chargement de la synthèse...',
+      listSr: 'Chargement de la liste...'
     },
     period: {
       previousMonth: 'Mois précédent',
@@ -42,6 +87,31 @@ export const fr = {
       backspaceAria: 'Effacer un chiffre',
       digitAria: 'Chiffre {{key}}',
       groupAria: 'Pavé numérique'
+    },
+    donut: {
+      defaultTitle: 'Total',
+      emptyDefault: 'Aucun élément saisi ce mois-ci. Appuyez sur + pour commencer.',
+      modeAria: 'Mode d’affichage du graphique',
+      chartAria: 'Répartition {{title}} : {{total}}'
+    },
+    checkable: {
+      markPending: 'Marquer {{name}} comme en attente',
+      markReceived: 'Marquer {{name}} comme perçu',
+      markPaid: 'Marquer {{name}} comme payé',
+      recurrenceTitle: 'Récurrence : {{frequency}}'
+    },
+    errorBoundary: {
+      title: 'Une erreur inattendue est survenue',
+      description:
+        'Vos données restent en sécurité. Rechargez l’application pour reprendre votre budget.',
+      reload: 'Recharger l’application'
+    },
+    envelopePresets: {
+      groceries: 'Courses',
+      dining: 'Sorties',
+      transport: 'Transports',
+      leisure: 'Loisirs',
+      health: 'Santé'
     },
     a11y: {
       recurringItem: 'Élément récurrent',
@@ -111,7 +181,10 @@ export const fr = {
       AUTH_EMAIL_EXISTS: 'Un compte existe déjà avec cette adresse e-mail',
       INVITE_EXPIRED: 'Ce lien d’invitation a expiré',
       RATE_LIMIT_EXCEEDED: 'Trop de tentatives, veuillez réessayer plus tard',
-      GENERIC: 'Une erreur est survenue'
+      GENERIC: 'Une erreur est survenue',
+      periodLoadFailed: 'Impossible de charger cette période budgétaire.',
+      periodLoading: 'Période budgétaire en cours de chargement, réessayez dans un instant.',
+      budgetNotFound: 'Espace budgétaire introuvable, réessayez dans un instant.'
     }
   },
   auth: {
@@ -151,7 +224,8 @@ export const fr = {
       manageAria: 'Gérer l’ordre et supprimer des revenus',
       emptyDonut: 'Aucun revenu prévu ce mois-ci. Touchez + pour ajouter votre premier revenu.',
       emptyTitle: 'Aucun revenu enregistré sur cette période.',
-      emptySubtitle: 'Ajoutez votre salaire ou vos apports pour initialiser le calcul Base Zéro.'
+      emptySubtitle: 'Ajoutez votre salaire ou vos apports pour initialiser le calcul Base Zéro.',
+      createFirstCta: 'Saisir mon premier revenu'
     },
     fixedCharges: {
       total: 'Total',
@@ -177,11 +251,16 @@ export const fr = {
   },
   envelopes: {
     title: 'Les enveloppes',
+    openEnvelopeAria: 'Ouvrir l’enveloppe {{name}}',
     quickAddExpenseAria: 'Ajouter une dépense dans {{name}}',
     remainingInEnvelopes: 'Reste dans les enveloppes',
     allocatedLabel: 'Budget alloué : ',
     spentLabel: 'Dépensé : ',
     rolloverBadge: '+ {{amount}} reportés',
+    rolloverAmount: '{{sign}}{{amount}} reportés',
+    overBudgetBadge: 'Dépassée',
+    almostEmptyBadge: 'Presque vide',
+    coverOverspendCta: 'Combler',
     emptyTitle: 'Aucune enveloppe budgétaire sur cette période.',
     emptySubtitle:
       'Créez vos enveloppes (Courses, Sorties, Transports…) et suivez chaque dépense au pouce.',

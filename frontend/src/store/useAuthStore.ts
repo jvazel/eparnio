@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
+import { clearPersistedQueryCache } from '../lib/queryCachePersister';
 import type { UserProfile } from '../types/budget.types';
 
 export interface AuthState {
@@ -35,13 +36,15 @@ export const useAuthStore = create<AuthState>()(
         set({
           lastRecoveryKey
         }),
-      clearSession: () =>
+      clearSession: () => {
+        void clearPersistedQueryCache();
         set({
           token: null,
           user: null,
           isAuthenticated: false,
           lastRecoveryKey: null
-        })
+        });
+      }
     }),
     {
       name: 'eparnio-auth-storage',

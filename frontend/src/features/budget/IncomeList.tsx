@@ -93,13 +93,13 @@ export function IncomeList({
             <p className="text-sm font-medium text-slate-600 dark:text-slate-300">
               {t('incomes.emptyTitle')}
             </p>
-            <p className="mt-1 text-xs text-slate-400 dark:text-slate-500">
+            <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
               {t('incomes.emptySubtitle')}
             </p>
             <div className="mt-4">
               <Button type="button" variant="primary" onClick={onAddIncome}>
                 <Plus className="h-4 w-4" aria-hidden="true" />
-                Saisir mon premier revenu
+                {t('incomes.createFirstCta')}
               </Button>
             </div>
           </Card>

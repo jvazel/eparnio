@@ -1,3 +1,4 @@
+import { EPARNIO_COLORS } from '../../styles/designTokens';
 import { formatCurrency } from '../../utils/format';
 import { AnimatedAmount } from './AnimatedAmount';
 
@@ -25,7 +26,8 @@ export function RingGauge({
   const circumference = 2 * Math.PI * radius;
   const ratio = max > 0 ? Math.min(1, Math.max(0, value / max)) : 0;
   const dashOffset = circumference * (1 - ratio);
-  const resolvedColor = accentColor ?? (value < 0 ? '#EF4444' : '#3B82F6');
+  const resolvedColor =
+    accentColor ?? (value < 0 ? EPARNIO_COLORS.danger : EPARNIO_COLORS.info);
 
   return (
     <div className="flex flex-col items-center gap-3">
@@ -47,7 +49,7 @@ export function RingGauge({
             cy={size / 2}
             r={radius}
             fill="none"
-            stroke="#E5E7EB"
+            stroke={EPARNIO_COLORS.track}
             strokeWidth={strokeWidth}
             className="dark:stroke-slate-700"
           />
@@ -68,9 +70,9 @@ export function RingGauge({
           value={value}
           className={`absolute px-3 text-center text-xl font-bold transition-colors duration-300 ${
             value < 0
-              ? accentColor === '#10B981'
+              ? accentColor === EPARNIO_COLORS.success
                 ? 'text-emerald-600 dark:text-emerald-400'
-                : 'text-red-500'
+                : 'text-eparnio-danger'
               : 'text-slate-900 dark:text-slate-50'
           }`}
         />

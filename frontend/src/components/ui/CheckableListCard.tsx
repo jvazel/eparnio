@@ -81,14 +81,16 @@ export function CheckableListCard({
   };
 
   const paidActionLabel = item.isPaid
-    ? `Marquer ${item.name} comme en attente`
+    ? translate('common.checkable.markPending', { name: item.name })
     : item.pillar === 'income'
-      ? `Marquer ${item.name} comme perçu`
-      : `Marquer ${item.name} comme payé`;
+      ? translate('common.checkable.markReceived', { name: item.name })
+      : translate('common.checkable.markPaid', { name: item.name });
 
   const recurrenceBadges = getRecurrenceBadges(item);
   const recurrenceTitle = item.isRecurring
-    ? `Récurrence : ${getRecurrenceFrequencyLabel(item.recurrenceFrequency)}`
+    ? translate('common.checkable.recurrenceTitle', {
+        frequency: getRecurrenceFrequencyLabel(item.recurrenceFrequency)
+      })
     : undefined;
 
   return (

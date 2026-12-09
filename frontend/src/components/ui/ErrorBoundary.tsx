@@ -1,4 +1,5 @@
 import { Component, type ErrorInfo, type ReactNode } from 'react';
+import { translate } from '../../i18n';
 
 interface ErrorBoundaryProps {
   children: ReactNode;
@@ -44,24 +45,24 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
     return (
       <div
         role="alert"
-        className="flex min-h-[60vh] flex-col items-center justify-center bg-[#F8FAFC] px-6 text-center text-slate-900 dark:bg-slate-950 dark:text-slate-100"
+        className="flex min-h-[60vh] flex-col items-center justify-center bg-eparnio-bg px-6 text-center text-slate-900 dark:bg-slate-950 dark:text-slate-100"
       >
         <div className="w-full max-w-sm rounded-3xl border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900">
           <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-rose-50 text-2xl dark:bg-rose-950/50">
             ⚠️
           </div>
           <h2 className="text-base font-bold text-slate-900 dark:text-slate-100">
-            {this.props.fallbackTitle ?? 'Une erreur inattendue est survenue'}
+            {this.props.fallbackTitle ?? translate('common.errorBoundary.title')}
           </h2>
           <p className="mt-2 text-sm text-slate-500 dark:text-slate-400">
-            Vos données restent en sécurité. Rechargez l’application pour reprendre votre budget.
+            {translate('common.errorBoundary.description')}
           </p>
           <button
             type="button"
             onClick={this.handleReload}
-            className="mt-5 w-full rounded-2xl bg-[#1D7DFA] px-4 py-3 text-sm font-semibold text-white shadow-sm transition active:scale-[0.98]"
+            className="mt-5 w-full rounded-2xl bg-eparnio-blue px-4 py-3 text-sm font-semibold text-white shadow-sm transition active:scale-[0.98]"
           >
-            Recharger l’application
+            {translate('common.errorBoundary.reload')}
           </button>
         </div>
       </div>

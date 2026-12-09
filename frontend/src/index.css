@@ -26,6 +26,15 @@
     color: var(--eparnio-text);
     -webkit-tap-highlight-color: transparent;
   }
+
+  h1,
+  h2 {
+    font-family: 'Plus Jakarta Sans', 'Inter', system-ui, -apple-system, sans-serif;
+  }
+}
+
+.pt-safe {
+  padding-top: env(safe-area-inset-top);
 }
 
 .pb-safe {
@@ -34,6 +43,7 @@
 
 /* Tokens de hiérarchie typographique & surfaces unifiées (Étape 139) */
 .eparnio-section-title {
+  font-family: 'Plus Jakarta Sans', 'Inter', system-ui, -apple-system, sans-serif;
   font-size: 0.875rem;
   line-height: 1.25rem;
   font-weight: 700;

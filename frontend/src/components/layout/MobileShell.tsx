@@ -68,7 +68,7 @@ export function MobileShell({
   const showFab = activeTab !== 'budget' && Boolean(onQuickAdd);
 
   return (
-    <div className="relative mx-auto min-h-dvh w-full max-w-md bg-[#F6F7FB] pb-28 shadow-xl dark:bg-slate-950">
+    <div className="relative mx-auto min-h-dvh w-full max-w-md bg-eparnio-bg pb-28 shadow-xl dark:bg-slate-950">
       <TopHeader
         firstName={firstName}
         avatarEmoji={avatarEmoji}

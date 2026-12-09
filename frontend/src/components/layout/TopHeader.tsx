@@ -32,7 +32,7 @@ export function TopHeader({
   const { t } = useTranslation('common');
 
   return (
-    <header className="flex items-center justify-between gap-2 px-4 pt-4 pb-2">
+    <header className="flex items-center justify-between gap-2 px-4 pb-2 pt-[max(1rem,env(safe-area-inset-top))]">
       <button
         type="button"
         onClick={onProfileClick}
@@ -40,7 +40,7 @@ export function TopHeader({
         className="flex min-h-11 min-w-0 flex-1 items-center gap-2.5 rounded-full pr-1 text-left transition-opacity hover:opacity-90 sm:gap-3"
       >
         <span
-          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#8B3DFF] text-xl shadow-sm"
+          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-eparnio-avatar text-xl shadow-sm"
           aria-hidden="true"
         >
           {avatarEmoji}

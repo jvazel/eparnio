@@ -1,5 +1,6 @@
 import { Plus } from 'lucide-react';
 import { type CSSProperties, type TouchEvent, useRef } from 'react';
+import { EPARNIO_COLORS } from '../../styles/designTokens';
 import { useTranslation } from '../../i18n';
 import type { EnvelopeItem } from '../../types/budget.types';
 import { formatCurrency } from '../../utils/format';
@@ -223,7 +224,11 @@ export function PastelEnvelopeCard({
   const isWarning = !isOverBudget && usageRatio >= 0.7;
   const isAlert = isOverBudget || usageRatio >= 0.95;
 
-  const ringStrokeColor = isAlert ? '#EF4444' : isWarning ? '#F59E0B' : theme.ring;
+  const ringStrokeColor = isAlert
+    ? EPARNIO_COLORS.danger
+    : isWarning
+      ? EPARNIO_COLORS.warning
+      : theme.ring;
 
   const ringSize = 44;
   const strokeWidth = 4;
@@ -264,7 +269,7 @@ export function PastelEnvelopeCard({
         onTouchMove={handleTouchMove}
         onTouchEnd={clearLongPress}
         onTouchCancel={clearLongPress}
-        aria-label={`Ouvrir l’enveloppe ${envelope.name}`}
+        aria-label={t('openEnvelopeAria', { name: envelope.name })}
         className="flex w-full flex-col justify-between gap-3 text-left active:scale-[0.98]"
       >
       <div className="flex items-center gap-2.5">
@@ -305,17 +310,17 @@ export function PastelEnvelopeCard({
           </span>
         </div>
 
-        <div className="min-w-0 flex-1">
+        <div className={`min-w-0 flex-1 ${onQuickAddExpense ? 'pr-8' : ''}`}>
           <p className="line-clamp-2 text-sm font-bold leading-tight text-slate-900 dark:text-slate-100">
             {envelope.name}
           </p>
           {isOverBudget ? (
             <span className="mt-0.5 inline-block rounded-full bg-red-500/15 px-1.5 py-0.5 text-[10px] font-bold text-red-700 dark:bg-red-500/25 dark:text-red-300">
-              Dépassée
+              {t('overBudgetBadge')}
             </span>
           ) : usageRatio >= 0.95 && available > 0 ? (
             <span className="mt-0.5 inline-block rounded-full bg-amber-500/20 px-1.5 py-0.5 text-[10px] font-bold text-amber-800 dark:bg-amber-500/25 dark:text-amber-300">
-              Presque vide
+              {t('almostEmptyBadge')}
             </span>
           ) : null}
           {rollover !== 0 ? (
@@ -326,8 +331,10 @@ export function PastelEnvelopeCard({
                   : 'bg-red-500/15 text-red-700 dark:bg-red-500/25 dark:text-red-300'
               }`}
             >
-              {rollover > 0 ? '+' : ''}
-              {formatCurrency(rollover)} reportés
+              {t('rolloverAmount', {
+                sign: rollover > 0 ? '+' : '',
+                amount: formatCurrency(rollover)
+              })}
             </span>
           ) : null}
         </div>
@@ -335,7 +342,7 @@ export function PastelEnvelopeCard({
 
       <div className="space-y-1 text-xs">
         <div className="flex items-center gap-1.5 text-slate-700 dark:text-slate-300">
-          <span className="h-2 w-2 shrink-0 rounded-full bg-[#3B82F6]" aria-hidden="true" />
+          <span className="h-2 w-2 shrink-0 rounded-full bg-eparnio-info" aria-hidden="true" />
           <span className="truncate">{t('amount')} :</span>
           <span className="ml-auto font-bold tabular-nums text-slate-900 dark:text-slate-100">
             {formatCurrency(envelope.allocatedAmount)}
@@ -343,7 +350,7 @@ export function PastelEnvelopeCard({
         </div>
 
         <div className="flex items-center gap-1.5 text-slate-700 dark:text-slate-300">
-          <span className="h-2 w-2 shrink-0 rounded-full bg-[#EF4444]" aria-hidden="true" />
+          <span className="h-2 w-2 shrink-0 rounded-full bg-eparnio-danger" aria-hidden="true" />
           <span className="truncate">{t('remaining')} :</span>
           <span
             className={`ml-auto font-bold tabular-nums ${
@@ -362,7 +369,7 @@ export function PastelEnvelopeCard({
           onClick={() => onCoverOverspend(envelope)}
           className="w-full rounded-xl bg-rose-600 px-2.5 py-1.5 text-center text-[11px] font-bold text-white shadow-xs transition active:scale-95"
         >
-          Combler
+          {t('coverOverspendCta')}
         </button>
       )}
     </div>

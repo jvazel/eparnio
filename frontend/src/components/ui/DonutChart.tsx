@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useTranslation } from '../../i18n';
 import { formatCurrency } from '../../utils/format';
 import { Card } from './Card';
 
@@ -22,13 +23,16 @@ export interface DonutSummaryCardProps {
  * et bascule optionnelle € | % (calibrée sur les captures Finzee Revenus & Epargne).
  */
 export function DonutSummaryCard({
-  title = 'Total',
+  title,
   total,
   items,
   allowModeToggle = true,
-  emptyMessage = 'Aucun élément saisi ce mois-ci. Appuyez sur + pour commencer.'
+  emptyMessage
 }: DonutSummaryCardProps) {
+  const { t: tCommon } = useTranslation('common');
   const [displayMode, setDisplayMode] = useState<'eur' | 'pct'>('eur');
+  const resolvedTitle = title ?? tCommon('donut.defaultTitle');
+  const resolvedEmptyMessage = emptyMessage ?? tCommon('donut.emptyDefault');
 
   const size = 112;
   const strokeWidth = 28;
@@ -44,7 +48,7 @@ export function DonutSummaryCard({
     <Card>
       <div className="mb-3 flex items-start justify-between gap-3">
         <div>
-          <p className="text-xs font-medium text-slate-500 dark:text-slate-400">{title}</p>
+          <p className="text-xs font-medium text-slate-500 dark:text-slate-400">{resolvedTitle}</p>
           <p className="mt-0.5 text-xl font-bold tabular-nums text-slate-900 dark:text-slate-50">
             {formatCurrency(total)}
           </p>
@@ -53,7 +57,7 @@ export function DonutSummaryCard({
         {allowModeToggle ? (
           <div
             role="group"
-            aria-label="Mode d’affichage du graphique"
+            aria-label={tCommon('donut.modeAria')}
             className="inline-flex rounded-full bg-slate-100 p-1 dark:bg-slate-800"
           >
             <button
@@ -90,7 +94,7 @@ export function DonutSummaryCard({
           height={size}
           viewBox={`0 0 ${size} ${size}`}
           role="img"
-          aria-label={`Répartition ${title} : ${formatCurrency(total)}`}
+          aria-label={tCommon('donut.chartAria', { title: resolvedTitle, total: formatCurrency(total) })}
           className="shrink-0 -rotate-90"
         >
           <circle
@@ -98,7 +102,7 @@ export function DonutSummaryCard({
             cy={size / 2}
             r={radius}
             fill="transparent"
-            stroke="#E5E7EB"
+            className="stroke-slate-200 dark:stroke-slate-700"
             strokeWidth={strokeWidth}
           />
           {segmentsTotal > 0
@@ -152,7 +156,7 @@ export function DonutSummaryCard({
             })}
           </ul>
         ) : (
-          <p className="flex-1 text-xs leading-relaxed text-slate-500">{emptyMessage}</p>
+          <p className="flex-1 text-xs leading-relaxed text-slate-500">{resolvedEmptyMessage}</p>
         )}
       </div>
     </Card>

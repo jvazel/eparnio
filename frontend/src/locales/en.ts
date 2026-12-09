@@ -18,12 +18,57 @@ export const en: DeepString<TranslationSchema> = {
     closeSheet: 'Close drawer',
     advancedOptions: 'Advanced options',
     reset: 'Reset to default',
+    retry: 'Retry',
     nav: {
+      mainAria: 'Main navigation',
       revenus: 'Income',
       depenses: 'Fixed',
       enveloppes: 'Envelopes',
       epargne: 'Savings',
       budget: 'Budget'
+    },
+    tabs: {
+      revenus: {
+        title: 'Income',
+        description:
+          'Record all your monthly income (salaries, bonuses, benefits, or shared contributions).',
+        addTitle: 'Add income'
+      },
+      depenses: {
+        title: 'Fixed expenses',
+        description:
+          'Group your recurring monthly bills, subscriptions, and loan repayments.',
+        addTitle: 'Add fixed expense'
+      },
+      enveloppes: {
+        title: 'Variable expenses',
+        description:
+          'Allocate a cap to your daily envelopes (groceries, dining, leisure) and track what remains.',
+        addTitle: 'Add envelope'
+      },
+      epargne: {
+        title: 'Savings',
+        description:
+          'Track your savings pots and monthly contributions toward your goals and emergency fund.',
+        addTitle: 'Add savings goal'
+      },
+      budget: {
+        title: 'Budget',
+        description:
+          'Zero-Based overview: income, fixed expenses, variable envelopes, savings, and daily allowance.',
+        addTitle: ''
+      }
+    },
+    toasts: {
+      expenseDeleted: 'Expense "{{label}}" deleted',
+      markedPaid: '"{{name}}" marked as paid',
+      markedUpcoming: '"{{name}}" marked as upcoming',
+      overspendCovered: 'Overspend covered: +{{amount}} € transferred to {{icon}} {{name}}'
+    },
+    loading: {
+      periodAria: 'Loading period',
+      summarySr: 'Loading summary...',
+      listSr: 'Loading list...'
     },
     period: {
       previousMonth: 'Previous month',
@@ -42,6 +87,30 @@ export const en: DeepString<TranslationSchema> = {
       yesterday: 'Yesterday',
       other: 'Other',
       pickOtherAria: 'Choose another date'
+    },
+    donut: {
+      defaultTitle: 'Total',
+      emptyDefault: 'No items recorded this month. Tap + to get started.',
+      modeAria: 'Chart display mode',
+      chartAria: '{{title}} breakdown: {{total}}'
+    },
+    checkable: {
+      markPending: 'Mark {{name}} as pending',
+      markReceived: 'Mark {{name}} as received',
+      markPaid: 'Mark {{name}} as paid',
+      recurrenceTitle: 'Recurrence: {{frequency}}'
+    },
+    errorBoundary: {
+      title: 'An unexpected error occurred',
+      description: 'Your data remains safe. Reload the app to continue managing your budget.',
+      reload: 'Reload app'
+    },
+    envelopePresets: {
+      groceries: 'Groceries',
+      dining: 'Dining',
+      transport: 'Transport',
+      leisure: 'Leisure',
+      health: 'Health'
     },
     keypad: {
       operatorAria: 'Operator {{op}}',
@@ -117,7 +186,10 @@ export const en: DeepString<TranslationSchema> = {
       AUTH_EMAIL_EXISTS: 'An account already exists with this email address',
       INVITE_EXPIRED: 'This invite link has expired',
       RATE_LIMIT_EXCEEDED: 'Too many attempts, please try again later',
-      GENERIC: 'Something went wrong'
+      GENERIC: 'Something went wrong',
+      periodLoadFailed: 'Unable to load this budget period.',
+      periodLoading: 'Budget period is loading, please try again in a moment.',
+      budgetNotFound: 'Budget space not found, please try again in a moment.'
     }
   },
   auth: {
@@ -156,7 +228,8 @@ export const en: DeepString<TranslationSchema> = {
       manageAria: 'Manage order and delete incomes',
       emptyDonut: 'No income planned this month. Tap + to add your first income.',
       emptyTitle: 'No income recorded for this period.',
-      emptySubtitle: 'Add your salary or contributions to initialize your Zero-Based Budget.'
+      emptySubtitle: 'Add your salary or contributions to initialize your Zero-Based Budget.',
+      createFirstCta: 'Add my first income'
     },
     fixedCharges: {
       total: 'Total',
@@ -182,11 +255,16 @@ export const en: DeepString<TranslationSchema> = {
   },
   envelopes: {
     title: 'Envelopes',
+    openEnvelopeAria: 'Open envelope {{name}}',
     quickAddExpenseAria: 'Add an expense to {{name}}',
     remainingInEnvelopes: 'Remaining in envelopes',
     allocatedLabel: 'Allocated: ',
     spentLabel: 'Spent: ',
     rolloverBadge: '+ {{amount}} rolled over',
+    rolloverAmount: '{{sign}}{{amount}} rolled over',
+    overBudgetBadge: 'Over budget',
+    almostEmptyBadge: 'Almost empty',
+    coverOverspendCta: 'Cover',
     emptyTitle: 'No budget envelopes for this period.',
     emptySubtitle:
       'Create your envelopes (Groceries, Dining, Transport…) and track every expense on the go.',

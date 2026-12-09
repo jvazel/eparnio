@@ -4,15 +4,21 @@ import { createRoot } from 'react-dom/client';
 import { App } from './App';
 import { ErrorBoundary } from './components/ui/ErrorBoundary';
 import './index.css';
+import { attachQueryCachePersister, hydrateQueryCache } from './lib/queryCachePersister';
 
 const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
       retry: 1,
-      staleTime: 30_000
+      staleTime: 30_000,
+      gcTime: 1000 * 60 * 60 * 24,
+      networkMode: 'offlineFirst'
     }
   }
 });
+
+void hydrateQueryCache(queryClient);
+attachQueryCachePersister(queryClient);
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

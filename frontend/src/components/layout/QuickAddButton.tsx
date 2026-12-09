@@ -115,7 +115,7 @@ export function QuickAddButton({
           onClick={handleMainClick}
           aria-label={resolvedAriaLabel}
           aria-expanded={hasMenu ? isMenuOpen : undefined}
-          className="pointer-events-auto inline-flex h-14 w-14 items-center justify-center rounded-full bg-[#1D7DFA] text-white shadow-lg transition-transform duration-200 hover:bg-blue-600 active:scale-95"
+          className="pointer-events-auto inline-flex h-14 w-14 items-center justify-center rounded-full bg-eparnio-blue text-white shadow-lg transition-transform duration-200 hover:bg-blue-600 active:scale-95"
         >
           <Plus
             className={`h-7 w-7 transition-transform duration-200 ${
