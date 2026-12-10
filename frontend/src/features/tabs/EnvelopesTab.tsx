@@ -9,6 +9,7 @@ export interface EnvelopesTabProps {
   onSelectEnvelope: (envelope: EnvelopeItem) => void;
   onQuickAddExpense?: (envelope: EnvelopeItem) => void;
   onCoverOverspend?: (envelope: EnvelopeItem) => void;
+  onReorder?: (orderedIds: string[]) => void;
   zeroBasedActions?: ZeroBasedQuickActions;
 }
 

@@ -105,7 +105,13 @@ export const en: DeepString<TranslationSchema> = {
     errorBoundary: {
       title: 'An unexpected error occurred',
       description: 'Your data remains safe. Reload the app to continue managing your budget.',
-      reload: 'Reload app'
+      reload: 'Reload app',
+      tabTitle: 'Unable to display this tab',
+      widgetTitle: 'Unable to display this widget',
+      sectionTitleNamed: 'Error in "{{section}}"',
+      sectionDescription:
+        'The rest of your budget remains available. You can retry loading this section.',
+      retry: 'Retry'
     },
     envelopePresets: {
       groceries: 'Groceries',
@@ -153,6 +159,37 @@ export const en: DeepString<TranslationSchema> = {
       step4: 'Insert the Amount variable after amount= and Merchant after label=.',
       androidNote:
         'On Android: you can also share a bank SMS directly to Eparnio from the Share menu, or long-press the Eparnio icon → Quick expense.'
+    },
+    envelopeSavingsTransfer: {
+      title: 'Envelope ↔ Savings Transfer',
+      directionAria: 'Transfer direction',
+      toSavingsTab: 'Envelope → Savings',
+      toEnvelopeTab: 'Savings → Envelope',
+      sourceEnvelopeLabel: 'Source envelope',
+      targetEnvelopeLabel: 'Target envelope',
+      sourceGoalLabel: 'Source savings goal',
+      targetGoalLabel: 'Target savings goal',
+      amountLabel: 'Amount to transfer',
+      availableMax: 'Available: {{amount}}',
+      allChip: 'All',
+      previewTitle: 'Preview after transfer',
+      zeroBasedPreserved: 'Zero-Based preserved',
+      submit: 'Transfer',
+      submitting: 'Transferring...',
+      emptyState: 'Create at least one variable envelope and one savings goal to make a transfer.',
+      missingSelection: 'Select an envelope and a savings goal.',
+      invalidAmount: 'Enter an amount between €0.01 and {{max}}.',
+      transferToSavingsCta: 'Transfer to savings',
+      coverFromSavingsCta: 'Draw from a savings goal',
+      successToast: 'Transfer completed successfully'
+    },
+    reorder: {
+      action: 'Reorder',
+      done: 'Done',
+      startAria: 'Reorder envelopes',
+      doneAria: 'Finish reordering',
+      dragHandleTitle: 'Hold and drag to reorder',
+      dragHandleAria: 'Reorder {{name}} (drag or use arrow keys)'
     },
     pwa: {
       offline: 'Offline mode',

@@ -45,7 +45,7 @@ Eparnio/
 ├── .gitignore                          # Exclusions Git (node_modules, .env, dist, coverage...)
 ├── AGENTS.md                           # Instructions globales et spécifications de référence du projet
 ├── README.md                           # Guide de démarrage rapide (Docker, npm run dev, tests)
-├── ROADMAP.md                          # Roadmap de développement étape par étape (Étapes 1 à 160)
+├── ROADMAP.md                          # Roadmap de développement étape par étape (Étapes 1 à 165)
 ├── SPECIFICATIONS_EPARNIO.md           # Cahier des charges fonctionnel, UX & Design System
 ├── ARCHITECTURE.md                     # Ce document d'architecture technique
 │
@@ -77,6 +77,9 @@ Eparnio/
 │       │   ├── goal.controller.ts
 │       │   └── analytics.controller.ts
 │       ├── services/                   # Logique métier pure et calculs financiers
+│       │   ├── auth.service.ts             # Inscription, authentification, profil, clé de récupération, reset mot de passe & RGPD
+│       │   ├── period.service.ts           # Cycle de vie des périodes mensuelles, réouverture, sync récurrents & bootstrap onboarding
+│       │   ├── transaction.service.ts      # CRUD transactions, fractionnement (split), remboursements attendus, suggestions & tags
 │       │   ├── budgetAccess.service.ts     # Contrôle d'accès membre/propriétaire par budget et période
 │       │   ├── zeroBasedBudget.service.ts  # Calcul du "Reste à attribuer" (Base Zéro = 0 €)
 │       │   ├── remainingToLive.service.ts  # Recalcul temps réel du "Reste à vivre / Reste à dépenser"

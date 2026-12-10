@@ -1,7 +1,8 @@
-import { ArrowDown, ArrowUp, RotateCcw, SlidersHorizontal } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { ArrowDown, ArrowUp, GripVertical, RotateCcw, SlidersHorizontal } from 'lucide-react';
+import { useCallback, useEffect, useState } from 'react';
 import { BottomSheet } from '../../components/ui/BottomSheet';
 import { Button } from '../../components/ui/Button';
+import { useTouchDragReorder } from '../../hooks/useTouchDragReorder';
 import { useTranslation } from '../../i18n';
 import type {
   BudgetViewMode,
@@ -95,6 +96,35 @@ export function BudgetDashboardConfigSheet({
   const toggleWidget = (id: DashboardWidgetId) => {
     setHidden((prev) => (prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]));
   };
+
+  const handleReorderSectionWidgets = useCallback(
+    (reorderedSectionIds: string[]) => {
+      setOrder((prev) => {
+        const sectionSet = new Set(reorderedSectionIds);
+        let cursor = 0;
+        return prev.map((widgetId) => {
+          if (!sectionSet.has(widgetId)) return widgetId;
+          const nextId = reorderedSectionIds[cursor] as DashboardWidgetId | undefined;
+          cursor += 1;
+          return nextId ?? widgetId;
+        });
+      });
+    },
+    []
+  );
+
+  const {
+    draggingId,
+    overId,
+    dragOffset,
+    registerItemRef,
+    getHandleProps
+  } = useTouchDragReorder({
+    items: sectionWidgets,
+    onReorder: handleReorderSectionWidgets,
+    disabled: !isOpen || sectionWidgets.length < 2,
+    axis: 'y'
+  });
 
   const moveWidget = (id: DashboardWidgetId, direction: 'up' | 'down') => {
     const currentVisibleIdx = sectionWidgets.indexOf(id);
@@ -279,11 +309,37 @@ export function BudgetDashboardConfigSheet({
               const def = WIDGET_MAP.get(widgetId);
               if (!def) return null;
               const isEnabled = !hidden.includes(widgetId);
+              const isBeingDragged = draggingId === widgetId;
+              const isDropTarget = overId === widgetId && draggingId !== null && draggingId !== widgetId;
               return (
                 <div
                   key={widgetId}
-                  className="flex items-center justify-between gap-2 rounded-2xl border border-slate-200/80 bg-white p-2.5 dark:border-slate-700/80 dark:bg-slate-800/70"
+                  ref={registerItemRef(widgetId)}
+                  style={
+                    isBeingDragged
+                      ? { transform: `translate3d(0, ${dragOffset.y}px, 0)` }
+                      : undefined
+                  }
+                  className={`flex items-center justify-between gap-2 rounded-2xl border p-2.5 transition-shadow ${
+                    isBeingDragged
+                      ? 'relative z-20 scale-[1.02] border-[#7C3AED] bg-white shadow-lg ring-2 ring-violet-400/40 dark:border-violet-400 dark:bg-slate-800'
+                      : isDropTarget
+                        ? 'border-dashed border-[#7C3AED] bg-violet-50/70 dark:border-violet-400 dark:bg-violet-950/30'
+                        : 'border-slate-200/80 bg-white dark:border-slate-700/80 dark:bg-slate-800/70'
+                  }`}
                 >
+                  {sectionWidgets.length >= 2 ? (
+                    <button
+                      type="button"
+                      {...getHandleProps(widgetId)}
+                      aria-label={tCommon('reorder.dragHandleAria', { name: def.label })}
+                      title={tCommon('reorder.dragHandleTitle')}
+                      className="flex h-11 w-8 shrink-0 cursor-grab items-center justify-center rounded-xl text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-600 active:cursor-grabbing dark:text-slate-500 dark:hover:bg-slate-700 dark:hover:text-slate-200"
+                    >
+                      <GripVertical className="h-4 w-4" aria-hidden="true" />
+                    </button>
+                  ) : null}
+
                   <button
                     type="button"
                     role="switch"

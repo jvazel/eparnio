@@ -117,4 +117,23 @@ describe('BudgetToolsSheet & ViewModePillBar (Étape 119)', () => {
     expect(onOpenCustomize).toHaveBeenCalledTimes(1);
     expect(onClose).toHaveBeenCalledTimes(1);
   });
+
+  it('affiche les badges contextuels (Nouveau, Annuel, Recommandé) selon la période — Étape 164', () => {
+    render(
+      <BudgetToolsSheet
+        isOpen
+        onClose={vi.fn()}
+        hasWeeklyDigest
+        daysRemaining={3}
+        isWrappedSeason
+        onOpenWeeklyDigest={vi.fn()}
+        onOpenWrapped={vi.fn()}
+        onOpenMonthClosing={vi.fn()}
+      />
+    );
+
+    expect(screen.getByText('Nouveau')).toBeInTheDocument();
+    expect(screen.getByText('Annuel')).toBeInTheDocument();
+    expect(screen.getByText('Recommandé')).toBeInTheDocument();
+  });
 });

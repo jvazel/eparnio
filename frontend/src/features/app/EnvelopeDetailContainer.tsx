@@ -37,6 +37,8 @@ export interface EnvelopeDetailContainerProps {
   }) => Promise<unknown>;
   onDeleteEnvelopeById: (envelopeId: string) => Promise<void>;
   onEnvelopeDeleted: () => void;
+  onTransferToSavings?: (envelope: EnvelopeItem) => void;
+  onCoverFromSavings?: (envelope: EnvelopeItem, deficit: number) => void;
   showToastMessage: (message: string) => void;
 }
 
@@ -60,6 +62,8 @@ export function EnvelopeDetailContainer({
   onUpdateEnvelope,
   onDeleteEnvelopeById,
   onEnvelopeDeleted,
+  onTransferToSavings,
+  onCoverFromSavings,
   showToastMessage
 }: EnvelopeDetailContainerProps) {
   const { t: tCommon } = useTranslation('common');
@@ -116,6 +120,8 @@ export function EnvelopeDetailContainer({
             })
           );
         }}
+        onTransferToSavings={onTransferToSavings}
+        onCoverFromSavings={onCoverFromSavings}
         onDeleteEnvelope={async (envelopeId) => {
           await onDeleteEnvelopeById(envelopeId);
           onEnvelopeDeleted();

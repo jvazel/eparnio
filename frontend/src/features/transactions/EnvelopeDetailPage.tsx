@@ -1,14 +1,13 @@
-import { ArrowLeft, ArrowLeftRight, Pencil, Settings, Trash2 } from 'lucide-react';
+import { ArrowLeft, Settings } from 'lucide-react';
 import { lazy, Suspense, useMemo, useState } from 'react';
 import { QuickAddButton } from '../../components/layout/QuickAddButton';
-import { BottomSheet } from '../../components/ui/BottomSheet';
-import { Button } from '../../components/ui/Button';
 import { Card } from '../../components/ui/Card';
 import { ListFilterBar } from '../../components/ui/ListFilterBar';
 import { RingGauge } from '../../components/ui/RingGauge';
 import { useTranslation } from '../../i18n';
 import type { BudgetMember, EnvelopeItem, TransactionItem } from '../../types/budget.types';
 import { formatCurrency } from '../../utils/format';
+import { EnvelopeSettingsSheet } from './EnvelopeSettingsSheet';
 import { TransactionHistory } from './TransactionHistory';
 
 const CoverOverspendSheet = lazy(() =>
@@ -39,6 +38,8 @@ export interface EnvelopeDetailPageProps {
   onCoverOverspend?: (
     transfers: Array<{ sourceEnvelopeId: string; amount: number }>
   ) => Promise<void>;
+  onTransferToSavings?: (envelope: EnvelopeItem) => void;
+  onCoverFromSavings?: (envelope: EnvelopeItem, deficit: number) => void;
   onDeleteEnvelope: (envelopeId: string) => Promise<void> | void;
 }
 
@@ -62,16 +63,13 @@ export function EnvelopeDetailPage({
   onEditEnvelope,
   onRebalanceEnvelope,
   onCoverOverspend,
+  onTransferToSavings,
+  onCoverFromSavings,
   onDeleteEnvelope
 }: EnvelopeDetailPageProps) {
   const { t } = useTranslation('transactionsDomain');
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [isCoverSheetOpen, setIsCoverSheetOpen] = useState(false);
-  const [showRebalance, setShowRebalance] = useState(false);
-  const [targetEnvelopeId, setTargetEnvelopeId] = useState('');
-  const [rebalanceAmount, setRebalanceAmount] = useState('');
-  const [rebalanceError, setRebalanceError] = useState<string | null>(null);
-  const [confirmDeleteEnvelope, setConfirmDeleteEnvelope] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [sortBy, setSortBy] = useState<'date_desc' | 'date_asc' | 'amount_desc' | 'amount_asc'>(
     'date_desc'
@@ -122,43 +120,9 @@ export function EnvelopeDetailPage({
   const accentColor = isOver ? '#EF4444' : envelope.color;
 
   const otherEnvelopes = allEnvelopes.filter((item) => item.id !== envelope.id);
-  const activeTargetId =
-    targetEnvelopeId && otherEnvelopes.some((item) => item.id === targetEnvelopeId)
-      ? targetEnvelopeId
-      : (otherEnvelopes[0]?.id ?? '');
-
-  const handleCloseSettings = () => {
-    setIsSettingsOpen(false);
-    setShowRebalance(false);
-    setConfirmDeleteEnvelope(false);
-    setRebalanceError(null);
-  };
-
-  const handleRebalanceSubmit = async () => {
-    setRebalanceError(null);
-    const parsed = Number.parseFloat(rebalanceAmount.replace(',', '.'));
-    if (!activeTargetId) {
-      setRebalanceError(t('rebalanceNoOtherEnvelope'));
-      return;
-    }
-    if (!Number.isFinite(parsed) || parsed <= 0) {
-      setRebalanceError(t('rebalanceAmountPositive'));
-      return;
-    }
-    if (parsed > allocated) {
-      setRebalanceError(t('rebalanceExceedsBudget'));
-      return;
-    }
-
-    await onRebalanceEnvelope(envelope.id, activeTargetId, parsed);
-    setRebalanceAmount('');
-    setShowRebalance(false);
-    setIsSettingsOpen(false);
-  };
 
   return (
     <div className="animate-eparnio-page-push mx-auto flex min-h-dvh w-full max-w-md flex-col bg-eparnio-bg pb-24 text-slate-900 dark:bg-slate-950 dark:text-slate-50">
-      {/* En-tête : Retour < | Icône + Nom coloré | Engrenage ⚙️ */}
       <header className="flex items-center justify-between px-4 pb-2 pt-4">
         <button
           type="button"
@@ -190,7 +154,6 @@ export function EnvelopeDetailPage({
       </header>
 
       <main className="flex-1 space-y-5 px-4 pt-2">
-        {/* Carte Synthèse & Jauge Circulaire */}
         <Card className="p-5">
           <p className="text-center text-sm font-semibold text-slate-700 dark:text-slate-200">
             {t('remainingInEnvelopeHeading')}
@@ -267,7 +230,6 @@ export function EnvelopeDetailPage({
           </div>
         </Card>
 
-        {/* Historique des dépenses */}
         <section className="space-y-2.5">
           <h2 className="text-base font-bold text-slate-900 dark:text-slate-50">
             {t('expenseHistoryHeading')}
@@ -324,7 +286,6 @@ export function EnvelopeDetailPage({
         </section>
       </main>
 
-      {/* FAB Bleu + */}
       <div className="fixed bottom-6 right-5 z-30">
         <QuickAddButton
           onClick={onAddExpense}
@@ -332,135 +293,20 @@ export function EnvelopeDetailPage({
         />
       </div>
 
-      {/* Tiroir Réglages de l'enveloppe ⚙️ */}
-      <BottomSheet
+      <EnvelopeSettingsSheet
         isOpen={isSettingsOpen}
-        onClose={handleCloseSettings}
-        title={t('settingsSheetTitle', { name: envelope.name })}
-      >
-        <div className="space-y-3">
-          <Button
-            type="button"
-            variant="secondary"
-            fullWidth
-            onClick={() => {
-              handleCloseSettings();
-              onEditEnvelope(envelope);
-            }}
-          >
-            <Pencil className="mr-2 h-4 w-4" aria-hidden="true" />
-            {t('envelopeEditTitle')}
-          </Button>
-
-          {otherEnvelopes.length > 0 && (
-            <Button
-              type="button"
-              variant="secondary"
-              fullWidth
-              onClick={() => {
-                setShowRebalance((prev) => !prev);
-                setRebalanceError(null);
-              }}
-            >
-              <ArrowLeftRight className="mr-2 h-4 w-4" aria-hidden="true" />
-              {t('rebalanceWithOtherButton')}
-            </Button>
-          )}
-
-          {showRebalance && otherEnvelopes.length > 0 && (
-            <div className="space-y-3 rounded-2xl border border-slate-200 bg-slate-50 p-3.5 dark:border-slate-700 dark:bg-slate-800/70">
-              <div>
-                <label
-                  htmlFor="rebalance-target-page"
-                  className="mb-1 block text-xs font-semibold text-slate-600 dark:text-slate-300"
-                >
-                  {t('transferToLabel')}
-                </label>
-                <select
-                  id="rebalance-target-page"
-                  value={activeTargetId}
-                  onChange={(event) => setTargetEnvelopeId(event.target.value)}
-                  className="min-h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm font-medium text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-50"
-                >
-                  {otherEnvelopes.map((item) => (
-                    <option key={item.id} value={item.id}>
-                      {item.icon} {item.name} ({formatCurrency(item.allocatedAmount)})
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <div>
-                <label
-                  htmlFor="rebalance-amount-page"
-                  className="mb-1 block text-xs font-semibold text-slate-600 dark:text-slate-300"
-                >
-                  {t('transferAmountLabel')}
-                </label>
-                <input
-                  id="rebalance-amount-page"
-                  type="text"
-                  inputMode="decimal"
-                  value={rebalanceAmount}
-                  onChange={(event) => setRebalanceAmount(event.target.value)}
-                  placeholder={t('transferAmountPlaceholder')}
-                  className="min-h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm font-bold tabular-nums text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-50"
-                />
-              </div>
-              {rebalanceError && (
-                <p className="text-xs font-medium text-red-600 dark:text-red-400">
-                  {rebalanceError}
-                </p>
-              )}
-              <Button
-                type="button"
-                variant="primary"
-                fullWidth
-                disabled={isRebalancing}
-                onClick={() => void handleRebalanceSubmit()}
-              >
-                {isRebalancing ? t('transferringButton') : t('confirmTransferButton')}
-              </Button>
-            </div>
-          )}
-
-          {!confirmDeleteEnvelope ? (
-            <Button
-              type="button"
-              variant="danger"
-              fullWidth
-              onClick={() => setConfirmDeleteEnvelope(true)}
-            >
-              <Trash2 className="mr-2 h-4 w-4" aria-hidden="true" />
-              {t('deleteEnvelopeButton')}
-            </Button>
-          ) : (
-            <div className="space-y-2 rounded-2xl border border-red-200 bg-red-50 p-3 dark:border-red-900/50 dark:bg-red-950/30">
-              <p className="text-xs font-medium text-red-700 dark:text-red-300">
-                {t('confirmDeleteEnvelopeMessage')}
-              </p>
-              <div className="flex gap-2">
-                <Button
-                  type="button"
-                  variant="secondary"
-                  fullWidth
-                  onClick={() => setConfirmDeleteEnvelope(false)}
-                >
-                  {t('cancelButton')}
-                </Button>
-                <Button
-                  type="button"
-                  variant="danger"
-                  fullWidth
-                  disabled={isDeletingEnvelope}
-                  onClick={() => void onDeleteEnvelope(envelope.id)}
-                >
-                  {isDeletingEnvelope ? t('deletingButton') : t('deleteButton')}
-                </Button>
-              </div>
-            </div>
-          )}
-        </div>
-      </BottomSheet>
+        onClose={() => setIsSettingsOpen(false)}
+        envelope={envelope}
+        otherEnvelopes={otherEnvelopes}
+        allocated={allocated}
+        remaining={remaining}
+        isRebalancing={isRebalancing}
+        isDeletingEnvelope={isDeletingEnvelope}
+        onEditEnvelope={onEditEnvelope}
+        onRebalanceEnvelope={onRebalanceEnvelope}
+        onTransferToSavings={onTransferToSavings}
+        onDeleteEnvelope={onDeleteEnvelope}
+      />
 
       {onCoverOverspend && isCoverSheetOpen && (
         <Suspense fallback={null}>
@@ -470,7 +316,14 @@ export function EnvelopeDetailPage({
             targetEnvelope={envelope}
             allEnvelopes={allEnvelopes}
             onConfirmTransfer={onCoverOverspend}
-            isSubmitting={isRebalancing}
+            onCoverFromSavings={
+              onCoverFromSavings
+                ? (env, deficit) => {
+                    setIsCoverSheetOpen(false);
+                    onCoverFromSavings(env, deficit);
+                  }
+                : undefined
+            }
           />
         </Suspense>
       )}

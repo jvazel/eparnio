@@ -63,9 +63,10 @@ export function TopHeader({
             type="button"
             onClick={onSearchClick}
             aria-label={t('header.searchAria')}
+            title={`${t('header.searchAria')} (⌘K)`}
             className="inline-flex h-11 w-11 items-center justify-center rounded-full bg-white text-slate-900 shadow-card transition-transform active:scale-95 dark:border dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
           >
-            <Search className="h-4 w-4 sm:h-5 sm:w-5" />
+            <Search className="h-4 w-4 sm:h-5 sm:w-5" aria-hidden="true" />
           </button>
         ) : null}
 

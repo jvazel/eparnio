@@ -7,6 +7,8 @@ import { requireAuth } from '../middlewares/auth.middleware';
 import {
   applyAutoBalanceBodySchema,
   applyAutoBalanceHandler,
+  envelopeSavingsTransferBodySchema,
+  envelopeSavingsTransferHandler,
   getAutoBalanceSuggestionHandler,
 } from '../controllers/period.controller';
 import {
@@ -137,6 +139,12 @@ apiRouter.post(
   requireAuth,
   validate({ params: periodAnalyticsParamsSchema, body: applyAutoBalanceBodySchema }),
   applyAutoBalanceHandler
+);
+apiRouter.post(
+  '/periods/:periodId/transfers/envelope-savings',
+  requireAuth,
+  validate({ params: periodAnalyticsParamsSchema, body: envelopeSavingsTransferBodySchema }),
+  envelopeSavingsTransferHandler
 );
 apiRouter.post(
   '/periods/:periodId/apply-template',

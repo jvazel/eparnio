@@ -1,6 +1,6 @@
 # 📋 Cahier des Charges & Spécifications Produit (PRD) — Eparnio
 
-> **Version :** `0.20.0` (Étapes 1 à 160 réalisées)  
+> **Version :** `0.20.1` (Étapes 1 à 165 réalisées)  
 > **Type :** Application Web Mobile-First (PWA Offline-First) & Android (Capacitor)  
 > **Domaine :** Gestion budgétaire personnelle et partagée — Méthode **Budget Base Zéro**
 
@@ -124,7 +124,8 @@ flowchart TD
 * **`BottomNav` :** 5 onglets (`Revenus`, `Dépenses`, `Enveloppes`, `Épargne`, `Budget`) avec pastilles d'alerte discrètes.
 * **Bouton flottant `FAB (+)` :** bleu vif en bas à droite sur les 4 onglets d'action (masqué sur `Budget` et sur une période clôturée).
 * **Divulgation progressive :**
-  * Onglet `Budget` : **Mode Essentiel** par défaut (3 cartes clés) vs **Mode Détaillé** + personnalisation des widgets (`BudgetDashboardConfigSheet`).
+  * Onglet `Budget` : **Mode Essentiel** par défaut (3 cartes clés) vs **Mode Détaillé** (3 piliers `Essentiel`, `Santé`, `Tendances` + personnalisation `BudgetDashboardConfigSheet`), tiroir unifié **Outils & Bilans** (`BudgetToolsSheet`) avec badges contextuels (`Nouveau`, `Recommandé` à J-5, `Annuel` en déc./janv.) et règle d'**un seul bandeau contextuel prioritaire** (`selectTopBudgetBanner`).
+  * **Résilience UI granulaire :** chaque onglet, sous-vue Budget et widget analytique est encapsulé dans un `SectionErrorBoundary` dédié avec bouton *« Réessayer »*, empêchant qu'une erreur ponctuelle sur un graphique ne bloque la saisie d'une dépense.
   * `AddExpenseSheet` : **Niveau 1** minimal par défaut (Montant, Enveloppe, Libellé, Valider) ; **Options avancées** repliées (Date, Remboursement attendu, Split, Notes & Tags).
 
 ---

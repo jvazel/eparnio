@@ -9,6 +9,7 @@ import {
   Bell,
   Eye,
   EyeOff,
+  HardDrive,
   LogOut,
   Moon,
   Shield,
@@ -16,6 +17,7 @@ import {
   Sun,
   User
 } from 'lucide-react';
+import { PwaDiagnosticsSheet } from '../../components/pwa/PwaDiagnosticsSheet';
 import { type FormEvent, useEffect, useState } from 'react';
 import { useReminders } from '../../hooks/useReminders';
 import packageJson from '../../../../package.json';
@@ -95,6 +97,7 @@ export function ProfileSheet({
   const [copiedRecoveryKey, setCopiedRecoveryKey] = useState(false);
   const [downloadedRecoveryKey, setDownloadedRecoveryKey] = useState(false);
   const [activeSection, setActiveSection] = useState<'profile' | 'preferences' | 'security'>('profile');
+  const [isDiagnosticsOpen, setIsDiagnosticsOpen] = useState(false);
 
   useEffect(() => {
     if (isOpen) {
@@ -727,6 +730,21 @@ export function ProfileSheet({
               }}
             />
 
+            <div className="border-t border-slate-200/80 pt-3 dark:border-slate-800">
+              <p className="mb-2 text-[11px] font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+                Application & Mode Hors-Ligne
+              </p>
+              <Button
+                type="button"
+                variant="secondary"
+                fullWidth
+                onClick={() => setIsDiagnosticsOpen(true)}
+              >
+                <HardDrive className="h-4 w-4 text-eparnio-violet" aria-hidden="true" />
+                Diagnostics & Stockage (PWA)
+              </Button>
+            </div>
+
             <div className="border-t border-rose-200/70 pt-3 dark:border-rose-900/50">
               <p className="mb-2 text-[11px] font-semibold uppercase tracking-wide text-rose-600 dark:text-rose-400">
                 {t('profileDangerZoneSectionTitle')}
@@ -736,6 +754,11 @@ export function ProfileSheet({
           </div>
         ) : null}
       </div>
+
+      <PwaDiagnosticsSheet
+        isOpen={isDiagnosticsOpen}
+        onClose={() => setIsDiagnosticsOpen(false)}
+      />
     </BottomSheet>
   );
 }

@@ -1,21 +1,26 @@
 import type { NextFunction, Request, Response } from 'express';
 import { Types } from 'mongoose';
 import { z } from 'zod';
-import { AppError } from '../middlewares/error.middleware';
-import { BudgetModel } from '../models/Budget.model';
-import { recalculatePeriodSummary } from '../services/remainingToLive.service';
-import { BudgetPeriodModel, toBudgetPeriodResponse } from '../models/BudgetPeriod.model';
-import { EnvelopeModel, toEnvelopeResponse } from '../models/Envelope.model';
-import { SavingsGoalModel, toSavingsGoalResponse } from '../models/SavingsGoal.model';
+import { toBudgetPeriodResponse } from '../models/BudgetPeriod.model';
+import { toEnvelopeResponse } from '../models/Envelope.model';
+import { toSavingsGoalResponse } from '../models/SavingsGoal.model';
 import { assertBudgetAccess } from '../services/budgetAccess.service';
+import { executeEnvelopeSavingsTransfer } from '../services/envelopeSavingsTransfer.service';
 import {
-  closePeriodAndRollover,
-  computeCycleBounds,
-  getOrCreatePeriodWithRollover,
-  resolveCycleYearMonthForDate,
-  rolloverToNextPeriod,
-  syncMissingRecurringFromPreviousPeriod
-} from '../services/periodRollover.service';
+  bootstrapBudgetCurrentPeriod,
+  createBudgetPeriod,
+  findBudgetPeriodOrFail,
+  getOrInitCurrentPeriod,
+  getOrInitPeriodByMonth,
+  reopenBudgetPeriod,
+  rolloverBudgetPeriod,
+  syncRecurringEnvelopesFromPrevious
+} from '../services/period.service';
+import { closePeriodAndRollover } from '../services/periodRollover.service';
+import {
+  applyAutoBalance,
+  getAutoBalanceSuggestion
+} from '../services/zeroBasedAutoBalance.service';
 
 const objectIdSchema = z
   .string()
@@ -73,13 +78,31 @@ export const closePeriodBodySchema = z.object({
     .optional()
 });
 
-async function loadPeriodPayload(budgetPeriodId: Types.ObjectId) {
-  return EnvelopeModel.find({ budgetPeriodId }).sort({ pillar: 1, order: 1, createdAt: 1 });
-}
+export const envelopeSavingsTransferBodySchema = z.object({
+  direction: z.enum(['envelope_to_savings', 'savings_to_envelope']),
+  envelopeId: z
+    .string()
+    .refine((value) => Types.ObjectId.isValid(value), 'Identifiant d’enveloppe invalide'),
+  goalId: z
+    .string()
+    .refine((value) => Types.ObjectId.isValid(value), 'Identifiant d’objectif d’épargne invalide'),
+  amount: z.coerce
+    .number()
+    .positive('Le montant du transfert doit être strictement positif')
+    .max(1_000_000_000, 'Montant hors limites'),
+  label: z.string().trim().max(100, 'Le libellé ne doit pas dépasser 100 caractères').optional()
+});
 
-/**
- * Récupère ou initialise la période courante selon le `budgetStartDay` de l'espace.
- */
+export const applyAutoBalanceBodySchema = z.object({
+  targetEnvelopeId: z
+    .string()
+    .refine((value) => Types.ObjectId.isValid(value), 'Identifiant d’enveloppe cible invalide'),
+  deltaAmount: z
+    .number()
+    .refine((value) => Number.isFinite(value), 'Montant d’ajustement invalide')
+    .refine((value) => Math.abs(value) <= 1_000_000_000, 'Montant d’ajustement hors limites')
+});
+
 export async function getCurrentPeriod(
   req: Request,
   res: Response,
@@ -88,24 +111,13 @@ export async function getCurrentPeriod(
   try {
     const { budgetId } = req.params as z.infer<typeof budgetPeriodParamsSchema>;
     const { budget } = await assertBudgetAccess(budgetId, req.user?.id);
-
-    const { year, month } = resolveCycleYearMonthForDate(new Date(), budget.budgetStartDay);
-    const period = await getOrCreatePeriodWithRollover(budget, year, month);
-    const envelopes = await loadPeriodPayload(period._id);
-
-    res.status(200).json({
-      status: 'ok',
-      period: toBudgetPeriodResponse(period),
-      envelopes: envelopes.map(toEnvelopeResponse)
-    });
+    const result = await getOrInitCurrentPeriod(budget);
+    res.status(200).json({ status: 'ok', ...result });
   } catch (err) {
     next(err);
   }
 }
 
-/**
- * Récupère (ou crée avec reconduction automatique) la période du mois demandé (`year`, `month`).
- */
 export async function getPeriodByMonth(
   req: Request,
   res: Response,
@@ -114,24 +126,14 @@ export async function getPeriodByMonth(
   try {
     const { budgetId } = req.params as z.infer<typeof budgetPeriodParamsSchema>;
     const { year, month } = req.query as unknown as z.infer<typeof byMonthQuerySchema>;
-
     const { budget } = await assertBudgetAccess(budgetId, req.user?.id);
-    const period = await getOrCreatePeriodWithRollover(budget, year, month);
-    const envelopes = await loadPeriodPayload(period._id);
-
-    res.status(200).json({
-      status: 'ok',
-      period: toBudgetPeriodResponse(period),
-      envelopes: envelopes.map(toEnvelopeResponse)
-    });
+    const result = await getOrInitPeriodByMonth(budget, year, month);
+    res.status(200).json({ status: 'ok', ...result });
   } catch (err) {
     next(err);
   }
 }
 
-/**
- * Crée explicitement une nouvelle période mensuelle pour un budget donné.
- */
 export async function createPeriod(
   req: Request,
   res: Response,
@@ -140,38 +142,14 @@ export async function createPeriod(
   try {
     const { budgetId } = req.params as z.infer<typeof budgetPeriodParamsSchema>;
     const { year, month } = req.body as z.infer<typeof createPeriodBodySchema>;
-
     const { budget } = await assertBudgetAccess(budgetId, req.user?.id, { requireWrite: true });
-
-    const existing = await BudgetPeriodModel.findOne({ budgetId: budget._id, year, month });
-    if (existing) {
-      throw new AppError('Cette période budgétaire existe déjà', 409);
-    }
-
-    const bounds = computeCycleBounds(year, month, budget.budgetStartDay);
-    const period = await BudgetPeriodModel.create({
-      budgetId: budget._id,
-      year: bounds.year,
-      month: bounds.month,
-      label: bounds.label,
-      startDate: bounds.startDate,
-      endDate: bounds.endDate
-    });
-
-    res.status(201).json({
-      status: 'ok',
-      period: toBudgetPeriodResponse(period),
-      envelopes: []
-    });
+    const result = await createBudgetPeriod(budget, year, month);
+    res.status(201).json({ status: 'ok', ...result });
   } catch (err) {
     next(err);
   }
 }
 
-/**
- * Force la reconduction des revenus récurrents, dépenses fixes récurrentes et enveloppes
- * d'une période source vers le mois suivant.
- */
 export async function triggerRollover(
   req: Request,
   res: Response,
@@ -180,32 +158,13 @@ export async function triggerRollover(
   try {
     const { budgetId, periodId } = req.params as z.infer<typeof periodRolloverParamsSchema>;
     const { budget } = await assertBudgetAccess(budgetId, req.user?.id, { requireWrite: true });
-
-    const sourcePeriod = await BudgetPeriodModel.findOne({
-      _id: periodId,
-      budgetId: budget._id
-    });
-    if (!sourcePeriod) {
-      throw new AppError('Période source introuvable pour cet espace budgétaire', 404);
-    }
-
-    const targetPeriod = await rolloverToNextPeriod(budget, sourcePeriod);
-    const envelopes = await loadPeriodPayload(targetPeriod._id);
-
-    res.status(200).json({
-      status: 'ok',
-      period: toBudgetPeriodResponse(targetPeriod),
-      envelopes: envelopes.map(toEnvelopeResponse)
-    });
+    const result = await rolloverBudgetPeriod(budget, periodId);
+    res.status(200).json({ status: 'ok', ...result });
   } catch (err) {
     next(err);
   }
 }
 
-/**
- * Clôture la période budgétaire en cours en appliquant les choix de surplus,
- * les ajustements du cycle suivant M+1 et le marquage `closedAt`.
- */
 export async function closePeriod(
   req: Request,
   res: Response,
@@ -214,16 +173,12 @@ export async function closePeriod(
   try {
     const { budgetId, periodId } = req.params as z.infer<typeof periodRolloverParamsSchema>;
     const payload = req.body as z.infer<typeof closePeriodBodySchema>;
-
     const { budget } = await assertBudgetAccess(budgetId, req.user?.id, { requireWrite: true });
-
-    const sourcePeriod = await BudgetPeriodModel.findOne({
-      _id: periodId,
-      budgetId: budget._id
-    });
-    if (!sourcePeriod) {
-      throw new AppError('Période source introuvable pour cet espace budgétaire', 404);
-    }
+    const sourcePeriod = await findBudgetPeriodOrFail(
+      budget._id,
+      periodId,
+      'Période source introuvable pour cet espace budgétaire'
+    );
 
     const result = await closePeriodAndRollover({
       budget,
@@ -246,10 +201,6 @@ export async function closePeriod(
   }
 }
 
-/**
- * Rouvre une période budgétaire clôturée (`closedAt` supprimé) pour autoriser
- * des modifications rétroactives.
- */
 export async function reopenPeriod(
   req: Request,
   res: Response,
@@ -257,33 +208,14 @@ export async function reopenPeriod(
 ): Promise<void> {
   try {
     const { budgetId, periodId } = req.params as z.infer<typeof periodRolloverParamsSchema>;
-
     const { budget } = await assertBudgetAccess(budgetId, req.user?.id, { requireWrite: true });
-
-    const period = await BudgetPeriodModel.findOne({
-      _id: periodId,
-      budgetId: budget._id
-    });
-    if (!period) {
-      throw new AppError('Période introuvable pour cet espace budgétaire', 404);
-    }
-
-    period.closedAt = undefined;
-    await period.save();
-
-    res.status(200).json({
-      status: 'ok',
-      period: toBudgetPeriodResponse(period)
-    });
+    const period = await reopenBudgetPeriod(budget, periodId);
+    res.status(200).json({ status: 'ok', period });
   } catch (err) {
     next(err);
   }
 }
 
-/**
- * Synchronise dans la période cible les revenus et dépenses fixes récurrents
- * manquants depuis le mois précédent.
- */
 export async function syncRecurringFromPrevious(
   req: Request,
   res: Response,
@@ -297,28 +229,11 @@ export async function syncRecurringFromPrevious(
       return;
     }
 
-    const budget = await BudgetModel.findOne({
-      _id: budgetId,
-      'members.userId': userId
-    }).lean();
-    if (!budget) {
-      res.status(404).json({ message: 'Budget introuvable.' });
-      return;
-    }
-
-    const targetPeriod = await BudgetPeriodModel.findOne({
-      _id: periodId,
-      budgetId: budget._id
-    }).lean();
-    if (!targetPeriod) {
-      res.status(404).json({ message: 'Période introuvable.' });
-      return;
-    }
-
-    const addedCount = await syncMissingRecurringFromPreviousPeriod(budget._id, targetPeriod);
-    if (addedCount > 0) {
-      await recalculatePeriodSummary(targetPeriod._id);
-    }
+    const { addedCount } = await syncRecurringEnvelopesFromPrevious({
+      budgetId,
+      periodId,
+      userId
+    });
     res.status(200).json({ status: 'ok', addedCount });
   } catch (err) {
     next(err);
@@ -337,9 +252,6 @@ export async function getAutoBalanceSuggestionHandler(
       return;
     }
     const { periodId } = req.params as { periodId: string };
-    const { getAutoBalanceSuggestion } = await import(
-      '../services/zeroBasedAutoBalance.service'
-    );
     const suggestion = await getAutoBalanceSuggestion(periodId, userId);
     res.status(200).json({ status: 'ok', suggestion });
   } catch (err) {
@@ -347,15 +259,33 @@ export async function getAutoBalanceSuggestionHandler(
   }
 }
 
-export const applyAutoBalanceBodySchema = z.object({
-  targetEnvelopeId: z
-    .string()
-    .refine((value) => Types.ObjectId.isValid(value), 'Identifiant d’enveloppe cible invalide'),
-  deltaAmount: z
-    .number()
-    .refine((value) => Number.isFinite(value), 'Montant d’ajustement invalide')
-    .refine((value) => Math.abs(value) <= 1_000_000_000, 'Montant d’ajustement hors limites')
-});
+export async function envelopeSavingsTransferHandler(
+  req: Request,
+  res: Response,
+  next: NextFunction
+): Promise<void> {
+  try {
+    const userId = req.user?.id;
+    if (!userId) {
+      res.status(401).json({ message: 'Authentification requise.' });
+      return;
+    }
+    const { periodId } = req.params as { periodId: string };
+    const body = req.body as z.infer<typeof envelopeSavingsTransferBodySchema>;
+    const transfer = await executeEnvelopeSavingsTransfer({
+      periodId,
+      userId,
+      direction: body.direction,
+      envelopeId: body.envelopeId,
+      goalId: body.goalId,
+      amount: body.amount,
+      label: body.label
+    });
+    res.status(200).json({ status: 'ok', transfer });
+  } catch (err) {
+    next(err);
+  }
+}
 
 export async function applyAutoBalanceHandler(
   req: Request,
@@ -372,7 +302,6 @@ export async function applyAutoBalanceHandler(
     const { targetEnvelopeId, deltaAmount } = req.body as z.infer<
       typeof applyAutoBalanceBodySchema
     >;
-    const { applyAutoBalance } = await import('../services/zeroBasedAutoBalance.service');
     const result = await applyAutoBalance(periodId, userId, targetEnvelopeId, deltaAmount);
     res.status(200).json({ status: 'ok', result });
   } catch (err) {
@@ -380,10 +309,6 @@ export async function applyAutoBalanceHandler(
   }
 }
 
-/**
- * Pré-remplit atomiquement le premier mois d'un budget à partir des montants du simulateur d'onboarding.
- * Idempotent : si la période courante contient déjà des enveloppes, aucune duplication n'est effectuée.
- */
 export async function bootstrapCurrentPeriod(
   req: Request,
   res: Response,
@@ -391,151 +316,11 @@ export async function bootstrapCurrentPeriod(
 ): Promise<void> {
   try {
     const { budgetId } = req.params as z.infer<typeof budgetPeriodParamsSchema>;
-    const {
-      monthlyIncome,
-      fixedAmount,
-      groceriesAmount,
-      leisureAmount,
-      savingsAmount
-    } = req.body as z.infer<typeof bootstrapCurrentPeriodBodySchema>;
-
+    const payload = req.body as z.infer<typeof bootstrapCurrentPeriodBodySchema>;
     const { budget } = await assertBudgetAccess(budgetId, req.user?.id, { requireWrite: true });
-    const { year, month } = resolveCycleYearMonthForDate(new Date(), budget.budgetStartDay);
-    const period = await getOrCreatePeriodWithRollover(budget, year, month);
 
-    const existingEnvelopes = await loadPeriodPayload(period._id);
-    if (existingEnvelopes.length > 0) {
-      res.status(200).json({
-        status: 'ok',
-        bootstrapped: false,
-        period: toBudgetPeriodResponse(period),
-        envelopes: existingEnvelopes.map(toEnvelopeResponse)
-      });
-      return;
-    }
-
-    const baseDate = period.startDate ?? new Date();
-    const envelopesToCreate: Array<Record<string, unknown>> = [];
-
-    if (monthlyIncome > 0) {
-      envelopesToCreate.push({
-        budgetId: budget._id,
-        budgetPeriodId: period._id,
-        pillar: 'income',
-        name: 'Salaire',
-        icon: '💵',
-        color: '#22C55E',
-        allocatedAmount: monthlyIncome,
-        spentOrPaidAmount: 0,
-        date: baseDate,
-        isRecurring: true,
-        recurrenceFrequency: 'monthly',
-        isPaid: false,
-        order: 0
-      });
-    }
-
-    if (fixedAmount > 0) {
-      envelopesToCreate.push({
-        budgetId: budget._id,
-        budgetPeriodId: period._id,
-        pillar: 'fixed_charge',
-        name: 'Charges fixes',
-        icon: '🏠',
-        color: '#8B5CF6',
-        allocatedAmount: fixedAmount,
-        spentOrPaidAmount: 0,
-        date: baseDate,
-        isRecurring: true,
-        recurrenceFrequency: 'monthly',
-        isPaid: false,
-        order: 0
-      });
-    }
-
-    let variableOrder = 0;
-    if (groceriesAmount > 0) {
-      envelopesToCreate.push({
-        budgetId: budget._id,
-        budgetPeriodId: period._id,
-        pillar: 'variable_envelope',
-        name: 'Courses',
-        icon: '🛒',
-        color: '#3B82F6',
-        allocatedAmount: groceriesAmount,
-        spentOrPaidAmount: 0,
-        date: baseDate,
-        isRecurring: false,
-        recurrenceFrequency: 'monthly',
-        isPaid: false,
-        order: variableOrder++
-      });
-    }
-
-    if (leisureAmount > 0) {
-      envelopesToCreate.push({
-        budgetId: budget._id,
-        budgetPeriodId: period._id,
-        pillar: 'variable_envelope',
-        name: 'Loisirs',
-        icon: '🎉',
-        color: '#F59E0B',
-        allocatedAmount: leisureAmount,
-        spentOrPaidAmount: 0,
-        date: baseDate,
-        isRecurring: false,
-        recurrenceFrequency: 'monthly',
-        isPaid: false,
-        order: variableOrder++
-      });
-    }
-
-    let createdGoal = null;
-    if (savingsAmount > 0) {
-      createdGoal = await SavingsGoalModel.create({
-        budgetId: budget._id,
-        name: 'Épargne de précaution',
-        icon: '🐷',
-        color: '#10B981',
-        targetAmount: Math.max(Math.round(savingsAmount * 6), 1000),
-        initialAmount: 0,
-        currentAmount: savingsAmount,
-        withdrawals: [],
-        order: 0
-      });
-
-      envelopesToCreate.push({
-        budgetId: budget._id,
-        budgetPeriodId: period._id,
-        pillar: 'savings',
-        name: 'Épargne de précaution',
-        icon: '🐷',
-        color: '#10B981',
-        allocatedAmount: savingsAmount,
-        spentOrPaidAmount: savingsAmount,
-        date: baseDate,
-        isRecurring: false,
-        recurrenceFrequency: 'monthly',
-        isPaid: true,
-        linkedGoalId: createdGoal._id,
-        order: 0
-      });
-    }
-
-    if (envelopesToCreate.length > 0) {
-      await EnvelopeModel.insertMany(envelopesToCreate);
-    }
-
-    const updatedPeriod = (await recalculatePeriodSummary(period._id)) ?? period;
-    const finalEnvelopes = await loadPeriodPayload(period._id);
-
-    res.status(201).json({
-      status: 'ok',
-      bootstrapped: true,
-      period: toBudgetPeriodResponse(updatedPeriod),
-      envelopes: finalEnvelopes.map(toEnvelopeResponse),
-      ...(createdGoal ? { goal: toSavingsGoalResponse(createdGoal) } : {})
-    });
+    const result = await bootstrapBudgetCurrentPeriod(budget, payload);
+    res.status(result.bootstrapped ? 201 : 200).json({ status: 'ok', ...result });
   } catch (err) {
     next(err);
   }

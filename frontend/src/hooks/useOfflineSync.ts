@@ -9,6 +9,7 @@ import {
   updateOfflineAction,
   type OfflineAction
 } from '../utils/offlineQueue';
+import { recordLastSyncTimestamp } from '../utils/pwaDiagnostics';
 
 const TERMINAL_HTTP_STATUSES = new Set([400, 403, 404, 409, 422, 423]);
 const CONFLICT_HTTP_STATUSES = new Set([404, 409, 423]);
@@ -133,6 +134,7 @@ export function useOfflineSync() {
         }
 
         if (succeededCount > 0) {
+          recordLastSyncTimestamp();
           await queryClient.invalidateQueries();
         }
       } finally {

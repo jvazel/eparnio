@@ -1,0 +1,198 @@
+import { lazy, Suspense } from 'react';
+import type {
+  BudgetPeriod,
+  BudgetPeriodSummary,
+  DashboardLayout,
+  EnvelopeItem
+} from '../../types/budget.types';
+import { DASHBOARD_PRESETS } from '../analytics/dashboardWidgets';
+
+const BudgetDashboardConfigSheet = lazy(() =>
+  import('../analytics/BudgetDashboardConfigSheet').then((m) => ({
+    default: m.BudgetDashboardConfigSheet
+  }))
+);
+const BudgetToolsSheet = lazy(() =>
+  import('./BudgetToolsSheet').then((m) => ({ default: m.BudgetToolsSheet }))
+);
+
+const WhatIfSimulatorSheet = lazy(() =>
+  import('./WhatIfSimulatorSheet').then((m) => ({ default: m.WhatIfSimulatorSheet }))
+);
+const WrappedModal = lazy(() =>
+  import('./WrappedModal').then((m) => ({ default: m.WrappedModal }))
+);
+const MonthComparatorSheet = lazy(() =>
+  import('../analytics/MonthComparatorSheet').then((m) => ({ default: m.MonthComparatorSheet }))
+);
+
+export interface BudgetOverlaysHostProps {
+  activeBudgetId: string | null;
+  activePeriod: BudgetPeriod | null;
+  summary: BudgetPeriodSummary;
+  daysRemaining: number;
+  variableEnvelopes: EnvelopeItem[];
+  isSharedBudget: boolean;
+  hasWeeklyDigest: boolean;
+  budgetViewMode: 'essential' | 'advanced';
+  dashboardLayout?: DashboardLayout;
+  isCustomLayout: boolean;
+  isSavingLayout: boolean;
+  isWhatIfOpen: boolean;
+  isWrappedOpen: boolean;
+  isMonthComparatorOpen: boolean;
+  isToolsSheetOpen: boolean;
+  isDashboardConfigOpen: boolean;
+  onOpenWhatIf: () => void;
+  onCloseWhatIf: () => void;
+  onOpenWrapped: () => void;
+  onCloseWrapped: () => void;
+  onOpenMonthComparator: () => void;
+  onCloseMonthComparator: () => void;
+  onCloseToolsSheet: () => void;
+  onOpenDashboardConfig: () => void;
+  onCloseDashboardConfig: () => void;
+  onOpenWeeklyDigest: () => void;
+  onOpenMonthClosing?: () => void;
+  onOpenCsvImport?: () => void;
+  onExportCsv?: () => Promise<string | void> | string | void;
+  onExportPdf?: () => Promise<string | void> | string | void;
+  onExportAnnualPdf?: () => Promise<string | void> | string | void;
+  onExportJson?: () => Promise<string | void> | string | void;
+  onSaveDashboardLayout: (input: {
+    layout: DashboardLayout | null;
+    budgetViewMode?: 'essential' | 'advanced';
+  }) => Promise<void>;
+}
+
+/**
+ * Regroupe les tiroirs et modales rattachés à l'onglet Budget (outils, configuration dashboard,
+ * simulateur Et si, comparateur 2 mois et Wrapped annuel).
+ */
+export function BudgetOverlaysHost({
+  activeBudgetId,
+  activePeriod,
+  summary,
+  daysRemaining,
+  variableEnvelopes,
+  isSharedBudget,
+  hasWeeklyDigest,
+  budgetViewMode,
+  dashboardLayout,
+  isCustomLayout,
+  isSavingLayout,
+  isWhatIfOpen,
+  isWrappedOpen,
+  isMonthComparatorOpen,
+  isToolsSheetOpen,
+  isDashboardConfigOpen,
+  onOpenWhatIf,
+  onCloseWhatIf,
+  onOpenWrapped,
+  onCloseWrapped,
+  onOpenMonthComparator,
+  onCloseMonthComparator,
+  onCloseToolsSheet,
+  onOpenDashboardConfig,
+  onCloseDashboardConfig,
+  onOpenWeeklyDigest,
+  onOpenMonthClosing,
+  onOpenCsvImport,
+  onExportCsv,
+  onExportPdf,
+  onExportAnnualPdf,
+  onExportJson,
+  onSaveDashboardLayout
+}: BudgetOverlaysHostProps) {
+  return (
+    <>
+      {activePeriod && (
+        <Suspense fallback={null}>
+          <WhatIfSimulatorSheet
+            isOpen={isWhatIfOpen}
+            onClose={onCloseWhatIf}
+            periodId={activePeriod.id}
+            remainingToLive={summary.remainingToLive}
+            remainingToAllocate={summary.remainingToAllocate}
+            daysRemaining={daysRemaining}
+            totalIncome={summary.plannedIncome}
+            variableEnvelopes={variableEnvelopes}
+          />
+        </Suspense>
+      )}
+
+      {activeBudgetId && (
+        <Suspense fallback={null}>
+          <WrappedModal isOpen={isWrappedOpen} onClose={onCloseWrapped} budgetId={activeBudgetId} />
+        </Suspense>
+      )}
+
+      {activeBudgetId && activePeriod && (
+        <Suspense fallback={null}>
+          <MonthComparatorSheet
+            isOpen={isMonthComparatorOpen}
+            onClose={onCloseMonthComparator}
+            budgetId={activeBudgetId}
+            initialYear={activePeriod.year}
+            initialMonth={activePeriod.month}
+          />
+        </Suspense>
+      )}
+
+      {isToolsSheetOpen && (
+        <Suspense fallback={null}>
+          <BudgetToolsSheet
+            isOpen={isToolsSheetOpen}
+            onClose={onCloseToolsSheet}
+            isPeriodClosed={Boolean(activePeriod?.closedAt)}
+            daysRemaining={daysRemaining}
+            isWrappedSeason={activePeriod ? activePeriod.month === 12 || activePeriod.month === 1 : false}
+            hasWeeklyDigest={hasWeeklyDigest}
+            budgetViewMode={budgetViewMode}
+            isSwitchingViewMode={isSavingLayout}
+            isCustomLayout={isCustomLayout}
+            onSwitchViewMode={async (nextMode) => {
+              await onSaveDashboardLayout({
+                layout:
+                  nextMode === 'advanced'
+                    ? DASHBOARD_PRESETS.complete.layout
+                    : DASHBOARD_PRESETS.essential.layout,
+                budgetViewMode: nextMode
+              });
+            }}
+            onOpenCustomize={onOpenDashboardConfig}
+            onOpenWhatIf={activePeriod ? onOpenWhatIf : undefined}
+            onOpenMonthComparator={activeBudgetId && activePeriod ? onOpenMonthComparator : undefined}
+            onOpenWeeklyDigest={onOpenWeeklyDigest}
+            onOpenWrapped={activeBudgetId ? onOpenWrapped : undefined}
+            onOpenMonthClosing={onOpenMonthClosing}
+            onOpenCsvImport={onOpenCsvImport}
+            onExportCsv={onExportCsv}
+            onExportPdf={onExportPdf}
+            onExportAnnualPdf={onExportAnnualPdf}
+            onExportJson={onExportJson}
+          />
+        </Suspense>
+      )}
+
+      {isDashboardConfigOpen && (
+        <Suspense fallback={null}>
+          <BudgetDashboardConfigSheet
+            isOpen={isDashboardConfigOpen}
+            onClose={onCloseDashboardConfig}
+            dashboardLayout={dashboardLayout}
+            budgetViewMode={budgetViewMode}
+            isSharedBudget={isSharedBudget}
+            isSaving={isSavingLayout}
+            onSave={async (layout, nextViewMode) => {
+              await onSaveDashboardLayout({
+                layout,
+                budgetViewMode: nextViewMode
+              });
+            }}
+          />
+        </Suspense>
+      )}
+    </>
+  );
+}

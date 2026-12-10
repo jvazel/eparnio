@@ -1,19 +1,15 @@
-import bcrypt from 'bcryptjs';
-import crypto from 'node:crypto';
 import type { NextFunction, Request, Response } from 'express';
 import { z } from 'zod';
 import { env } from '../config/env';
 import {
   clearAuthCookies,
-  invalidateTokenVersionCache,
   parseCookieHeader,
   REFRESH_COOKIE_NAME,
   setAuthCookies,
-  signAccessToken,
   verifyRefreshToken
 } from '../middlewares/auth.middleware';
 import { AppError } from '../middlewares/error.middleware';
-import { BudgetModel, toBudgetResponse } from '../models/Budget.model';
+import { toBudgetResponse } from '../models/Budget.model';
 import {
   BUDGET_SUB_VIEW_IDS,
   DASHBOARD_SUB_VIEW_IDS,
@@ -21,18 +17,21 @@ import {
   toUserResponse,
   UserModel
 } from '../models/User.model';
-import { deleteUserAccountCascade } from '../services/accountDeletion.service';
 import {
+  authenticateUser,
   buildRecoveryKeyHint,
+  deleteUserAccount,
   generateRecoveryKey,
-  isValidRegistrationInviteCode,
-  normalizeRecoveryKey
+  getUserByIdOrFail,
+  normalizeRecoveryKey,
+  regenerateUserRecoveryKey,
+  registerUser,
+  sendUserPasswordResetCode,
+  updateUserPassword,
+  updateUserProfile
 } from '../services/auth.service';
-import { sendPasswordResetCodeEmail } from '../services/email.service';
 
 export { buildRecoveryKeyHint, generateRecoveryKey, normalizeRecoveryKey };
-
-const SALT_ROUNDS = env.BCRYPT_SALT_ROUNDS;
 
 export const strongPasswordSchema = z
   .string()
@@ -119,9 +118,13 @@ export const updatePasswordSchema = z.object({
   newPassword: strongPasswordSchema
 });
 
-/**
- * Retourne la configuration publique d'authentification (ex. si un code d'accès est requis à l'inscription).
- */
+export const deleteAccountSchema = z.object({
+  currentPassword: z.string().min(1, 'Le mot de passe actuel est requis'),
+  confirmation: z.literal('SUPPRIMER', {
+    error: 'Veuillez saisir exactement « SUPPRIMER » pour confirmer'
+  })
+});
+
 export function getAuthConfig(_req: Request, res: Response): void {
   res.json({
     status: 'ok',
@@ -129,61 +132,10 @@ export function getAuthConfig(_req: Request, res: Response): void {
   });
 }
 
-/**
- * Inscription d'un utilisateur et création automatique de son premier `Budget Perso`.
- */
 export async function register(req: Request, res: Response, next: NextFunction): Promise<void> {
   try {
-    const { email, password, displayName, avatarEmoji, budgetStartDay, inviteCode } =
-      req.body as z.infer<typeof registerSchema>;
-
-    if (!isValidRegistrationInviteCode(inviteCode)) {
-      throw new AppError("Code d'accès d'inscription invalide ou manquant", 403);
-    }
-
-    const existingUser = await UserModel.findOne({ email });
-    if (existingUser) {
-      throw new AppError('Un compte existe déjà avec cette adresse e-mail', 409);
-    }
-
-    const passwordHash = await bcrypt.hash(password, SALT_ROUNDS);
-    const recoveryKey = generateRecoveryKey();
-    const recoveryKeyHash = await bcrypt.hash(normalizeRecoveryKey(recoveryKey), SALT_ROUNDS);
-    const recoveryKeyHint = buildRecoveryKeyHint(recoveryKey);
-    const startDay = budgetStartDay ?? 1;
-
-    const user = await UserModel.create({
-      email,
-      passwordHash,
-      recoveryKeyHash,
-      recoveryKeyHint,
-      tokenVersion: 0,
-      displayName,
-      avatarEmoji: avatarEmoji ?? '🧑',
-      hasCompletedOnboarding: false,
-      preferences: {
-        currency: 'EUR',
-        budgetStartDay: startDay,
-        theme: 'light'
-      }
-    });
-
-    const defaultBudget = await BudgetModel.create({
-      name: 'Budget Perso',
-      type: 'personal',
-      ownerId: user._id,
-      contributionMode: 'equal_50_50',
-      members: [
-        {
-          userId: user._id,
-          role: 'owner',
-          color: '#7C3AED',
-          declaredMonthlyIncome: 0,
-          joinedAt: new Date()
-        }
-      ],
-      budgetStartDay: startDay
-    });
+    const payload = req.body as z.infer<typeof registerSchema>;
+    const { user, defaultBudget, recoveryKey } = await registerUser(payload);
 
     const { accessToken: token } = setAuthCookies(res, {
       id: user._id.toString(),
@@ -203,22 +155,10 @@ export async function register(req: Request, res: Response, next: NextFunction):
   }
 }
 
-/**
- * Connexion par e-mail et mot de passe retournant un jeton JWT.
- */
 export async function login(req: Request, res: Response, next: NextFunction): Promise<void> {
   try {
     const { email, password } = req.body as z.infer<typeof loginSchema>;
-    const user = await UserModel.findOne({ email });
-
-    if (!user) {
-      throw new AppError('E-mail ou mot de passe incorrect', 401);
-    }
-
-    const isValid = await bcrypt.compare(password, user.passwordHash);
-    if (!isValid) {
-      throw new AppError('E-mail ou mot de passe incorrect', 401);
-    }
+    const user = await authenticateUser(email, password);
 
     const { accessToken: token } = setAuthCookies(res, {
       id: user._id.toString(),
@@ -236,133 +176,32 @@ export async function login(req: Request, res: Response, next: NextFunction): Pr
   }
 }
 
-/**
- * Récupère le profil et les préférences de l'utilisateur authentifié.
- */
 export async function getMe(req: Request, res: Response, next: NextFunction): Promise<void> {
   try {
-    const user = await UserModel.findById(req.user?.id);
-    if (!user) {
-      throw new AppError('Utilisateur introuvable', 404);
-    }
-
-    res.status(200).json({
-      status: 'ok',
-      user: toUserResponse(user)
-    });
+    const user = await getUserByIdOrFail(req.user?.id);
+    res.status(200).json({ status: 'ok', user: toUserResponse(user) });
   } catch (err) {
     next(err);
   }
 }
 
-/**
- * Met à jour le profil, l'état d'onboarding et les préférences de l'utilisateur connecté.
- */
 export async function updateMe(req: Request, res: Response, next: NextFunction): Promise<void> {
   try {
     const payload = req.body as z.infer<typeof updateProfileSchema>;
-    const user = await UserModel.findById(req.user?.id);
-
-    if (!user) {
-      throw new AppError('Utilisateur introuvable', 404);
-    }
-
-    if (payload.displayName !== undefined) {
-      user.displayName = payload.displayName;
-    }
-    if (payload.avatarEmoji !== undefined) {
-      user.avatarEmoji = payload.avatarEmoji;
-    }
-    if (payload.hasCompletedOnboarding !== undefined) {
-      user.hasCompletedOnboarding = payload.hasCompletedOnboarding;
-    }
-    if (payload.budgetStartDay !== undefined) {
-      user.preferences.budgetStartDay = payload.budgetStartDay;
-    }
-    if (payload.theme !== undefined) {
-      user.preferences.theme = payload.theme;
-    }
-    if (payload.currency !== undefined) {
-      user.preferences.currency = payload.currency;
-    }
-    if (payload.defaultTab !== undefined) {
-      user.preferences.defaultTab = payload.defaultTab;
-    }
-    if (payload.budgetViewMode !== undefined) {
-      user.preferences.budgetViewMode = payload.budgetViewMode;
-    }
-    if (payload.dashboardLayout !== undefined) {
-      if (payload.dashboardLayout === null) {
-        user.preferences.dashboardLayout = undefined;
-      } else {
-        user.preferences.dashboardLayout = {
-          ...(payload.dashboardLayout.order !== undefined
-            ? { order: payload.dashboardLayout.order }
-            : {}),
-          ...(payload.dashboardLayout.hidden !== undefined
-            ? { hidden: payload.dashboardLayout.hidden }
-            : {}),
-          ...(payload.dashboardLayout.hiddenSubViews !== undefined
-            ? { hiddenSubViews: payload.dashboardLayout.hiddenSubViews }
-            : {})
-        };
-      }
-      user.markModified('preferences');
-    }
-    if (payload.pinnedEnvelopeNames !== undefined) {
-      user.preferences.pinnedEnvelopeNames = payload.pinnedEnvelopeNames;
-      user.markModified('preferences');
-    }
-    if (payload.defaultBudgetSubView !== undefined) {
-      user.preferences.defaultBudgetSubView = payload.defaultBudgetSubView;
-    }
-    if (payload.language !== undefined) {
-      user.preferences.language = payload.language;
-    }
-
-    await user.save();
-
-    if (payload.budgetStartDay !== undefined) {
-      // Synchronise le jour de démarrage sur le budget personnel principal de l'utilisateur.
-      const primaryPersonalBudget = await BudgetModel.findOne({
-        ownerId: user._id,
-        type: 'personal'
-      }).sort({ createdAt: 1 });
-
-      if (primaryPersonalBudget) {
-        primaryPersonalBudget.budgetStartDay = payload.budgetStartDay;
-        await primaryPersonalBudget.save();
-      }
-    }
-
-    res.status(200).json({
-      status: 'ok',
-      user: toUserResponse(user)
-    });
+    const user = await updateUserProfile(req.user?.id, payload);
+    res.status(200).json({ status: 'ok', user: toUserResponse(user) });
   } catch (err) {
     next(err);
   }
 }
 
-/**
- * Génère une nouvelle clé de récupération personnelle (`EPAR-XXXX-XXXX`) et révoque la précédente.
- */
 export async function regenerateRecoveryKey(
   req: Request,
   res: Response,
   next: NextFunction
 ): Promise<void> {
   try {
-    const user = await UserModel.findById(req.user?.id);
-    if (!user) {
-      throw new AppError('Utilisateur introuvable', 404);
-    }
-
-    const recoveryKey = generateRecoveryKey();
-    user.recoveryKeyHash = await bcrypt.hash(normalizeRecoveryKey(recoveryKey), SALT_ROUNDS);
-    user.recoveryKeyHint = buildRecoveryKeyHint(recoveryKey);
-    await user.save();
-
+    const { user, recoveryKey } = await regenerateUserRecoveryKey(req.user?.id);
     res.status(200).json({
       status: 'ok',
       recoveryKey,
@@ -373,10 +212,6 @@ export async function regenerateRecoveryKey(
   }
 }
 
-/**
- * Génère et envoie un code de réinitialisation à 6 chiffres par e-mail (SMTP Gmail gratuit).
- * Retourne une réponse neutre pour empêcher l'énumération des comptes.
- */
 export async function requestPasswordResetEmailCode(
   req: Request,
   res: Response,
@@ -384,23 +219,7 @@ export async function requestPasswordResetEmailCode(
 ): Promise<void> {
   try {
     const { email } = req.body as z.infer<typeof forgotPasswordSchema>;
-    const user = await UserModel.findOne({ email });
-    const ttlMinutes = env.PASSWORD_RESET_CODE_TTL_MINUTES;
-
-    if (user) {
-      const code = crypto.randomInt(100000, 1000000).toString();
-      user.resetEmailCodeHash = await bcrypt.hash(code, SALT_ROUNDS);
-      user.resetEmailCodeExpiresAt = new Date(Date.now() + ttlMinutes * 60 * 1000);
-      user.resetEmailCodeAttempts = 0;
-      await user.save();
-
-      await sendPasswordResetCodeEmail({
-        to: user.email,
-        displayName: user.displayName,
-        code,
-        ttlMinutes
-      });
-    }
+    const { ttlMinutes } = await sendUserPasswordResetCode(email);
 
     res.status(200).json({
       status: 'ok',
@@ -411,142 +230,26 @@ export async function requestPasswordResetEmailCode(
   }
 }
 
-/**
- * Met à jour le mot de passe en vérifiant soit l'ancien mot de passe, la clé de récupération personnelle
- * hachée (`EPAR-XXXX-XXXX`), ou un code e-mail à 6 chiffres, puis incrémente `tokenVersion` pour
- * invalider les anciennes sessions JWT.
- */
 export async function updatePassword(
   req: Request,
   res: Response,
   next: NextFunction
 ): Promise<void> {
   try {
-    const { email, currentPassword, recoveryKey, emailCode, newPassword } = req.body as z.infer<
-      typeof updatePasswordSchema
-    >;
+    const payload = req.body as z.infer<typeof updatePasswordSchema>;
+    const { user, shouldRefreshSession } = await updateUserPassword({
+      authenticatedUserId: req.user?.id,
+      ...payload
+    });
 
     let refreshedToken: string | undefined;
-
-    if (req.user) {
-      if (!currentPassword) {
-        throw new AppError('Le mot de passe actuel est requis', 400);
-      }
-      const user = await UserModel.findById(req.user.id);
-      if (!user) {
-        throw new AppError('Utilisateur introuvable', 404);
-      }
-
-      const matches = await bcrypt.compare(currentPassword, user.passwordHash);
-      if (!matches) {
-        throw new AppError('Mot de passe actuel incorrect', 401);
-      }
-
-      user.passwordHash = await bcrypt.hash(newPassword, SALT_ROUNDS);
-      user.resetEmailCodeHash = undefined;
-      user.resetEmailCodeExpiresAt = undefined;
-      user.resetEmailCodeAttempts = 0;
-      user.tokenVersion = (user.tokenVersion ?? 0) + 1;
-      await user.save();
-      invalidateTokenVersionCache(user._id.toString());
-
+    if (shouldRefreshSession) {
       const { accessToken } = setAuthCookies(res, {
         id: user._id.toString(),
         email: user.email,
         tokenVersion: user.tokenVersion
       });
       refreshedToken = accessToken;
-    } else {
-      if (!email) {
-        throw new AppError('L’adresse e-mail est requise pour réinitialiser le mot de passe', 400);
-      }
-
-      if (!recoveryKey && !emailCode && !currentPassword) {
-        throw new AppError(
-          'La clé de récupération, le code e-mail ou le mot de passe actuel est requis pour réinitialiser le mot de passe',
-          401
-        );
-      }
-
-      const user = await UserModel.findOne({ email });
-      if (!user) {
-        throw new AppError(
-          recoveryKey
-            ? 'Clé de récupération invalide'
-            : emailCode
-              ? 'Code de réinitialisation invalide ou expiré'
-              : 'E-mail ou mot de passe actuel incorrect',
-          401
-        );
-      }
-
-      if (recoveryKey) {
-        const normalized = normalizeRecoveryKey(recoveryKey);
-        const matchesRecovery =
-          Boolean(user.recoveryKeyHash) &&
-          (await bcrypt.compare(normalized, user.recoveryKeyHash!));
-        if (!matchesRecovery) {
-          throw new AppError('Clé de récupération invalide', 401);
-        }
-      } else if (emailCode) {
-        if (!user.resetEmailCodeHash || !user.resetEmailCodeExpiresAt) {
-          throw new AppError('Code de réinitialisation invalide ou expiré', 401);
-        }
-
-        if (user.resetEmailCodeExpiresAt.getTime() < Date.now()) {
-          user.resetEmailCodeHash = undefined;
-          user.resetEmailCodeExpiresAt = undefined;
-          user.resetEmailCodeAttempts = 0;
-          await user.save();
-          throw new AppError(
-            'Le code de réinitialisation a expiré. Demandez un nouveau code par e-mail.',
-            410
-          );
-        }
-
-        const maxAttempts = env.PASSWORD_RESET_MAX_ATTEMPTS;
-
-        if ((user.resetEmailCodeAttempts ?? 0) >= maxAttempts) {
-          user.resetEmailCodeHash = undefined;
-          user.resetEmailCodeExpiresAt = undefined;
-          user.resetEmailCodeAttempts = 0;
-          await user.save();
-          throw new AppError(
-            'Trop de tentatives erronées. Veuillez demander un nouveau code par e-mail.',
-            429
-          );
-        }
-
-        const matchesCode = await bcrypt.compare(emailCode, user.resetEmailCodeHash);
-        if (!matchesCode) {
-          user.resetEmailCodeAttempts = (user.resetEmailCodeAttempts ?? 0) + 1;
-          if (user.resetEmailCodeAttempts >= maxAttempts) {
-            user.resetEmailCodeHash = undefined;
-            user.resetEmailCodeExpiresAt = undefined;
-            user.resetEmailCodeAttempts = 0;
-            await user.save();
-            throw new AppError(
-              'Trop de tentatives erronées. Veuillez demander un nouveau code par e-mail.',
-              429
-            );
-          }
-          await user.save();
-          throw new AppError('Code de réinitialisation invalide', 401);
-        }
-      } else if (currentPassword) {
-        const matchesCurrent = await bcrypt.compare(currentPassword, user.passwordHash);
-        if (!matchesCurrent) {
-          throw new AppError('Mot de passe actuel incorrect', 401);
-        }
-      }
-
-      user.passwordHash = await bcrypt.hash(newPassword, SALT_ROUNDS);
-      user.resetEmailCodeHash = undefined;
-      user.resetEmailCodeExpiresAt = undefined;
-      user.resetEmailCodeAttempts = 0;
-      user.tokenVersion = (user.tokenVersion ?? 0) + 1;
-      await user.save();
-      invalidateTokenVersionCache(user._id.toString());
     }
 
     res.status(200).json({
@@ -559,40 +262,10 @@ export async function updatePassword(
   }
 }
 
-export const deleteAccountSchema = z.object({
-  currentPassword: z.string().min(1, 'Le mot de passe actuel est requis'),
-  confirmation: z.literal('SUPPRIMER', {
-    error: 'Veuillez saisir exactement « SUPPRIMER » pour confirmer'
-  })
-});
-
-/**
- * Supprime définitivement le compte connecté et ses données (RGPD Art. 17).
- * Vérifie le mot de passe actuel et la confirmation explicite « SUPPRIMER ».
- */
-export async function deleteMe(
-  req: Request,
-  res: Response,
-  next: NextFunction
-): Promise<void> {
+export async function deleteMe(req: Request, res: Response, next: NextFunction): Promise<void> {
   try {
-    if (!req.user?.id) {
-      throw new AppError('Authentification requise', 401);
-    }
-
     const { currentPassword } = req.body as z.infer<typeof deleteAccountSchema>;
-    const user = await UserModel.findById(req.user.id);
-    if (!user) {
-      throw new AppError('Utilisateur introuvable', 404);
-    }
-
-    const matchesPassword = await bcrypt.compare(currentPassword, user.passwordHash);
-    if (!matchesPassword) {
-      throw new AppError('Mot de passe actuel incorrect', 401);
-    }
-
-    const summary = await deleteUserAccountCascade(user._id.toString());
-    invalidateTokenVersionCache(user._id.toString());
+    const summary = await deleteUserAccount(req.user?.id, currentPassword);
     clearAuthCookies(res);
 
     res.status(200).json({
@@ -605,10 +278,6 @@ export async function deleteMe(
   }
 }
 
-/**
- * Rafraîchit silencieusement la session à partir du cookie `HttpOnly` `eparnio_refresh_token`
- * en appliquant une rotation des cookies et en vérifiant `tokenVersion`.
- */
 export async function refreshSession(
   req: Request,
   res: Response,
@@ -649,9 +318,6 @@ export async function refreshSession(
   }
 }
 
-/**
- * Déconnecte la session navigateur en effaçant les cookies `HttpOnly`.
- */
 export function logout(_req: Request, res: Response): void {
   clearAuthCookies(res);
   res.status(200).json({

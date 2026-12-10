@@ -106,7 +106,13 @@ export const fr = {
       title: 'Une erreur inattendue est survenue',
       description:
         'Vos données restent en sécurité. Rechargez l’application pour reprendre votre budget.',
-      reload: 'Recharger l’application'
+      reload: 'Recharger l’application',
+      tabTitle: 'Impossible d’afficher cet onglet',
+      widgetTitle: 'Impossible d’afficher ce module',
+      sectionTitleNamed: 'Erreur sur « {{section}} »',
+      sectionDescription:
+        'Le reste de votre budget reste accessible. Vous pouvez réessayer cet affichage.',
+      retry: 'Réessayer'
     },
     envelopePresets: {
       groceries: 'Courses',
@@ -148,6 +154,37 @@ export const fr = {
       step4: 'Insérez les variables Montant après amount= et Commerçant après label=.',
       androidNote:
         'Sur Android : vous pouvez aussi partager directement un SMS bancaire vers Eparnio depuis le menu Partager, ou faire un appui long sur l’icône Eparnio → Dépense rapide.'
+    },
+    envelopeSavingsTransfer: {
+      title: 'Transfert Enveloppe ↔ Épargne',
+      directionAria: 'Sens du transfert',
+      toSavingsTab: 'Enveloppe → Épargne',
+      toEnvelopeTab: 'Épargne → Enveloppe',
+      sourceEnvelopeLabel: 'Enveloppe source',
+      targetEnvelopeLabel: 'Enveloppe destinataire',
+      sourceGoalLabel: 'Objectif d’épargne source',
+      targetGoalLabel: 'Objectif d’épargne destinataire',
+      amountLabel: 'Montant à transférer',
+      availableMax: 'Disponible : {{amount}}',
+      allChip: 'Tout',
+      previewTitle: 'Aperçu après transfert',
+      zeroBasedPreserved: 'Base Zéro préservée',
+      submit: 'Transférer',
+      submitting: 'Transfert...',
+      emptyState: 'Créez au moins une enveloppe variable et un objectif d’épargne pour effectuer un transfert.',
+      missingSelection: 'Sélectionnez une enveloppe et un objectif d’épargne.',
+      invalidAmount: 'Saisissez un montant compris entre 0,01 € et {{max}}.',
+      transferToSavingsCta: 'Transférer vers une épargne',
+      coverFromSavingsCta: 'Puiser dans un objectif d’épargne',
+      successToast: 'Transfert effectué avec succès'
+    },
+    reorder: {
+      action: 'Réorganiser',
+      done: 'Terminer',
+      startAria: 'Réorganiser les enveloppes',
+      doneAria: 'Terminer la réorganisation',
+      dragHandleTitle: 'Maintenir et glisser pour réorganiser',
+      dragHandleAria: 'Réorganiser {{name}} (glisser ou utiliser les flèches)'
     },
     pwa: {
       offline: 'Mode hors-ligne',

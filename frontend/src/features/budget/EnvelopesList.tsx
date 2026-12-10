@@ -1,10 +1,11 @@
-import { ArrowRightLeft, ArrowUpDown, LayoutGrid, List, Plus } from 'lucide-react';
+import { ArrowRightLeft, ArrowUpDown, GripVertical, LayoutGrid, List, Plus } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { Button } from '../../components/ui/Button';
 import { Card } from '../../components/ui/Card';
 import { EmptyStateIllustration } from '../../components/ui/EmptyStateIllustration';
 import { PastelEnvelopeCard } from '../../components/ui/PastelEnvelopeCard';
 import { RingGauge } from '../../components/ui/RingGauge';
+import { useTouchDragReorder } from '../../hooks/useTouchDragReorder';
 import { useTranslation } from '../../i18n';
 import type { BudgetPeriodSummary, EnvelopeItem } from '../../types/budget.types';
 import { formatCurrency } from '../../utils/format';
@@ -70,6 +71,7 @@ export interface EnvelopesListProps {
   onSelectEnvelope: (envelope: EnvelopeItem) => void;
   onQuickAddExpense?: (envelope: EnvelopeItem) => void;
   onCoverOverspend?: (envelope: EnvelopeItem) => void;
+  onReorder?: (orderedIds: string[]) => void;
   zeroBasedActions?: ZeroBasedQuickActions;
 }
 
@@ -85,6 +87,7 @@ export function EnvelopesList({
   onSelectEnvelope,
   onQuickAddExpense,
   onCoverOverspend,
+  onReorder,
   zeroBasedActions
 }: EnvelopesListProps) {
   const { t, language } = useTranslation('envelopes');
@@ -95,6 +98,7 @@ export function EnvelopesList({
   );
   const [sortKey, setSortKey] = useState<EnvelopesSortKey>('order');
   const [isSortOpen, setIsSortOpen] = useState(false);
+  const [isReorderMode, setIsReorderMode] = useState(false);
 
   const handleChangeDisplayMode = (mode: EnvelopesDisplayMode) => {
     setDisplayMode(mode);
@@ -132,6 +136,23 @@ export function EnvelopesList({
   const activeSortLabel =
     sortOptions.find((option) => option.key === effectiveSortKey)?.label ??
     (isEn ? 'Sort' : 'Trier');
+
+  const canReorder = Boolean(onReorder) && sortedItems.length >= 2 && effectiveSortKey === 'order';
+  const isReorderingActive = canReorder && isReorderMode;
+  const sortedIds = useMemo(() => sortedItems.map((item) => item.id), [sortedItems]);
+
+  const {
+    draggingId,
+    overId,
+    dragOffset,
+    registerItemRef,
+    getHandleProps
+  } = useTouchDragReorder({
+    items: sortedIds,
+    onReorder: (nextIds) => onReorder?.(nextIds),
+    disabled: !isReorderingActive,
+    axis: displayMode === 'grid' ? 'both' : 'y'
+  });
 
   return (
     <div className="space-y-4">
@@ -185,6 +206,29 @@ export function EnvelopesList({
 
           {sortedItems.length >= 2 ? (
             <div className="flex items-center gap-1.5">
+              {canReorder ? (
+                <button
+                  type="button"
+                  aria-pressed={isReorderingActive}
+                  aria-label={
+                    isReorderingActive
+                      ? tCommon('reorder.doneAria')
+                      : tCommon('reorder.startAria')
+                  }
+                  onClick={() => setIsReorderMode((prev) => !prev)}
+                  className={`inline-flex h-8 items-center gap-1 rounded-full px-2.5 text-[11px] font-semibold transition-colors ${
+                    isReorderingActive
+                      ? 'bg-[#7C3AED] text-white shadow-sm'
+                      : 'bg-white text-slate-600 ring-1 ring-slate-200/80 hover:text-slate-900 dark:bg-slate-800 dark:text-slate-300 dark:ring-slate-700'
+                  }`}
+                >
+                  <GripVertical className="h-3 w-3" aria-hidden="true" />
+                  <span>
+                    {isReorderingActive ? tCommon('reorder.done') : tCommon('reorder.action')}
+                  </span>
+                </button>
+              ) : null}
+
               {canSort ? (
                 <button
                   type="button"
@@ -303,15 +347,47 @@ export function EnvelopesList({
           </Card>
         ) : displayMode === 'grid' ? (
           <div className="grid grid-cols-2 gap-3">
-            {sortedItems.map((envelope) => (
-              <PastelEnvelopeCard
-                key={envelope.id}
-                envelope={envelope}
-                onSelect={onSelectEnvelope}
-                onQuickAddExpense={onQuickAddExpense}
-                onCoverOverspend={onCoverOverspend}
-              />
-            ))}
+            {sortedItems.map((envelope) => {
+              const isBeingDragged = draggingId === envelope.id;
+              const isDropTarget =
+                overId === envelope.id && draggingId !== null && draggingId !== envelope.id;
+              return (
+                <div
+                  key={envelope.id}
+                  ref={registerItemRef(envelope.id)}
+                  style={
+                    isBeingDragged
+                      ? { transform: `translate3d(${dragOffset.x}px, ${dragOffset.y}px, 0)` }
+                      : undefined
+                  }
+                  className={`relative rounded-3xl transition-shadow ${
+                    isBeingDragged
+                      ? 'z-20 scale-[1.03] shadow-xl ring-2 ring-[#7C3AED]'
+                      : isDropTarget
+                        ? 'ring-2 ring-dashed ring-[#7C3AED]/70'
+                        : ''
+                  }`}
+                >
+                  <PastelEnvelopeCard
+                    envelope={envelope}
+                    onSelect={onSelectEnvelope}
+                    onQuickAddExpense={isReorderingActive ? undefined : onQuickAddExpense}
+                    onCoverOverspend={isReorderingActive ? undefined : onCoverOverspend}
+                  />
+                  {isReorderingActive ? (
+                    <button
+                      type="button"
+                      {...getHandleProps(envelope.id)}
+                      aria-label={tCommon('reorder.dragHandleAria', { name: envelope.name })}
+                      title={tCommon('reorder.dragHandleTitle')}
+                      className="absolute right-2 top-2 z-10 inline-flex h-9 w-9 cursor-grab items-center justify-center rounded-full bg-white/95 text-[#7C3AED] shadow-card ring-1 ring-violet-200 active:cursor-grabbing dark:bg-slate-800/95 dark:text-violet-300 dark:ring-violet-700"
+                    >
+                      <GripVertical className="h-4 w-4" aria-hidden="true" />
+                    </button>
+                  ) : null}
+                </div>
+              );
+            })}
           </div>
         ) : (
           <div className="space-y-2">
@@ -326,13 +402,39 @@ export function EnvelopesList({
                   ? '#F59E0B'
                   : envelope.color || '#3B82F6';
               const clampedPercent = Math.min(Math.max(percent, 0), 100);
+              const isBeingDragged = draggingId === envelope.id;
+              const isDropTarget =
+                overId === envelope.id && draggingId !== null && draggingId !== envelope.id;
 
               return (
                 <div
                   key={envelope.id}
-                  className="rounded-2xl bg-white p-3 shadow-card ring-1 ring-slate-100 transition-transform active:scale-[0.99] dark:bg-slate-900 dark:ring-slate-800"
+                  ref={registerItemRef(envelope.id)}
+                  style={
+                    isBeingDragged
+                      ? { transform: `translate3d(0, ${dragOffset.y}px, 0)` }
+                      : undefined
+                  }
+                  className={`rounded-2xl bg-white p-3 shadow-card ring-1 transition-shadow dark:bg-slate-900 ${
+                    isBeingDragged
+                      ? 'relative z-20 scale-[1.02] shadow-lg ring-2 ring-[#7C3AED]'
+                      : isDropTarget
+                        ? 'ring-2 ring-dashed ring-[#7C3AED]/70'
+                        : 'ring-slate-100 active:scale-[0.99] dark:ring-slate-800'
+                  }`}
                 >
                   <div className="flex items-center gap-2">
+                  {isReorderingActive ? (
+                    <button
+                      type="button"
+                      {...getHandleProps(envelope.id)}
+                      aria-label={tCommon('reorder.dragHandleAria', { name: envelope.name })}
+                      title={tCommon('reorder.dragHandleTitle')}
+                      className="inline-flex h-10 w-8 shrink-0 cursor-grab items-center justify-center rounded-xl text-[#7C3AED] hover:bg-violet-50 active:cursor-grabbing dark:text-violet-300 dark:hover:bg-violet-950/50"
+                    >
+                      <GripVertical className="h-4 w-4" aria-hidden="true" />
+                    </button>
+                  ) : null}
                   <button
                     type="button"
                     onClick={() => onSelectEnvelope(envelope)}

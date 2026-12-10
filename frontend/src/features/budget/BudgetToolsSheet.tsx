@@ -17,6 +17,8 @@ export interface BudgetToolsSheetProps {
   isOpen: boolean;
   onClose: () => void;
   isPeriodClosed?: boolean;
+  daysRemaining?: number;
+  isWrappedSeason?: boolean;
   hasWeeklyDigest?: boolean;
   budgetViewMode?: BudgetViewMode;
   isSwitchingViewMode?: boolean;
@@ -40,10 +42,11 @@ interface ToolRowProps {
   iconClassName: string;
   title: string;
   description: string;
+  badge?: { label: string; className: string };
   onClick: () => void;
 }
 
-function ToolRow({ icon, iconClassName, title, description, onClick }: ToolRowProps) {
+function ToolRow({ icon, iconClassName, title, description, badge, onClick }: ToolRowProps) {
   return (
     <button
       type="button"
@@ -57,8 +60,17 @@ function ToolRow({ icon, iconClassName, title, description, onClick }: ToolRowPr
         {icon}
       </span>
       <span className="min-w-0 flex-1">
-        <span className="block truncate text-xs font-bold text-slate-900 dark:text-slate-100">
-          {title}
+        <span className="flex items-center gap-1.5">
+          <span className="truncate text-xs font-bold text-slate-900 dark:text-slate-100">
+            {title}
+          </span>
+          {badge ? (
+            <span
+              className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-bold leading-none ${badge.className}`}
+            >
+              {badge.label}
+            </span>
+          ) : null}
         </span>
         <span className="block truncate text-[11px] text-slate-500 dark:text-slate-400">
           {description}
@@ -77,6 +89,8 @@ export function BudgetToolsSheet({
   isOpen,
   onClose,
   isPeriodClosed = false,
+  daysRemaining,
+  isWrappedSeason = false,
   hasWeeklyDigest = false,
   budgetViewMode = 'essential',
   isSwitchingViewMode = false,
@@ -98,6 +112,8 @@ export function BudgetToolsSheet({
   const { t: tAnalytics } = useTranslation('analytics');
   const isEn = language === 'en';
   const isEssential = budgetViewMode === 'essential';
+  const isClosingRecommended =
+    !isPeriodClosed && typeof daysRemaining === 'number' && daysRemaining <= 5;
 
   const triggerAndClose = (action?: () => void) => {
     if (!action) return;
@@ -239,6 +255,11 @@ export function BudgetToolsSheet({
                   iconClassName="bg-emerald-100 text-emerald-600 dark:bg-emerald-950/70 dark:text-emerald-300"
                   title={t('budgetToolsWeeklyTitle')}
                   description={t('budgetToolsWeeklyDesc')}
+                  badge={{
+                    label: isEn ? 'New' : 'Nouveau',
+                    className:
+                      'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/70 dark:text-emerald-300'
+                  }}
                   onClick={() => triggerAndClose(onOpenWeeklyDigest)}
                 />
               )}
@@ -248,6 +269,15 @@ export function BudgetToolsSheet({
                   iconClassName="bg-fuchsia-100 text-fuchsia-600 dark:bg-fuchsia-950/70 dark:text-fuchsia-300"
                   title={t('budgetToolsWrappedTitle')}
                   description={t('budgetToolsWrappedDesc')}
+                  badge={
+                    isWrappedSeason
+                      ? {
+                          label: isEn ? 'Annual' : 'Annuel',
+                          className:
+                            'bg-fuchsia-100 text-fuchsia-700 dark:bg-fuchsia-950/70 dark:text-fuchsia-300'
+                        }
+                      : undefined
+                  }
                   onClick={() => triggerAndClose(onOpenWrapped)}
                 />
               )}
@@ -270,6 +300,15 @@ export function BudgetToolsSheet({
                     isPeriodClosed
                       ? t('budgetToolsClosingClosedDesc')
                       : t('budgetToolsClosingDesc')
+                  }
+                  badge={
+                    isClosingRecommended
+                      ? {
+                          label: isEn ? 'Recommended' : 'Recommandé',
+                          className:
+                            'bg-amber-100 text-amber-700 dark:bg-amber-950/70 dark:text-amber-300'
+                        }
+                      : undefined
                   }
                   onClick={() => triggerAndClose(onOpenMonthClosing)}
                 />

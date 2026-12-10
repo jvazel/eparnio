@@ -1,8 +1,10 @@
 import { Check, Pencil, RotateCcw, StickyNote, Trash2, X } from 'lucide-react';
-import { useState } from 'react';
+import { useRef, useState, type TouchEvent } from 'react';
+import { useGestureHint } from '../../hooks/useGestureHint';
 import { useTranslation } from '../../i18n';
 import type { BudgetMember, TransactionItem } from '../../types/budget.types';
 import { formatCurrency, formatFullDate } from '../../utils/format';
+import { triggerHaptic } from '../../utils/haptics';
 
 export interface TransactionHistoryProps {
   transactions: TransactionItem[];
@@ -28,8 +30,71 @@ export function TransactionHistory({
   onDeleteTransaction
 }: TransactionHistoryProps) {
   const { t } = useTranslation('transactionsDomain');
+  const shouldPeekSwipe = useGestureHint('swipe_transaction_left', transactions.length > 0);
   const [confirmingId, setConfirmingId] = useState<string | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [swipingId, setSwipingId] = useState<string | null>(null);
+  const [swipeOffset, setSwipeOffset] = useState(0);
+  const touchStartRef = useRef<{
+    id: string;
+    x: number;
+    y: number;
+    axis: 'x' | 'y' | null;
+  } | null>(null);
+  const didSwipeRef = useRef(false);
+
+  const SWIPE_THRESHOLD = 48;
+  const MAX_SWIPE = 104;
+
+  const handleTouchStart = (txId: string) => (event: TouchEvent<HTMLLIElement>) => {
+    if (event.touches.length !== 1) return;
+    const touch = event.touches[0];
+    if (!touch) return;
+    touchStartRef.current = { id: txId, x: touch.clientX, y: touch.clientY, axis: null };
+    didSwipeRef.current = false;
+    setSwipingId(txId);
+    setSwipeOffset(0);
+  };
+
+  const handleTouchMove = (txId: string) => (event: TouchEvent<HTMLLIElement>) => {
+    const start = touchStartRef.current;
+    if (!start || start.id !== txId || event.touches.length !== 1) return;
+    const touch = event.touches[0];
+    if (!touch) return;
+    const dx = touch.clientX - start.x;
+    const dy = touch.clientY - start.y;
+
+    if (start.axis === null && Math.max(Math.abs(dx), Math.abs(dy)) > 8) {
+      start.axis = Math.abs(dx) > Math.abs(dy) ? 'x' : 'y';
+    }
+
+    if (start.axis === 'x') {
+      if (dx < 0) {
+        setSwipeOffset(Math.max(-MAX_SWIPE, dx));
+      } else if (dx > 0 && selectedId === txId) {
+        setSwipeOffset(Math.min(MAX_SWIPE / 2, dx));
+      }
+    }
+  };
+
+  const handleTouchEnd = (txId: string) => () => {
+    const start = touchStartRef.current;
+    if (start && start.id === txId) {
+      if (swipeOffset <= -SWIPE_THRESHOLD) {
+        didSwipeRef.current = true;
+        triggerHaptic('light');
+        setSelectedId(txId);
+        setConfirmingId(null);
+      } else if (swipeOffset >= SWIPE_THRESHOLD / 2 && selectedId === txId) {
+        didSwipeRef.current = true;
+        setSelectedId(null);
+        setConfirmingId(null);
+      }
+    }
+    touchStartRef.current = null;
+    setSwipingId(null);
+    setSwipeOffset(0);
+  };
 
   if (transactions.length === 0) {
     return (
@@ -46,7 +111,7 @@ export function TransactionHistory({
 
   return (
     <ul className="space-y-2" aria-label={t('envelopeHistoryAria')}>
-      {transactions.map((tx) => {
+      {transactions.map((tx, index) => {
         const payerIndex = members.findIndex((member) => member.userId === tx.paidByUserId);
         const payerMember = payerIndex >= 0 ? members[payerIndex] : undefined;
         const payerLabel =
@@ -58,15 +123,44 @@ export function TransactionHistory({
         const isConfirming = confirmingId === tx.id;
         const isSelected = selectedId === tx.id;
         const isRefund = tx.type === 'income';
+        const isRowSwiping = swipingId === tx.id;
+        const rowOffset = isRowSwiping ? swipeOffset : 0;
+        const isPeeking = index === 0 && shouldPeekSwipe && rowOffset === 0;
 
         return (
           <li
             key={tx.id}
-            className="flex items-center gap-2 rounded-2xl border border-slate-100 bg-white px-3 py-2 shadow-card dark:border-slate-800 dark:bg-slate-900"
+            onTouchStart={handleTouchStart(tx.id)}
+            onTouchMove={handleTouchMove(tx.id)}
+            onTouchEnd={handleTouchEnd(tx.id)}
+            onTouchCancel={handleTouchEnd(tx.id)}
+            className="relative overflow-hidden rounded-2xl"
           >
+            {(rowOffset < 0 || isPeeking) && (
+              <div
+                aria-hidden="true"
+                className="absolute inset-0 flex items-center justify-end gap-2 bg-gradient-to-l from-rose-500 via-rose-500 to-violet-600 pr-4 text-white"
+              >
+                <Pencil className="h-4 w-4 opacity-90" />
+                <Trash2 className="h-4 w-4" />
+              </div>
+            )}
+
+            <div
+              style={{
+                transform: rowOffset !== 0 ? `translateX(${rowOffset}px)` : undefined
+              }}
+              className={`relative flex items-center gap-2 rounded-2xl border border-slate-100 bg-white px-3 py-2 shadow-card dark:border-slate-800 dark:bg-slate-900 ${
+                isRowSwiping ? '' : 'transition-transform duration-200 ease-out'
+              } ${isPeeking ? 'animate-eparnio-peek-left' : ''}`}
+            >
             <button
               type="button"
               onClick={() => {
+                if (didSwipeRef.current) {
+                  didSwipeRef.current = false;
+                  return;
+                }
                 setSelectedId(isSelected ? null : tx.id);
                 setConfirmingId(null);
               }}
@@ -190,6 +284,7 @@ export function TransactionHistory({
                 </button>
               </div>
             )}
+            </div>
           </li>
         );
       })}

@@ -3,6 +3,7 @@ import { lazy, Suspense } from 'react';
 import type { TabId } from '../../components/layout/BottomNav';
 import { Button } from '../../components/ui/Button';
 import { Card } from '../../components/ui/Card';
+import { SectionErrorBoundary } from '../../components/ui/SectionErrorBoundary';
 import { TabSkeleton } from '../../components/ui/TabSkeleton';
 import type { useAppExportHandlers } from '../../hooks/useAppExportHandlers';
 import type { useAppModals } from '../../hooks/useAppModals';
@@ -21,7 +22,7 @@ import type {
   UserProfile
 } from '../../types/budget.types';
 import { runViewTransition } from '../../utils/viewTransition';
-import { computeEmergencyFundAmount } from '../analytics/SavingsHealthCard';
+import { computeEmergencyFundAmount } from '../../utils/emergencyFund';
 import type { ZeroBasedQuickActions } from '../budget/ZeroBasedBanner';
 
 const RevenuesTab = lazy(() =>
@@ -198,6 +199,7 @@ export function AppTabContent({
             modals.setIsQuickAddExpenseOpen(true);
           }}
           onCoverOverspend={onCoverOverspend}
+          onReorder={actions.handleReorder}
           zeroBasedActions={zeroBasedActions}
         />
       );
@@ -343,5 +345,12 @@ export function AppTabContent({
     );
   };
 
-  return <Suspense fallback={<TabSkeleton />}>{renderActiveTab()}</Suspense>;
+  return (
+    <SectionErrorBoundary
+      variant="tab"
+      resetKey={`${activeTab}-${activePeriod?.id ?? periodLabel}`}
+    >
+      <Suspense fallback={<TabSkeleton />}>{renderActiveTab()}</Suspense>
+    </SectionErrorBoundary>
+  );
 }

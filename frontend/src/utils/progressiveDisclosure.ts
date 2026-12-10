@@ -157,12 +157,14 @@ export type TopBudgetBannerId =
   | 'period_closed'
   | 'getting_started'
   | 'anomalies'
+  | 'wrapped_annual'
   | 'contextual_nudge';
 
 export interface TopBudgetBannerInput {
   isPeriodClosed: boolean;
   showGettingStarted: boolean;
   hasAnomalies: boolean;
+  showWrappedBanner?: boolean;
   activeNudge: ContextualNudgeId | null;
 }
 
@@ -174,6 +176,20 @@ export function selectTopBudgetBanner(input: TopBudgetBannerInput): TopBudgetBan
   if (input.isPeriodClosed) return 'period_closed';
   if (input.showGettingStarted) return 'getting_started';
   if (input.hasAnomalies) return 'anomalies';
+  if (input.showWrappedBanner) return 'wrapped_annual';
   if (input.activeNudge) return 'contextual_nudge';
   return null;
+}
+
+/**
+ * Détermine si un rituel budgétaire est recommandé (clôture de mois à J-5 ou saison Wrapped déc./janv.).
+ */
+export function hasRecommendedBudgetRitual(input: {
+  isPeriodClosed: boolean;
+  daysRemaining: number;
+  periodMonth?: number;
+}): boolean {
+  const isClosingWindow = !input.isPeriodClosed && input.daysRemaining <= 5;
+  const isWrappedSeason = input.periodMonth === 12 || input.periodMonth === 1;
+  return isClosingWindow || isWrappedSeason;
 }

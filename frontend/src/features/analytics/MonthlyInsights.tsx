@@ -12,6 +12,7 @@ import type { TabId } from '../../components/layout/BottomNav';
 import { Button } from '../../components/ui/Button';
 import { Card } from '../../components/ui/Card';
 import { EmptyStateIllustration } from '../../components/ui/EmptyStateIllustration';
+import { SectionErrorBoundary } from '../../components/ui/SectionErrorBoundary';
 import { useTranslation } from '../../i18n';
 import type { BudgetTrendItem } from '../../services/analytics.service';
 import type { DetectedAnomalyItem } from '../../services/transaction.service';
@@ -436,8 +437,18 @@ export function MonthlyInsights({
 
   const isEssentialOnly = budgetViewMode === 'essential' && !hasSecondarySections;
 
+  const renderSafeWidget = (id: DashboardWidgetId): ReactNode => {
+    const content = renderWidget(id);
+    if (!content) return null;
+    return (
+      <SectionErrorBoundary key={id} variant="widget" resetKey={id}>
+        {content}
+      </SectionErrorBoundary>
+    );
+  };
+
   const renderSectionContent = (sectionId: DashboardSectionId): ReactNode => {
-    const widgets = widgetsBySection[sectionId].map((id) => renderWidget(id));
+    const widgets = widgetsBySection[sectionId].map((id) => renderSafeWidget(id));
     if (sectionId === 'tools') {
       return (
         <>
@@ -550,23 +561,14 @@ export function MonthlyInsights({
 
         {isEssentialOnly ? (
           <div className="space-y-4">
-            {widgetsBySection.essential.map((id) => renderWidget(id))}
+            {widgetsBySection.essential.map((id) => renderSafeWidget(id))}
             {(isPeriodClosed || analytics.dailyBudget.daysRemaining <= 5) && monthClosingCard}
           </div>
         ) : (
           (() => {
-            const availableSections = DASHBOARD_SECTION_ORDER.filter((sectionId) => {
-              const hasToolsExtras =
-                sectionId === 'tools' &&
-                Boolean(
-                  onOpenWhatIf ||
-                    onOpenWrapped ||
-                    onOpenMonthComparator ||
-                    onOpenCsvImport ||
-                    monthClosingCard
-                );
-              return widgetsBySection[sectionId].length > 0 || hasToolsExtras;
-            });
+            const availableSections = DASHBOARD_SECTION_ORDER.filter(
+              (sectionId) => sectionId !== 'tools' && widgetsBySection[sectionId].length > 0
+            );
 
             const effectiveSection: DashboardSectionId = availableSections.includes(activeSection)
               ? activeSection

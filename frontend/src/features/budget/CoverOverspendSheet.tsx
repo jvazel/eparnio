@@ -14,6 +14,7 @@ export interface CoverOverspendSheetProps {
   onConfirmTransfer: (
     transfers: Array<{ sourceEnvelopeId: string; amount: number }>
   ) => Promise<void>;
+  onCoverFromSavings?: (envelope: EnvelopeItem, deficit: number) => void;
   isSubmitting?: boolean;
 }
 
@@ -28,9 +29,11 @@ export function CoverOverspendSheet({
   targetEnvelope,
   allEnvelopes,
   onConfirmTransfer,
+  onCoverFromSavings,
   isSubmitting = false
 }: CoverOverspendSheetProps) {
   const { t } = useTranslation('budgetToolsDomain');
+  const { t: tCommon } = useTranslation('common');
   const [selectedSourceId, setSelectedSourceId] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
@@ -220,6 +223,16 @@ export function CoverOverspendSheet({
               <p className="rounded-xl bg-rose-50 px-3 py-2 text-xs font-medium text-rose-600 dark:bg-rose-950/50 dark:text-rose-300">
                 {errorMessage}
               </p>
+            )}
+
+            {onCoverFromSavings && (
+              <button
+                type="button"
+                onClick={() => onCoverFromSavings(targetEnvelope, plan.deficit)}
+                className="w-full rounded-2xl border border-violet-200 bg-violet-50/70 px-4 py-2.5 text-center text-xs font-semibold text-[#7C3AED] transition-colors hover:bg-violet-100 dark:border-violet-800/70 dark:bg-violet-950/40 dark:text-violet-300"
+              >
+                {tCommon('envelopeSavingsTransfer.coverFromSavingsCta')}
+              </button>
             )}
 
             <button

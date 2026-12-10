@@ -1,5 +1,6 @@
 import { CalendarClock, CheckCheck, ListFilter, Plus, Repeat } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
+import { useTouchDragReorder } from '../../hooks/useTouchDragReorder';
 import { translate, useTranslation } from '../../i18n';
 import { BottomSheet } from '../../components/ui/BottomSheet';
 import { Button } from '../../components/ui/Button';
@@ -220,6 +221,21 @@ export function FixedChargesList({
     () => scheduleGroups.reduce((acc, group) => acc + group.items.length, 0),
     [scheduleGroups]
   );
+
+  const sortedIds = useMemo(() => sortedItems.map((item) => item.id), [sortedItems]);
+  const canDragReorder = isManageMode && filter === 'all' && sortedItems.length >= 2;
+  const {
+    draggingId,
+    overId,
+    dragOffset,
+    registerItemRef,
+    getHandleProps
+  } = useTouchDragReorder({
+    items: sortedIds,
+    onReorder,
+    disabled: !canDragReorder,
+    axis: 'y'
+  });
 
   const handleMove = (index: number, direction: -1 | 1) => {
     const orderedIds = buildReorderedIds(sortedItems, index, direction);
@@ -593,6 +609,11 @@ export function FixedChargesList({
                   onMoveUp={() => handleMove(sortedIndex, -1)}
                   onMoveDown={() => handleMove(sortedIndex, 1)}
                   onDelete={onDeleteFixedCharge}
+                  dragHandleProps={canDragReorder ? getHandleProps(item.id) : undefined}
+                  itemRef={registerItemRef(item.id)}
+                  isDragging={draggingId === item.id}
+                  isDropTarget={overId === item.id && draggingId !== null && draggingId !== item.id}
+                  dragOffsetY={draggingId === item.id ? dragOffset.y : 0}
                 />
               );
             })}

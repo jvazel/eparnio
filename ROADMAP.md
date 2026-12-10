@@ -3464,3 +3464,118 @@
   * **Backend :** création d'une dépense avec remboursement attendu, remboursement partiel puis total, vérification du recrédit exact de `spentOrPaidAmount` et `remainingToLive`, endpoint `/reimbursements/pending` multi-mois.
   * **Frontend :** vérifier que les champs de remboursement sont masqués par défaut dans `AddExpenseSheet`, tester le widget `PendingReimbursementsCard` (mode normal + mode discret) et sa présence dans `BudgetDashboardConfigSheet`.
   * Valider par `npm run typecheck && npm run test:coverage && npm run build`.
+
+
+---
+
+## Étape 161 : Drag & Drop Tactile pour Réorganiser (Enveloppes, Widgets Dashboard & Listes)
+
+> **Objectif :** Remplacer les flèches haut/bas peu intuitives sur mobile par un vrai glisser-déposer tactile fluide avec retour haptique (`triggerHaptic`), sans dépendance lourde, pour réorganiser les widgets dans `BudgetDashboardConfigSheet`, les enveloppes variables dans `EnvelopesList` et les lignes de revenus/dépenses fixes en mode édition (`CheckableListCard`), tout en conservant une accessibilité clavier complète.
+
+- [x] **1. Hook Générique `useTouchDragReorder` (`frontend/src/hooks/useTouchDragReorder.ts`) :**
+  * Implémenter un moteur léger basé sur les Pointer Events (`onPointerDown` / `onPointerMove` / `onPointerUp` / `onPointerCancel` + `setPointerCapture`) avec poignée dédiée (`touch-action: none`) pour ne jamais bloquer le scroll vertical naturel de la page ou du `BottomSheet`.
+  * Calculer dynamiquement l'index cible à partir des `getBoundingClientRect()` des éléments (support liste verticale **et** grille 2 colonnes pour les tuiles d'enveloppes).
+  * Déclencher `triggerHaptic('light')` à la saisie de l'élément puis à chaque franchissement d'index, et exposer l'état visuel (`draggingId`, `overId`, `dragOffset`) pour animer l'élément soulevé (`scale`, ombre portée, z-index) et l'emplacement cible.
+  * Respecter `prefers-reduced-motion` et conserver le support clavier (`Alt+↑` / `Alt+↓` ou boutons accessibles discrets) pour l'accessibilité WCAG AA.
+- [x] **2. Réorganisation Tactile des Widgets (`frontend/src/features/analytics/BudgetDashboardConfigSheet.tsx`) :**
+  * Remplacer les boutons `ArrowUp` / `ArrowDown` principaux par une poignée tactile `GripVertical` branchée sur `useTouchDragReorder` pour réordonner les widgets au sein de chaque section (`Essentiel`, `Santé`, `Tendances`, `Outils`).
+  * Mettre à jour `order` en temps réel lors du relâchement, avec feedback visuel clair (bordure violette `eparnio-violet` / ombre) compatible thèmes clair et sombre.
+- [x] **3. Réorganisation Tactile des Enveloppes & Listes (`EnvelopesList.tsx`, `EnvelopesTab.tsx`, `AppTabContent.tsx`, `CheckableListCard.tsx`) :**
+  * Câbler `onReorder={actions.handleReorder}` sur `EnvelopesTab` → `EnvelopesList` (le tri manuel `order` étant déjà persisté côté API via `PATCH /api/periods/:periodId/envelopes/reorder`).
+  * Ajouter un mode réorganisation (bouton compact en tête de section *« Les enveloppes »* lorsque le tri est sur `Ordre personnalisé`) affichant la poignée `GripVertical` sur chaque carte (mode grille 2 colonnes et mode liste) avec glisser-déposer tactile et haptique.
+  * Enrichir `CheckableListCard.tsx` (onglets `Revenus` et `Dépenses fixes` en mode `⚙️`) avec la même poignée `GripVertical` tactile pour harmoniser l'expérience dans toute l'application.
+- [x] **4. Traductions FR/EN & Tests de Non-Régression (`locales/fr.ts`, `locales/en.ts`, `frontend/src/__tests__/touchDragReorder.test.tsx`) :**
+  * Ajouter les libellés et attributs `aria-label` FR/EN (*« Maintenir et glisser pour réorganiser »*, *« Réorganiser »*, *« Terminer »*).
+  * Tester `useTouchDragReorder` (calcul d'index cible, réordonnancement sur relâchement, déclenchement de `triggerHaptic`, annulation sur `pointercancel`), le drag & drop dans `BudgetDashboardConfigSheet` et la réorganisation persistée dans `EnvelopesList`.
+  * Valider par `npm run typecheck && npm run test:coverage && npm run build`.
+
+
+---
+
+## Étape 162 : Transferts Transverses (Enveloppe ↔ Épargne) à Delta Nul
+
+> **Objectif :** Permettre de basculer en 1 geste le surplus d'une enveloppe variable vers un objectif d'épargne (ou de puiser dans un objectif d'épargne pour absorber un imprévu sur une enveloppe) de manière atomique, sans casser l'équilibre Base Zéro et sans édition manuelle des deux côtés.
+
+- [x] **1. Endpoint Atomique & Moteur Comptable Backend (`envelopeSavingsTransfer.service.ts`, `period.controller.ts`, `period.routes.ts`, `openapi.service.ts`) :**
+  * Exposer `POST /api/periods/:periodId/transfers/envelope-savings` (protégé par `authMiddleware`, `periodLockMiddleware` HTTP `423` si clôturée, validation Zod `{ direction: 'envelope_to_savings' | 'savings_to_envelope', envelopeId, goalId, amount, label? }`).
+  * Exécuter la mutation via `withOptionalTransaction` :
+    * **`envelope_to_savings` :** vérifier `0 < amount <= restantDisponible(envelope)`, diminuer `allocatedAmount` de l'enveloppe variable de `amount`, créer/incrémenter une enveloppe `pillar: 'savings'` liée à `goalId` sur la période active, recalculer `currentAmount` de l'objectif (et synchroniser le compte patrimonial lié si actif) et recalculer le résumé de période (`remainingToAllocate` strictement inchangé).
+    * **`savings_to_envelope` :** vérifier `0 < amount <= goal.currentAmount`, enregistrer un retrait sur l'objectif d'épargne (`currentAmount` diminué de `amount`), augmenter `allocatedAmount` de l'enveloppe variable cible de `amount` et recalculer le résumé de période.
+  * Journaliser l'opération dans `BudgetActivity` pour les budgets partagés et émettre l'événement SSE temps réel.
+- [x] **2. Tiroir `EnvelopeSavingsTransferSheet` & Service Frontend (`envelopeSavingsTransfer.service.ts`, `EnvelopeSavingsTransferSheet.tsx`) :**
+  * Créer le service client `transferEnvelopeSavings(periodId, payload)` et le tiroir `BottomSheet` compatible thèmes clair/sombre et mode discret (`isPrivacyMode`).
+  * Intégrer un switch de sens (`Enveloppe → Épargne` / `Épargne → Enveloppe`), les sélecteurs visuels d'enveloppe et d'objectif, le montant pré-rempli intelligemment (surplus restant ou dépassement exact) avec puces rapides (`25 %`, `50 %`, `Tout`), et un aperçu **Avant / Après** en direct confirmant la préservation de la Base Zéro.
+- [x] **3. Points d'Entrée UX & Palette `⌘K` (`EnvelopeDetailPage.tsx`, `CoverOverspendSheet.tsx`, `useAppModals.ts`, `useAppModalsProps.ts`) :**
+  * Ajouter *« Transférer vers une épargne »* dans le menu `⚙️` de `EnvelopeDetailPage` (lorsque l'enveloppe a un restant positif).
+  * Ajouter une option *« Puiser dans une épargne »* dans `CoverOverspendSheet` pour couvrir un dépassement directement depuis un objectif (ex. *Fonds d'urgence*).
+  * Exposer le raccourci *« Transférer Enveloppe ↔ Épargne »* dans la palette `⌘K` et invalider automatiquement les requêtes `period`, `goals`, `analytics` et `netWorth`.
+- [x] **4. Traductions FR/EN & Tests de Non-Régression (`locales/fr.ts`, `locales/en.ts`, `backend/src/__tests__/envelopeSavingsTransfer.test.ts`, `frontend/src/__tests__/envelopeSavingsTransfer.test.tsx`) :**
+  * **Backend :** tester `envelope_to_savings` (Base Zéro préservée, `currentAmount` crédité, refus si montant > restant), `savings_to_envelope` (retrait objectif + hausse plafond enveloppe, refus si montant > solde objectif) et blocage `423` sur période clôturée.
+  * **Frontend :** tester `EnvelopeSavingsTransferSheet` (switch de sens, puces `25 %` / `50 %` / `Tout`, aperçu Avant/Après, soumission) et l'ouverture depuis `EnvelopeDetailPage` / `CoverOverspendSheet`.
+  * Valider par `npm run typecheck && npm run test:coverage && npm run build`.
+
+
+---
+
+## Étape 163 : Gestes Tactiles « Swipe-to-Action » sur les Listes (Dépenses Fixes & Historique des Transactions)
+
+> **Objectif :** Compléter le swipe vers la droite déjà présent sur `CheckableListCard` (pointage `✓` des revenus et dépenses fixes) par un swipe vers la gauche fluide avec retour haptique sur `TransactionHistory` pour révéler instantanément les actions Modifier / Supprimer d'une dépense.
+
+- [x] **1. Swipe-to-Action sur `TransactionHistory.tsx` :**
+  * Implémenter la détection tactile horizontale (`onTouchStart` / `onTouchMove` / `onTouchEnd` / `onTouchCancel`) avec verrouillage d'axe (`x` vs `y` au-delà de `8 px`) pour préserver le scroll vertical naturel.
+  * Glisser vers la gauche (`<= -48 px`) révèle un fond d'action dégradé (`Pencil` + `Trash2`), déclenche `triggerHaptic('light')` et ouvre les boutons Modifier / Supprimer de la ligne ; glisser vers la droite referme les actions.
+  * Conserver le tap classique sur la ligne pour desktop et accessibilité clavier.
+- [x] **2. Tests de Non-Régression (`frontend/src/__tests__/swipeToAction.test.tsx`) :**
+  * Tester le swipe vers la gauche sur `TransactionHistory` (révélation des boutons Modifier / Supprimer + `triggerHaptic('light')`, fermeture par swipe vers la droite, non-déclenchement sur mouvement vertical).
+  * Tester le swipe vers la droite sur `CheckableListCard` (pointage `✓` avec `triggerHaptic('medium')`).
+  * Valider par `npm run typecheck && npm run test:coverage && npm run build`.
+
+
+---
+
+## Étape 164 : Simplification de l'Onglet Budget & Tiroir « Outils & Bilans » Contextuel (Anti Feature Creep)
+
+> **Objectif :** Réduire la densité visuelle de l'onglet `Budget` sans supprimer aucune fonctionnalité : éliminer la duplication entre la section `Outils` de `MonthlyInsights` et `BudgetToolsSheet`, réorganiser le tiroir `BudgetToolsSheet` en 3 catégories claires avec badges contextuels (Clôture à J-5, Bilan hebdo, Wrapped en déc./janv.), et enrichir la règle « 1 seul bandeau contextuel » dans `progressiveDisclosure.ts`.
+
+- [x] **1. Suppression de la Duplication dans `MonthlyInsights` (`frontend/src/features/analytics/MonthlyInsights.tsx`, `dashboardWidgets.ts`) :**
+  * Retirer la 4e sous-section redondante `Outils` de la barre d'onglets de `MonthlyInsights` afin de ne conserver dans `Synthèse` que **3 piliers lisibles** (`Essentiel`, `Santé`, `Tendances`) et libérer de l'espace vertical sur mobile.
+  * Conserver la carte d'état de clôture uniquement si la période est clôturée (lecture seule) ou dans les 5 derniers jours du cycle en mode Essentiel.
+  * Vérifier que la personnalisation `BudgetDashboardConfigSheet` reste cohérente avec les 3 sections restantes.
+- [x] **2. Tiroir `BudgetToolsSheet` Catégorisé & Badges Contextuels (`frontend/src/features/budget/BudgetToolsSheet.tsx`) :**
+  * Structurer le tiroir en **3 blocs lisibles** :
+    * **Simuler & Comparer :** *Simulateur « Et si… ? »*, *Comparer 2 mois*.
+    * **Bilans & Rituels :** *Bilan hebdomadaire* (badge discret `Nouveau` si disponible), *Clôturer le mois* (badge `Recommandé` si `daysRemaining <= 5` et période ouverte), *Eparnio Wrapped* (badge `Annuel` en décembre/janvier).
+    * **Données & Affichage :** *Import CSV/OFX*, *Exports PDF / CSV / JSON*, *Mode Essentiel / Détaillé*, *Personnaliser les widgets*.
+  * Conserver une compatibilité complète modes clair/sombre et zones tactiles `≥ 44×44 px`.
+- [x] **3. Priorisation Stricte du Bandeau Contextuel & Indicateur sur le Bouton Outils (`progressiveDisclosure.ts`, `BudgetSubViewSwitcher.tsx`, `BudgetSynthesisSection.tsx`) :**
+  * Enrichir `selectTopBudgetBanner` avec un ordre de priorité strict pour n'afficher **qu'un seul bandeau** au-dessus de la synthèse :
+    1. Checklist de démarrage (tant que le 1er budget n'est pas configuré),
+    2. Clôture de mois (`daysRemaining <= 5` et période non clôturée),
+    3. Anomalie de dépense non ignorée,
+    4. Bilan annuel *Wrapped* (uniquement en décembre/janvier, masquable pour l'année),
+    5. Nudge contextuel secondaire.
+  * Afficher un indicateur discret sur le bouton d'accès à `BudgetToolsSheet` dans `BudgetSubViewSwitcher.tsx` lorsqu'un rituel est recommandé (clôture à J-5 ou Wrapped annuel) ou qu'un layout personnalisé est actif.
+- [x] **4. Traductions FR/EN & Tests de Non-Régression (`locales/fr.ts`, `locales/en.ts`, `progressiveDisclosure.test.tsx`, `budgetToolsSheet.test.tsx`, `analytics.test.tsx`) :**
+  * Ajouter les libellés FR/EN des 3 catégories et des badges contextuels (`Recommandé`, `Annuel`, `Nouveau`).
+  * Mettre à jour et compléter les tests unitaires sur `selectTopBudgetBanner` (priorité Clôture/Wrapped), `BudgetToolsSheet` (catégories + badges contextuels) et `MonthlyInsights` (3 onglets `Essentiel` / `Santé` / `Tendances`).
+  * Valider par `npm run typecheck && npm run test:coverage && npm run build`.
+
+
+---
+
+## Étape 165 : Modularisation Frontend, Audit de Bundle / Lazy-Loading & Polish UI
+
+> **Objectif :** Alléger les 3 fichiers frontend les plus denses (`BudgetSwitcher.tsx`, `AddExpenseSheet.tsx`, `App.tsx`), éliminer les derniers imports statiques alourdissant le bundle initial et les onglets principaux, et affiner l'UI de `TopHeader` et de la popin *« Nouveau scénario »*.
+
+- [x] **1. Découpage des Fichiers Denses (`BudgetSwitcher.tsx`, `AddExpenseSheet.tsx`, `App.tsx`) :**
+  * Extraire `ShareBudgetModal` dans `frontend/src/components/layout/ShareBudgetModal.tsx` (ré-exporté depuis `BudgetSwitcher.tsx` pour compatibilité).
+  * Extraire la logique de formulaire de `AddExpenseSheet.tsx` dans `frontend/src/features/transactions/add-expense/useAddExpenseForm.ts` et ses sous-composants `EnvelopeChipsSelector.tsx` et `ExpenseSheetFooter.tsx` (`645 → 209` lignes).
+  * Extraire le contrôleur d'orchestration et l'hôte de transfert d'épargne hors de `App.tsx` vers `frontend/src/features/app/useAppShellController.ts` et `frontend/src/features/app/EnvelopeSavingsTransferHost.tsx` (`477 → 166` lignes).
+- [x] **2. Audit de Taille de Bundle & Lazy-Loading (`AppTabContent.tsx`, `BudgetOverlaysHost.tsx`, `ShareBudgetModal.tsx`, `utils/emergencyFund.ts`) :**
+  * Extraire `computeEmergencyFundAmount` dans `frontend/src/utils/emergencyFund.ts` pour ne plus embarquer `SavingsHealthCard.tsx` dans le chunk d'entrée (`index` : `303.18 kB → 297.66 kB`).
+  * Passer `BudgetToolsSheet` (`6.74 kB`) et `BudgetDashboardConfigSheet` (`8.35 kB`) en `lazy()` dans `BudgetOverlaysHost.tsx` (`BudgetTab` : `57.26 kB → 43.08 kB`, soit `−25 %`).
+  * Passer `QrCodeModal` (`5.74 kB`) en `lazy()` dans `ShareBudgetModal.tsx` (`BudgetSwitcher` : `14.11 kB → 9.01 kB`, soit `−36 %`).
+- [x] **3. Polish UI (`TopHeader.tsx`, `BudgetTemplatesSheet.tsx`) & Tests :**
+  * Retirer le badge visuel `⌘K` à côté de l'icône de recherche dans `TopHeader.tsx` (bouton rond `h-11 w-11` harmonisé, raccourci clavier `⌘K` et infobulle conservés) et mettre à jour `gestureHints.test.tsx`.
+  * Remplacer le `<datalist>` natif du navigateur dans `BudgetTemplatesSheet.tsx` (*« Nouveau scénario »*) par un composant `TemplateEnvelopeCombobox` aligné sur le style de `DropdownSelect` (menu flottant `rounded-2xl shadow-xl`, icônes, coche violette, thème sombre).
+  * Valider par `npm run typecheck`, `npm --prefix frontend run build` et les tests ciblés (`gestureHints.test.tsx`, `budgetTemplates.test.tsx`).

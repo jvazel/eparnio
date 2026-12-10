@@ -1,6 +1,7 @@
-import { ArrowDown, ArrowUp, Check, RefreshCw, Trash2 } from 'lucide-react';
+import { ArrowDown, ArrowUp, Check, GripVertical, RefreshCw, Trash2 } from 'lucide-react';
 import { useRef, useState } from 'react';
-import type { TouchEvent } from 'react';
+import type { HTMLAttributes, TouchEvent } from 'react';
+import { useGestureHint } from '../../hooks/useGestureHint';
 import { triggerHaptic } from '../../utils/haptics';
 import {
   getRecurrenceBadges,
@@ -20,6 +21,11 @@ export interface CheckableListCardProps {
   onMoveUp?: (item: EnvelopeItem) => void;
   onMoveDown?: (item: EnvelopeItem) => void;
   onDelete?: (item: EnvelopeItem) => void;
+  dragHandleProps?: HTMLAttributes<HTMLButtonElement>;
+  itemRef?: (node: HTMLElement | null) => void;
+  isDragging?: boolean;
+  isDropTarget?: boolean;
+  dragOffsetY?: number;
 }
 
 /**
@@ -35,10 +41,17 @@ export function CheckableListCard({
   onTogglePaid,
   onMoveUp,
   onMoveDown,
-  onDelete
+  onDelete,
+  dragHandleProps,
+  itemRef,
+  isDragging = false,
+  isDropTarget = false,
+  dragOffsetY = 0
 }: CheckableListCardProps) {
   const [swipeOffset, setSwipeOffset] = useState(0);
   const [isSwiping, setIsSwiping] = useState(false);
+  const shouldPeekSwipe = useGestureHint('swipe_checkable_right', !canMoveUp && !isManageMode);
+  const isPeeking = shouldPeekSwipe && swipeOffset === 0;
   const touchStartRef = useRef<{ x: number; y: number; axis: 'x' | 'y' | null } | null>(null);
   const didSwipeRef = useRef(false);
 
@@ -95,14 +108,22 @@ export function CheckableListCard({
 
   return (
     <div
-      className="relative overflow-hidden rounded-2xl"
+      ref={itemRef}
+      style={isDragging ? { transform: `translate3d(0, ${dragOffsetY}px, 0)` } : undefined}
+      className={`relative overflow-hidden rounded-2xl transition-shadow ${
+        isDragging
+          ? 'z-20 scale-[1.02] shadow-lg ring-2 ring-[#7C3AED]'
+          : isDropTarget
+            ? 'ring-2 ring-dashed ring-[#7C3AED]/70'
+            : ''
+      }`}
       onTouchStart={handleTouchStart}
       onTouchMove={handleTouchMove}
       onTouchEnd={handleTouchEnd}
       onTouchCancel={handleTouchEnd}
     >
       {/* Fond révélé lors du swipe horizontal vers la droite */}
-      {swipeOffset > 0 && (
+      {(swipeOffset > 0 || isPeeking) && (
         <div
           aria-hidden="true"
           className={`absolute inset-0 flex items-center pl-5 text-white transition-colors ${
@@ -125,9 +146,20 @@ export function CheckableListCard({
         }}
         className={`relative rounded-2xl border border-slate-100/80 bg-white px-3.5 py-3 shadow-card dark:border-slate-800 dark:bg-slate-900 ${
           isSwiping ? '' : 'transition-transform duration-200 ease-out'
-        }`}
+        } ${isPeeking ? 'animate-eparnio-peek-right' : ''}`}
       >
         <div className="flex items-center gap-3 pr-9">
+          {isManageMode && dragHandleProps ? (
+            <button
+              type="button"
+              {...dragHandleProps}
+              aria-label={translate('common.reorder.dragHandleAria', { name: item.name })}
+              title={translate('common.reorder.dragHandleTitle')}
+              className="inline-flex h-10 w-7 shrink-0 cursor-grab items-center justify-center rounded-xl text-slate-400 hover:bg-slate-100 hover:text-slate-600 active:cursor-grabbing dark:text-slate-500 dark:hover:bg-slate-800 dark:hover:text-slate-200"
+            >
+              <GripVertical className="h-4 w-4" aria-hidden="true" />
+            </button>
+          ) : null}
           <button
             type="button"
             onClick={() => {

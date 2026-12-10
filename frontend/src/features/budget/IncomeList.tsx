@@ -3,6 +3,7 @@ import { useMemo, useState } from 'react';
 import { Button } from '../../components/ui/Button';
 import { Card } from '../../components/ui/Card';
 import { EmptyStateIllustration } from '../../components/ui/EmptyStateIllustration';
+import { useTouchDragReorder } from '../../hooks/useTouchDragReorder';
 import { useTranslation } from '../../i18n';
 import { CheckableListCard } from '../../components/ui/CheckableListCard';
 import { DonutSummaryCard } from '../../components/ui/DonutChart';
@@ -43,6 +44,19 @@ export function IncomeList({
   const [isManageMode, setIsManageMode] = useState(false);
 
   const sortedItems = useMemo(() => sortEnvelopesByOrder(items), [items]);
+  const sortedIds = useMemo(() => sortedItems.map((item) => item.id), [sortedItems]);
+  const {
+    draggingId,
+    overId,
+    dragOffset,
+    registerItemRef,
+    getHandleProps
+  } = useTouchDragReorder({
+    items: sortedIds,
+    onReorder,
+    disabled: !isManageMode || sortedItems.length < 2,
+    axis: 'y'
+  });
 
   const donutItems = useMemo(
     () =>
@@ -117,6 +131,13 @@ export function IncomeList({
                 onMoveUp={() => handleMove(index, -1)}
                 onMoveDown={() => handleMove(index, 1)}
                 onDelete={onDeleteIncome}
+                dragHandleProps={
+                  isManageMode && sortedItems.length >= 2 ? getHandleProps(item.id) : undefined
+                }
+                itemRef={registerItemRef(item.id)}
+                isDragging={draggingId === item.id}
+                isDropTarget={overId === item.id && draggingId !== null && draggingId !== item.id}
+                dragOffsetY={draggingId === item.id ? dragOffset.y : 0}
               />
             ))}
           </div>
