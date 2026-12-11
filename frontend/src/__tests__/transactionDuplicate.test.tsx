@@ -5,7 +5,10 @@ import type { TransactionItem } from '../types/budget.types';
 
 const SAMPLE_TX: TransactionItem = {
   id: 'tx-1',
+  budgetId: 'budget-1',
+  budgetPeriodId: 'period-1',
   envelopeId: 'env-1',
+  authorId: 'user-1',
   amount: 14.5,
   label: 'Boulangerie',
   date: '2026-12-01T10:00:00.000Z',

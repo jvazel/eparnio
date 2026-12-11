@@ -5,13 +5,15 @@ import type { EnvelopeItem } from '../types/budget.types';
 
 const ENVELOPE: EnvelopeItem = {
   id: 'env-1',
-  periodId: 'period-1',
+  budgetId: 'budget-1',
+  budgetPeriodId: 'period-1',
   pillar: 'variable_envelope',
   name: 'Courses',
   icon: '🛒',
   color: '#7C3AED',
   allocatedAmount: 400,
   spentOrPaidAmount: 142,
+  date: '2026-12-01T00:00:00.000Z',
   isRecurring: true,
   isPaid: false,
   order: 0
