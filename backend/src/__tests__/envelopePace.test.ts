@@ -44,7 +44,7 @@ describe('computeEnvelopePaceComparison', () => {
 
     const prevEnv = await EnvelopeModel.create({
       budgetId,
-      periodId: prevPeriod._id,
+      budgetPeriodId: prevPeriod._id,
       pillar: 'variable_envelope',
       name: 'Courses',
       allocatedAmount: 400,
@@ -53,7 +53,7 @@ describe('computeEnvelopePaceComparison', () => {
 
     const currentEnv = await EnvelopeModel.create({
       budgetId,
-      periodId: currentPeriod._id,
+      budgetPeriodId: currentPeriod._id,
       pillar: 'variable_envelope',
       name: 'Courses',
       allocatedAmount: 400,
@@ -65,7 +65,7 @@ describe('computeEnvelopePaceComparison', () => {
     await TransactionModel.create([
       {
         budgetId,
-        periodId: prevPeriod._id,
+        budgetPeriodId: prevPeriod._id,
         envelopeId: prevEnv._id,
         amount: 100,
         label: 'Supermarché 1',
@@ -74,7 +74,7 @@ describe('computeEnvelopePaceComparison', () => {
       },
       {
         budgetId,
-        periodId: prevPeriod._id,
+        budgetPeriodId: prevPeriod._id,
         envelopeId: prevEnv._id,
         amount: 80,
         reimbursedAmount: 20,
@@ -85,7 +85,7 @@ describe('computeEnvelopePaceComparison', () => {
       // Dépense après J+11 -> ne doit pas être comptée
       {
         budgetId,
-        periodId: prevPeriod._id,
+        budgetPeriodId: prevPeriod._id,
         envelopeId: prevEnv._id,
         amount: 100,
         label: 'Fin de mois',
@@ -119,7 +119,7 @@ describe('computeEnvelopePaceComparison', () => {
     });
     const currentEnv = await EnvelopeModel.create({
       budgetId,
-      periodId: currentPeriod._id,
+      budgetPeriodId: currentPeriod._id,
       pillar: 'variable_envelope',
       name: 'Nouvelle Enveloppe',
       allocatedAmount: 100,

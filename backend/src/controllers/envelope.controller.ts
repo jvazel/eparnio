@@ -585,9 +585,9 @@ export async function getEnvelopePaceComparison(
     const { periodId, id } = req.params as z.infer<typeof envelopeItemParamsSchema>;
     const { period } = await assertPeriodAccess(periodId, req.user?.id);
 
-    const envelope = await EnvelopeModel.findOne({ _id: id, periodId: period._id });
+    const envelope = await EnvelopeModel.findOne({ _id: id, budgetPeriodId: period._id });
     if (!envelope) {
-      throw new AppError(404, 'Enveloppe introuvable dans cette période.');
+      throw new AppError('Enveloppe introuvable dans cette période.', 404);
     }
 
     const comparison = await computeEnvelopePaceComparison(period, envelope);

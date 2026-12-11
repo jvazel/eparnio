@@ -33,16 +33,16 @@ export async function computeEnvelopePaceComparison(
   const currentSpent = roundCurrency(envelope.spentOrPaidAmount ?? 0);
 
   // 1. Retrouver l'enveloppe équivalente sur la période précédente
-  let prevEnvelope: Pick<IEnvelope, '_id' | 'periodId'> | null = null;
+  let prevEnvelope: Pick<IEnvelope, '_id' | 'budgetPeriodId'> | null = null;
   let prevPeriod: Pick<IBudgetPeriod, '_id' | 'startDate' | 'endDate'> | null = null;
 
   if (envelope.previousEnvelopeId) {
     const linked = await EnvelopeModel.findById(envelope.previousEnvelopeId)
-      .select('_id periodId')
+      .select('_id budgetPeriodId')
       .lean();
     if (linked) {
       prevEnvelope = linked;
-      prevPeriod = await BudgetPeriodModel.findById(linked.periodId)
+      prevPeriod = await BudgetPeriodModel.findById(linked.budgetPeriodId)
         .select('_id startDate endDate')
         .lean();
     }
@@ -60,10 +60,10 @@ export async function computeEnvelopePaceComparison(
     if (prevPeriod) {
       const normalizedName = envelope.name.trim().toLowerCase();
       const candidates = await EnvelopeModel.find({
-        periodId: prevPeriod._id,
+        budgetPeriodId: prevPeriod._id,
         pillar: envelope.pillar
       })
-        .select('_id periodId name')
+        .select('_id budgetPeriodId name')
         .lean();
 
       const matched = candidates.find(
