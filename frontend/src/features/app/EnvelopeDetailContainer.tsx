@@ -1,8 +1,12 @@
-import { useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { lazy, Suspense } from 'react';
 import { TabSkeleton } from '../../components/ui/TabSkeleton';
 import { useTranslation } from '../../i18n';
-import { transferEnvelopeBudget, type UpdateEnvelopePayload } from '../../services/envelope.service';
+import {
+  fetchEnvelopePaceComparison,
+  transferEnvelopeBudget,
+  type UpdateEnvelopePayload
+} from '../../services/envelope.service';
 import type {
   BudgetPeriod,
   BudgetSpace,
@@ -28,6 +32,7 @@ export interface EnvelopeDetailContainerProps {
   onBack: () => void;
   onAddExpense: () => void;
   onEditExpense: (tx: TransactionItem) => void;
+  onDuplicateExpense?: (tx: TransactionItem) => Promise<void>;
   onDeleteExpense: (transactionId: string) => Promise<void>;
   onEditEnvelope: (envelope: EnvelopeItem) => void;
   onUpdateEnvelope: (params: {
@@ -57,6 +62,7 @@ export function EnvelopeDetailContainer({
   onBack,
   onAddExpense,
   onEditExpense,
+  onDuplicateExpense,
   onDeleteExpense,
   onEditEnvelope,
   onUpdateEnvelope,
@@ -67,7 +73,28 @@ export function EnvelopeDetailContainer({
   showToastMessage
 }: EnvelopeDetailContainerProps) {
   const { t: tCommon } = useTranslation('common');
+  const { t: tTransactions } = useTranslation('transactionsDomain');
   const queryClient = useQueryClient();
+
+  const paceComparisonQuery = useQuery({
+    queryKey: [
+      'envelope-pace',
+      activePeriod?.id,
+      selectedEnvelope.id,
+      selectedEnvelope.spentOrPaidAmount
+    ],
+    queryFn: () => fetchEnvelopePaceComparison(activePeriod!.id, selectedEnvelope.id),
+    enabled: Boolean(activePeriod?.id && selectedEnvelope.id),
+    staleTime: 60_000
+  });
+
+  const handleDuplicateExpense =
+    onDuplicateExpense && !activePeriod?.closedAt
+      ? async (tx: TransactionItem) => {
+          await onDuplicateExpense(tx);
+          showToastMessage(tTransactions('transactionDuplicatedToast'));
+        }
+      : undefined;
 
   return (
     <Suspense fallback={<TabSkeleton />}>
@@ -75,15 +102,18 @@ export function EnvelopeDetailContainer({
         envelope={selectedEnvelope}
         allEnvelopes={variableEnvelopes}
         transactions={envelopeTransactions}
+        paceComparison={paceComparisonQuery.data ?? null}
         members={activeBudget?.members ?? []}
         currentUserId={currentUserId}
         isSharedBudget={activeBudget?.type === 'shared'}
         isLoadingTransactions={isLoadingTransactions}
         isRebalancing={isMutating}
         isDeletingEnvelope={isMutating}
+        isDuplicatingTransaction={isMutating}
         onBack={onBack}
         onAddExpense={onAddExpense}
         onEditExpense={onEditExpense}
+        onDuplicateExpense={handleDuplicateExpense}
         onDeleteExpense={onDeleteExpense}
         onEditEnvelope={onEditEnvelope}
         onRebalanceEnvelope={async (sourceId, targetId, amount) => {

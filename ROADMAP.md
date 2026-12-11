@@ -3630,3 +3630,41 @@
 - [x] **4. Tests, Accessibilité & Validation (`authSplashFallback.test.tsx`) :**
   * Vérifier le rendu du logo SVG (enveloppe + coche), l'absence de carte d'astuce avant `1,5 s`, son apparition après `1,5 s`, le changement de message rassurant après `6 s`, le passage à l'astuce suivante au clic/tap, la rotation automatique, la persistance `localStorage` et la parité i18n `FR` / `EN`.
   * Valider par `npm run typecheck`, `npm --prefix frontend test` et `npm run build` (0 erreur, 0 régression).
+
+
+---
+
+## Étape 167 : Action Rapide « Dupliquer aujourd'hui » sur une Transaction *(100 % Frontend)*
+
+> **Objectif :** Permettre de recréer en 1 tap une dépense identique (même enveloppe, libellé, montant, notes et tags) à la date du jour depuis l'historique d'une enveloppe (`TransactionHistory`), sans alourdir l'affichage par défaut et avec annulation express (*Undo*).
+
+- [x] **1. Bouton d'Action Rapide dans `TransactionHistory` (`frontend/src/features/transactions/TransactionHistory.tsx`) :**
+  * Ajouter les props optionnelles `onDuplicateTransaction?: (transaction: TransactionItem) => Promise<void> | void` et `isDuplicating?: boolean`.
+  * Dans le bloc d'actions révélé au tap ou au swipe gauche (`isSelected && !isConfirming`), afficher un bouton tactile `44×44 px` avec l'icône `Copy` (teinte violette douce `bg-violet-50 text-eparnio-violet`, compatible mode sombre) à côté de *Modifier* et *Supprimer* lorsque `onDuplicateTransaction` est fourni.
+  * Au clic : déclencher `triggerHaptic('light')`, appeler `onDuplicateTransaction(tx)` et refermer la barre d'actions (`setSelectedId(null)`).
+- [x] **2. Câblage Métier, Sécurité Comptable & Undo (`EnvelopeDetailPage.tsx`, `EnvelopeDetailContainer.tsx`) :**
+  * Masquer l'action sur une période clôturée (`isPeriodClosed`).
+  * Créer la copie via la mutation `createTransaction` existante (compatible mode hors-ligne / `OfflineQueue`) en recopiant `envelopeId`, `amount`, `label`, `type`, `notes` et `tags` à la **date du jour** (bornée à la période si période passée) avec `paidByUserId` = utilisateur courant.
+  * Réinitialiser volontairement `splitGroupId` (omis) et les champs de remboursement (`reimbursementStatus: 'none'`, `reimbursedAmount: 0`) pour éviter toute incohérence comptable.
+  * Afficher un toast de confirmation (*« Dépense dupliquée aujourd'hui »*) avec action **« Annuler »** (5 s) permettant de supprimer la copie en 1 tap.
+- [x] **3. Traductions FR/EN & Tests de Non-Régression (`locales/domains/transactionsDomain.ts`, `frontend/src/__tests__/transactionDuplicate.test.tsx`) :**
+  * Ajouter les clés FR/EN (`duplicateItemAria`, `transactionDuplicatedToast`).
+  * Tester l'affichage conditionnel du bouton `Copy`, le déclenchement du callback `onDuplicateTransaction`, l'état `disabled` pendant `isDuplicating` et la fermeture de la sélection après clic.
+  * Valider par `npm run typecheck`, `npm --prefix frontend test` et `npm run build`.
+
+
+---
+
+## Étape 168 : Repère Discret « vs Mois Dernier à la Même Date » dans le Détail d'Enveloppe
+
+> **Objectif :** Afficher en haut de `EnvelopeDetailPage` une pilule compacte (ex. *« 📉 −18,00 € vs mois dernier à J+11 »*) permettant de savoir immédiatement si l'on dépense plus vite ou moins vite que d'habitude, sans quitter l'enveloppe et sans bruit si l'enveloppe est nouvelle.
+
+- [x] **1. Service & Endpoint Backend (`envelopePace.service.ts`, `envelope.controller.ts`, `envelope.routes.ts`) :**
+  * Créer `computeEnvelopePaceComparison(period, envelope, now?)` retrouvant l'enveloppe `M−1` via `previousEnvelopeId` (ou par nom insensible à la casse), puis sommant les dépenses nettes (`max(0, amount − reimbursedAmount)`) jusqu'à la même date du cycle (`J+dayOffset`, ou cycle complet pour un mois passé).
+  * Exposer `GET /api/periods/:periodId/envelopes/:id/pace-comparison` protégé par `requireAuth` et `assertPeriodAccess`.
+- [x] **2. Requête React Query & Pilule UI (`envelope.service.ts`, `EnvelopeDetailContainer.tsx`, `EnvelopeDetailPage.tsx`) :**
+  * Ajouter `fetchEnvelopePaceComparison` et la requête React Query `['envelope-pace', periodId, envelopeId, spentOrPaidAmount]` (`staleTime: 60s`) dans `EnvelopeDetailContainer.tsx`.
+  * Afficher la pilule centrée sous `RingGauge` dans `EnvelopeDetailPage.tsx` (vert si `delta < 0`, ambre si `delta > 0`, neutre si `delta === 0`, masquée si `hasComparison === false`), compatible **Mode Discret** (`.privacy-amount tabular-nums`) et modes clair/sombre.
+- [x] **3. Traductions FR/EN & Tests de Non-Régression (`transactionsDomain.ts`, `envelopePace.test.ts`, `envelopePaceBadge.test.tsx`) :**
+  * Ajouter les clés FR/EN (`paceVsPreviousAtDay`, `paceVsPreviousFullPeriod`, `paceSameAtDay`, `paceSameFullPeriod`).
+  * Ajouter les tests backend (`computeEnvelopePaceComparison` avec remboursements et enveloppe sans historique) et frontend (`EnvelopeDetailPage` pilule verte/ambre/masquée).

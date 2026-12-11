@@ -1,6 +1,9 @@
 import { useEffect, useState } from 'react';
 
-export type GestureHintKey = 'swipe_transaction_left' | 'swipe_checkable_right';
+export type GestureHintKey =
+  | 'swipe_transaction_left'
+  | 'swipe_checkable_right'
+  | 'drag_reorder_handle';
 
 const STORAGE_PREFIX = 'eparnio_gesture_hint_';
 

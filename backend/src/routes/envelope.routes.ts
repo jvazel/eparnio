@@ -6,6 +6,7 @@ import {
   createEnvelopeBodySchema,
   deleteEnvelope,
   envelopeItemParamsSchema,
+  getEnvelopePaceComparison,
   listEnvelopes,
   listEnvelopesQuerySchema,
   periodParamsSchema,
@@ -52,6 +53,11 @@ envelopeRouter.post(
   requireOpenPeriod,
   validate({ params: periodParamsSchema, body: transferEnvelopeBudgetBodySchema }),
   transferEnvelopeBudgetHandler
+);
+envelopeRouter.get(
+  '/:id/pace-comparison',
+  validate({ params: envelopeItemParamsSchema }),
+  getEnvelopePaceComparison
 );
 envelopeRouter.patch(
   '/:id',

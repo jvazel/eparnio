@@ -62,6 +62,32 @@ function AppContent() {
           }}
           onAddExpense={() => modals.setExpenseEditorState({ isOpen: true, transaction: null })}
           onEditExpense={(tx) => modals.setExpenseEditorState({ isOpen: true, transaction: tx })}
+          onDuplicateExpense={
+            queries.activePeriod && !queries.activePeriod.closedAt
+              ? async (tx) => {
+                  const period = queries.activePeriod;
+                  if (!period) return;
+                  const now = new Date();
+                  const startMs = new Date(period.startDate).getTime();
+                  const endMs = new Date(period.endDate).getTime();
+                  const clampedMs = Math.min(Math.max(now.getTime(), startMs), endMs);
+                  await mutations.createTransactionMutation.mutateAsync({
+                    periodId: period.id,
+                    payload: {
+                      envelopeId: tx.envelopeId,
+                      amount: tx.amount,
+                      label: tx.label,
+                      date: new Date(clampedMs).toISOString(),
+                      type: tx.type === 'income' ? 'income' : 'expense',
+                      paidByUserId: ctrl.user?.id,
+                      notes: tx.notes,
+                      tags: tx.tags,
+                      reimbursementStatus: 'none'
+                    }
+                  });
+                }
+              : undefined
+          }
           onDeleteExpense={actions.handleDeleteExpense}
           onEditEnvelope={(envelope) =>
             modals.setEditorState({ isOpen: true, pillar: 'variable_envelope', item: envelope })

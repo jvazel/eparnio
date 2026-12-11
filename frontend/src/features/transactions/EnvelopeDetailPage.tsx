@@ -5,6 +5,7 @@ import { Card } from '../../components/ui/Card';
 import { ListFilterBar } from '../../components/ui/ListFilterBar';
 import { RingGauge } from '../../components/ui/RingGauge';
 import { useTranslation } from '../../i18n';
+import type { EnvelopePaceComparisonResponse } from '../../services/envelope.service';
 import type { BudgetMember, EnvelopeItem, TransactionItem } from '../../types/budget.types';
 import { formatCurrency } from '../../utils/format';
 import { EnvelopeSettingsSheet } from './EnvelopeSettingsSheet';
@@ -18,6 +19,7 @@ export interface EnvelopeDetailPageProps {
   envelope: EnvelopeItem;
   allEnvelopes: EnvelopeItem[];
   transactions: TransactionItem[];
+  paceComparison?: EnvelopePaceComparisonResponse | null;
   members: BudgetMember[];
   currentUserId: string;
   isSharedBudget: boolean;
@@ -25,9 +27,11 @@ export interface EnvelopeDetailPageProps {
   isRebalancing?: boolean;
   isDeletingEnvelope?: boolean;
   deletingTransactionId?: string | null;
+  isDuplicatingTransaction?: boolean;
   onBack: () => void;
   onAddExpense: () => void;
   onEditExpense: (transaction: TransactionItem) => void;
+  onDuplicateExpense?: (transaction: TransactionItem) => Promise<void> | void;
   onDeleteExpense: (transactionId: string) => Promise<void> | void;
   onEditEnvelope: (envelope: EnvelopeItem) => void;
   onRebalanceEnvelope: (
@@ -50,15 +54,18 @@ export function EnvelopeDetailPage({
   envelope,
   allEnvelopes,
   transactions,
+  paceComparison = null,
   members,
   currentUserId,
   isSharedBudget,
   isRebalancing = false,
   isDeletingEnvelope = false,
   deletingTransactionId = null,
+  isDuplicatingTransaction = false,
   onBack,
   onAddExpense,
   onEditExpense,
+  onDuplicateExpense,
   onDeleteExpense,
   onEditEnvelope,
   onRebalanceEnvelope,
@@ -170,6 +177,44 @@ export function EnvelopeDetailPage({
             />
           </div>
 
+          {paceComparison?.hasComparison ? (
+            <div className="mt-3 flex justify-center">
+              <span
+                data-testid="envelope-pace-badge"
+                className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold ${
+                  paceComparison.delta < 0
+                    ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300'
+                    : paceComparison.delta > 0
+                      ? 'bg-amber-50 text-amber-800 dark:bg-amber-950/40 dark:text-amber-300'
+                      : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300'
+                }`}
+              >
+                <span aria-hidden="true">
+                  {paceComparison.delta < 0 ? '📉' : paceComparison.delta > 0 ? '📈' : '⚖️'}
+                </span>
+                {paceComparison.delta === 0 ? (
+                  <span>
+                    {paceComparison.isFullPeriod
+                      ? t('paceSameFullPeriod')
+                      : t('paceSameAtDay', { day: paceComparison.dayOffset })}
+                  </span>
+                ) : (
+                  <>
+                    <span className="privacy-amount tabular-nums">
+                      {paceComparison.delta > 0 ? '+' : '−'}
+                      {formatCurrency(Math.abs(paceComparison.delta))}
+                    </span>
+                    <span>
+                      {paceComparison.isFullPeriod
+                        ? t('paceVsPreviousFullPeriod')
+                        : t('paceVsPreviousAtDay', { day: paceComparison.dayOffset })}
+                    </span>
+                  </>
+                )}
+              </span>
+            </div>
+          ) : null}
+
           {isOver && onCoverOverspend && (
             <div className="mt-4 rounded-2xl border border-rose-200/80 bg-rose-50/70 p-3 dark:border-rose-900/60 dark:bg-rose-950/30">
               <div className="flex items-center justify-between gap-3">
@@ -280,7 +325,9 @@ export function EnvelopeDetailPage({
             currentUserId={currentUserId}
             isSharedBudget={isSharedBudget}
             isDeleting={Boolean(deletingTransactionId)}
+            isDuplicating={isDuplicatingTransaction}
             onEditTransaction={onEditExpense}
+            onDuplicateTransaction={onDuplicateExpense}
             onDeleteTransaction={onDeleteExpense}
           />
         </section>

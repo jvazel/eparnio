@@ -54,8 +54,21 @@ export function BottomNav({ activeTab, onChange, badges }: BottomNavProps) {
               <button
                 type="button"
                 onClick={() => {
-                  if (!isActive) triggerHaptic('light');
-                  onChange(item.id);
+                  if (!isActive) {
+                    triggerHaptic('light');
+                    onChange(item.id);
+                    return;
+                  }
+                  if (typeof window !== 'undefined' && window.scrollY > 16) {
+                    triggerHaptic('light');
+                    const prefersReducedMotion =
+                      typeof window.matchMedia === 'function' &&
+                      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+                    window.scrollTo({
+                      top: 0,
+                      behavior: prefersReducedMotion ? 'auto' : 'smooth'
+                    });
+                  }
                 }}
                 aria-current={isActive ? 'page' : undefined}
                 aria-label={ariaLabel}

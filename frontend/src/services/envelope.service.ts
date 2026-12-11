@@ -143,3 +143,23 @@ export async function transferEnvelopeBudget(
   );
   return data;
 }
+
+export interface EnvelopePaceComparisonResponse {
+  status: 'ok';
+  hasComparison: boolean;
+  dayOffset: number;
+  isFullPeriod: boolean;
+  currentSpent: number;
+  previousSpent: number;
+  delta: number;
+}
+
+export async function fetchEnvelopePaceComparison(
+  periodId: string,
+  envelopeId: string
+): Promise<EnvelopePaceComparisonResponse> {
+  const { data } = await apiClient.get<EnvelopePaceComparisonResponse>(
+    `/periods/${periodId}/envelopes/${envelopeId}/pace-comparison`
+  );
+  return data;
+}

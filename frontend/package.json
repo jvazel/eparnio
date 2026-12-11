@@ -1,6 +1,6 @@
 {
   "name": "eparnio-frontend",
-  "version": "0.20.2",
+  "version": "0.20.3",
   "private": true,
   "type": "module",
   "description": "Interface Mobile-First / PWA React + TypeScript + Tailwind CSS pour Eparnio",

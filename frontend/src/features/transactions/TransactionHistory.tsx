@@ -1,4 +1,4 @@
-import { Check, Pencil, RotateCcw, StickyNote, Trash2, X } from 'lucide-react';
+import { Check, Copy, Pencil, RotateCcw, StickyNote, Trash2, X } from 'lucide-react';
 import { useRef, useState, type TouchEvent } from 'react';
 import { useGestureHint } from '../../hooks/useGestureHint';
 import { useTranslation } from '../../i18n';
@@ -12,7 +12,9 @@ export interface TransactionHistoryProps {
   currentUserId?: string;
   isSharedBudget?: boolean;
   isDeleting?: boolean;
+  isDuplicating?: boolean;
   onEditTransaction: (transaction: TransactionItem) => void;
+  onDuplicateTransaction?: (transaction: TransactionItem) => Promise<void> | void;
   onDeleteTransaction: (transactionId: string) => Promise<void> | void;
 }
 
@@ -26,7 +28,9 @@ export function TransactionHistory({
   currentUserId,
   isSharedBudget = false,
   isDeleting = false,
+  isDuplicating = false,
   onEditTransaction,
+  onDuplicateTransaction,
   onDeleteTransaction
 }: TransactionHistoryProps) {
   const { t } = useTranslation('transactionsDomain');
@@ -239,6 +243,21 @@ export function TransactionHistory({
 
             {isSelected && !isConfirming && (
               <div className="flex shrink-0 items-center gap-1">
+                {onDuplicateTransaction ? (
+                  <button
+                    type="button"
+                    disabled={isDuplicating}
+                    onClick={async () => {
+                      triggerHaptic('light');
+                      await onDuplicateTransaction(tx);
+                      setSelectedId(null);
+                    }}
+                    aria-label={t('duplicateItemAria', { label: tx.label })}
+                    className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl bg-violet-50 text-eparnio-violet hover:bg-violet-100 disabled:opacity-50 dark:bg-violet-950/50 dark:text-violet-300 dark:hover:bg-violet-900/60"
+                  >
+                    <Copy className="h-4 w-4" aria-hidden="true" />
+                  </button>
+                ) : null}
                 <button
                   type="button"
                   onClick={() => onEditTransaction(tx)}

@@ -79,6 +79,9 @@ Chaque fois que vous faites un achat, saisissez-le dans l'enveloppe correspondan
 * **Dictée vocale & langage naturel (`🎤`) :** dictez ou tapez librement *« 42,50 € Carrefour courses hier #promo »*. Tout est analysé **100 % en local** pour pré-remplir montant, libellé, enveloppe, date, tag et payeur.
 * **Scan de ticket de caisse (`📷`) & Dictée vocale (`🎤`) :** accessibles en 1 tap dans l'en-tête du champ *Nom* du tiroir d'ajout. Le montant, le marchand, la date et l'enveloppe sont détectés **100 % en local** (aucune image n'est envoyée sur un serveur), avec des propositions de montants alternatifs en 1 tap.
 * **Fractionner un ticket (`✂️ Répartir sur plusieurs enveloppes`) :** idéal pour un ticket de supermarché qui mélange *Courses* et *Maison*. Activez l'option, répartissez les parts jusqu'à `0,00 €` restant (avec le bouton **Compléter**), et retrouvez le badge **`✂️ Ticket partagé`** dans l'historique.
+* **Dupliquer une dépense aujourd'hui (`📋`) :** dans l'historique d'une enveloppe, touchez (ou glissez vers la gauche) une dépense existante puis appuyez sur **`📋`** pour la recréer en 1 tap à la date du jour (avec annulation possible et compatibilité hors-ligne).
+* **Repère « vs mois dernier à la même date » :** en haut du détail d'une enveloppe, une pilule discrète (ex. *« 📉 −18,00 € vs mois dernier à J+11 »*) compare automatiquement votre rythme de dépense au mois précédent à la même date du cycle.
+* **Retour rapide en haut de page :** touchez à nouveau l'onglet déjà actif dans la barre de navigation inférieure pour remonter instantanément en haut de la liste.
 
 #### 🚨 Que faire si une enveloppe passe dans le rouge ?
 Pas de panique : la méthode Base Zéro est flexible.

@@ -13,6 +13,7 @@ import {
 } from '../models/SavingsGoal.model';
 import { TransactionModel } from '../models/Transaction.model';
 import { assertPeriodAccess } from '../services/budgetAccess.service';
+import { computeEnvelopePaceComparison } from '../services/envelopePace.service';
 import { transferEnvelopeBudget } from '../services/envelopeRebalance.service';
 import { syncLinkedAssetAccountForGoalDelta } from '../services/netWorth.service';
 import {
@@ -565,6 +566,35 @@ export async function transferEnvelopeBudgetHandler(
     res.status(200).json({
       status: 'ok',
       ...result
+    });
+  } catch (err) {
+    next(err);
+  }
+}
+
+/**
+ * Retourne la comparaison de rythme de dépense d'une enveloppe par rapport
+ * au mois précédent à la même date du cycle.
+ */
+export async function getEnvelopePaceComparison(
+  req: Request,
+  res: Response,
+  next: NextFunction
+): Promise<void> {
+  try {
+    const { periodId, id } = req.params as z.infer<typeof envelopeItemParamsSchema>;
+    const { period } = await assertPeriodAccess(periodId, req.user?.id);
+
+    const envelope = await EnvelopeModel.findOne({ _id: id, periodId: period._id });
+    if (!envelope) {
+      throw new AppError(404, 'Enveloppe introuvable dans cette période.');
+    }
+
+    const comparison = await computeEnvelopePaceComparison(period, envelope);
+
+    res.status(200).json({
+      status: 'ok',
+      ...comparison
     });
   } catch (err) {
     next(err);

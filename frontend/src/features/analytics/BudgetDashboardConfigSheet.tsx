@@ -2,6 +2,7 @@ import { ArrowDown, ArrowUp, GripVertical, RotateCcw, SlidersHorizontal } from '
 import { useCallback, useEffect, useState } from 'react';
 import { BottomSheet } from '../../components/ui/BottomSheet';
 import { Button } from '../../components/ui/Button';
+import { markGestureHintSeen, useGestureHint } from '../../hooks/useGestureHint';
 import { useTouchDragReorder } from '../../hooks/useTouchDragReorder';
 import { useTranslation } from '../../i18n';
 import type {
@@ -113,6 +114,11 @@ export function BudgetDashboardConfigSheet({
     []
   );
 
+  const shouldPeekDragHandle = useGestureHint(
+    'drag_reorder_handle',
+    isOpen && sectionWidgets.length >= 2
+  );
+
   const {
     draggingId,
     overId,
@@ -121,7 +127,10 @@ export function BudgetDashboardConfigSheet({
     getHandleProps
   } = useTouchDragReorder({
     items: sectionWidgets,
-    onReorder: handleReorderSectionWidgets,
+    onReorder: (reorderedIds) => {
+      markGestureHintSeen('drag_reorder_handle');
+      handleReorderSectionWidgets(reorderedIds);
+    },
     disabled: !isOpen || sectionWidgets.length < 2,
     axis: 'y'
   });
@@ -334,7 +343,12 @@ export function BudgetDashboardConfigSheet({
                       {...getHandleProps(widgetId)}
                       aria-label={tCommon('reorder.dragHandleAria', { name: def.label })}
                       title={tCommon('reorder.dragHandleTitle')}
-                      className="flex h-11 w-8 shrink-0 cursor-grab items-center justify-center rounded-xl text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-600 active:cursor-grabbing dark:text-slate-500 dark:hover:bg-slate-700 dark:hover:text-slate-200"
+                      data-gesture-peek={shouldPeekDragHandle && index === 0 ? 'true' : undefined}
+                      className={`flex h-11 w-8 shrink-0 cursor-grab items-center justify-center rounded-xl transition-all hover:bg-slate-100 hover:text-slate-600 active:cursor-grabbing dark:hover:bg-slate-700 dark:hover:text-slate-200 ${
+                        shouldPeekDragHandle && index === 0
+                          ? 'animate-pulse bg-violet-50 text-eparnio-violet ring-2 ring-violet-300/70 dark:bg-violet-950/60 dark:text-violet-300 dark:ring-violet-500/50'
+                          : 'text-slate-400 dark:text-slate-500'
+                      }`}
                     >
                       <GripVertical className="h-4 w-4" aria-hidden="true" />
                     </button>
