@@ -3579,3 +3579,54 @@
   * Retirer le badge visuel `⌘K` à côté de l'icône de recherche dans `TopHeader.tsx` (bouton rond `h-11 w-11` harmonisé, raccourci clavier `⌘K` et infobulle conservés) et mettre à jour `gestureHints.test.tsx`.
   * Remplacer le `<datalist>` natif du navigateur dans `BudgetTemplatesSheet.tsx` (*« Nouveau scénario »*) par un composant `TemplateEnvelopeCombobox` aligné sur le style de `DropdownSelect` (menu flottant `rounded-2xl shadow-xl`, icônes, coche violette, thème sombre).
   * Valider par `npm run typecheck`, `npm --prefix frontend run build` et les tests ciblés (`gestureHints.test.tsx`, `budgetTemplates.test.tsx`).
+
+
+---
+
+## Étape 166 : Écran de Chargement Enrichi (`AuthSplashFallback`) — Logo Eparnio, Statut Progressif & 30 Astuces Interactives *(100 % Frontend — Zéro Recompilation Android)*
+
+> **Objectif :** Transformer le temps d'attente au démarrage (notamment lors du *cold start* d'un hébergement serveur gratuit) en un moment rassurant et utile, en remplaçant l'icône `€` générique par le vrai logo Eparnio (enveloppe + coche verte) et en affichant progressivement des astuces / « Le saviez-vous ? » interactives.
+
+- [x] **1. Logo Eparnio & Micro-Animation (`frontend/src/features/app/AuthSplashFallback.tsx`) :**
+  * Remplacer le carré dégradé affichant `€` par un composant SVG fidèle au logo de `frontend/public/icon.svg` (fond dégradé violet `#7C3AED` → bleu `#1D7DFA`, enveloppe blanche et pastille vert émeraude `#22C55E` avec coche) en format `64×64 px` ou `72×72 px`, accompagné du nom **Eparnio**.
+  * Ajouter une micro-animation douce (respiration subtile du halo ou léger *pulse* sur la pastille verte) + une barre de progression indéterminée fine, entièrement désactivée si `prefers-reduced-motion: reduce` est actif.
+- [x] **2. Affichage Progressif Anti-Flash & Messages de Statut (`AuthSplashFallback.tsx`) :**
+  * **De `0` à `1,5 s` :** afficher uniquement le logo et le titre **Eparnio** pour éviter tout effet de flash lorsque le serveur est déjà chaud.
+  * **Après `1,5 s` :** faire apparaître en fondu doux le statut *« Connexion à votre espace… »* ainsi que la carte d'astuce interactive.
+  * **Après `6 s` :** faire évoluer le statut vers un message rassurant (*« Le serveur se réveille, encore quelques secondes… »*) pour indiquer clairement à l'utilisateur que l'application n'est pas bloquée.
+- [x] **3. Catalogue de 30 Astuces & « Le saviez-vous ? » Interactives (`frontend/src/features/app/splashTips.ts`, `locales/fr.ts`, `locales/en.ts`) :**
+  * Créer un catalogue de **30 astuces** courtes (2–3 lignes max sur mobile), classées par badges colorés (`🎯 Base Zéro`, `⚡ Productivité`, `📊 Pilotage`, `🔄 Automatisation`, `🔒 Confidentialité`, `👥 Partage`, `🔐 Sécurité`) avec parité complète **i18n `FR` / `EN`** et support **modes clair et sombre** :
+    1. **Budget Base Zéro** (attribuer chaque euro jusqu'à `0 €` restant).
+    2. **Mode Essentiel / Détaillé** (basculer entre 3 cartes clés et vue détaillée personnalisable dans l'onglet Budget).
+    3. **Clôture de fin de mois** (bilan en mode Stories + verrouillage rouvrable en 1 tap).
+    4. **Bilan annuel / Eparnio Wrapped** (rétrospective et extraction annuelle dans *Outils & Bilans*).
+    5. **Simulateur « Et si… ? »** (tester l'impact d'un achat, revenu ou charge avant de modifier son budget).
+    6. **Pointage bancaire (`✓`)** (suivre son solde estimé réel en compte).
+    7. **Palette rapide (`⌘K` / 🔍)** (recherche multi-mois et 21 actions rapides).
+    8. **Dictée vocale & Scan OCR** (saisie rapide 100 % locale sur l'appareil).
+    9. **Tickets fractionnés (Split)** (répartir un ticket entre plusieurs enveloppes dans les options avancées).
+    10. **Remboursements attendus** (recréditer l'enveloppe d'origine dès réception sans fausser les revenus).
+    11. **Règles d'auto-catégorisation** (pré-sélection automatique d'enveloppe par commerçant).
+    12. **Combler une enveloppe** (transférer du budget entre enveloppes sans casser le Base Zéro).
+    13. **Abonnements & simulateur de résiliation** (repérer ses charges récurrentes et économies annuelles).
+    14. **Reconduction & Rollover** (reconduction auto des récurrents + report de solde d'enveloppe).
+    15. **Scénarios de budget** (modèles mois normal, vacances, mois serré applicables en 1 tap).
+    16. **Patrimoine Net** (actifs/passifs liés aux objectifs d'épargne sans double comptage).
+    17. **Budget partagé** (bascule perso/commun en 1 tap, invitation QR Code, calcul 50/50 ou prorata).
+    18. **Cycle sur mesure** (personnaliser le jour de début de cycle budgétaire dans les paramètres).
+    19. **Mode Discret** (activer le floutage des montants depuis les paramètres du profil ou `Alt+H` sur ordinateur).
+    20. **Hors-ligne & Souveraineté** (saisie sans réseau avec synchro auto + exports JSON/CSV/PDF à tout moment).
+    21. **Mini-calculatrice intégrée** (touches `+` / `−` directement sur le pavé numérique tactile).
+    22. **Annulation express (Undo)** (bandeau *Annuler* disponible 5 secondes après suppression/modification).
+    23. **Notes & Tags (`#`)** (ajouter des `#tags` dans les options avancées pour filtrer ses frais liés).
+    24. **Navigation rapide entre les mois** (tap sur le mois dans `PeriodSelector` pour sauter à n'importe quelle période).
+    25. **Actualisation au geste** (Pull-to-Refresh sur mobile pour rafraîchir budget et enveloppes).
+    26. **Burn Rate & Budget quotidien** (suivre son rythme de dépense et son budget par jour restant).
+    27. **Calendrier prévisionnel** (visualiser les prochaines échéances de charges fixes).
+    28. **Surplus d'enveloppe vers Épargne** (transférer le restant d'une enveloppe vers un objectif).
+    29. **Import CSV / OFX** (importer un relevé bancaire depuis les outils du budget).
+    30. **Biométrie & Clé de récupération** (Face ID / empreinte dans le profil + clé de récupération).
+  * **Interaction & persistance :** rotation automatique toutes les `5–6 s` (en fondu doux), **tap sur la carte** (avec indicateur discret *« Toucher pour une autre astuce »*) pour passer immédiatement à la suivante, et mémorisation du dernier index affiché dans `localStorage` (`eparnio:lastSplashTipIndex`) pour varier l'astuce à chaque ouverture.
+- [x] **4. Tests, Accessibilité & Validation (`authSplashFallback.test.tsx`) :**
+  * Vérifier le rendu du logo SVG (enveloppe + coche), l'absence de carte d'astuce avant `1,5 s`, son apparition après `1,5 s`, le changement de message rassurant après `6 s`, le passage à l'astuce suivante au clic/tap, la rotation automatique, la persistance `localStorage` et la parité i18n `FR` / `EN`.
+  * Valider par `npm run typecheck`, `npm --prefix frontend test` et `npm run build` (0 erreur, 0 régression).

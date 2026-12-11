@@ -310,6 +310,39 @@ dialog.eparnio-sheet[open]::backdrop {
   animation: eparnio-celebrate 520ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
+/* Écran de chargement enrichi (Étape 166) */
+@keyframes eparnio-splash-indeterminate {
+  0% {
+    transform: translateX(-100%);
+  }
+  50% {
+    transform: translateX(65%);
+  }
+  100% {
+    transform: translateX(220%);
+  }
+}
+
+@keyframes eparnio-splash-badge-pulse {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.06);
+  }
+}
+
+.animate-eparnio-splash-bar {
+  animation: eparnio-splash-indeterminate 1.6s ease-in-out infinite;
+}
+
+.animate-eparnio-splash-badge {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: eparnio-splash-badge-pulse 2.2s ease-in-out infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto !important;
@@ -320,7 +353,9 @@ dialog.eparnio-sheet[open]::backdrop {
   .animate-eparnio-sheet-down,
   .animate-eparnio-page-push,
   .animate-eparnio-overlay-in,
-  .animate-eparnio-celebrate {
+  .animate-eparnio-celebrate,
+  .animate-eparnio-splash-bar,
+  .animate-eparnio-splash-badge {
     animation: none;
   }
 
