@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowLeft, History, Landmark, Pencil, Plus, Search, Settings, Trash2, X } from 'lucide-react';
+import { ArrowLeft, History, Landmark, Pencil, Plus, Search, Settings, Trash2 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import {
   CartesianGrid,
@@ -10,6 +10,7 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
+import { BottomSheet } from '../../components/ui/BottomSheet';
 import { DropdownSelect } from '../../components/ui/DropdownSelect';
 import { NumericKeypad } from '../../components/ui/NumericKeypad';
 import { useTranslation } from '../../i18n';
@@ -378,67 +379,72 @@ export function BudgetPatrimoineView({
       )}
 
       {/* BottomSheet Ajout / Mise à jour */}
-      {(isAddOpen || editingAccount) && (
-        <div
-          className="fixed inset-0 z-50 flex items-end justify-center bg-slate-900/50 backdrop-blur-[2px]"
-          onClick={() => {
-            setIsAddOpen(false);
-            setEditingAccount(null);
-          }}
-        >
-          <div
-            className="w-full max-w-md bg-[#F6F7FB] dark:bg-slate-900 rounded-t-3xl p-4 shadow-2xl space-y-3"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="flex items-center justify-between">
-              <h3 className="text-base font-bold text-slate-900 dark:text-slate-100">
-                {editingAccount
-                  ? editingAccount.name
-                  : t('patrimoineNewAccountTitle')}
-              </h3>
-              <div className="flex items-center gap-1.5">
-                {editingAccount && (
-                  <>
-                    <button
-                      type="button"
-                      aria-label={t('patrimoineViewHistoryAria')}
-                      onClick={() => {
-                        setFullHistoryAccount(editingAccount);
-                        setHistorySearch('');
-                        setEditingAccount(null);
-                      }}
-                      className="w-8 h-8 rounded-full bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 flex items-center justify-center"
-                    >
-                      <History className="w-4 h-4" />
-                    </button>
-                    <button
-                      type="button"
-                      aria-label={t('patrimoineAccountSettingsAria')}
-                      onClick={() =>
-                        setSheetTab((prev) => (prev === 'settings' ? 'operation' : 'settings'))
-                      }
-                      className={`w-8 h-8 rounded-full flex items-center justify-center transition-colors ${
-                        sheetTab === 'settings'
-                          ? 'bg-violet-600 text-white'
-                          : 'bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300'
-                      }`}
-                    >
-                      <Settings className="w-4 h-4" />
-                    </button>
-                  </>
-                )}
-                <button
-                  type="button"
-                  onClick={() => {
-                    setIsAddOpen(false);
-                    setEditingAccount(null);
-                  }}
-                  className="w-8 h-8 rounded-full bg-white dark:bg-slate-800 flex items-center justify-center"
-                >
-                  <X className="w-4 h-4" />
-                </button>
-              </div>
-            </div>
+      <BottomSheet
+        isOpen={isAddOpen || Boolean(editingAccount)}
+        onClose={() => {
+          setIsAddOpen(false);
+          setEditingAccount(null);
+        }}
+        title={editingAccount ? editingAccount.name : t('patrimoineNewAccountTitle')}
+        headerActions={
+          editingAccount ? (
+            <>
+              <button
+                type="button"
+                aria-label={t('patrimoineViewHistoryAria')}
+                onClick={() => {
+                  setFullHistoryAccount(editingAccount);
+                  setHistorySearch('');
+                  setEditingAccount(null);
+                }}
+                className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-full bg-slate-100 text-slate-600 transition-colors hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700"
+              >
+                <History className="h-5 w-5" />
+              </button>
+              <button
+                type="button"
+                aria-label={t('patrimoineAccountSettingsAria')}
+                onClick={() =>
+                  setSheetTab((prev) => (prev === 'settings' ? 'operation' : 'settings'))
+                }
+                className={`inline-flex min-h-11 min-w-11 items-center justify-center rounded-full transition-colors ${
+                  sheetTab === 'settings'
+                    ? 'bg-violet-600 text-white'
+                    : 'bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700'
+                }`}
+              >
+                <Settings className="h-5 w-5" />
+              </button>
+            </>
+          ) : undefined
+        }
+        footer={
+          <div className="space-y-2">
+            <button
+              type="button"
+              disabled={createMutation.isPending || updateMutation.isPending}
+              onClick={() =>
+                editingAccount ? updateMutation.mutate() : createMutation.mutate()
+              }
+              className="w-full py-3.5 rounded-2xl bg-[#1D7DFA] text-white font-semibold text-sm"
+            >
+              {t('patrimoineSave')}
+            </button>
+
+            {editingAccount && (
+              <button
+                type="button"
+                disabled={deleteMutation.isPending}
+                onClick={() => deleteMutation.mutate()}
+                className="w-full py-2.5 rounded-2xl bg-red-50 dark:bg-red-900/30 text-red-600 dark:text-red-400 font-semibold text-xs"
+              >
+                {deleteMutation.isPending ? t('patrimoineDeleting') : t('patrimoineDeleteAccount')}
+              </button>
+            )}
+          </div>
+        }
+      >
+        <div className="space-y-3">
 
             {(!editingAccount || sheetTab === 'operation') && (
               <p className="text-center text-3xl font-bold tabular-nums text-slate-900 dark:text-slate-100">
@@ -493,16 +499,16 @@ export function BudgetPatrimoineView({
               </div>
             )}
 
-            <div className="bg-white dark:bg-slate-800 rounded-2xl p-3 space-y-2">
+            <div className="space-y-3">
               {editingAccount ? (
                 sheetTab === 'settings' ? (
-                  <div className="space-y-2">
+                  <div className="space-y-3">
                     <input
                       type="text"
                       value={newName}
                       onChange={(e) => setNewName(e.target.value)}
                       placeholder={t('patrimoineAccountNamePlaceholder')}
-                      className="w-full text-xs rounded-xl bg-slate-50 dark:bg-slate-700 px-2.5 py-2 text-slate-900 dark:text-slate-100 outline-none"
+                      className="min-h-11 w-full rounded-2xl border border-slate-200 bg-slate-50/70 px-3.5 py-2.5 text-sm font-medium text-slate-900 placeholder:font-normal placeholder:text-slate-400 focus:border-eparnio-violet focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800/80 dark:text-slate-100 dark:focus:border-violet-400 dark:focus:bg-slate-900"
                     />
                     <DropdownSelect
                       label={t('patrimoineCategoryLabel')}
@@ -516,13 +522,13 @@ export function BudgetPatrimoineView({
                     />
                   </div>
                 ) : (
-                  <div className="space-y-2">
+                  <div className="space-y-3">
                     <input
                       type="text"
                       value={opLabel}
                       onChange={(e) => setOpLabel(e.target.value)}
                       placeholder={t('patrimoineOpLabelPlaceholder')}
-                      className="w-full text-sm bg-transparent text-slate-900 dark:text-slate-100 outline-none"
+                      className="min-h-11 w-full rounded-2xl border border-slate-200 bg-slate-50/70 px-3.5 py-2.5 text-sm font-medium text-slate-900 placeholder:font-normal placeholder:text-slate-400 focus:border-eparnio-violet focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800/80 dark:text-slate-100 dark:focus:border-violet-400 dark:focus:bg-slate-900"
                     />
                       {editMode !== 'set' && (
                         <div className="space-y-2">
@@ -606,7 +612,7 @@ export function BudgetPatrimoineView({
                     value={newName}
                     onChange={(e) => setNewName(e.target.value)}
                     placeholder={t('patrimoineNewAccountPlaceholder')}
-                    className="w-full text-sm bg-transparent text-slate-900 dark:text-slate-100 outline-none"
+                    className="min-h-11 w-full rounded-2xl border border-slate-200 bg-slate-50/70 px-3.5 py-2.5 text-sm font-medium text-slate-900 placeholder:font-normal placeholder:text-slate-400 focus:border-eparnio-violet focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800/80 dark:text-slate-100 dark:focus:border-violet-400 dark:focus:bg-slate-900"
                   />
                   <DropdownSelect
                     label={t('patrimoineCategoryLabel')}
@@ -623,31 +629,8 @@ export function BudgetPatrimoineView({
             </div>
 
             <NumericKeypad value={amountInput} onChange={setAmountInput} />
-
-            <button
-              type="button"
-              disabled={createMutation.isPending || updateMutation.isPending}
-              onClick={() =>
-                editingAccount ? updateMutation.mutate() : createMutation.mutate()
-              }
-              className="w-full py-3.5 rounded-2xl bg-[#1D7DFA] text-white font-semibold text-sm"
-            >
-              {t('patrimoineSave')}
-            </button>
-
-            {editingAccount && (
-              <button
-                type="button"
-                disabled={deleteMutation.isPending}
-                onClick={() => deleteMutation.mutate()}
-                className="w-full py-2.5 rounded-2xl bg-red-50 dark:bg-red-900/30 text-red-600 dark:text-red-400 font-semibold text-xs"
-              >
-                {deleteMutation.isPending ? t('patrimoineDeleting') : t('patrimoineDeleteAccount')}
-              </button>
-            )}
-          </div>
         </div>
-      )}
+      </BottomSheet>
 
       {/* Page plein écran Historique complet */}
       {fullHistoryAccount && (

@@ -11,6 +11,7 @@ export interface BottomSheetProps {
   title: string;
   children: ReactNode;
   footer?: ReactNode;
+  headerActions?: ReactNode;
   size?: 'default' | 'full';
 }
 
@@ -24,6 +25,7 @@ export function BottomSheet({
   title,
   children,
   footer,
+  headerActions,
   size = 'default'
 }: BottomSheetProps) {
   const { t } = useTranslation('common');
@@ -238,17 +240,20 @@ export function BottomSheet({
             <h2 id={titleId} className="text-lg font-bold text-slate-900 dark:text-slate-50">
               {title}
             </h2>
-            <button
-              type="button"
-              onClick={() => {
-                triggerHaptic('light');
-                onClose();
-              }}
-              aria-label={t('closeSheet')}
-              className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-full bg-slate-100 text-slate-600 transition-colors hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700"
-            >
-              <X className="h-5 w-5" />
-            </button>
+            <div className="flex shrink-0 items-center gap-1.5">
+              {headerActions}
+              <button
+                type="button"
+                onClick={() => {
+                  triggerHaptic('light');
+                  onClose();
+                }}
+                aria-label={t('closeSheet')}
+                className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-full bg-slate-100 text-slate-600 transition-colors hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
           </div>
         </div>
         <div

@@ -1,7 +1,28 @@
 import { ChevronRight, MailPlus, Plus, Receipt } from 'lucide-react';
-import { type ReactNode, useState } from 'react';
+import { type PointerEvent, type ReactNode, useEffect, useRef, useState } from 'react';
 import { useTranslation } from '../../i18n';
 import { triggerHaptic } from '../../utils/haptics';
+
+const LONG_PRESS_DELAY_MS = 380;
+
+/**
+ * Coordonnées relatives (en px) des 3 satellites en arc de cercle au-dessus et à gauche du FAB
+ * (positionné en bas à droite de l'écran mobile, optimisé pour le pouce droit).
+ */
+const RADIAL_OFFSETS_FLOATING: ReadonlyArray<{ x: number; y: number }> = [
+  { x: -10, y: -96 }, // 12h (haut)
+  { x: -74, y: -70 }, // 10h30 (diagonale)
+  { x: -100, y: -6 }  // 9h (gauche)
+];
+
+/**
+ * Coordonnées en éventail symétrique au-dessus du bouton `+` centré dans la BottomNav.
+ */
+const RADIAL_OFFSETS_DOCKED: ReadonlyArray<{ x: number; y: number }> = [
+  { x: -74, y: -74 }, // 10h (gauche)
+  { x: 0, y: -102 },  // 12h (haut centre)
+  { x: 74, y: -74 }   // 2h (droite)
+];
 
 export interface QuickAddMenuAction {
   label: string;
@@ -11,11 +32,21 @@ export interface QuickAddMenuAction {
   primary?: boolean;
 }
 
+export interface QuickAddRadialAction {
+  id: string;
+  label: string;
+  icon: ReactNode;
+  accentClass?: string;
+  onClick: () => void;
+}
+
 export interface QuickAddButtonProps {
   visible?: boolean;
   onClick: () => void;
   ariaLabel?: string;
   menuActions?: QuickAddMenuAction[];
+  radialActions?: QuickAddRadialAction[];
+  variant?: 'floating' | 'docked';
 }
 
 /**
@@ -25,18 +56,70 @@ export function QuickAddButton({
   visible = true,
   onClick,
   ariaLabel,
-  menuActions
+  menuActions,
+  radialActions,
+  variant = 'floating'
 }: QuickAddButtonProps) {
   const { t } = useTranslation('common');
   const resolvedAriaLabel = ariaLabel ?? t('quickAdd.defaultAria');
   const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const [isRadialOpen, setIsRadialOpen] = useState(false);
+  const longPressTimerRef = useRef<number | null>(null);
+  const didLongPressRef = useRef(false);
+
+  const hasMenu = Boolean(menuActions && menuActions.length > 0);
+  const hasRadial = Boolean(radialActions && radialActions.length > 0);
+
+  const clearLongPressTimer = () => {
+    if (longPressTimerRef.current !== null) {
+      window.clearTimeout(longPressTimerRef.current);
+      longPressTimerRef.current = null;
+    }
+  };
+
+  useEffect(() => {
+    if (!isRadialOpen) return;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setIsRadialOpen(false);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isRadialOpen]);
+
+  useEffect(() => clearLongPressTimer, []);
 
   if (!visible) return null;
 
-  const hasMenu = Boolean(menuActions && menuActions.length > 0);
+  const handlePointerDown = (event: PointerEvent<HTMLButtonElement>) => {
+    if (!hasRadial || isRadialOpen) return;
+    if (event.pointerType === 'mouse' && event.button !== 0) return;
+    didLongPressRef.current = false;
+    clearLongPressTimer();
+    longPressTimerRef.current = window.setTimeout(() => {
+      didLongPressRef.current = true;
+      longPressTimerRef.current = null;
+      triggerHaptic('medium');
+      setIsMenuOpen(false);
+      setIsRadialOpen(true);
+    }, LONG_PRESS_DELAY_MS);
+  };
+
+  const handlePointerEnd = () => {
+    clearLongPressTimer();
+  };
 
   const handleMainClick = () => {
+    if (didLongPressRef.current) {
+      didLongPressRef.current = false;
+      return;
+    }
     triggerHaptic('light');
+    if (isRadialOpen) {
+      setIsRadialOpen(false);
+      return;
+    }
     if (hasMenu) {
       setIsMenuOpen((prev) => !prev);
       return;
@@ -44,13 +127,115 @@ export function QuickAddButton({
     onClick();
   };
 
+  const isAnyOpen = (hasMenu && isMenuOpen) || (hasRadial && isRadialOpen);
+  const isDocked = variant === 'docked';
+
+  const radialOffsets = isDocked ? RADIAL_OFFSETS_DOCKED : RADIAL_OFFSETS_FLOATING;
+
+  const buttonAndRadial = (
+    <div className="relative">
+      {hasRadial && isRadialOpen && (
+        <div
+          role="menu"
+          aria-label={t('quickAdd.menuAria')}
+          className={`pointer-events-none absolute bottom-0 z-30 ${
+            isDocked ? 'left-1/2 -translate-x-1/2' : 'right-0'
+          }`}
+        >
+          {radialActions!.slice(0, 3).map((action, index) => {
+            const offset = radialOffsets[index] ?? radialOffsets[0];
+            return (
+              <button
+                key={action.id}
+                type="button"
+                role="menuitem"
+                onClick={() => {
+                  triggerHaptic('medium');
+                  setIsRadialOpen(false);
+                  action.onClick();
+                }}
+                style={{
+                  transform: isDocked
+                    ? `translate(calc(-50% + ${offset.x}px), ${offset.y}px)`
+                    : `translate(${offset.x}px, ${offset.y}px)`
+                }}
+                className={`animate-eparnio-fade-in pointer-events-auto absolute bottom-1 flex flex-col items-center gap-1 transition-transform duration-200 active:scale-95 ${
+                  isDocked ? 'left-1/2' : 'right-1'
+                }`}
+              >
+                <span
+                  className={`inline-flex h-12 w-12 items-center justify-center rounded-full shadow-lg ring-2 ring-white/90 dark:ring-slate-900 ${
+                    action.accentClass ??
+                    'bg-white text-slate-800 dark:bg-slate-800 dark:text-slate-100'
+                  }`}
+                >
+                  {action.icon}
+                </span>
+                <span className="whitespace-nowrap rounded-full bg-slate-900/85 px-2 py-0.5 text-[10px] font-semibold text-white shadow-sm dark:bg-slate-100/95 dark:text-slate-900">
+                  {action.label}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      )}
+
+      <button
+        type="button"
+        onClick={handleMainClick}
+        onPointerDown={handlePointerDown}
+        onPointerUp={handlePointerEnd}
+        onPointerLeave={handlePointerEnd}
+        onPointerCancel={handlePointerEnd}
+        onContextMenu={(event) => {
+          if (hasRadial) event.preventDefault();
+        }}
+        aria-label={resolvedAriaLabel}
+        aria-expanded={hasMenu || hasRadial ? isAnyOpen : undefined}
+        className={
+          isDocked
+            ? 'pointer-events-auto relative z-30 inline-flex h-12 w-12 select-none items-center justify-center rounded-full bg-gradient-to-tr from-eparnio-blue via-indigo-500 to-eparnio-violet text-white shadow-[0_6px_16px_-2px_rgba(29,125,250,0.45)] transition-transform duration-200 hover:brightness-110 active:scale-95'
+            : 'pointer-events-auto inline-flex h-14 w-14 select-none items-center justify-center rounded-full bg-eparnio-blue text-white shadow-lg transition-transform duration-200 hover:bg-blue-600 active:scale-95'
+        }
+      >
+        <Plus
+          className={`${isDocked ? 'h-6 w-6' : 'h-7 w-7'} transition-transform duration-200 ${
+            isAnyOpen ? 'rotate-45' : ''
+          }`}
+          strokeWidth={2.5}
+        />
+      </button>
+    </div>
+  );
+
+  if (isDocked) {
+    return (
+      <>
+        {isAnyOpen && (
+          <div
+            aria-hidden="true"
+            onClick={() => {
+              setIsMenuOpen(false);
+              setIsRadialOpen(false);
+            }}
+            className="fixed inset-0 z-20 bg-slate-950/25 backdrop-blur-[2px] transition-opacity"
+          />
+        )}
+        {buttonAndRadial}
+      </>
+    );
+  }
+
   return (
     <>
-      {hasMenu && isMenuOpen && (
+      {isAnyOpen && (
         <div
           aria-hidden="true"
-          onClick={() => setIsMenuOpen(false)}
-          className="fixed inset-0 z-20 bg-slate-950/20 backdrop-blur-[2px] transition-opacity"
+          onClick={() => {
+            setIsMenuOpen(false);
+            setIsRadialOpen(false);
+          }}
+          className="fixed inset-0 z-20 bg-slate-950/25 backdrop-blur-[2px] transition-opacity"
         />
       )}
 
@@ -110,20 +295,7 @@ export function QuickAddButton({
           </div>
         )}
 
-        <button
-          type="button"
-          onClick={handleMainClick}
-          aria-label={resolvedAriaLabel}
-          aria-expanded={hasMenu ? isMenuOpen : undefined}
-          className="pointer-events-auto inline-flex h-14 w-14 items-center justify-center rounded-full bg-eparnio-blue text-white shadow-lg transition-transform duration-200 hover:bg-blue-600 active:scale-95"
-        >
-          <Plus
-            className={`h-7 w-7 transition-transform duration-200 ${
-              hasMenu && isMenuOpen ? 'rotate-45' : ''
-            }`}
-            strokeWidth={2.5}
-          />
-        </button>
+        {buttonAndRadial}
       </div>
     </>
   );

@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { QuickAddButton } from '../components/layout/QuickAddButton';
@@ -102,6 +102,49 @@ describe('Étape 31 — Calculatrice intégrée, FAB 2 actions & QuickAddExpense
 
     fireEvent.click(screen.getByRole('menuitem', { name: /Ajouter une dépense/i }));
     expect(onExpense).toHaveBeenCalledTimes(1);
+  });
+
+  it('déploie le menu radial à 3 raccourcis sur appui long du QuickAddButton', () => {
+    vi.useFakeTimers();
+    try {
+      const onMain = vi.fn();
+      const onVoice = vi.fn();
+      const onScan = vi.fn();
+      const onTransfer = vi.fn();
+
+      render(
+        <QuickAddButton
+          onClick={onMain}
+          ariaLabel="Ajouter une dépense"
+          radialActions={[
+            { id: 'voice', label: 'Dicter', icon: <span>M</span>, onClick: onVoice },
+            { id: 'scan', label: 'Scanner', icon: <span>S</span>, onClick: onScan },
+            { id: 'transfer', label: 'Transférer', icon: <span>T</span>, onClick: onTransfer }
+          ]}
+        />
+      );
+
+      const fab = screen.getByRole('button', { name: 'Ajouter une dépense' });
+
+      // Appui long -> ouvre l'arc radial sans déclencher onMain
+      fireEvent.pointerDown(fab, { pointerType: 'touch' });
+      act(() => {
+        vi.advanceTimersByTime(400);
+      });
+      fireEvent.pointerUp(fab);
+      fireEvent.click(fab);
+
+      expect(onMain).not.toHaveBeenCalled();
+      expect(screen.getByRole('menuitem', { name: /Dicter/i })).toBeInTheDocument();
+      expect(screen.getByRole('menuitem', { name: /Scanner/i })).toBeInTheDocument();
+      expect(screen.getByRole('menuitem', { name: /Transférer/i })).toBeInTheDocument();
+
+      fireEvent.click(screen.getByRole('menuitem', { name: /Dicter/i }));
+      expect(onVoice).toHaveBeenCalledTimes(1);
+      expect(screen.queryByRole('menuitem', { name: /Dicter/i })).not.toBeInTheDocument();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('affiche les chips pastel avec restant live (incluant rollover) et soumet dans QuickAddExpenseSheet', async () => {

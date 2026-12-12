@@ -1,5 +1,7 @@
+import { ArrowLeftRight, Camera, Mic } from 'lucide-react';
 import { lazy, Suspense } from 'react';
 import { MobileShell } from './components/layout/MobileShell';
+import type { QuickAddRadialAction } from './components/layout/QuickAddButton';
 import { AppModalsProvider } from './contexts/AppModalsContext';
 import { BudgetActionsProvider } from './contexts/BudgetActionsContext';
 import { AppModalsHost } from './features/app/AppModalsHost';
@@ -43,6 +45,40 @@ function AppContent() {
 
   const { queries, modals, actions, mutations, activity } = ctrl;
   const canTransferSavings = queries.goals.length > 0 && !queries.activePeriod?.closedAt;
+  const fabRadialActions: QuickAddRadialAction[] | undefined = queries.activePeriod?.closedAt
+    ? undefined
+    : [
+        {
+          id: 'voice',
+          label: 'Dicter',
+          icon: <Mic className="h-5 w-5" aria-hidden="true" />,
+          accentClass: 'bg-eparnio-violet text-white',
+          onClick: () => modals.setIsQuickAddExpenseOpen(true)
+        },
+        {
+          id: 'scan',
+          label: 'Scanner',
+          icon: <Camera className="h-5 w-5" aria-hidden="true" />,
+          accentClass: 'bg-sky-500 text-white',
+          onClick: () => modals.setIsQuickAddExpenseOpen(true)
+        },
+        {
+          id: 'transfer',
+          label: 'Transférer',
+          icon: <ArrowLeftRight className="h-5 w-5" aria-hidden="true" />,
+          accentClass: 'bg-emerald-500 text-white',
+          onClick: () => {
+            if (canTransferSavings) {
+              ctrl.openTransferSheet({
+                direction: 'envelope_to_savings',
+                envelopeId: queries.variableEnvelopes[0]?.id ?? null
+              });
+              return;
+            }
+            ctrl.setActiveTab('epargne');
+          }
+        }
+      ];
 
   return (
     <BudgetActionsProvider value={ctrl.budgetActionsContextValue}>
@@ -137,10 +173,13 @@ function AppContent() {
           quickAddLabel={
             queries.activePeriod?.closedAt
               ? undefined
-              : ctrl.activeTab === 'epargne' && ctrl.savingsSubView === 'patrimoine'
-                ? 'Ajouter un compte'
-                : ctrl.currentConfig.addTitle || undefined
+              : ctrl.activeTab === 'budget'
+                ? 'Ajouter une dépense'
+                : ctrl.activeTab === 'epargne' && ctrl.savingsSubView === 'patrimoine'
+                  ? 'Ajouter un compte'
+                  : ctrl.currentConfig.addTitle || undefined
           }
+          fabRadialActions={fabRadialActions}
           onProfileClick={() => modals.setIsProfileOpen(true)}
           onSearchClick={() => modals.setIsSearchOpen(true)}
           isPrivacyMode={ctrl.isPrivacyMode}

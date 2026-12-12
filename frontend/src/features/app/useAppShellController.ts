@@ -267,6 +267,10 @@ export function useAppShellController() {
       modals.setGoalFormState({ isOpen: true, goal: null });
       return;
     }
+    if (activeTab === 'budget') {
+      modals.setIsQuickAddExpenseOpen(true);
+      return;
+    }
     modals.setIsPlaceholderAddOpen(true);
   };
 

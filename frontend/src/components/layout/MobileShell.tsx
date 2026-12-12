@@ -6,7 +6,11 @@ import type { NavBadgesMap } from '../../utils/navBadges';
 import { PillarInfoPopover } from '../ui/PillarInfoPopover';
 import { BottomNav, type TabId } from './BottomNav';
 import { PeriodSelector } from './PeriodSelector';
-import { QuickAddButton, type QuickAddMenuAction } from './QuickAddButton';
+import {
+  QuickAddButton,
+  type QuickAddMenuAction,
+  type QuickAddRadialAction
+} from './QuickAddButton';
 import { TopHeader } from './TopHeader';
 
 export interface MobileShellProps {
@@ -28,6 +32,7 @@ export interface MobileShellProps {
   onQuickAdd?: () => void;
   quickAddLabel?: string;
   fabMenuActions?: QuickAddMenuAction[];
+  fabRadialActions?: QuickAddRadialAction[];
   onProfileClick?: () => void;
   onSearchClick?: () => void;
   isPrivacyMode?: boolean;
@@ -62,6 +67,7 @@ export function MobileShell({
   onQuickAdd,
   quickAddLabel,
   fabMenuActions,
+  fabRadialActions,
   onProfileClick,
   onSearchClick,
   isPrivacyMode,
@@ -74,7 +80,7 @@ export function MobileShell({
   children
 }: MobileShellProps) {
   const { t } = useTranslation('common');
-  const showFab = activeTab !== 'budget' && Boolean(onQuickAdd);
+  const showFab = Boolean(onQuickAdd);
   const { pullDistance, isPulling, isRefreshing, isReadyToRefresh, handlers } = usePullToRefresh({
     onRefresh
   });
@@ -145,14 +151,23 @@ export function MobileShell({
         {children}
       </main>
 
-      <QuickAddButton
-        visible={showFab}
-        onClick={() => onQuickAdd?.()}
-        ariaLabel={quickAddLabel ?? `Ajouter dans ${sectionTitle}`}
-        menuActions={fabMenuActions}
+      <BottomNav
+        activeTab={activeTab}
+        onChange={onTabChange}
+        badges={navBadges}
+        actionSlot={
+          showFab ? (
+            <QuickAddButton
+              variant="docked"
+              visible={showFab}
+              onClick={() => onQuickAdd?.()}
+              ariaLabel={quickAddLabel ?? `Ajouter dans ${sectionTitle}`}
+              menuActions={fabMenuActions}
+              radialActions={fabRadialActions}
+            />
+          ) : undefined
+        }
       />
-
-      <BottomNav activeTab={activeTab} onChange={onTabChange} badges={navBadges} />
     </div>
   );
 }
