@@ -151,6 +151,14 @@ function AppContent() {
               : undefined
           }
           showToastMessage={ctrl.showToastMessage}
+          activeTab={ctrl.activeTab}
+          onTabChange={(nextTab) => {
+            modals.setSelectedEnvelopeId(null);
+            modals.setExpenseEditorState({ isOpen: false, transaction: null });
+            runViewTransition(() => ctrl.setActiveTab(nextTab));
+          }}
+          navBadges={ctrl.navBadges}
+          fabRadialActions={fabRadialActions}
         />
       ) : (
         <MobileShell

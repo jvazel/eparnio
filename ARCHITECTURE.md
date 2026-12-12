@@ -141,7 +141,7 @@ Eparnio/
         │       ├── PeriodSelector.tsx  # Pilule blanche < Mois Année > + titre ⓘ Section
         │       ├── BudgetSwitcher.tsx  # Overlay BudgetSwitcherOverlay + cartes Espace Budget
         │       ├── BottomNav.tsx       # 5 onglets (Revenus, Dépenses, Enveloppes, Epargne, Budget) en violet actif
-        │       └── QuickAddButton.tsx  # FAB (+) bleu bas-droite (crée Revenu / Charge fixe / Enveloppe / Objectif)
+        │       └── QuickAddButton.tsx  # Bouton (+) centré dans l'arche BottomNav (tap = ajout, appui long = menu radial)
         ├── features/                   # Modules fonctionnels découplés
         │   ├── auth/
         │   │   ├── AuthScreen.tsx          # Connexion / Inscription (démarrage à 0,00 €)

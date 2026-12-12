@@ -1,6 +1,6 @@
 # 📋 Cahier des Charges & Spécifications Produit (PRD) — Eparnio
 
-> **Version :** `0.21.0` (Étapes 1 à 171 réalisées)  
+> **Version :** `0.21.2` (Étapes 1 à 171 réalisées)  
 > **Type :** Application Web Mobile-First (PWA Offline-First) & Android (Capacitor)  
 > **Domaine :** Gestion budgétaire personnelle et partagée — Méthode **Budget Base Zéro**
 
@@ -122,7 +122,7 @@ flowchart TD
 * **`TopHeader` :** Avatar violet + salutation + nom du budget actif à gauche ; boutons `🔍` (Palette `⌘K`), `👁️‍🗨️` (si Mode Discret actif), `🔔` (Activité si budget partagé) et `📚` (Sélecteur d'espace) à droite.
 * **`PeriodSelector` :** Pilule `< Mois Année ⌄ >` swipable avec sélecteur rapide mois/année.
 * **`BottomNav` :** 5 onglets (`Revenus`, `Dépenses`, `Enveloppes`, `Épargne`, `Budget`) avec pastilles d'alerte discrètes.
-* **Bouton flottant `FAB (+)` :** bleu vif en bas à droite sur les 4 onglets d'action (masqué sur `Budget` et sur une période clôturée).
+* **Bouton d'action rapide central `(+)` intégré à `BottomNav` :** bouton circulaire dégradé bleu → violet logé dans une arche SVG sculptée au centre de la barre inférieure (présent sur tous les onglets, y compris `Budget` et le détail d'une enveloppe ; masqué sur une période clôturée). Un **tap court** déclenche l'ajout principal (dépense sur `Budget` / détail d'enveloppe, ou élément de l'onglet actif) ; un **appui long** déploie un **menu radial symétrique** de 3 raccourcis sous le pouce (**Dicter**, **Scanner**, **Transférer**).
 * **Divulgation progressive :**
   * Onglet `Budget` : **Mode Essentiel** par défaut (3 cartes clés) vs **Mode Détaillé** (3 piliers `Essentiel`, `Santé`, `Tendances` + personnalisation `BudgetDashboardConfigSheet`), tiroir unifié **Outils & Bilans** (`BudgetToolsSheet`) avec badges contextuels (`Nouveau`, `Recommandé` à J-5, `Annuel` en déc./janv.) et règle d'**un seul bandeau contextuel prioritaire** (`selectTopBudgetBanner`).
   * **Résilience UI granulaire :** chaque onglet, sous-vue Budget et widget analytique est encapsulé dans un `SectionErrorBoundary` dédié avec bouton *« Réessayer »*, empêchant qu'une erreur ponctuelle sur un graphique ne bloque la saisie d'une dépense.

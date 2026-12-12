@@ -1,6 +1,11 @@
 import { ArrowLeft, Settings } from 'lucide-react';
 import { lazy, Suspense, useMemo, useState } from 'react';
-import { QuickAddButton } from '../../components/layout/QuickAddButton';
+import { BottomNav, type TabId } from '../../components/layout/BottomNav';
+import {
+  QuickAddButton,
+  type QuickAddRadialAction
+} from '../../components/layout/QuickAddButton';
+import type { NavBadgesMap } from '../../utils/navBadges';
 import { Card } from '../../components/ui/Card';
 import { ListFilterBar } from '../../components/ui/ListFilterBar';
 import { RingGauge } from '../../components/ui/RingGauge';
@@ -45,6 +50,10 @@ export interface EnvelopeDetailPageProps {
   onTransferToSavings?: (envelope: EnvelopeItem) => void;
   onCoverFromSavings?: (envelope: EnvelopeItem, deficit: number) => void;
   onDeleteEnvelope: (envelopeId: string) => Promise<void> | void;
+  activeTab?: TabId;
+  onTabChange?: (tab: TabId) => void;
+  navBadges?: NavBadgesMap;
+  fabRadialActions?: QuickAddRadialAction[];
 }
 
 /**
@@ -72,7 +81,11 @@ export function EnvelopeDetailPage({
   onCoverOverspend,
   onTransferToSavings,
   onCoverFromSavings,
-  onDeleteEnvelope
+  onDeleteEnvelope,
+  activeTab = 'enveloppes',
+  onTabChange,
+  navBadges,
+  fabRadialActions
 }: EnvelopeDetailPageProps) {
   const { t } = useTranslation('transactionsDomain');
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
@@ -333,12 +346,28 @@ export function EnvelopeDetailPage({
         </section>
       </main>
 
-      <div className="fixed bottom-6 right-5 z-30">
-        <QuickAddButton
-          onClick={onAddExpense}
-          ariaLabel={t('addExpenseInEnvelopeAria', { name: envelope.name })}
+      {onTabChange ? (
+        <BottomNav
+          activeTab={activeTab}
+          onChange={onTabChange}
+          badges={navBadges}
+          actionSlot={
+            <QuickAddButton
+              variant="docked"
+              onClick={onAddExpense}
+              ariaLabel={t('addExpenseInEnvelopeAria', { name: envelope.name })}
+              radialActions={fabRadialActions}
+            />
+          }
         />
-      </div>
+      ) : (
+        <div className="fixed bottom-6 right-5 z-30">
+          <QuickAddButton
+            onClick={onAddExpense}
+            ariaLabel={t('addExpenseInEnvelopeAria', { name: envelope.name })}
+          />
+        </div>
+      )}
 
       <EnvelopeSettingsSheet
         isOpen={isSettingsOpen}

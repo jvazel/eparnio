@@ -1,6 +1,9 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { lazy, Suspense } from 'react';
+import type { TabId } from '../../components/layout/BottomNav';
+import type { QuickAddRadialAction } from '../../components/layout/QuickAddButton';
 import { TabSkeleton } from '../../components/ui/TabSkeleton';
+import type { NavBadgesMap } from '../../utils/navBadges';
 import { useTranslation } from '../../i18n';
 import {
   fetchEnvelopePaceComparison,
@@ -45,6 +48,10 @@ export interface EnvelopeDetailContainerProps {
   onTransferToSavings?: (envelope: EnvelopeItem) => void;
   onCoverFromSavings?: (envelope: EnvelopeItem, deficit: number) => void;
   showToastMessage: (message: string) => void;
+  activeTab?: TabId;
+  onTabChange?: (tab: TabId) => void;
+  navBadges?: NavBadgesMap;
+  fabRadialActions?: QuickAddRadialAction[];
 }
 
 /**
@@ -70,7 +77,11 @@ export function EnvelopeDetailContainer({
   onEnvelopeDeleted,
   onTransferToSavings,
   onCoverFromSavings,
-  showToastMessage
+  showToastMessage,
+  activeTab,
+  onTabChange,
+  navBadges,
+  fabRadialActions
 }: EnvelopeDetailContainerProps) {
   const { t: tCommon } = useTranslation('common');
   const { t: tTransactions } = useTranslation('transactionsDomain');
@@ -152,6 +163,10 @@ export function EnvelopeDetailContainer({
         }}
         onTransferToSavings={onTransferToSavings}
         onCoverFromSavings={onCoverFromSavings}
+        activeTab={activeTab}
+        onTabChange={onTabChange}
+        navBadges={navBadges}
+        fabRadialActions={fabRadialActions}
         onDeleteEnvelope={async (envelopeId) => {
           await onDeleteEnvelopeById(envelopeId);
           onEnvelopeDeleted();
