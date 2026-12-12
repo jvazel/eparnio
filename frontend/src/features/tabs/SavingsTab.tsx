@@ -1,5 +1,7 @@
-import { SavingsGoalsList } from '../savings/SavingsGoalsList';
-import type { ZeroBasedQuickActions } from '../budget/ZeroBasedBanner';
+import { lazy, Suspense, useState } from 'react';
+import { SectionErrorBoundary } from '../../components/ui/SectionErrorBoundary';
+import { TabSkeleton } from '../../components/ui/TabSkeleton';
+import { useTranslation } from '../../i18n';
 import type {
   BudgetMember,
   BudgetPeriodSummary,
@@ -7,8 +9,21 @@ import type {
   SavingsGoalItem,
   SavingsWithdrawalItem
 } from '../../types/budget.types';
+import type { ZeroBasedQuickActions } from '../budget/ZeroBasedBanner';
+import { SavingsGoalsList } from '../savings/SavingsGoalsList';
+
+const BudgetPatrimoineView = lazy(() =>
+  import('../budget/BudgetPatrimoineView').then((m) => ({ default: m.BudgetPatrimoineView }))
+);
+
+export type SavingsSubViewId = 'objectifs' | 'patrimoine';
 
 export interface SavingsTabProps {
+  subView?: SavingsSubViewId;
+  onChangeSubView?: (view: SavingsSubViewId) => void;
+  patrimoineAddTrigger?: number;
+  activeBudgetId?: string;
+  activePeriodId?: string;
   goals: SavingsGoalItem[];
   savingsEnvelopes: EnvelopeItem[];
   summary: BudgetPeriodSummary;
@@ -27,6 +42,64 @@ export interface SavingsTabProps {
   zeroBasedActions?: ZeroBasedQuickActions;
 }
 
-export function SavingsTab(props: SavingsTabProps) {
-  return <SavingsGoalsList {...props} />;
+export function SavingsTab({
+  subView,
+  onChangeSubView,
+  patrimoineAddTrigger = 0,
+  activeBudgetId,
+  activePeriodId,
+  ...goalsListProps
+}: SavingsTabProps) {
+  const { t } = useTranslation('budget');
+  const [internalSubView, setInternalSubView] = useState<SavingsSubViewId>('objectifs');
+  const activeSubView = subView ?? internalSubView;
+  const handleChangeSubView = onChangeSubView ?? setInternalSubView;
+
+  const canShowPatrimoine = Boolean(activeBudgetId);
+  const effectiveSubView: SavingsSubViewId =
+    activeSubView === 'patrimoine' && canShowPatrimoine ? 'patrimoine' : 'objectifs';
+
+  return (
+    <div className="space-y-4">
+      {canShowPatrimoine ? (
+        <div className="flex items-center gap-1 rounded-2xl bg-slate-200/70 p-1 dark:bg-slate-800">
+          {(['objectifs', 'patrimoine'] as const).map((view) => (
+            <button
+              key={view}
+              type="button"
+              onClick={() => handleChangeSubView(view)}
+              className={`flex-1 rounded-xl py-2 text-xs font-semibold transition-all ${
+                effectiveSubView === view
+                  ? 'bg-white text-slate-900 shadow-sm dark:bg-slate-700 dark:text-slate-100'
+                  : 'text-slate-500 dark:text-slate-400'
+              }`}
+            >
+              {t(`savingsSubViews.${view}`)}
+            </button>
+          ))}
+        </div>
+      ) : null}
+
+      <div key={effectiveSubView} className="animate-eparnio-fade-in">
+        {effectiveSubView === 'patrimoine' && activeBudgetId ? (
+          <SectionErrorBoundary
+            variant="widget"
+            sectionLabel={t('savingsSubViews.patrimoine')}
+            resetKey={`patrimoine-${activeBudgetId}-${activePeriodId ?? ''}`}
+          >
+            <Suspense fallback={<TabSkeleton />}>
+              <BudgetPatrimoineView
+                budgetId={activeBudgetId}
+                activePeriodId={activePeriodId}
+                goals={goalsListProps.goals}
+                addAccountTrigger={patrimoineAddTrigger}
+              />
+            </Suspense>
+          </SectionErrorBoundary>
+        ) : (
+          <SavingsGoalsList {...goalsListProps} />
+        )}
+      </div>
+    </div>
+  );
 }

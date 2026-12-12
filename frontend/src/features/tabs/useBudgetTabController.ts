@@ -74,13 +74,13 @@ export function useBudgetTabController({
     [dashboardLayout, budgetViewMode]
   );
 
-  const visibleSubViews = useMemo(
+  const visibleSubViews = useMemo<BudgetSubViewId[]>(
     () =>
-      (['aujourdhui', 'synthese', 'calendrier', 'patrimoine'] as const).filter(
+      (['aujourdhui', 'synthese', 'calendrier'] as BudgetSubViewId[]).filter(
         (sub) =>
           sub === 'aujourdhui' ||
           sub === 'synthese' ||
-          !resolvedLayout.hiddenSubViews.includes(sub)
+          !resolvedLayout.hiddenSubViews.includes(sub as 'calendrier' | 'patrimoine')
       ),
     [resolvedLayout.hiddenSubViews]
   );

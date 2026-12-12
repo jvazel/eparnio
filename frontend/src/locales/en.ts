@@ -265,6 +265,10 @@ export const en: DeepString<TranslationSchema> = {
       calendrier: 'Calendar',
       patrimoine: 'Net Worth'
     },
+    savingsSubViews: {
+      objectifs: 'Goals',
+      patrimoine: 'Net Worth'
+    },
     today: {
       dailyAvailable: 'Available daily budget',
       perDay: '/ day',

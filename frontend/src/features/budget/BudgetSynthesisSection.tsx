@@ -167,6 +167,7 @@ export function BudgetSynthesisSection({
               periodId={activePeriod.id}
               budgetName={activeBudget.name}
               currentBalance={activeBalance}
+              compact={budgetViewMode === 'essential'}
             />
           ) : undefined
         }

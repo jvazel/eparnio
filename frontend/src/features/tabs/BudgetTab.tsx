@@ -24,9 +24,6 @@ import { useBudgetTabController } from './useBudgetTabController';
 const BudgetCalendarView = lazy(() =>
   import('../budget/BudgetCalendarView').then((m) => ({ default: m.BudgetCalendarView }))
 );
-const BudgetPatrimoineView = lazy(() =>
-  import('../budget/BudgetPatrimoineView').then((m) => ({ default: m.BudgetPatrimoineView }))
-);
 
 type MonthlyInsightsProps = ComponentProps<typeof MonthlyInsightsComponent>;
 
@@ -73,6 +70,7 @@ export interface BudgetTabModalsProps {
   onOpenCsvImport?: () => void;
   onOpenCalculator?: () => void;
   onOpenQuickAdd?: () => void;
+  onOpenQuickAddForDate?: (dateKey: string) => void;
 }
 
 export interface BudgetTabActionsProps {
@@ -182,16 +180,12 @@ export function BudgetTab({ view, context, insights, modals, actions }: BudgetTa
                   onOpenQuickAdd={modals.onOpenQuickAdd}
                   onGoToSynthese={() => onChangeSubView('synthese')}
                 />
-              ) : ctrl.effectiveBudgetSubView === 'patrimoine' && activeBudget ? (
-                <BudgetPatrimoineView
-                  budgetId={activeBudget.id}
-                  activePeriodId={activePeriod?.id}
-                  goals={goals}
-                />
               ) : ctrl.effectiveBudgetSubView === 'calendrier' && activePeriod ? (
                 <BudgetCalendarView
                   periodId={activePeriod.id}
-                  onAddExpenseOnDay={() => actions.onNavigateToTab('enveloppes')}
+                  onAddExpenseOnDay={
+                    modals.onOpenQuickAddForDate ?? (() => actions.onNavigateToTab('enveloppes'))
+                  }
                 />
               ) : (
                 <BudgetSynthesisSection

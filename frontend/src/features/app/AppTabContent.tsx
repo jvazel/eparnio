@@ -24,6 +24,7 @@ import type {
 import { runViewTransition } from '../../utils/viewTransition';
 import { computeEmergencyFundAmount } from '../../utils/emergencyFund';
 import type { ZeroBasedQuickActions } from '../budget/ZeroBasedBanner';
+import type { SavingsSubViewId } from '../tabs/SavingsTab';
 
 const RevenuesTab = lazy(() =>
   import('../tabs/RevenuesTab').then((m) => ({ default: m.RevenuesTab }))
@@ -46,6 +47,9 @@ export interface AppTabContentProps {
   setActiveTab: (tab: TabId) => void;
   budgetSubView: BudgetSubViewId;
   setBudgetSubView: (view: BudgetSubViewId) => void;
+  savingsSubView?: SavingsSubViewId;
+  setSavingsSubView?: (view: SavingsSubViewId) => void;
+  patrimoineAddTrigger?: number;
   periodLabel: string;
   user: UserProfile;
   queries: ReturnType<typeof useBudgetQueries>;
@@ -66,6 +70,9 @@ export function AppTabContent({
   setActiveTab,
   budgetSubView,
   setBudgetSubView,
+  savingsSubView = 'objectifs',
+  setSavingsSubView,
+  patrimoineAddTrigger = 0,
   periodLabel,
   user,
   queries,
@@ -208,6 +215,11 @@ export function AppTabContent({
     if (activeTab === 'epargne') {
       return (
         <SavingsTab
+          subView={savingsSubView}
+          onChangeSubView={setSavingsSubView}
+          patrimoineAddTrigger={patrimoineAddTrigger}
+          activeBudgetId={activeBudget?.id}
+          activePeriodId={activePeriod?.id}
           goals={goals}
           savingsEnvelopes={savingsEnvelopes}
           summary={summary}
@@ -302,7 +314,11 @@ export function AppTabContent({
           onOpenMonthClosing: activePeriod ? () => modals.setIsClosingWizardOpen(true) : undefined,
           onOpenCsvImport: activePeriod ? () => modals.setIsCsvImportOpen(true) : undefined,
           onOpenCalculator: activeBudget ? () => modals.setCalculatorBudget(activeBudget) : undefined,
-          onOpenQuickAdd: () => modals.setIsQuickAddExpenseOpen(true)
+          onOpenQuickAdd: () => modals.setIsQuickAddExpenseOpen(true),
+          onOpenQuickAddForDate: (dateKey: string) => {
+            modals.setQuickAddPrefill({ source: 'shortcut', date: dateKey });
+            modals.setIsQuickAddExpenseOpen(true);
+          }
         }}
         actions={{
           isAutoBalancing: actions.isMutating,

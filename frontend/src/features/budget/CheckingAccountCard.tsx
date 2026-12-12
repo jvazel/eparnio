@@ -14,6 +14,7 @@ export interface CheckingAccountCardProps {
   budgetName?: string;
   currentBalance: number | null;
   updatedAt?: string | null;
+  compact?: boolean;
 }
 
 const euroFormatter = new Intl.NumberFormat('fr-FR', {
@@ -34,7 +35,8 @@ export function CheckingAccountCard({
   periodId,
   budgetName,
   currentBalance,
-  updatedAt
+  updatedAt,
+  compact = false
 }: CheckingAccountCardProps) {
   const { t } = useTranslation('budgetToolsDomain');
   const queryClient = useQueryClient();
@@ -112,37 +114,62 @@ export function CheckingAccountCard({
 
   return (
     <div>
-      <Card className="p-4">
-        <div className="flex items-center justify-between gap-3">
-          <div className="flex min-w-0 items-center gap-3">
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-blue-600 dark:bg-blue-950/60 dark:text-blue-300">
-              <Landmark className="h-5 w-5" aria-hidden="true" />
+      {compact ? (
+        <div className="flex items-center justify-between gap-2 rounded-2xl border border-slate-200/80 bg-white/90 px-3.5 py-2.5 dark:border-slate-800 dark:bg-slate-900/80">
+          <div className="flex min-w-0 items-center gap-2">
+            <Landmark className="h-4 w-4 shrink-0 text-blue-600 dark:text-blue-400" aria-hidden="true" />
+            <span className="truncate text-xs font-medium text-slate-600 dark:text-slate-300">
+              {budgetName ? t('checkingBalanceWithBudget', { budgetName }) : t('checkingTitle')}
             </span>
-            <div className="min-w-0">
-              <p className="text-xs font-semibold text-slate-500 dark:text-slate-400">
-                {budgetName ? t('checkingBalanceWithBudget', { budgetName }) : t('checkingTitle')}
-              </p>
-              <p className="truncate text-lg font-bold tabular-nums text-slate-900 dark:text-slate-50">
-                {currentBalance !== null ? formatEuro(currentBalance) : t('checkingNotSet')}
-              </p>
-              {formattedUpdatedAt ? (
-                <p className="text-[11px] text-slate-400 dark:text-slate-500">
-                  {t('checkingUpdatedAt', { date: formattedUpdatedAt })}
-                </p>
-              ) : null}
-            </div>
+            <span
+              className="shrink-0 text-xs font-bold tabular-nums text-slate-900 dark:text-slate-100"
+              data-sensitive-amount="true"
+            >
+              {currentBalance !== null ? formatEuro(currentBalance) : t('checkingNotSet')}
+            </span>
           </div>
-
           <button
             type="button"
             onClick={handleOpen}
-            className="inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-xl border border-blue-200 bg-blue-50 px-3 py-2 text-xs font-semibold text-blue-700 transition-colors hover:bg-blue-100 dark:border-blue-800/70 dark:bg-blue-950/50 dark:text-blue-300 dark:hover:bg-blue-950"
+            className="inline-flex min-h-8 shrink-0 items-center gap-1 rounded-xl px-2.5 py-1 text-xs font-semibold text-blue-600 transition-colors hover:bg-blue-50 dark:text-blue-400 dark:hover:bg-blue-950/50"
           >
-            <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
+            <Pencil className="h-3 w-3" aria-hidden="true" />
             {t('checkingUpdateButton')}
           </button>
         </div>
-      </Card>
+      ) : (
+        <Card className="p-4">
+          <div className="flex items-center justify-between gap-3">
+            <div className="flex min-w-0 items-center gap-3">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-blue-600 dark:bg-blue-950/60 dark:text-blue-300">
+                <Landmark className="h-5 w-5" aria-hidden="true" />
+              </span>
+              <div className="min-w-0">
+                <p className="text-xs font-semibold text-slate-500 dark:text-slate-400">
+                  {budgetName ? t('checkingBalanceWithBudget', { budgetName }) : t('checkingTitle')}
+                </p>
+                <p className="truncate text-lg font-bold tabular-nums text-slate-900 dark:text-slate-50">
+                  {currentBalance !== null ? formatEuro(currentBalance) : t('checkingNotSet')}
+                </p>
+                {formattedUpdatedAt ? (
+                  <p className="text-[11px] text-slate-400 dark:text-slate-500">
+                    {t('checkingUpdatedAt', { date: formattedUpdatedAt })}
+                  </p>
+                ) : null}
+              </div>
+            </div>
+
+            <button
+              type="button"
+              onClick={handleOpen}
+              className="inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-xl border border-blue-200 bg-blue-50 px-3 py-2 text-xs font-semibold text-blue-700 transition-colors hover:bg-blue-100 dark:border-blue-800/70 dark:bg-blue-950/50 dark:text-blue-300 dark:hover:bg-blue-950"
+            >
+              <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
+              {t('checkingUpdateButton')}
+            </button>
+          </div>
+        </Card>
+      )}
 
       <BottomSheet
         isOpen={isOpen}

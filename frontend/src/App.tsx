@@ -135,7 +135,11 @@ function AppContent() {
           onSelectPeriod={ctrl.handleSelectPeriod}
           onQuickAdd={queries.activePeriod?.closedAt ? undefined : ctrl.handleQuickAdd}
           quickAddLabel={
-            queries.activePeriod?.closedAt ? undefined : ctrl.currentConfig.addTitle || undefined
+            queries.activePeriod?.closedAt
+              ? undefined
+              : ctrl.activeTab === 'epargne' && ctrl.savingsSubView === 'patrimoine'
+                ? 'Ajouter un compte'
+                : ctrl.currentConfig.addTitle || undefined
           }
           onProfileClick={() => modals.setIsProfileOpen(true)}
           onSearchClick={() => modals.setIsSearchOpen(true)}
@@ -165,6 +169,9 @@ function AppContent() {
             setActiveTab={ctrl.setActiveTab}
             budgetSubView={ctrl.budgetSubView}
             setBudgetSubView={ctrl.setBudgetSubView}
+            savingsSubView={ctrl.savingsSubView}
+            setSavingsSubView={ctrl.setSavingsSubView}
+            patrimoineAddTrigger={ctrl.patrimoineAddTrigger}
             periodLabel={ctrl.periodLabel}
             user={ctrl.user}
             queries={queries}

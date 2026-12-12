@@ -144,12 +144,12 @@ Idéale pour un coup d'œil de 10 secondes chaque matin :
 
 ### 4.3. Vue « Calendrier » & Trésorerie prévisionnelle
 * **Carte de chaleur :** plus une journée concentre de dépenses, plus sa couleur est intense ; des repères signalent les revenus, les échéances à venir et les retards.
-* **Filtres & détail du jour :** filtrez par catégorie (**Tout**, **Revenus**, **Fixes**, **Variables**, **Épargne**, **Patrimoine**) ou par membre, revenez au jour actuel via **« Aujourd'hui »**, et touchez n'importe quelle date pour voir ses opérations, pointer (`✓`) ou ajouter une dépense.
+* **Filtres & détail du jour :** filtrez par catégorie (**Tout**, **Revenus**, **Fixes**, **Variables**, **Épargne**, **Patrimoine**) ou par membre, revenez au jour actuel via **« Aujourd'hui »**, et touchez n'importe quelle date pour voir ses opérations, pointer (`✓`) ou ouvrir directement la popin de saisie de dépense **pré-remplie sur la date du jour sélectionné**.
 * **Courbe de trésorerie (Cycle & Multi-mois `3 / 6 / 12 mois`) :** visualisez votre solde réalisé et projeté jusqu'à la fin du cycle, ou basculez en 1 tap sur **3 mois**, **6 mois** ou **12 mois** pour anticiper vos grosses échéances (assurances annuelles, impôts, fins de crédits) et détecter à l'avance tout **risque de découvert** (date et montant du point bas).
   * **Revenus variables / salaires non récurrents :** si vous ne cochez pas *récurrent* sur votre salaire, Eparnio estime automatiquement votre revenu mensuel à partir de la **moyenne de vos 3 derniers mois** et vous permet de le **Modifier** en 1 tap pour tester un scénario plus prudent (sans modifier votre budget réel).
   * **Simuler un impact (« Et si… ? ») :** dépliez le panneau de simulation sous la courbe `3 / 6 / 12 mois` pour tester un **achat ponctuel**, un **crédit/abonnement mensuel** ou un **revenu mensuel** et superposer en direct la courbe pointillée **« Avec simulation »** (avec verdict immédiat en cas de découvert).
 
-### 4.4. Vue « Patrimoine » (Patrimoine Net)
+### 4.4. Vue « Patrimoine » (Patrimoine Net — dans l'onglet Épargne)
 * Suivez l'ensemble de vos comptes : **Liquidités**, **Placements**, **Immobilier**, **Crypto** et **Crédits**.
 * Ajoutez ou retirez des montants en précisant le libellé et la provenance/destination (autre compte, objectif d'épargne ou restant à répartir).
 * **Corriger une erreur :** ouvrez l'historique plein écran d'un compte et appuyez sur **`🗑️`** sur une ligne pour recalculer automatiquement le solde.
@@ -158,7 +158,7 @@ Idéale pour un coup d'œil de 10 secondes chaque matin :
 ### 4.5. Outils, Mode d'affichage & Personnalisation (`🎛️`)
 Appuyez sur le bouton **`🎛️`** (à droite des sous-vues dans l'onglet **Budget**) pour ouvrir le tiroir **Outils & Bilans** et :
 * Basculer entre le mode **Essentiel** et le mode **Détaillé**.
-* Ouvrir **Personnaliser le tableau de bord** pour choisir un profil rapide (**Essentiel**, **Pilotage** ou **Complet**), masquer ou réordonner vos cartes (`↑` / `↓`), et afficher ou masquer les sous-onglets *Calendrier* et *Patrimoine*.
+* Ouvrir **Personnaliser le tableau de bord** pour choisir un profil rapide (**Essentiel**, **Pilotage** ou **Complet**), masquer ou réordonner vos cartes (`↑` / `↓`), et afficher ou masquer le sous-onglet *Calendrier*. (*Patrimoine* est toujours accessible dans l'onglet **Épargne**, même en mode Essentiel, avec le bouton flottant `+` pour ajouter un compte.)
 * Accéder au **Simulateur « Et si… ? »**, au **Comparateur de mois**, aux **Bilans** (*Point du dimanche*, *Wrapped*) et à la **Clôture du mois**.
 
 ---

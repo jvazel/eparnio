@@ -198,8 +198,7 @@ export const ALL_DASHBOARD_WIDGET_IDS: readonly DashboardWidgetId[] =
   DASHBOARD_WIDGET_REGISTRY.map((item) => item.id);
 
 export const DASHBOARD_SUB_VIEWS: readonly { id: DashboardSubViewId; label: string }[] = [
-  { id: 'calendrier', label: 'Calendrier' },
-  { id: 'patrimoine', label: 'Patrimoine' }
+  { id: 'calendrier', label: 'Calendrier' }
 ] as const;
 
 const ESSENTIAL_VISIBLE_IDS: readonly DashboardWidgetId[] = [

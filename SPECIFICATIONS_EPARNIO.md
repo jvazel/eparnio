@@ -1,6 +1,6 @@
 # 📋 Cahier des Charges & Spécifications Produit (PRD) — Eparnio
 
-> **Version :** `0.20.1` (Étapes 1 à 168 réalisées)  
+> **Version :** `0.21.0` (Étapes 1 à 171 réalisées)  
 > **Type :** Application Web Mobile-First (PWA Offline-First) & Android (Capacitor)  
 > **Domaine :** Gestion budgétaire personnelle et partagée — Méthode **Budget Base Zéro**
 
@@ -113,8 +113,8 @@ flowchart TD
   Shell --> T1["Revenus"]
   Shell --> T2["Dépenses fixes & Abonnements"]
   Shell --> T3["Enveloppes → Détail → Saisie rapide"]
-  Shell --> T4["Épargne & Objectifs"]
-  Shell --> T5["Budget (Aujourd'hui / Synthèse / Calendrier / Patrimoine)"]
+  Shell --> T4["Épargne (Objectifs / Patrimoine)"]
+  Shell --> T5["Budget (Aujourd'hui / Synthèse / Calendrier)"]
   Shell --> K["Palette ⌘K (Recherche + 21 Actions)"]
 ```
 

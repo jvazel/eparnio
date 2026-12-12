@@ -260,6 +260,10 @@ export const fr = {
       calendrier: 'Calendrier',
       patrimoine: 'Patrimoine'
     },
+    savingsSubViews: {
+      objectifs: 'Objectifs',
+      patrimoine: 'Patrimoine'
+    },
     today: {
       dailyAvailable: 'Budget du jour disponible',
       perDay: '/ jour',

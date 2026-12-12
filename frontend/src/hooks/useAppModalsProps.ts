@@ -3,6 +3,7 @@ import type { ComponentProps } from 'react';
 import type { TabId } from '../components/layout/BottomNav';
 import type { AppModalsHost } from '../features/app/AppModalsHost';
 import type { QuickPaletteAction } from '../features/budget/search/quickActions';
+import type { SavingsSubViewId } from '../features/tabs/SavingsTab';
 import { useTranslation } from '../i18n';
 import { buildClientPeriodAnalytics } from '../services/analytics.service';
 import { generateBudgetInvite } from '../services/budget.service';
@@ -21,6 +22,7 @@ export interface UseAppModalsPropsParams {
   setActiveBudgetId: (id: string | null) => void;
   setActiveTab: (tab: TabId) => void;
   setBudgetSubView: (view: BudgetSubViewId) => void;
+  setSavingsSubView?: (view: SavingsSubViewId) => void;
   setReferenceDate: (date: Date) => void;
   exportHandlers: ReturnType<typeof useAppExportHandlers>;
   periodLabel: string;
@@ -57,6 +59,7 @@ export function useAppModalsProps({
   setActiveBudgetId,
   setActiveTab,
   setBudgetSubView,
+  setSavingsSubView,
   setReferenceDate,
   exportHandlers,
   periodLabel,
@@ -325,8 +328,8 @@ export function useAppModalsProps({
           icon: 'wallet',
           isAvailable: Boolean(activeBudget),
           onRun: () => {
-            setActiveTab('budget');
-            setBudgetSubView('patrimoine');
+            setActiveTab('epargne');
+            setSavingsSubView?.('patrimoine');
           }
         },
         {

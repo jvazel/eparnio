@@ -6,7 +6,7 @@ export interface BudgetSubViewSwitcherProps {
   visibleSubViews: BudgetSubViewId[];
   activeSubView: BudgetSubViewId;
   onChangeSubView: (view: BudgetSubViewId) => void;
-  isCustomLayout: boolean;
+  isCustomLayout?: boolean;
   hasRecommendedRitual?: boolean;
   onOpenTools: () => void;
 }
@@ -19,7 +19,6 @@ export function BudgetSubViewSwitcher({
   visibleSubViews,
   activeSubView,
   onChangeSubView,
-  isCustomLayout,
   hasRecommendedRitual = false,
   onOpenTools
 }: BudgetSubViewSwitcherProps) {
@@ -53,7 +52,7 @@ export function BudgetSubViewSwitcher({
         className="relative inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border border-slate-200/80 bg-white text-slate-700 shadow-sm transition-colors hover:border-violet-300 hover:text-violet-700 active:scale-95 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:border-violet-500 dark:hover:text-violet-300"
       >
         <SlidersHorizontal className="h-4 w-4" aria-hidden="true" />
-        {isCustomLayout || hasRecommendedRitual ? (
+        {hasRecommendedRitual ? (
           <span
             aria-hidden="true"
             data-testid="budget-tools-indicator"

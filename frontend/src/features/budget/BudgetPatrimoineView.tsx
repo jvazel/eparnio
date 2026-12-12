@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowLeft, History, Landmark, Pencil, Plus, Search, Settings, Trash2, X } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   CartesianGrid,
   Line,
@@ -30,6 +30,7 @@ interface BudgetPatrimoineViewProps {
   budgetId: string;
   activePeriodId?: string;
   goals?: SavingsGoalItem[];
+  addAccountTrigger?: number;
 }
 
 const CATEGORY_OPTION_KEYS: Array<{ key: AssetCategory; labelKey: string; icon: string }> = [
@@ -44,6 +45,7 @@ export function BudgetPatrimoineView({
   budgetId,
   activePeriodId,
   goals = [],
+  addAccountTrigger = 0,
 }: BudgetPatrimoineViewProps) {
   const { t } = useTranslation('budgetToolsDomain');
   const queryClient = useQueryClient();
@@ -62,6 +64,16 @@ export function BudgetPatrimoineView({
   const [amountInput, setAmountInput] = useState('0');
   const [newName, setNewName] = useState('');
   const [newCategory, setNewCategory] = useState<AssetCategory>('cash');
+
+  const lastAddTriggerRef = useRef(addAccountTrigger);
+
+  useEffect(() => {
+    if (addAccountTrigger > lastAddTriggerRef.current) {
+      setAmountInput('0');
+      setIsAddOpen(true);
+    }
+    lastAddTriggerRef.current = addAccountTrigger;
+  }, [addAccountTrigger]);
 
   const { data: netWorth, isLoading } = useQuery({
     queryKey: ['net-worth', budgetId],
@@ -172,24 +184,11 @@ export function BudgetPatrimoineView({
     <div className="space-y-4">
       {/* Carte Hero Patrimoine Net */}
       <div className="bg-white dark:bg-slate-800 rounded-2xl border border-slate-100/80 dark:border-slate-700/80 shadow-[0_4px_20px_-2px_rgba(15,23,42,0.05)] p-4 space-y-3">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <Landmark className="w-4 h-4 text-violet-600 dark:text-violet-400" />
-            <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100">
-              {t('patrimoineTitle')}
-            </h3>
-          </div>
-          <button
-            type="button"
-            onClick={() => {
-              setAmountInput('0');
-              setIsAddOpen(true);
-            }}
-            className="px-3 py-1.5 rounded-full bg-violet-600 text-white text-xs font-semibold flex items-center gap-1"
-          >
-            <Plus className="w-3.5 h-3.5" />
-            {t('patrimoineAddAccount')}
-          </button>
+        <div className="flex items-center gap-2">
+          <Landmark className="w-4 h-4 text-violet-600 dark:text-violet-400" />
+          <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100">
+            {t('patrimoineTitle')}
+          </h3>
         </div>
 
         <p

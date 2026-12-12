@@ -20,6 +20,7 @@ import { useTranslation } from '../../i18n';
 import { useAuthStore } from '../../store/useAuthStore';
 import { useBudgetStore } from '../../store/useBudgetStore';
 import type { BudgetSubViewId } from '../../types/budget.types';
+import type { SavingsSubViewId } from '../tabs/SavingsTab';
 import { formatMonthLabel } from '../../utils/format';
 import { computeNavBadges } from '../../utils/navBadges';
 import {
@@ -42,9 +43,12 @@ export function useAppShellController() {
 
   useAppThemeSync(user?.preferences?.theme, user?.preferences?.language);
 
-  const [budgetSubView, setBudgetSubView] = useState<BudgetSubViewId>(
-    () => user?.preferences?.defaultBudgetSubView ?? 'aujourdhui'
-  );
+  const [budgetSubView, setBudgetSubView] = useState<BudgetSubViewId>(() => {
+    const preferred = user?.preferences?.defaultBudgetSubView;
+    return preferred && preferred !== 'patrimoine' ? preferred : 'aujourdhui';
+  });
+  const [savingsSubView, setSavingsSubView] = useState<SavingsSubViewId>('objectifs');
+  const [patrimoineAddTrigger, setPatrimoineAddTrigger] = useState(0);
   const [isMiniBarDismissed, setIsMiniBarDismissed] = useState<boolean>(
     () => loadProgressiveDisclosureState().checklistDismissed
   );
@@ -189,6 +193,7 @@ export function useAppShellController() {
     setActiveBudgetId,
     setActiveTab,
     setBudgetSubView,
+    setSavingsSubView,
     setReferenceDate,
     exportHandlers,
     periodLabel,
@@ -255,6 +260,10 @@ export function useAppShellController() {
       return;
     }
     if (activeTab === 'epargne') {
+      if (savingsSubView === 'patrimoine') {
+        setPatrimoineAddTrigger((prev) => prev + 1);
+        return;
+      }
       modals.setGoalFormState({ isOpen: true, goal: null });
       return;
     }
@@ -308,6 +317,9 @@ export function useAppShellController() {
     setActiveTab,
     budgetSubView,
     setBudgetSubView,
+    savingsSubView,
+    setSavingsSubView,
+    patrimoineAddTrigger,
     referenceDate,
     periodLabel,
     isMiniBarDismissed,

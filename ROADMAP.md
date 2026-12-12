@@ -3668,3 +3668,58 @@
 - [x] **3. Traductions FR/EN & Tests de Non-Régression (`transactionsDomain.ts`, `envelopePace.test.ts`, `envelopePaceBadge.test.tsx`) :**
   * Ajouter les clés FR/EN (`paceVsPreviousAtDay`, `paceVsPreviousFullPeriod`, `paceSameAtDay`, `paceSameFullPeriod`).
   * Ajouter les tests backend (`computeEnvelopePaceComparison` avec remboursements et enveloppe sans historique) et frontend (`EnvelopeDetailPage` pilule verte/ambre/masquée).
+
+
+---
+
+## Étape 169 : Simplification de la Sous-Navigation `Budget` & Rattachement du `Patrimoine` à `Épargne` *(100 % Frontend)*
+
+> **Objectif :** Alléger la barre segmentée de l'onglet `Budget` sur mobile (3 sous-vues maximum au lieu de 4), supprimer le bruit visuel du bouton `Outils`, et déplacer `Patrimoine` dans l'onglet `Épargne` aux côtés des objectifs pour une séparation plus claire entre pilotage mensuel (`Budget`) et moyen/long terme (`Épargne`).
+
+- [x] **1. Allègement de `BudgetSubViewSwitcher` & `BudgetTab` (`BudgetSubViewSwitcher.tsx`, `useBudgetTabController.ts`, `BudgetTab.tsx`) :**
+  * Restreindre `visibleSubViews` dans `useBudgetTabController.ts` à `['aujourdhui', 'synthese', 'calendrier']` (retirer `'patrimoine'` des sous-vues de l'onglet `Budget`).
+  * Supprimer le rendu de `BudgetPatrimoineView` dans `BudgetTab.tsx`.
+  * Épurer le point violet (`budget-tools-indicator`) sur le bouton `Outils` de `BudgetSubViewSwitcher.tsx` : ne l'afficher que lorsque `hasRecommendedRitual` est actif (ne plus l'allumer simplement parce que `isCustomLayout` est vrai).
+  * Mettre à jour `BudgetDashboardConfigSheet` pour ne plus proposer de masquer/afficher `patrimoine` dans la configuration de l'onglet `Budget`, tout en conservant la rétrocompatibilité sur les préférences existantes (`defaultBudgetSubView` / `hiddenSubViews`).
+- [x] **2. Rattachement de `Patrimoine` dans `SavingsTab` (`SavingsTab.tsx`, `AppTabContent.tsx`, `BudgetPatrimoineView.tsx`, `App.tsx`) :**
+  * Ajouter une barre segmentée à 2 vues en haut de `SavingsTab.tsx` : **`Objectifs`** (`SavingsGoalsList`) et **`Patrimoine`** (`BudgetPatrimoineView` chargé en `lazy` avec `SectionErrorBoundary` + `Suspense`), toujours visible quel que soit le mode (`Essentiel` ou `Détaillé`).
+  * Transmettre `activeBudget.id`, `activePeriod?.id`, `goals` et `patrimoineAddTrigger` depuis `AppTabContent.tsx` vers `SavingsTab.tsx`.
+  * Conserver le bouton flottant `FAB (+)` sur `Épargne → Patrimoine` (libellé *« Ajouter un compte »*) pour ouvrir directement la création de compte dans `BudgetPatrimoineView`, et retirer le bouton pilule redondant de la carte *Patrimoine Net*.
+- [x] **3. Raccords de Navigation, i18n FR/EN & Tests de Non-Régression (`useAppModalsProps.ts`, `useAppShellController.ts`, `locales/`, `__tests__/`) :**
+  * Mettre à jour l'action `nav-patrimoine` de la palette `⌘K` (`useAppModalsProps.ts`) pour basculer sur l'onglet `epargne` avec la sous-vue `patrimoine`.
+  * Assurer un fallback propre vers `'aujourdhui'` ou `'synthese'` si un utilisateur avait `'patrimoine'` enregistré comme `defaultBudgetSubView`.
+  * Vérifier/ajouter les clés i18n FR/EN pour les sous-vues de l'onglet `Épargne` (`Objectifs` / `Patrimoine`).
+  * Mettre à jour et compléter les tests unitaires (`BudgetSubViewSwitcher`, `BudgetTab`, `SavingsTab`, raccourci `⌘K`) puis valider par `npm run typecheck`, `npm --prefix frontend test` et `npm run build`.
+
+
+---
+
+## Étape 170 : Allègement de la Densité des Vues `Aujourd'hui` et `Synthèse` *(100 % Frontend)*
+
+> **Objectif :** Réduire la charge visuelle des deux écrans les plus consultés (`Aujourd'hui` et `Synthèse`) en unifiant les alertes de `BudgetTodayView` en un seul bandeau prioritaire et en gardant le mode `Essentiel` de `Synthèse` vraiment minimaliste.
+
+- [x] **1. Bandeau d'Alerte Unique dans `BudgetTodayView` (`BudgetTodayView.tsx`) :**
+  * Remplacer les deux bandeaux d'alerte séparés (alerte trésorerie en haut + prochaine charge fixe en bas) par **un seul bandeau prioritaire compact** (au maximum 1 alerte visible à la fois) :
+    1. **Priorité 1 :** Risque de découvert (`hasOverdraftRisk`) → lien *Voir la courbe*.
+    2. **Priorité 2 :** Charge fixe en retard ou imminente (`upcomingFixed`) → bouton `✓` 1-tap pour la pointer.
+    3. **Priorité 3 :** Échéance majeure ≤ 30 j (`upcomingMajorEvent30d`) → lien *Voir calendrier*.
+  * Conserver les **2 blocs principaux** bien distincts : *Budget du jour* (Hero + CTA saisie rapide) et *Favoris 1-Tap & Mes enveloppes du quotidien* (Top 3).
+- [x] **2. Mode `Essentiel` Épuré dans `BudgetSynthesisSection` (`BudgetSynthesisSection.tsx`, `CheckingAccountCard.tsx`) :**
+  * Ajouter une variante `compact` à `CheckingAccountCard` (une seule ligne discrète *« Solde estimé · Mettre à jour »*) utilisée automatiquement lorsque `budgetViewMode === 'essential'`, afin d'éviter la double carte lourde avec *Entrées et sorties*.
+  * Conserver les outils et widgets avancés strictement en mode `Détaillé` ou dans le tiroir `Outils` (`BudgetToolsSheet`).
+- [x] **3. Tests de Non-Régression & Validation (`todayCashFlowAlert.test.tsx`, `typecheck`, `build`) :**
+  * Vérifier la priorité des alertes dans `BudgetTodayView` (jamais deux bandeaux d'alerte simultanés) et le rendu compact de `CheckingAccountCard` en mode `Essentiel`.
+  * Valider par `npm run typecheck`, `npm --prefix frontend test` et `npm run build`.
+
+
+---
+
+## Étape 171 : Saisie de Dépense Pré-datée depuis le Calendrier *(100 % Frontend)*
+
+> **Objectif :** Permettre de saisir une dépense directement à la date d'un jour sélectionné dans le calendrier (`CalendarDaySheet`), sans quitter la vue `Calendrier` et sans perdre la date choisie.
+
+- [x] **1. Câblage Direct vers `AddExpenseSheet` (`AppTabContent.tsx`, `BudgetTab.tsx`, `BudgetCalendarView.tsx`) :**
+  * Remplacer la redirection vers l'onglet `Enveloppes` dans `BudgetTab.tsx` par un callback `onOpenQuickAddForDate(dateKey)` ouvrant `AddExpenseSheet` avec `quickAddPrefill` pré-rempli (`{ source: 'shortcut', date: dateKey }`).
+  * Conserver l'utilisateur sur la vue `Calendrier` avec rafraîchissement automatique du jour après enregistrement.
+- [x] **2. Validation (`typecheck`) :**
+  * Valider par `npm run typecheck` (0 erreur).

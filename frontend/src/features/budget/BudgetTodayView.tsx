@@ -176,55 +176,104 @@ export function BudgetTodayView({
     }
   };
 
+  const topAlertKind: 'overdraft' | 'fixed_charge' | 'major_event' | null =
+    forecast3m && hasOverdraftRisk
+      ? 'overdraft'
+      : upcomingFixed
+        ? 'fixed_charge'
+        : forecast3m && upcomingMajorEvent30d
+          ? 'major_event'
+          : null;
+
   return (
     <>
       <div className="space-y-3">
-        {/* Alerte préventive de trésorerie (découvert ou échéance majeure <= 30j) */}
-        {forecast3m && (hasOverdraftRisk || upcomingMajorEvent30d) && (
+        {/* Bandeau d'alerte unique prioritaire : Découvert > Charge fixe imminente > Échéance majeure <= 30j */}
+        {topAlertKind === 'overdraft' && forecast3m ? (
           <div
             role="alert"
-            className={`flex items-center justify-between gap-2.5 rounded-2xl border px-3.5 py-2.5 text-xs ${
-              hasOverdraftRisk
-                ? 'border-red-200/80 bg-red-50/90 text-red-800 dark:border-red-900/60 dark:bg-red-950/40 dark:text-red-200'
-                : 'border-amber-200/80 bg-amber-50/90 text-amber-900 dark:border-amber-900/60 dark:bg-amber-950/40 dark:text-amber-200'
-            }`}
+            className="flex items-center justify-between gap-2.5 rounded-2xl border border-red-200/80 bg-red-50/90 px-3.5 py-2.5 text-xs text-red-800 dark:border-red-900/60 dark:bg-red-950/40 dark:text-red-200"
           >
-            <div className="flex items-start gap-2 min-w-0">
-              {hasOverdraftRisk ? (
-                <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5 text-red-500" aria-hidden="true" />
-              ) : (
-                <CalendarClock className="h-4 w-4 shrink-0 mt-0.5 text-amber-600" aria-hidden="true" />
-              )}
+            <div className="flex min-w-0 items-start gap-2">
+              <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-red-500" aria-hidden="true" />
               <p className="font-semibold leading-snug">
-                {hasOverdraftRisk
-                  ? tTools('todayForecastOverdraftTitle', {
-                      amount: formatCurrency(forecast3m.minBalanceWithVariables),
-                      date: formatDateKeyDDMMYYYY(forecast3m.minBalanceWithVariablesDate),
-                    })
-                  : upcomingMajorEvent30d
-                    ? tTools('todayForecastMajorEventTitle', {
-                        label: `${upcomingMajorEvent30d.emoji} ${upcomingMajorEvent30d.label}`,
-                        amount: formatCurrency(upcomingMajorEvent30d.amount),
-                        date: formatDateKeyDDMMYYYY(upcomingMajorEvent30d.dateKey),
-                      })
-                    : null}
+                {tTools('todayForecastOverdraftTitle', {
+                  amount: formatCurrency(forecast3m.minBalanceWithVariables),
+                  date: formatDateKeyDDMMYYYY(forecast3m.minBalanceWithVariablesDate),
+                })}
               </p>
             </div>
             {onGoToCalendar && (
               <button
                 type="button"
                 onClick={onGoToCalendar}
-                className={`shrink-0 rounded-xl px-2.5 py-1.5 text-[11px] font-bold transition-colors ${
-                  hasOverdraftRisk
-                    ? 'bg-red-600 text-white hover:bg-red-700'
-                    : 'bg-amber-600 text-white hover:bg-amber-700'
-                }`}
+                className="shrink-0 rounded-xl bg-red-600 px-2.5 py-1.5 text-[11px] font-bold text-white transition-colors hover:bg-red-700"
               >
                 {tTools('todayForecastViewCurveBtn')}
               </button>
             )}
           </div>
-        )}
+        ) : topAlertKind === 'fixed_charge' && upcomingFixed ? (
+          <div
+            role="status"
+            className="flex items-center justify-between gap-3 rounded-2xl border border-amber-200/80 bg-amber-50/80 px-3.5 py-2.5 dark:border-amber-900/60 dark:bg-amber-950/40"
+          >
+            <div className="min-w-0">
+              <p className="truncate text-xs font-semibold text-amber-900 dark:text-amber-100">
+                {upcomingFixed.daysUntilDue < 0
+                  ? `En retard (${Math.abs(upcomingFixed.daysUntilDue)} j) : `
+                  : upcomingFixed.daysUntilDue === 0
+                    ? "Aujourd'hui : "
+                    : `Dans ${upcomingFixed.daysUntilDue} j : `}
+                <span className="font-bold">{upcomingFixed.envelope.name}</span>
+              </p>
+              <p
+                className="text-xs font-bold tabular-nums text-amber-700 dark:text-amber-300"
+                data-sensitive-amount="true"
+              >
+                {formatCurrency(upcomingFixed.envelope.allocatedAmount)}
+              </p>
+            </div>
+            {onToggleFixedChargePaid ? (
+              <button
+                type="button"
+                onClick={() => {
+                  triggerHaptic('success');
+                  void onToggleFixedChargePaid(upcomingFixed.envelope);
+                }}
+                aria-label={`Pointer ${upcomingFixed.envelope.name} comme payée`}
+                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-emerald-500 text-white shadow-sm transition-transform hover:bg-emerald-600 active:scale-95"
+              >
+                <Check className="h-5 w-5" aria-hidden="true" />
+              </button>
+            ) : null}
+          </div>
+        ) : topAlertKind === 'major_event' && forecast3m && upcomingMajorEvent30d ? (
+          <div
+            role="alert"
+            className="flex items-center justify-between gap-2.5 rounded-2xl border border-amber-200/80 bg-amber-50/90 px-3.5 py-2.5 text-xs text-amber-900 dark:border-amber-900/60 dark:bg-amber-950/40 dark:text-amber-200"
+          >
+            <div className="flex min-w-0 items-start gap-2">
+              <CalendarClock className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" aria-hidden="true" />
+              <p className="font-semibold leading-snug">
+                {tTools('todayForecastMajorEventTitle', {
+                  label: `${upcomingMajorEvent30d.emoji} ${upcomingMajorEvent30d.label}`,
+                  amount: formatCurrency(upcomingMajorEvent30d.amount),
+                  date: formatDateKeyDDMMYYYY(upcomingMajorEvent30d.dateKey),
+                })}
+              </p>
+            </div>
+            {onGoToCalendar && (
+              <button
+                type="button"
+                onClick={onGoToCalendar}
+                className="shrink-0 rounded-xl bg-amber-600 px-2.5 py-1.5 text-[11px] font-bold text-white transition-colors hover:bg-amber-700"
+              >
+                {tTools('todayForecastViewCurveBtn')}
+              </button>
+            )}
+          </div>
+        ) : null}
 
         {/* Bloc 1 — Reste du jour (Hero + CTA saisie rapide intégré) */}
         <Card className="bg-gradient-to-br from-violet-600 via-indigo-600 to-blue-600 text-white border-0 shadow-md space-y-3">
@@ -408,41 +457,6 @@ export function BudgetTodayView({
           )}
           </div>
         </Card>
-
-        {/* Bloc 3 — Prochaine échéance fixe (conditionnel, 1 ligne) */}
-        {upcomingFixed ? (
-          <div className="flex items-center justify-between gap-3 rounded-2xl border border-amber-200/80 bg-amber-50/80 px-3.5 py-2.5 dark:border-amber-900/60 dark:bg-amber-950/40">
-            <div className="min-w-0">
-              <p className="truncate text-xs font-semibold text-amber-900 dark:text-amber-100">
-                {upcomingFixed.daysUntilDue < 0
-                  ? `En retard (${Math.abs(upcomingFixed.daysUntilDue)} j) : `
-                  : upcomingFixed.daysUntilDue === 0
-                    ? "Aujourd'hui : "
-                    : `Dans ${upcomingFixed.daysUntilDue} j : `}
-                <span className="font-bold">{upcomingFixed.envelope.name}</span>
-              </p>
-              <p
-                className="text-xs font-bold text-amber-700 tabular-nums dark:text-amber-300"
-                data-sensitive-amount="true"
-              >
-                {formatCurrency(upcomingFixed.envelope.allocatedAmount)}
-              </p>
-            </div>
-            {onToggleFixedChargePaid ? (
-              <button
-                type="button"
-                onClick={() => {
-                  triggerHaptic('success');
-                  void onToggleFixedChargePaid(upcomingFixed.envelope);
-                }}
-                aria-label={`Pointer ${upcomingFixed.envelope.name} comme payée`}
-                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-emerald-500 text-white shadow-sm transition-transform active:scale-95 hover:bg-emerald-600"
-              >
-                <Check className="h-5 w-5" aria-hidden="true" />
-              </button>
-            ) : null}
-          </div>
-        ) : null}
       </div>
 
       <BottomSheet
