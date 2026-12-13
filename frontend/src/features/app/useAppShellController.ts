@@ -52,9 +52,11 @@ export function useAppShellController() {
   const [isMiniBarDismissed, setIsMiniBarDismissed] = useState<boolean>(
     () => loadProgressiveDisclosureState().checklistDismissed
   );
-  const [activeTab, setActiveTab] = useState<TabId>(
-    () => user?.preferences?.defaultTab ?? 'depenses'
-  );
+  const [activeTab, setActiveTab] = useState<TabId>(() => {
+    const preferred = user?.preferences?.defaultTab;
+    if (!preferred) return 'depenses';
+    return preferred === 'revenus' ? 'budget' : preferred;
+  });
   const [referenceDate, setReferenceDate] = useState<Date>(() => {
     const now = new Date();
     return new Date(now.getFullYear(), now.getMonth(), 1);

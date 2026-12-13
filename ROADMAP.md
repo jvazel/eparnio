@@ -3723,3 +3723,31 @@
   * Conserver l'utilisateur sur la vue `Calendrier` avec rafraîchissement automatique du jour après enregistrement.
 - [x] **2. Validation (`typecheck`) :**
   * Valider par `npm run typecheck` (0 erreur).
+
+
+---
+
+## Étape 172 : Navigation Inférieure à 4 Onglets Symétriques, Bouton `+` Centré & Revenus en « Réservoir » dans `Budget` *(100 % Frontend)*
+
+> **Objectif :** Simplifier la barre de navigation inférieure (`BottomNav`) en passant de 5 à **4 onglets symétriques** autour du bouton central **`+`** (**Budget** · **Enveloppes** · **`(+)`** · **Fixes** · **Épargne**), tout en plaçant les **Revenus** à leur place logique en Budget Base Zéro : en « réservoir de départ » cliquable en 1 tap dans l'onglet `Budget`, sans jamais mélanger revenus et dépenses.
+
+- [x] **1. Refactorisation de `BottomNav` (4 Onglets Symétriques & Bouton `+` Centré) (`BottomNav.tsx`, `MobileShell.tsx`, `QuickAddButton.tsx`) :**
+  * Réorganiser `BOTTOM_NAV_ITEMS` en **4 onglets** équilibrés :
+    * **Gauche (2 onglets) :** `budget` (*Budget*, `PieChart`) et `enveloppes` (*Enveloppes*, `Mail`).
+    * **Centre :** emplacement `actionSlot` dédié au bouton **`(+)`** (arche SVG symétrique, tap court = ajout contextuel, appui long = menu radial *Dicter / Scanner / Transférer*, masqué sur période clôturée).
+    * **Droite (2 onglets) :** `depenses` (*Fixes*, `CreditCard`) et `epargne` (*Épargne*, `PiggyBank`).
+  * Garantir la symétrie exacte (`2 | + | 2`) sur tous les viewports mobiles (`360 px` à `max-w-md`), en modes clair et sombre, avec conservation des pastilles d'alerte (`navBadges` sur `enveloppes` et `depenses`).
+  * Mettre à jour les libellés i18n FR/EN (`nav.depenses` → *Fixes* / *Fixed*) dans `locales/`.
+- [x] **2. Intégration des Revenus en « Réservoir » dans l'Onglet `Budget` (`BudgetTab.tsx`, `BudgetTodayView.tsx`, `BudgetSynthesisSection.tsx`, `RevenuesTab.tsx`) :**
+  * Ajouter une **carte / pilule compacte « Revenus du mois »** en tête de `Budget` (ex. *« 💰 Revenus du mois : 2 850,00 € · 2/2 pointés ✎ »*, compatible **Mode Discret** `.privacy-amount tabular-nums` et modes clair/sombre).
+  * Au tap sur cette carte : ouvrir la gestion complète des revenus (soit via un `BottomSheet` dédié `RevenuesSheet` réutilisant `RevenuesTab`, soit via une vue plein écran avec bouton retour vers `Budget`) permettant d'ajouter, éditer, pointer `✓` ou réordonner les revenus sans perte de fonctionnalité.
+  * Conserver le bandeau *Restant à répartir* (`ZeroBasedBanner`) et le bouton `+` contextuel lorsqu'on est dans la vue Revenus (*« Ajouter un revenu »*).
+- [x] **3. Rétrocompatibilité, Raccourcis & Onboarding (`useAppShellController.ts`, `useAppModalsProps.ts`, `ProfileSheet.tsx`, `OnboardingWizard.tsx`) :**
+  * Assurer un fallback propre vers `'budget'` (avec ouverture optionnelle des revenus) si un utilisateur avait `'revenus'` enregistré dans ses préférences (`defaultTab`).
+  * Mettre à jour la sélection d'onglet par défaut dans `ProfileSheet.tsx` (4 choix : `Budget`, `Enveloppes`, `Fixes`, `Épargne`).
+  * Mettre à jour l'action `nav-revenus` de la palette `⌘K` (`useAppModalsProps.ts`) pour ouvrir directement le réservoir *Revenus* dans `Budget`.
+  * Vérifier que le clic sur les indicateurs de revenus (ex. *Entrées et sorties*, `ZeroBasedBanner`, `BudgetTodayView`) ouvre directement le réservoir *Revenus*.
+- [x] **4. Tests de Non-Régression, Accessibilité & Documentation (`ui-layout.test.tsx`, `commandPalette.test.tsx`, `income-fixed.test.tsx`) :**
+  * Mettre à jour les tests de `BottomNav` pour vérifier les **4 onglets symétriques** + le bouton **`+` centré** (tap court et menu radial) et l'accessibilité (`aria-current="page"`, `aria-label`, zones tactiles `≥ 44×44 px`).
+  * Ajouter un test couvrant l'ouverture du réservoir **Revenus** depuis l'onglet `Budget`, le fallback `defaultTab: 'revenus'` et le raccourci `⌘K`.
+  * Valider par `npm run typecheck`, `npm --prefix frontend test` et `npm run build` (0 erreur, 0 régression), puis synchroniser `SPECIFICATIONS_EPARNIO.md`, `ARCHITECTURE.md` et `USER_GUIDE.md`.

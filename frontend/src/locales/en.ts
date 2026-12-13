@@ -26,6 +26,7 @@ export const en: DeepString<TranslationSchema> = {
       enveloppes: 'Envelopes',
       epargne: 'Savings',
       budget: 'Budget',
+      backToBudget: 'Back to Budget',
       badgeDangerAria: '{{tab}} — overspent alert',
       badgeWarningAria: '{{tab}} — attention needed'
     },
@@ -259,6 +260,11 @@ export const en: DeepString<TranslationSchema> = {
     biometricsLogin: 'Sign in with Face ID / Touch ID'
   },
   budget: {
+    revenuesReservoir: {
+      title: 'Monthly income',
+      checkedCount: '{{paid}}/{{total}} cleared · Manage',
+      empty: 'No income yet · Add'
+    },
     subViews: {
       aujourdhui: 'Today',
       synthese: 'Overview',

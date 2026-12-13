@@ -16,10 +16,11 @@ export const fr = {
     nav: {
       mainAria: 'Navigation principale',
       revenus: 'Revenus',
-      depenses: 'Dépenses',
+      depenses: 'Fixes',
       enveloppes: 'Enveloppes',
       epargne: 'Epargne',
       budget: 'Budget',
+      backToBudget: 'Retour au Budget',
       badgeDangerAria: '{{tab}} — alerte dépassement',
       badgeWarningAria: '{{tab}} — attention requise'
     },
@@ -254,6 +255,11 @@ export const fr = {
     biometricsLogin: 'Se connecter avec Face ID / Empreinte'
   },
   budget: {
+    revenuesReservoir: {
+      title: 'Revenus du mois',
+      checkedCount: '{{paid}}/{{total}} pointés · Gérer',
+      empty: 'Aucun revenu saisi · Ajouter'
+    },
     subViews: {
       aujourdhui: "Aujourd'hui",
       synthese: 'Synthèse',

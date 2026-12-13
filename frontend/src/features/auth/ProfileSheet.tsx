@@ -525,18 +525,17 @@ export function ProfileSheet({
 
               <DropdownSelect
                 label={t('profileDefaultTabLabel')}
-                value={defaultTab ?? 'depenses'}
+                value={defaultTab && defaultTab !== 'revenus' ? defaultTab : 'budget'}
                 onChange={(val) =>
                   setDefaultTab(
                     val as 'revenus' | 'depenses' | 'enveloppes' | 'epargne' | 'budget'
                   )
                 }
                 options={[
-                  { value: 'depenses', label: t('profileTabOptionDepenses'), icon: '💳' },
-                  { value: 'enveloppes', label: t('profileTabOptionEnveloppes'), icon: '✉️' },
-                  { value: 'revenus', label: t('profileTabOptionRevenus'), icon: '💵' },
-                  { value: 'epargne', label: t('profileTabOptionEpargne'), icon: '🐷' },
                   { value: 'budget', label: t('profileTabOptionBudget'), icon: '📊' },
+                  { value: 'enveloppes', label: t('profileTabOptionEnveloppes'), icon: '✉️' },
+                  { value: 'depenses', label: t('profileTabOptionDepenses'), icon: '💳' },
+                  { value: 'epargne', label: t('profileTabOptionEpargne'), icon: '🐷' },
                 ]}
               />
 

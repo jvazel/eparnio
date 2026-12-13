@@ -147,6 +147,7 @@ export function AppTabContent({
           onTogglePaid={actions.handleTogglePaid}
           onReorder={actions.handleReorder}
           onDeleteIncome={(item) => actions.handleDeleteById(item.id)}
+          onBackToBudget={() => runViewTransition(() => setActiveTab('budget'))}
           zeroBasedActions={zeroBasedActions}
         />
       );

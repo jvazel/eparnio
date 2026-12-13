@@ -1,8 +1,10 @@
+import { ChevronRight, Wallet } from 'lucide-react';
 import { lazy, Suspense, type ComponentProps } from 'react';
 import type { TabId } from '../../components/layout/BottomNav';
 import { SectionErrorBoundary } from '../../components/ui/SectionErrorBoundary';
 import { TabSkeleton } from '../../components/ui/TabSkeleton';
 import { useTranslation } from '../../i18n';
+import { formatCurrency } from '../../utils/format';
 import type {
   AllocationTarget,
   BudgetPeriod,
@@ -141,9 +143,44 @@ export function BudgetTab({ view, context, insights, modals, actions }: BudgetTa
     onOpenQuickAdd: modals.onOpenQuickAdd
   });
 
+  const incomes = envelopes.filter((item) => item.pillar === 'income');
+  const paidIncomesCount = incomes.filter((item) => item.isPaid).length;
+
   return (
     <>
       <div className="space-y-4">
+        <button
+          type="button"
+          onClick={() => actions.onNavigateToTab('revenus')}
+          data-testid="budget-revenues-reservoir"
+          className="flex min-h-14 w-full items-center justify-between gap-3 rounded-2xl border border-emerald-100 bg-white px-3.5 py-2.5 text-left shadow-card transition-all hover:border-emerald-200 hover:bg-emerald-50/40 active:scale-[0.99] dark:border-emerald-900/40 dark:bg-slate-900 dark:hover:border-emerald-800/60 dark:hover:bg-emerald-950/20"
+        >
+          <span className="flex min-w-0 items-center gap-3">
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600 dark:bg-emerald-950/60 dark:text-emerald-400">
+              <Wallet className="h-4 w-4" aria-hidden="true" />
+            </span>
+            <span className="min-w-0">
+              <span className="block truncate text-xs font-bold text-slate-900 dark:text-slate-50">
+                {t('revenuesReservoir.title')}
+              </span>
+              <span className="block truncate text-[11px] font-medium text-slate-500 dark:text-slate-400">
+                {incomes.length > 0
+                  ? t('revenuesReservoir.checkedCount', {
+                      paid: paidIncomesCount,
+                      total: incomes.length
+                    })
+                  : t('revenuesReservoir.empty')}
+              </span>
+            </span>
+          </span>
+          <span className="flex shrink-0 items-center gap-1.5">
+            <span className="privacy-amount text-sm font-extrabold tabular-nums text-emerald-600 dark:text-emerald-400">
+              {formatCurrency(summary.plannedIncome)}
+            </span>
+            <ChevronRight className="h-4 w-4 text-slate-400 dark:text-slate-500" aria-hidden="true" />
+          </span>
+        </button>
+
         <BudgetSubViewSwitcher
           visibleSubViews={ctrl.visibleSubViews}
           activeSubView={ctrl.effectiveBudgetSubView}

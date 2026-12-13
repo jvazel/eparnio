@@ -1,4 +1,4 @@
-import { CreditCard, Mail, PieChart, PiggyBank, Wallet, type LucideIcon } from 'lucide-react';
+import { CreditCard, Mail, PieChart, PiggyBank, type LucideIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { useTranslation } from '../../i18n';
 import { triggerHaptic } from '../../utils/haptics';
@@ -13,11 +13,10 @@ export interface BottomNavItem {
 }
 
 export const BOTTOM_NAV_ITEMS: BottomNavItem[] = [
-  { id: 'revenus', label: 'Revenus', icon: Wallet },
-  { id: 'depenses', label: 'Dépenses', icon: CreditCard },
+  { id: 'budget', label: 'Budget', icon: PieChart },
   { id: 'enveloppes', label: 'Enveloppes', icon: Mail },
-  { id: 'epargne', label: 'Epargne', icon: PiggyBank },
-  { id: 'budget', label: 'Budget', icon: PieChart }
+  { id: 'depenses', label: 'Fixes', icon: CreditCard },
+  { id: 'epargne', label: 'Epargne', icon: PiggyBank }
 ];
 
 export interface BottomNavProps {
@@ -36,7 +35,7 @@ export function BottomNav({ activeTab, onChange, badges, actionSlot }: BottomNav
 
   const renderTabItem = (item: BottomNavItem) => {
     const Icon = item.icon;
-    const isActive = activeTab === item.id;
+    const isActive = activeTab === item.id || (activeTab === 'revenus' && item.id === 'budget');
     const badgeSeverity = badges?.[item.id];
     const tabLabel = t(`nav.${item.id}`);
     const ariaLabel = badgeSeverity
@@ -51,7 +50,7 @@ export function BottomNav({ activeTab, onChange, badges, actionSlot }: BottomNav
         <button
           type="button"
           onClick={() => {
-            if (!isActive) {
+            if (activeTab !== item.id) {
               triggerHaptic('light');
               onChange(item.id);
               return;
@@ -98,36 +97,25 @@ export function BottomNav({ activeTab, onChange, badges, actionSlot }: BottomNav
     );
   };
 
+  const leftItems = BOTTOM_NAV_ITEMS.slice(0, 2);
+  const rightItems = BOTTOM_NAV_ITEMS.slice(2);
+
   return (
     <nav
       aria-label={t('nav.mainAria')}
       className="fixed bottom-0 left-1/2 z-20 w-full max-w-md -translate-x-1/2 border-t border-slate-100 bg-white pb-safe shadow-[0_-4px_20px_-2px_rgba(15,23,42,0.06)] dark:border-slate-800 dark:bg-slate-900"
     >
-      {actionSlot ? (
-        <>
-          {/* Arche SVG sculptée englobant entièrement le bouton + */}
-          <svg
-            aria-hidden="true"
-            viewBox="0 0 180 60"
-            className="pointer-events-none absolute -top-[59px] left-1/2 z-10 h-[60px] w-[180px] -translate-x-1/2 drop-shadow-[0_-4px_6px_rgba(15,23,42,0.04)]"
-          >
-            <path
-              d="M 0,60 C 32,60 44,48 52,30 C 59,12 72,1 90,1 C 108,1 121,12 128,30 C 136,48 148,60 180,60 Z"
-              className="fill-white dark:fill-slate-900"
-            />
-            <path
-              d="M 0,59.5 C 32,59.5 44,48 52,30 C 59,12 72,1 90,1 C 108,1 121,12 128,30 C 136,48 148,59.5 180,59.5"
-              fill="none"
-              strokeWidth="1.25"
-              className="stroke-slate-100 dark:stroke-slate-800"
-            />
-          </svg>
-          <div className="pointer-events-none absolute -top-[52px] left-1/2 z-30 -translate-x-1/2">
-            {actionSlot}
-          </div>
-        </>
-      ) : null}
-      <ul className="relative z-20 grid grid-cols-5 px-1">{BOTTOM_NAV_ITEMS.map(renderTabItem)}</ul>
+      <ul
+        className={`relative z-20 grid items-center px-1 ${
+          actionSlot ? 'grid-cols-5' : 'grid-cols-4'
+        }`}
+      >
+        {leftItems.map(renderTabItem)}
+        {actionSlot ? (
+          <li className="flex min-h-14 items-center justify-center py-1">{actionSlot}</li>
+        ) : null}
+        {rightItems.map(renderTabItem)}
+      </ul>
     </nav>
   );
 }
