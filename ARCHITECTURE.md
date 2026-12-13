@@ -45,7 +45,7 @@ Eparnio/
 ├── .gitignore                          # Exclusions Git (node_modules, .env, dist, coverage...)
 ├── AGENTS.md                           # Instructions globales et spécifications de référence du projet
 ├── README.md                           # Guide de démarrage rapide (Docker, npm run dev, tests)
-├── ROADMAP.md                          # Roadmap de développement étape par étape (Étapes 1 à 171)
+├── ROADMAP.md                          # Roadmap de développement étape par étape (Étapes 1 à 172)
 ├── SPECIFICATIONS_EPARNIO.md           # Cahier des charges fonctionnel, UX & Design System
 ├── ARCHITECTURE.md                     # Ce document d'architecture technique
 │
@@ -140,7 +140,7 @@ Eparnio/
         │       ├── TopHeader.tsx       # Avatar violet + "Bonjour Prénom" + bouton portefeuille (BudgetSwitcher)
         │       ├── PeriodSelector.tsx  # Pilule blanche < Mois Année > + titre ⓘ Section
         │       ├── BudgetSwitcher.tsx  # Overlay BudgetSwitcherOverlay + cartes Espace Budget
-        │       ├── BottomNav.tsx       # 5 onglets (Revenus, Dépenses, Enveloppes, Epargne, Budget) en violet actif
+        │       ├── BottomNav.tsx       # 4 onglets symétriques (Budget, Enveloppes, Fixes, Epargne) + bouton `+` centré
         │       └── QuickAddButton.tsx  # Bouton (+) centré dans l'arche BottomNav (tap = ajout, appui long = menu radial)
         ├── features/                   # Modules fonctionnels découplés
         │   ├── auth/

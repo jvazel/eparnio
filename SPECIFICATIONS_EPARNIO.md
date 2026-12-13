@@ -1,6 +1,6 @@
 # 📋 Cahier des Charges & Spécifications Produit (PRD) — Eparnio
 
-> **Version :** `0.21.2` (Étapes 1 à 171 réalisées)  
+> **Version :** `0.21.3` (Étapes 1 à 172 réalisées)  
 > **Type :** Application Web Mobile-First (PWA Offline-First) & Android (Capacitor)  
 > **Domaine :** Gestion budgétaire personnelle et partagée — Méthode **Budget Base Zéro**
 
@@ -67,7 +67,7 @@ La majorité des applications de budget sont **passives** : elles agrègent les 
 
 | Priorité | Domaine | Fonctionnalités incluses |
 | :--- | :--- | :--- |
-| **Must Have** | **Socle Base Zéro** | 5 onglets (`Revenus`, `Dépenses`, `Enveloppes`, `Épargne`, `Budget`), calcul temps réel `Restant à répartir` et `Reste à vivre`, cycle personnalisé (`budgetStartDay`), reconduction mensuelle automatique. |
+| **Must Have** | **Socle Base Zéro** | 4 onglets symétriques (`Budget`, `Enveloppes`, `Fixes`, `Épargne`) autour du bouton `+` central + réservoir `Revenus` dans `Budget`, calcul temps réel `Restant à répartir` et `Reste à vivre`, cycle personnalisé (`budgetStartDay`), reconduction mensuelle automatique. |
 | **Must Have** | **Saisie Quotidienne** | Pavé numérique tactile + mini-calculatrice, pointage `✓` (et pointage groupé), rééquilibrage d'enveloppe `Combler` à delta nul, annulation *Undo* 5 s. |
 | **Must Have** | **Multi-Budgets & Partage** | Budgets illimités (`personal` / `shared`), invitation par lien & QR Code SVG local (24 h), rôles (`owner`/`editor`/`viewer`), pastilles membre, calculateur 50/50 & Prorata, temps réel SSE. |
 | **Must Have** | **Sécurité & PWA** | Auth JWT `HttpOnly` + `tokenVersion`, clé de récupération + reset SMTP Gmail, WebAuthn, Mode Hors-Ligne (IndexedDB + file résiliente `OfflineQueueSheet`), Mode Discret (`Alt+H`), i18n FR/EN, thème clair/sombre. |
@@ -121,8 +121,8 @@ flowchart TD
 ### Structure commune (`MobileShell`)
 * **`TopHeader` :** Avatar violet + salutation + nom du budget actif à gauche ; boutons `🔍` (Palette `⌘K`), `👁️‍🗨️` (si Mode Discret actif), `🔔` (Activité si budget partagé) et `📚` (Sélecteur d'espace) à droite.
 * **`PeriodSelector` :** Pilule `< Mois Année ⌄ >` swipable avec sélecteur rapide mois/année.
-* **`BottomNav` :** 5 onglets (`Revenus`, `Dépenses`, `Enveloppes`, `Épargne`, `Budget`) avec pastilles d'alerte discrètes.
-* **Bouton d'action rapide central `(+)` intégré à `BottomNav` :** bouton circulaire dégradé bleu → violet logé dans une arche SVG sculptée au centre de la barre inférieure (présent sur tous les onglets, y compris `Budget` et le détail d'une enveloppe ; masqué sur une période clôturée). Un **tap court** déclenche l'ajout principal (dépense sur `Budget` / détail d'enveloppe, ou élément de l'onglet actif) ; un **appui long** déploie un **menu radial symétrique** de 3 raccourcis sous le pouce (**Dicter**, **Scanner**, **Transférer**).
+* **`BottomNav` :** 4 onglets symétriques (`Budget`, `Enveloppes`, `Fixes`, `Épargne`) avec pastilles d'alerte discrètes ; les `Revenus` sont accessibles en 1 tap depuis le réservoir « Revenus du mois » en tête de `Budget` (avec bouton *← Retour au Budget*).
+* **Bouton d'action rapide central `(+)` intégré à `BottomNav` :** bouton circulaire dégradé bleu → violet centré directement dans la barre inférieure entre les 2 onglets de gauche et les 2 de droite (présent sur tous les onglets et le détail d'une enveloppe ; masqué sur une période clôturée). Un **tap court** déclenche l'ajout principal (dépense sur `Budget` / détail d'enveloppe, ou élément de l'onglet actif) ; un **appui long** déploie un **menu radial symétrique** de 3 raccourcis sous le pouce (**Dicter**, **Scanner**, **Transférer**).
 * **Divulgation progressive :**
   * Onglet `Budget` : **Mode Essentiel** par défaut (3 cartes clés) vs **Mode Détaillé** (3 piliers `Essentiel`, `Santé`, `Tendances` + personnalisation `BudgetDashboardConfigSheet`), tiroir unifié **Outils & Bilans** (`BudgetToolsSheet`) avec badges contextuels (`Nouveau`, `Recommandé` à J-5, `Annuel` en déc./janv.) et règle d'**un seul bandeau contextuel prioritaire** (`selectTopBudgetBanner`).
   * **Résilience UI granulaire :** chaque onglet, sous-vue Budget et widget analytique est encapsulé dans un `SectionErrorBoundary` dédié avec bouton *« Réessayer »*, empêchant qu'une erreur ponctuelle sur un graphique ne bloque la saisie d'une dépense.

@@ -35,7 +35,7 @@ Revenus du mois − Dépenses fixes − Enveloppes variables − Épargne = 0 �
 | :--- | :--- | :--- |
 | **Restant à répartir** | L'argent de vos revenus qui n'a pas encore de mission. Objectif : atteindre **0 €** en le plaçant dans vos enveloppes ou votre épargne. | Bandeau Base Zéro & formulaires d'ajout |
 | **Reste à vivre** | Ce qu'il vous reste réellement pour vivre jusqu'à la fin du cycle (après charges fixes, épargne et dépenses déjà saisies). | Onglet **Dépenses** & **Budget** |
-| **Solde estimé en compte** | Estimation de l'argent actuellement présent sur votre compte en banque (`Revenus perçus ✓ − Charges payées ✓ − Épargne − Dépenses variables`). | Onglets **Dépenses** & **Budget > Synthèse** |
+| **Solde estimé en compte** | Estimation de l'argent actuellement présent sur votre compte en banque (`Revenus perçus ✓ − Charges payées ✓ − Épargne − Dépenses variables`). | Onglets **Fixes** & **Budget > Synthèse** |
 
 ---
 
@@ -52,7 +52,7 @@ Eparnio est une **PWA** (application web installable) qui fonctionne comme une a
 3. Choisissez votre **jour de début de cycle** (`1` à `31`, par exemple le `25` ou le `28`) pour que votre mois budgétaire commence le jour de votre salaire.
 
 ### Étape 3 — Configurer votre premier mois à `0 €`
-1. **Ajoutez vos revenus** dans l'onglet **Revenus** (bouton bleu **`+`**) et cochez **Récurrent** pour vos salaires.
+1. **Ajoutez vos revenus** depuis la carte **Revenus du mois** en haut de l'onglet **Budget** (bouton central **`+`**) et cochez **Récurrent** pour vos salaires.
 2. **Ajoutez vos charges fixes** dans l'onglet **Dépenses** (loyer, factures, abonnements, crédits) en cochant **Récurrent**.
 3. **Créez vos enveloppes** dans l'onglet **Enveloppes** (*Courses*, *Carburant*, *Sorties*, *Imprévus*…) et répartissez votre budget jusqu'à ce que **Restant à répartir** affiche **`0 €`**.
 4. **Définissez vos objectifs** dans l'onglet **Épargne** (*Matelas de sécurité*, *Vacances*…).
@@ -90,7 +90,7 @@ Pas de panique : la méthode Base Zéro est flexible.
 
 ---
 
-### 3.2. Suivre vos Revenus (Onglet « Revenus »)
+### 3.2. Suivre vos Revenus (Carte « Revenus du mois » dans « Budget »)
 * **Ajouter un revenu :** appuyez sur **`+`**, saisissez le montant, le nom et cochez **Récurrent** s'il revient chaque mois.
 * **Pointer un revenu reçu :** touchez la pastille **`✓`** à droite de la ligne dès que l'argent est arrivé sur votre compte.
 * **Visualiser la répartition :** utilisez le switch **`€ | %`** en haut du graphique Donut pour voir la part de chaque source de revenu.

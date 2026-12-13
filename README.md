@@ -51,7 +51,7 @@ Revenus du mois − Dépenses fixes − Enveloppes variables − Épargne = 0 �
 ## ✨ Fonctionnalités clés
 
 ### 1. Budget Base Zéro & Quotidien
-* **5 onglets pouce-centrés :** `Revenus`, `Dépenses` (fixes & abonnements), `Enveloppes` (variables), `Épargne` et `Budget`.
+* **4 onglets pouce-centrés autour du `+` central :** `Budget` (avec réservoir `Revenus` en 1 tap), `Enveloppes` (variables), `Fixes` (charges fixes & abonnements) et `Épargne` (objectifs & patrimoine).
 * **Saisie express :** pavé numérique tactile avec mini-calculatrice, **dictée vocale & langage naturel 100 % local**, **scan de ticket OCR local**, favoris 1-tap, tickets fractionnés et **remboursements attendus** (recrédit automatique de l'enveloppe d'origine).
 * **Cycle sur-mesure :** jour de début de mois libre (`1` à `31`), reconduction automatique des récurrents, **Rollover** d'enveloppes et **clôture de fin de mois** guidée.
 
