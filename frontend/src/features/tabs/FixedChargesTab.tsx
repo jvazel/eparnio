@@ -1,3 +1,6 @@
+import { MicroCoachTip } from '../../components/ui/MicroCoachTip';
+import { useMicroCoach } from '../../hooks/useMicroCoach';
+import { useTranslation } from '../../i18n';
 import { FixedChargesList } from '../budget/FixedChargesList';
 import type { ZeroBasedQuickActions } from '../budget/ZeroBasedBanner';
 import type { BudgetPeriodSummary, EnvelopeItem } from '../../types/budget.types';
@@ -17,5 +20,30 @@ export interface FixedChargesTabProps {
 }
 
 export function FixedChargesTab(props: FixedChargesTabProps) {
-  return <FixedChargesList {...props} />;
+  const { t: tCoach } = useTranslation('microCoach');
+  const hasUnpaidFixed = props.items.some((item) => !item.isPaid);
+  const hasManyFixedWithoutSub =
+    props.items.length >= 3 && !props.items.some((item) => item.isSubscription);
+
+  const checkCoach = useMicroCoach('fixed_charge_check', hasUnpaidFixed);
+  const subscriptionsCoach = useMicroCoach('subscriptions_hint', hasManyFixedWithoutSub);
+
+  return (
+    <div className="space-y-3">
+      {checkCoach.isVisible ? (
+        <MicroCoachTip
+          testId="micro-coach-fixed-check"
+          message={tCoach('tips.fixed_charge_check')}
+          onDismiss={checkCoach.dismiss}
+        />
+      ) : subscriptionsCoach.isVisible ? (
+        <MicroCoachTip
+          testId="micro-coach-subscriptions"
+          message={tCoach('tips.subscriptions_hint')}
+          onDismiss={subscriptionsCoach.dismiss}
+        />
+      ) : null}
+      <FixedChargesList {...props} />
+    </div>
+  );
 }

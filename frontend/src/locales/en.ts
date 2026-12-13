@@ -411,5 +411,55 @@ export const en: DeepString<TranslationSchema> = {
     themeLabel: 'Theme',
     themeLight: 'Light',
     themeDark: 'Dark'
+  },
+  microCoach: {
+    dismissAria: 'Dismiss this tip',
+    resetButton: 'Show tips again',
+    resetDone: 'Contextual tips will be shown again.',
+    actions: {
+      cover: 'Cover',
+      allocate: 'Allocate',
+      discover: 'Discover',
+      viewProrata: 'View split',
+      transfer: 'Transfer'
+    },
+    tips: {
+      first_overspend:
+        'No worries: in Zero-Based Budgeting, you can cover overspending from another envelope.',
+      first_unallocated_income:
+        '{{amount}} left unassigned: place it in an envelope or savings to reach €0.',
+      fab_long_press:
+        'Tip: press and hold the + button to dictate or scan a receipt.',
+      keypad_calculator:
+        'Need to add two items? Type 12+8 directly on the numeric keypad.',
+      reimbursement_hint:
+        'Paying on behalf of someone? Enable "Expected reimbursement" in advanced options.',
+      split_expense_hint:
+        'One receipt across categories? Use "Split" in advanced options.',
+      fixed_charge_check:
+        'Tap ✓ when a bill clears your account to keep your estimated balance accurate.',
+      shared_budget_split:
+        'Color badges show who paid what — and you can calculate the prorata split.',
+      month_closing_hint:
+        'Month end is near: close your cycle and move leftovers to savings.',
+      envelope_rollover_hint:
+        'Want to keep leftovers for next month? Enable rollover in envelope settings.',
+      envelope_to_savings_hint:
+        'Leftover budget this month? Transfer it straight to a savings goal.',
+      subscriptions_hint:
+        'Mark recurring bills as "Subscription" to track their yearly cost.',
+      goal_asset_link_hint:
+        'Link a savings goal to an asset account to track net worth without double counting.',
+      privacy_mode_hint:
+        'In public? Toggle Privacy Mode (or Alt+H) to blur all amounts instantly.',
+      command_palette_hint:
+        'Search any expense across months or run quick actions from the 🔍 button.',
+      detailed_mode_hint:
+        'Want deeper charts and indicators? Switch to Detailed mode in Overview.',
+      period_swipe_hint:
+        'Swipe left or right on the month selector to browse your history.',
+      offline_mode_hint:
+        'Offline? Keep logging expenses — Eparnio will sync automatically when you reconnect.'
+    }
   }
 };

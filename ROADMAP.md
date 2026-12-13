@@ -3751,3 +3751,39 @@
   * Mettre à jour les tests de `BottomNav` pour vérifier les **4 onglets symétriques** + le bouton **`+` centré** (tap court et menu radial) et l'accessibilité (`aria-current="page"`, `aria-label`, zones tactiles `≥ 44×44 px`).
   * Ajouter un test couvrant l'ouverture du réservoir **Revenus** depuis l'onglet `Budget`, le fallback `defaultTab: 'revenus'` et le raccourci `⌘K`.
   * Valider par `npm run typecheck`, `npm --prefix frontend test` et `npm run build` (0 erreur, 0 régression), puis synchroniser `SPECIFICATIONS_EPARNIO.md`, `ARCHITECTURE.md` et `USER_GUIDE.md`.
+
+
+---
+
+## Étape 173 : Micro-Coachs Contextuels « Just-in-Time » (Aides Progressives au Bon Moment) *(100 % Frontend)*
+
+> **Objectif :** Accompagner les utilisateurs dans la découverte des fonctionnalités clés d'Eparnio sans tutoriel intrusif, en affichant des conseils d'une seule ligne **uniquement la première fois qu'une situation réelle se produit**, avec persistance par utilisateur, règle stricte d'un seul conseil visible à la fois et réinitialisation dans le profil.
+
+- [x] **1. Moteur & Registre des Micro-Coachs (`microCoachRegistry.ts`, `useMicroCoach.ts`, `MicroCoachTip.tsx`) :**
+  * Créer un registre typé `microCoachRegistry.ts` centralisant les clés d'astuces, leurs priorités et leurs clés i18n FR/EN.
+  * Créer le hook `useMicroCoach(key, enabled, userId)` inspiré de `useGestureHint.ts` :
+    * Persistance `localStorage` scopée par utilisateur (`eparnio_coach_<userId>_<key>`).
+    * Verrou léger en mémoire garantissant **au maximum 1 micro-coach visible simultanément** sur l'écran.
+    * Fonction `resetAllMicroCoaches(userId)` permettant de réinitialiser toutes les astuces.
+  * Créer le composant UI réutilisable `MicroCoachTip.tsx` : pilule/carte compacte non bloquante (modes clair et sombre, icône `💡`, texte sur 1–2 lignes max, bouton d'action rapide optionnel, bouton fermer `✕` ≥ `44×44 px`, respect de `prefers-reduced-motion`).
+- [x] **2. Intégration des Micro-Coachs de Base & Saisie Quotidienne (`BudgetTab.tsx`, `EnvelopesTab.tsx`, `EnvelopeDetailPage.tsx`, `AddExpenseSheet.tsx`, `FixedChargesTab.tsx`, `MobileShell.tsx`) :**
+  * **1re enveloppe dépassée (`first_overspend`) :** *« Pas de panique : en Base Zéro, tu peux piocher dans une autre enveloppe avec Combler. »* + bouton `Combler`.
+  * **1er revenu non réparti (`first_unallocated_income`) :** *« Il reste X € sans mission : place-les dans une enveloppe ou en épargne pour viser 0 €. »* + bouton `Répartir`.
+  * **1re dépense ajoutée via `+` (`fab_long_press`) :** *« Astuce : maintiens le bouton + appuyé pour dicter ou scanner un ticket. »*
+  * **Calculatrice intégrée (`keypad_calculator`) :** *« Besoin d'additionner 2 articles ? Tape directement `12+8` sur le pavé numérique. »* (dans `AddExpenseSheet`).
+  * **Remboursement attendu (`reimbursement_hint`) :** *« Tu avances des frais ? Active "Remboursement attendu" dans les options avancées. »* (1re dépense > 50 €).
+  * **Ticket fractionné (`split_expense_hint`) :** *« Un ticket qui mêle plusieurs catégories ? Utilise "Fractionner" dans les options. »* (1re dépense > 60 €).
+  * **Pointage charge fixe (`fixed_charge_check`) :** *« Tape sur ✓ quand un prélèvement est passé sur ton compte pour garder ton solde juste. »* (dans `FixedChargesTab`).
+- [x] **3. Intégration des Micro-Coachs Pilotage, Épargne, Partage & Confort (`BudgetTab.tsx`, `SavingsTab.tsx`, `PeriodSelector.tsx`, `ProfileSheet.tsx`) :**
+  * **Budget partagé (`shared_budget_split`) :** *« Les pastilles de couleur montrent qui a payé quoi — et tu peux calculer le prorata. »* + action `Voir le prorata`.
+  * **Fin de mois proche (`month_closing_hint`) :** *« Fin de mois proche : tu peux clôturer ton cycle et basculer tes restes en épargne. »* (J-3 avant fin de cycle).
+  * **Report de solde / Rollover (`envelope_rollover_hint`) :** *« Tu veux garder ce qu'il reste dans cette enveloppe pour le mois prochain ? Active le report dans ses réglages. »*
+  * **Transfert Enveloppe → Épargne (`envelope_to_savings_hint`) :** *« Il te reste du budget en fin de mois ? Transfère-le directement vers un objectif d'épargne. »*
+  * **Abonnements (`subscriptions_hint`) :** *« Marque tes charges fixes récurrentes comme "Abonnement" pour voir leur coût annuel. »* (dès ≥ 3 charges fixes).
+  * **Épargne liée au Patrimoine (`goal_asset_link_hint`) :** *« Lie un objectif d'épargne à un compte pour suivre ton patrimoine net sans double comptage. »*
+  * **Mode Discret (`privacy_mode_hint`)**, **Recherche `⌘K` (`command_palette_hint`)**, **Mode Détaillé (`detailed_mode_hint`)**, **Swipe du sélecteur de mois (`period_swipe_hint`)** et **Mode Hors-Ligne (`offline_mode_hint`)**.
+  * Ajouter dans `ProfileSheet.tsx` un bouton discret **« Réafficher les astuces »** appelant `resetAllMicroCoaches(user.id)` avec toast de confirmation.
+- [x] **4. Traductions i18n, Tests de Non-Régression & Validation (`locales/`, `microCoach.test.tsx`) :**
+  * Ajouter toutes les clés FR et EN dans les fichiers de locales (`frontend/src/locales/`).
+  * Écrire les tests unitaires et d'intégration dans `frontend/src/__tests__/microCoach.test.tsx` (affichage 1re fois, persistance `localStorage` par `userId`, règle d'un seul coach visible simultanément, fermeture/action directe, réinitialisation depuis `ProfileSheet`).
+  * Valider par `npm run typecheck`, `npm --prefix frontend test` et `npm run build` (0 erreur, 0 régression).

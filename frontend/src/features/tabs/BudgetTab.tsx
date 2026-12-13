@@ -1,8 +1,10 @@
 import { ChevronRight, Wallet } from 'lucide-react';
 import { lazy, Suspense, type ComponentProps } from 'react';
 import type { TabId } from '../../components/layout/BottomNav';
+import { MicroCoachTip } from '../../components/ui/MicroCoachTip';
 import { SectionErrorBoundary } from '../../components/ui/SectionErrorBoundary';
 import { TabSkeleton } from '../../components/ui/TabSkeleton';
+import { useMicroCoach } from '../../hooks/useMicroCoach';
 import { useTranslation } from '../../i18n';
 import { formatCurrency } from '../../utils/format';
 import type {
@@ -124,6 +126,7 @@ export function BudgetTab({ view, context, insights, modals, actions }: BudgetTa
     onSelectTag
   } = insights;
   const { t } = useTranslation('budget');
+  const { t: tCoach } = useTranslation('microCoach');
 
   const ctrl = useBudgetTabController({
     budgetSubView,
@@ -145,6 +148,24 @@ export function BudgetTab({ view, context, insights, modals, actions }: BudgetTa
 
   const incomes = envelopes.filter((item) => item.pillar === 'income');
   const paidIncomesCount = incomes.filter((item) => item.isPaid).length;
+
+  const unallocatedCoach = useMicroCoach(
+    'first_unallocated_income',
+    summary.remainingToAllocate > 0 && !activePeriod?.closedAt,
+    currentUserId
+  );
+  const monthClosingCoach = useMicroCoach(
+    'month_closing_hint',
+    resolvedAnalytics.dailyBudget.daysRemaining <= 3 &&
+      !activePeriod?.closedAt &&
+      Boolean(modals.onOpenMonthClosing),
+    currentUserId
+  );
+  const detailedModeCoach = useMicroCoach(
+    'detailed_mode_hint',
+    budgetViewMode === 'essential' && ctrl.effectiveBudgetSubView === 'synthese',
+    currentUserId
+  );
 
   return (
     <>
@@ -189,6 +210,32 @@ export function BudgetTab({ view, context, insights, modals, actions }: BudgetTa
           hasRecommendedRitual={ctrl.hasRecommendedRitual}
           onOpenTools={() => ctrl.setIsToolsSheetOpen(true)}
         />
+
+        {unallocatedCoach.isVisible ? (
+          <MicroCoachTip
+            testId="micro-coach-unallocated"
+            message={tCoach('tips.first_unallocated_income', {
+              amount: formatCurrency(summary.remainingToAllocate)
+            })}
+            actionLabel={tCoach('actions.allocate')}
+            onAction={() => actions.onNavigateToTab('enveloppes')}
+            onDismiss={unallocatedCoach.dismiss}
+          />
+        ) : monthClosingCoach.isVisible ? (
+          <MicroCoachTip
+            testId="micro-coach-month-closing"
+            message={tCoach('tips.month_closing_hint')}
+            actionLabel={tCoach('actions.discover')}
+            onAction={modals.onOpenMonthClosing}
+            onDismiss={monthClosingCoach.dismiss}
+          />
+        ) : detailedModeCoach.isVisible ? (
+          <MicroCoachTip
+            testId="micro-coach-detailed-mode"
+            message={tCoach('tips.detailed_mode_hint')}
+            onDismiss={detailedModeCoach.dismiss}
+          />
+        ) : null}
 
         <div key={ctrl.effectiveBudgetSubView} className="animate-eparnio-fade-in space-y-4">
           <SectionErrorBoundary

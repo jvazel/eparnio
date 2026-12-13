@@ -407,6 +407,56 @@ export const fr = {
     themeLabel: 'Thème',
     themeLight: 'Clair',
     themeDark: 'Sombre'
+  },
+  microCoach: {
+    dismissAria: 'Fermer cette astuce',
+    resetButton: 'Réafficher les astuces',
+    resetDone: 'Les astuces contextuelles s’afficheront à nouveau.',
+    actions: {
+      cover: 'Combler',
+      allocate: 'Répartir',
+      discover: 'Découvrir',
+      viewProrata: 'Voir le prorata',
+      transfer: 'Transférer'
+    },
+    tips: {
+      first_overspend:
+        'Pas de panique : en Base Zéro, tu peux piocher dans une autre enveloppe avec Combler.',
+      first_unallocated_income:
+        'Il reste {{amount}} sans mission : place-les dans une enveloppe ou en épargne pour viser 0 €.',
+      fab_long_press:
+        'Astuce : maintiens le bouton + appuyé pour dicter ou scanner un ticket.',
+      keypad_calculator:
+        'Besoin d’additionner 2 articles ? Tape directement 12+8 sur le pavé numérique.',
+      reimbursement_hint:
+        'Tu avances des frais ? Active « Remboursement attendu » dans les options avancées.',
+      split_expense_hint:
+        'Un ticket qui mêle plusieurs catégories ? Utilise « Fractionner » dans les options.',
+      fixed_charge_check:
+        'Tape sur ✓ quand un prélèvement est passé sur ton compte pour garder ton solde juste.',
+      shared_budget_split:
+        'Les pastilles de couleur montrent qui a payé quoi — et tu peux calculer le prorata.',
+      month_closing_hint:
+        'Fin de mois proche : tu peux clôturer ton cycle et basculer tes restes en épargne.',
+      envelope_rollover_hint:
+        'Tu veux garder ce qu’il reste pour le mois prochain ? Active le report dans ses réglages.',
+      envelope_to_savings_hint:
+        'Il te reste du budget en fin de mois ? Transfère-le directement vers un objectif d’épargne.',
+      subscriptions_hint:
+        'Marque tes charges fixes récurrentes comme « Abonnement » pour voir leur coût annuel.',
+      goal_asset_link_hint:
+        'Lie un objectif d’épargne à un compte pour suivre ton patrimoine net sans double comptage.',
+      privacy_mode_hint:
+        'En public ? Active le Mode Discret (ou Alt+H) pour flouter tous tes montants instantanément.',
+      command_palette_hint:
+        'Cherche une dépense sur tous tes mois ou lance une action rapide depuis la loupe 🔍.',
+      detailed_mode_hint:
+        'Envie de plus de graphiques et d’indicateurs ? Passe en Mode Détaillé en haut de Synthèse.',
+      period_swipe_hint:
+        'Glisse à gauche ou à droite sur le sélecteur de mois pour naviguer dans ton historique.',
+      offline_mode_hint:
+        'Pas de réseau ? Continue à noter tes dépenses, Eparnio synchronisera tout au retour de la connexion.'
+    }
   }
 } as const;
 

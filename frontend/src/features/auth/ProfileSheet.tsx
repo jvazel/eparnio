@@ -10,6 +10,7 @@ import {
   Eye,
   EyeOff,
   HardDrive,
+  Lightbulb,
   LogOut,
   Moon,
   Shield,
@@ -20,6 +21,7 @@ import {
 import { PwaDiagnosticsSheet } from '../../components/pwa/PwaDiagnosticsSheet';
 import { type FormEvent, useEffect, useState } from 'react';
 import { useReminders } from '../../hooks/useReminders';
+import { resetAllMicroCoaches } from '../../hooks/useMicroCoach';
 import packageJson from '../../../../package.json';
 import { BottomSheet } from '../../components/ui/BottomSheet';
 import { Button } from '../../components/ui/Button';
@@ -61,6 +63,7 @@ export function ProfileSheet({
   onTogglePrivacyMode
 }: ProfileSheetProps) {
   const { t } = useTranslation('authDomain');
+  const { t: tCoach } = useTranslation('microCoach');
   const queryClient = useQueryClient();
   const user = useAuthStore((state) => state.user);
   const setSession = useAuthStore((state) => state.setSession);
@@ -538,6 +541,19 @@ export function ProfileSheet({
                   { value: 'epargne', label: t('profileTabOptionEpargne'), icon: '🐷' },
                 ]}
               />
+
+              <button
+                type="button"
+                onClick={() => {
+                  resetAllMicroCoaches(user?.id);
+                  setProfileStatus(tCoach('resetDone'));
+                }}
+                data-testid="reset-micro-coaches-button"
+                className="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-violet-200/80 bg-violet-50/70 px-3 py-2 text-xs font-semibold text-eparnio-violet transition-colors hover:bg-violet-100/70 dark:border-violet-800/60 dark:bg-violet-950/40 dark:text-violet-300 dark:hover:bg-violet-900/50"
+              >
+                <Lightbulb className="h-4 w-4" aria-hidden="true" />
+                <span>{tCoach('resetButton')}</span>
+              </button>
 
               {profileError ? (
                 <p role="alert" className="text-xs font-medium text-red-600 dark:text-red-400">

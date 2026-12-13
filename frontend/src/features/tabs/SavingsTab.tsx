@@ -1,6 +1,8 @@
 import { lazy, Suspense, useState } from 'react';
+import { MicroCoachTip } from '../../components/ui/MicroCoachTip';
 import { SectionErrorBoundary } from '../../components/ui/SectionErrorBoundary';
 import { TabSkeleton } from '../../components/ui/TabSkeleton';
+import { useMicroCoach } from '../../hooks/useMicroCoach';
 import { useTranslation } from '../../i18n';
 import type {
   BudgetMember,
@@ -51,7 +53,13 @@ export function SavingsTab({
   ...goalsListProps
 }: SavingsTabProps) {
   const { t } = useTranslation('budget');
+  const { t: tCoach } = useTranslation('microCoach');
   const [internalSubView, setInternalSubView] = useState<SavingsSubViewId>('objectifs');
+  const goalAssetCoach = useMicroCoach(
+    'goal_asset_link_hint',
+    goalsListProps.goals.length > 0 && Boolean(activeBudgetId),
+    goalsListProps.currentUserId
+  );
   const activeSubView = subView ?? internalSubView;
   const handleChangeSubView = onChangeSubView ?? setInternalSubView;
 
@@ -78,6 +86,14 @@ export function SavingsTab({
             </button>
           ))}
         </div>
+      ) : null}
+
+      {goalAssetCoach.isVisible ? (
+        <MicroCoachTip
+          testId="micro-coach-goal-asset"
+          message={tCoach('tips.goal_asset_link_hint')}
+          onDismiss={goalAssetCoach.dismiss}
+        />
       ) : null}
 
       <div key={effectiveSubView} className="animate-eparnio-fade-in">

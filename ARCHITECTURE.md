@@ -45,7 +45,7 @@ Eparnio/
 ├── .gitignore                          # Exclusions Git (node_modules, .env, dist, coverage...)
 ├── AGENTS.md                           # Instructions globales et spécifications de référence du projet
 ├── README.md                           # Guide de démarrage rapide (Docker, npm run dev, tests)
-├── ROADMAP.md                          # Roadmap de développement étape par étape (Étapes 1 à 172)
+├── ROADMAP.md                          # Roadmap de développement étape par étape (Étapes 1 à 173)
 ├── SPECIFICATIONS_EPARNIO.md           # Cahier des charges fonctionnel, UX & Design System
 ├── ARCHITECTURE.md                     # Ce document d'architecture technique
 │
@@ -424,6 +424,7 @@ En local, les 3 briques restent strictement découplées tout en offrant un pilo
 * **Premier Lancement Actionnable & Mode Essentiel Optimisé (Étapes 100–102) :**
   * **Backend (`period.controller.ts`, `period.routes.ts`, `validate.middleware.ts`) :** endpoint idempotent `POST /api/budgets/:budgetId/periods/current/bootstrap` initialisant atomiquement les 4 piliers + objectif d'épargne à partir des montants du simulateur d'onboarding ; durcissement de `validate()` pour `req.query` via `Object.defineProperty`.
   * **Frontend (`OnboardingWizard.tsx`, `GettingStartedMiniBar.tsx`, `EnvelopesList.tsx`, `FixedChargesList.tsx`, `CreationFormModal.tsx`) :** pré-remplissage réel en 1 tap à la fin de l'onboarding, atterrissage sur `Budget → Synthèse`, mini-barre « Premiers pas » sur les autres onglets et chips 1-tap sur les états vides.
+  * **Micro-Coachs Contextuels « Just-in-Time » (`microCoachRegistry.ts`, `useMicroCoach.ts`, `MicroCoachTip.tsx`, `ProfileSheet.tsx`) :** registre typé de 18 astuces priorisées, persistance `localStorage` scopée par `userId`, verrou mémoire garantissant au maximum 1 conseil affiché à la fois, et bouton *« Réafficher les astuces »* dans le profil.
   * **Frontend (`ViewModeSwitchCard.tsx`, `BudgetDashboardConfigSheet.tsx`, `BudgetTab.tsx`, `dashboardWidgets.ts`, `ProfileSheet.tsx`) :** bascule unifiée `Mode Essentiel ↔ Mode Détaillé` directement en bas de `Budget → Synthèse` (réglage redondant retiré de `ProfileSheet`), synchronisation automatique des presets de dashboard et recentrage du preset `Essentiel` sur 3 cartes clés (`cash_flow`, `daily_budget`, `zero_based_banner`).
 * **Refonte UI/UX Mobile-First & Rituels Guidés (Étapes 103–107 — 100 % Frontend) :**
   * **Synthèse modulaire (Étape 103) :** catégorisation par `section` (`essential`, `health`, `trends`, `tools`) dans `dashboardWidgets.ts`, ruban KPI horizontal `BudgetKpiStrip.tsx` et sections pliables `CollapsibleSection.tsx` (persistance `sessionStorage`, badge d'alerte) dans `MonthlyInsights.tsx` / `BudgetTab.tsx` (suppression de la 2e barre de sous-onglets).

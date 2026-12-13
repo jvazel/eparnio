@@ -1,3 +1,6 @@
+import { MicroCoachTip } from '../../components/ui/MicroCoachTip';
+import { useMicroCoach } from '../../hooks/useMicroCoach';
+import { useTranslation } from '../../i18n';
 import { EnvelopesList } from '../budget/EnvelopesList';
 import type { ZeroBasedQuickActions } from '../budget/ZeroBasedBanner';
 import type { BudgetPeriodSummary, EnvelopeItem } from '../../types/budget.types';
@@ -14,5 +17,26 @@ export interface EnvelopesTabProps {
 }
 
 export function EnvelopesTab(props: EnvelopesTabProps) {
-  return <EnvelopesList {...props} />;
+  const { t: tCoach } = useTranslation('microCoach');
+  const overspentEnvelope = props.items.find(
+    (item) => item.spentOrPaidAmount > item.allocatedAmount
+  );
+  const overspendCoach = useMicroCoach('first_overspend', Boolean(overspentEnvelope));
+
+  return (
+    <div className="space-y-3">
+      {overspendCoach.isVisible && overspentEnvelope ? (
+        <MicroCoachTip
+          testId="micro-coach-overspend"
+          message={tCoach('tips.first_overspend')}
+          actionLabel={props.onCoverOverspend ? tCoach('actions.cover') : undefined}
+          onAction={
+            props.onCoverOverspend ? () => props.onCoverOverspend?.(overspentEnvelope) : undefined
+          }
+          onDismiss={overspendCoach.dismiss}
+        />
+      ) : null}
+      <EnvelopesList {...props} />
+    </div>
+  );
 }

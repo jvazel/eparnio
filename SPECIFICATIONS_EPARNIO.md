@@ -1,6 +1,6 @@
 # 📋 Cahier des Charges & Spécifications Produit (PRD) — Eparnio
 
-> **Version :** `0.21.3` (Étapes 1 à 172 réalisées)  
+> **Version :** `0.21.3` (Étapes 1 à 173 réalisées)  
 > **Type :** Application Web Mobile-First (PWA Offline-First) & Android (Capacitor)  
 > **Domaine :** Gestion budgétaire personnelle et partagée — Méthode **Budget Base Zéro**
 
@@ -127,6 +127,7 @@ flowchart TD
   * Onglet `Budget` : **Mode Essentiel** par défaut (3 cartes clés) vs **Mode Détaillé** (3 piliers `Essentiel`, `Santé`, `Tendances` + personnalisation `BudgetDashboardConfigSheet`), tiroir unifié **Outils & Bilans** (`BudgetToolsSheet`) avec badges contextuels (`Nouveau`, `Recommandé` à J-5, `Annuel` en déc./janv.) et règle d'**un seul bandeau contextuel prioritaire** (`selectTopBudgetBanner`).
   * **Résilience UI granulaire :** chaque onglet, sous-vue Budget et widget analytique est encapsulé dans un `SectionErrorBoundary` dédié avec bouton *« Réessayer »*, empêchant qu'une erreur ponctuelle sur un graphique ne bloque la saisie d'une dépense.
   * `AddExpenseSheet` : **Niveau 1** minimal par défaut (Montant, Enveloppe, Libellé, Valider) ; **Options avancées** repliées (Date, Remboursement attendu, Split, Notes & Tags).
+  * **Micro-coachs contextuels « Just-in-Time » (`MicroCoachTip`) :** conseils d'une ligne affichés une seule fois au moment exact où une situation survient (1re enveloppe dépassée, revenu non réparti, calculatrice `12+8`, remboursement attendu, split, pointage `✓`, fin de mois), avec garantie d'un seul conseil visible simultanément et réinitialisation dans `ProfileSheet`.
 
 ---
 

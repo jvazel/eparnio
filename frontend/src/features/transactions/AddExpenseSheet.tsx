@@ -1,4 +1,6 @@
 import { BottomSheet } from '../../components/ui/BottomSheet';
+import { MicroCoachTip } from '../../components/ui/MicroCoachTip';
+import { useMicroCoach } from '../../hooks/useMicroCoach';
 import { useTranslation } from '../../i18n';
 import type {
   EnvelopeAnomalyThreshold,
@@ -87,6 +89,7 @@ export function AddExpenseSheet({
   onDelete
 }: AddExpenseSheetProps) {
   const { t } = useTranslation('transactionsDomain');
+  const { t: tCoach } = useTranslation('microCoach');
   const form = useAddExpenseForm({
     isOpen,
     onClose,
@@ -108,6 +111,24 @@ export function AddExpenseSheet({
     return null;
   }
 
+  const keypadCoach = useMicroCoach(
+    'keypad_calculator',
+    isOpen && form.isKeypadOpen && !form.isEditing && form.numericAmount === 0
+  );
+  const reimbursementCoach = useMicroCoach(
+    'reimbursement_hint',
+    isOpen && !form.isRefund && !form.isEditing && form.numericAmount >= 50 && form.numericAmount < 60
+  );
+  const splitCoach = useMicroCoach(
+    'split_expense_hint',
+    isOpen &&
+      !form.isRefund &&
+      !form.isEditing &&
+      !form.isSplitMode &&
+      envelopes.length > 1 &&
+      form.numericAmount >= 60
+  );
+
   return (
     <BottomSheet isOpen={isOpen} onClose={onClose} title={form.sheetTitle}>
       <form
@@ -115,6 +136,25 @@ export function AddExpenseSheet({
         onSubmit={form.handleFormSubmit}
         className="space-y-4 rounded-3xl bg-gradient-to-b from-violet-50/75 via-blue-50/45 to-slate-50/60 p-3.5 dark:from-slate-800/80 dark:via-slate-900/90 dark:to-slate-900"
       >
+        {keypadCoach.isVisible ? (
+          <MicroCoachTip
+            testId="micro-coach-keypad"
+            message={tCoach('tips.keypad_calculator')}
+            onDismiss={keypadCoach.dismiss}
+          />
+        ) : reimbursementCoach.isVisible ? (
+          <MicroCoachTip
+            testId="micro-coach-reimbursement"
+            message={tCoach('tips.reimbursement_hint')}
+            onDismiss={reimbursementCoach.dismiss}
+          />
+        ) : splitCoach.isVisible ? (
+          <MicroCoachTip
+            testId="micro-coach-split"
+            message={tCoach('tips.split_expense_hint')}
+            onDismiss={splitCoach.dismiss}
+          />
+        ) : null}
         <ExpenseAmountHeader
           amountInput={form.amountInput}
           onChangeAmount={form.setAmountInput}
