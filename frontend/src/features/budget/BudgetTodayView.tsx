@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { AlertTriangle, CalendarClock, Check, Pin, Plus, RotateCcw, Sparkles, Zap } from 'lucide-react';
+import { AlertTriangle, CalendarClock, Check, Pin, RotateCcw, Sparkles, Zap } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { BottomSheet } from '../../components/ui/BottomSheet';
 import { Button } from '../../components/ui/Button';
@@ -44,7 +44,6 @@ export function BudgetTodayView({
   onToggleFixedChargePaid,
   onInstantQuickAdd,
   onUndoInstantQuickAdd,
-  onOpenQuickAdd,
   onGoToSynthese,
   budgetId,
   onGoToCalendar
@@ -314,18 +313,6 @@ export function BudgetTodayView({
               )}
             </button>
           </div>
-
-          {onOpenQuickAdd ? (
-            <Button
-              type="button"
-              fullWidth
-              onClick={onOpenQuickAdd}
-              className="min-h-[44px] bg-white/15 hover:bg-white/25 text-white border border-white/25 shadow-none backdrop-blur-xs"
-            >
-              <Plus className="h-4 w-4" aria-hidden="true" />
-              {t('today.addExpenseCta')}
-            </Button>
-          ) : null}
         </Card>
 
         {instantToast && (
