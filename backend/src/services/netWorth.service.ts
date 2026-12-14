@@ -518,8 +518,8 @@ export async function syncLinkedAssetAccountForGoalDelta(
   }
 
   const account = await AssetAccountModel.findOne({
-    _id: goal.assetAccountId,
-    budgetId: goal.budgetId,
+    _id: String(goal.assetAccountId),
+    budgetId: String(goal.budgetId),
   });
   if (!account) {
     return;

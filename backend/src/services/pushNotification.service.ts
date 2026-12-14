@@ -154,7 +154,7 @@ export async function checkAndSendDueAlerts(referenceDate: Date = new Date()): P
 
   if (alertedIds.length > 0) {
     await EnvelopeModel.updateMany(
-      { _id: { $in: alertedIds } },
+      { _id: { $in: alertedIds.map((id) => String(id)) } },
       { $set: { lastDueAlertSentAt: referenceDate } }
     );
   }
