@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowLeft, History, Landmark, Pencil, Plus, Search, Settings, Trash2 } from 'lucide-react';
+import { History, Landmark, Pencil, Plus, Settings } from 'lucide-react';
+import { AssetHistoryView } from './AssetHistoryView';
 import { useEffect, useRef, useState } from 'react';
 import {
   CartesianGrid,
@@ -54,7 +55,6 @@ export function BudgetPatrimoineView({
   const [editingAccount, setEditingAccount] = useState<AssetAccountDTO | null>(null);
   const [categoryFilter, setCategoryFilter] = useState<AssetCategory | 'all'>('all');
   const [fullHistoryAccount, setFullHistoryAccount] = useState<AssetAccountDTO | null>(null);
-  const [historySearch, setHistorySearch] = useState('');
   const [editMode, setEditMode] = useState<'add' | 'withdraw' | 'set'>('add');
   const [sheetTab, setSheetTab] = useState<'operation' | 'settings'>('operation');
   const [opLabel, setOpLabel] = useState('');
@@ -398,7 +398,6 @@ export function BudgetPatrimoineView({
                 onClick={() => {
                   triggerHaptic('light');
                   setFullHistoryAccount(editingAccount);
-                  setHistorySearch('');
                   setEditingAccount(null);
                 }}
                 className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-full bg-slate-100 text-slate-600 transition-colors hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700"
@@ -650,111 +649,14 @@ export function BudgetPatrimoineView({
 
       {/* Page plein écran Historique complet */}
       {fullHistoryAccount && (
-        <div className="fixed inset-0 z-50 bg-[#F6F7FB] dark:bg-slate-900 flex flex-col max-w-md mx-auto">
-          <div className="bg-white dark:bg-slate-800 px-4 py-3.5 border-b border-slate-100 dark:border-slate-700 flex items-center justify-between gap-3">
-            <button
-              type="button"
-              onClick={() => {
-                triggerHaptic('light');
-                setFullHistoryAccount(null);
-              }}
-              aria-label={t('patrimoineBackAria')}
-              className="inline-flex h-11 w-11 items-center justify-center rounded-2xl bg-white text-slate-800 shadow-card transition-transform active:scale-95 dark:border dark:border-slate-800 dark:bg-slate-900 dark:text-slate-100"
-            >
-              <ArrowLeft className="h-5 w-5" aria-hidden="true" />
-            </button>
-            <div className="text-right">
-              <p className="text-sm font-bold text-slate-900 dark:text-slate-100">
-                {fullHistoryAccount.icon} {fullHistoryAccount.name}
-              </p>
-              <p className="text-xs text-slate-500 dark:text-slate-400 tabular-nums">
-                {t('patrimoineBalanceDisplay', {
-                  amount: fullHistoryAccount.currentBalance.toFixed(2),
-                })}
-              </p>
-            </div>
-          </div>
-
-          <div className="p-4 pb-2">
-            <div className="flex items-center gap-2 bg-white dark:bg-slate-800 rounded-2xl px-3 py-2.5 border border-slate-100 dark:border-slate-700">
-              <Search className="w-4 h-4 text-slate-400" />
-              <input
-                type="text"
-                value={historySearch}
-                onChange={(e) => setHistorySearch(e.target.value)}
-                placeholder={t('patrimoineHistorySearchPlaceholder')}
-                className="w-full text-xs bg-transparent text-slate-900 dark:text-slate-100 outline-none"
-              />
-            </div>
-          </div>
-
-          <div className="flex-1 overflow-y-auto px-4 pb-6 space-y-2">
-            {(fullHistoryAccount.operations ?? [])
-              .filter((op) => {
-                const q = historySearch.trim().toLowerCase();
-                if (!q) return true;
-                return (
-                  op.label.toLowerCase().includes(q) ||
-                  (op.counterpartyName ?? '').toLowerCase().includes(q)
-                );
-              })
-              .map((op) => {
-                const isPos = op.type === 'add' || op.type === 'transfer_in';
-                return (
-                  <div
-                    key={op.id || op.date}
-                    className="bg-white dark:bg-slate-800 rounded-2xl p-3.5 shadow-sm flex items-center justify-between gap-3"
-                  >
-                    <div className="min-w-0">
-                      <p className="text-sm font-semibold text-slate-900 dark:text-slate-100 truncate">
-                        {op.label}
-                      </p>
-                      <p className="text-xs text-slate-400">
-                        {new Date(op.date).toLocaleDateString('fr-FR')}
-                        {op.counterpartyName ? ` • ${op.counterpartyName}` : ''}
-                      </p>
-                    </div>
-                    <div className="flex items-center gap-2 shrink-0">
-                      <div className="text-right">
-                        <p
-                          className={`text-sm font-bold tabular-nums ${
-                            isPos
-                              ? 'text-emerald-600 dark:text-emerald-400'
-                              : 'text-red-500 dark:text-red-400'
-                          }`}
-                        >
-                          {isPos ? '+' : '-'}
-                          {op.amount.toFixed(2)} €
-                        </p>
-                        <p className="text-[11px] text-slate-400 tabular-nums">
-                          {t('patrimoineBalanceDisplay', {
-                            amount: op.balanceAfter.toFixed(2),
-                          })}
-                        </p>
-                      </div>
-                      {op.id && (
-                        <button
-                          type="button"
-                          disabled={deleteOpMutation.isPending}
-                          aria-label={t('patrimoineDeleteOpAria', { label: op.label })}
-                          onClick={() => {
-                            triggerHaptic('warning');
-                            deleteOpMutation.mutate({
-                              assetId: fullHistoryAccount.id,
-                              operationId: op.id,
-                            });
-                          }}
-                          className="inline-flex h-9 w-9 items-center justify-center rounded-xl text-slate-400 transition-colors hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-950/50 dark:hover:text-red-400"
-                        >
-                          <Trash2 className="h-4 w-4" aria-hidden="true" />
-                        </button>
-                      )}
-                    </div>
-                  </div>
-                );
-              })}
-          </div>
-        </div>
+        <AssetHistoryView
+          account={fullHistoryAccount}
+          isDeleting={deleteOpMutation.isPending}
+          onBack={() => setFullHistoryAccount(null)}
+          onDeleteOperation={(assetId, operationId) => {
+            deleteOpMutation.mutate({ assetId, operationId });
+          }}
+        />
       )}
     </div>
   );

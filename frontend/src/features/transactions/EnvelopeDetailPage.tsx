@@ -153,7 +153,7 @@ export function EnvelopeDetailPage({
 
   return (
     <div className="animate-eparnio-page-push mx-auto flex min-h-dvh w-full max-w-md flex-col bg-eparnio-bg pb-24 text-slate-900 dark:bg-slate-950 dark:text-slate-50">
-      <header className="flex items-center justify-between px-4 pb-2 pt-4">
+      <header className="sticky top-0 z-20 flex items-center justify-between gap-2 bg-eparnio-bg/85 px-4 pb-2 pt-[max(1rem,env(safe-area-inset-top))] backdrop-blur-md dark:bg-slate-950/85">
         <button
           type="button"
           onClick={onBack}

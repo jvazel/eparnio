@@ -197,92 +197,96 @@ export function EnvelopesList({
 
       <section aria-label={t('title')} className="space-y-2.5">
         <div className="flex items-center justify-between gap-2 px-1">
-          <div className="flex items-center gap-2">
-            <h2 className="text-base font-bold text-slate-900 dark:text-slate-50">{t('title')}</h2>
-            <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs font-semibold tabular-nums text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+          <div className="flex min-w-0 items-center gap-2">
+            <h2 className="truncate text-base font-bold text-slate-900 dark:text-slate-50">
+              {t('title')}
+            </h2>
+            <span className="shrink-0 rounded-full bg-slate-100 px-2 py-0.5 text-xs font-semibold tabular-nums text-slate-600 dark:bg-slate-800 dark:text-slate-300">
               {sortedItems.length}
             </span>
           </div>
 
           {sortedItems.length >= 2 ? (
-            <div className="flex items-center gap-1.5">
-              {canReorder ? (
-                <button
-                  type="button"
-                  aria-pressed={isReorderingActive}
-                  aria-label={
-                    isReorderingActive
-                      ? tCommon('reorder.doneAria')
-                      : tCommon('reorder.startAria')
-                  }
-                  onClick={() => setIsReorderMode((prev) => !prev)}
-                  className={`inline-flex h-8 items-center gap-1 rounded-full px-2.5 text-[11px] font-semibold transition-colors ${
-                    isReorderingActive
-                      ? 'bg-[#7C3AED] text-white shadow-sm'
-                      : 'bg-white text-slate-600 ring-1 ring-slate-200/80 hover:text-slate-900 dark:bg-slate-800 dark:text-slate-300 dark:ring-slate-700'
-                  }`}
-                >
-                  <GripVertical className="h-3 w-3" aria-hidden="true" />
-                  <span>
-                    {isReorderingActive ? tCommon('reorder.done') : tCommon('reorder.action')}
-                  </span>
-                </button>
-              ) : null}
-
-              {canSort ? (
-                <button
-                  type="button"
-                  aria-expanded={isSortOpen}
-                  aria-label={isEn ? 'Sort envelopes' : 'Trier les enveloppes'}
-                  onClick={() => setIsSortOpen((prev) => !prev)}
-                  className={`inline-flex h-8 items-center gap-1 rounded-full px-2.5 text-[11px] font-semibold transition-colors ${
-                    isSortOpen || effectiveSortKey !== 'order'
-                      ? 'bg-violet-50 text-[#7C3AED] ring-1 ring-violet-200 dark:bg-violet-950/60 dark:text-violet-300 dark:ring-violet-800'
-                      : 'bg-white text-slate-600 ring-1 ring-slate-200/80 hover:text-slate-900 dark:bg-slate-800 dark:text-slate-300 dark:ring-slate-700'
-                  }`}
-                >
-                  <ArrowUpDown className="h-3 w-3" aria-hidden="true" />
-                  <span>
-                    {effectiveSortKey === 'order' ? (isEn ? 'Sort' : 'Trier') : activeSortLabel}
-                  </span>
-                </button>
-              ) : null}
-
-              <div
-                role="group"
-                aria-label={isEn ? 'Envelopes view mode' : "Mode d'affichage des enveloppes"}
-                className="inline-flex items-center rounded-full bg-slate-200/70 p-0.5 dark:bg-slate-800"
+            <div
+              role="group"
+              aria-label={isEn ? 'Envelopes view mode' : "Mode d'affichage des enveloppes"}
+              className="inline-flex shrink-0 items-center rounded-full bg-slate-200/70 p-0.5 dark:bg-slate-800"
+            >
+              <button
+                type="button"
+                aria-pressed={displayMode === 'grid'}
+                aria-label={isEn ? 'Grid view' : 'Vue grille'}
+                onClick={() => handleChangeDisplayMode('grid')}
+                className={`inline-flex h-7 w-8 items-center justify-center rounded-full transition-all ${
+                  displayMode === 'grid'
+                    ? 'bg-white text-[#7C3AED] shadow-sm dark:bg-slate-700 dark:text-violet-300'
+                    : 'text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200'
+                }`}
               >
-                <button
-                  type="button"
-                  aria-pressed={displayMode === 'grid'}
-                  aria-label={isEn ? 'Grid view' : 'Vue grille'}
-                  onClick={() => handleChangeDisplayMode('grid')}
-                  className={`inline-flex h-7 w-8 items-center justify-center rounded-full transition-all ${
-                    displayMode === 'grid'
-                      ? 'bg-white text-[#7C3AED] shadow-sm dark:bg-slate-700 dark:text-violet-300'
-                      : 'text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200'
-                  }`}
-                >
-                  <LayoutGrid className="h-3.5 w-3.5" aria-hidden="true" />
-                </button>
-                <button
-                  type="button"
-                  aria-pressed={displayMode === 'list'}
-                  aria-label={isEn ? 'Compact list view' : 'Vue liste compacte'}
-                  onClick={() => handleChangeDisplayMode('list')}
-                  className={`inline-flex h-7 w-8 items-center justify-center rounded-full transition-all ${
-                    displayMode === 'list'
-                      ? 'bg-white text-[#7C3AED] shadow-sm dark:bg-slate-700 dark:text-violet-300'
-                      : 'text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200'
-                  }`}
-                >
-                  <List className="h-3.5 w-3.5" aria-hidden="true" />
-                </button>
-              </div>
+                <LayoutGrid className="h-3.5 w-3.5" aria-hidden="true" />
+              </button>
+              <button
+                type="button"
+                aria-pressed={displayMode === 'list'}
+                aria-label={isEn ? 'Compact list view' : 'Vue liste compacte'}
+                onClick={() => handleChangeDisplayMode('list')}
+                className={`inline-flex h-7 w-8 items-center justify-center rounded-full transition-all ${
+                  displayMode === 'list'
+                    ? 'bg-white text-[#7C3AED] shadow-sm dark:bg-slate-700 dark:text-violet-300'
+                    : 'text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200'
+                }`}
+              >
+                <List className="h-3.5 w-3.5" aria-hidden="true" />
+              </button>
             </div>
           ) : null}
         </div>
+
+        {sortedItems.length >= 2 && (canReorder || canSort) ? (
+          <div className="flex flex-wrap items-center gap-1.5 px-1">
+            {canReorder ? (
+              <button
+                type="button"
+                aria-pressed={isReorderingActive}
+                aria-label={
+                  isReorderingActive
+                    ? tCommon('reorder.doneAria')
+                    : tCommon('reorder.startAria')
+                }
+                onClick={() => setIsReorderMode((prev) => !prev)}
+                className={`inline-flex h-8 items-center gap-1 rounded-full px-2.5 text-[11px] font-semibold transition-colors ${
+                  isReorderingActive
+                    ? 'bg-[#7C3AED] text-white shadow-sm'
+                    : 'bg-white text-slate-600 ring-1 ring-slate-200/80 hover:text-slate-900 dark:bg-slate-800 dark:text-slate-300 dark:ring-slate-700'
+                }`}
+              >
+                <GripVertical className="h-3 w-3" aria-hidden="true" />
+                <span>
+                  {isReorderingActive ? tCommon('reorder.done') : tCommon('reorder.action')}
+                </span>
+              </button>
+            ) : null}
+
+            {canSort ? (
+              <button
+                type="button"
+                aria-expanded={isSortOpen}
+                aria-label={isEn ? 'Sort envelopes' : 'Trier les enveloppes'}
+                onClick={() => setIsSortOpen((prev) => !prev)}
+                className={`inline-flex h-8 items-center gap-1 rounded-full px-2.5 text-[11px] font-semibold transition-colors ${
+                  isSortOpen || effectiveSortKey !== 'order'
+                    ? 'bg-violet-50 text-[#7C3AED] ring-1 ring-violet-200 dark:bg-violet-950/60 dark:text-violet-300 dark:ring-violet-800'
+                    : 'bg-white text-slate-600 ring-1 ring-slate-200/80 hover:text-slate-900 dark:bg-slate-800 dark:text-slate-300 dark:ring-slate-700'
+                }`}
+              >
+                <ArrowUpDown className="h-3 w-3" aria-hidden="true" />
+                <span>
+                  {effectiveSortKey === 'order' ? (isEn ? 'Sort' : 'Trier') : activeSortLabel}
+                </span>
+              </button>
+            ) : null}
+          </div>
+        ) : null}
 
         {canSort && isSortOpen ? (
           <div
