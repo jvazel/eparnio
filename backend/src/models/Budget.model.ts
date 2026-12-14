@@ -192,6 +192,7 @@ const budgetSchema = new Schema<IBudget>(
   }
 );
 
+budgetSchema.index({ ownerId: 1 });
 budgetSchema.index({ 'members.userId': 1 });
 budgetSchema.index({ inviteCode: 1 }, { unique: true, sparse: true });
 

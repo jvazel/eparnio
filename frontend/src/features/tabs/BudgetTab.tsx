@@ -7,6 +7,7 @@ import { TabSkeleton } from '../../components/ui/TabSkeleton';
 import { useMicroCoach } from '../../hooks/useMicroCoach';
 import { useTranslation } from '../../i18n';
 import { formatCurrency } from '../../utils/format';
+import { triggerHaptic } from '../../utils/haptics';
 import type {
   AllocationTarget,
   BudgetPeriod,
@@ -173,7 +174,10 @@ export function BudgetTab({ view, context, insights, modals, actions }: BudgetTa
       <div className="space-y-4">
         <button
           type="button"
-          onClick={() => actions.onNavigateToTab('revenus')}
+          onClick={() => {
+            triggerHaptic('light');
+            actions.onNavigateToTab('revenus');
+          }}
           data-testid="budget-revenues-reservoir"
           className="flex min-h-14 w-full items-center justify-between gap-3 rounded-2xl border border-emerald-100 bg-white px-3.5 py-2.5 text-left shadow-card transition-all hover:border-emerald-200 hover:bg-emerald-50/40 active:scale-[0.99] dark:border-emerald-900/40 dark:bg-slate-900 dark:hover:border-emerald-800/60 dark:hover:bg-emerald-950/20"
         >
@@ -248,6 +252,9 @@ export function BudgetTab({ view, context, insights, modals, actions }: BudgetTa
               {ctrl.effectiveBudgetSubView === 'aujourdhui' ? (
                 <BudgetTodayView
                   budgetId={activeBudget?.id}
+                  periodId={activePeriod?.id}
+                  plannedIncome={summary.plannedIncome}
+                  isPeriodClosed={Boolean(activePeriod?.closedAt)}
                   onGoToCalendar={() => onChangeSubView('calendrier')}
                   dailyBudget={resolvedAnalytics.dailyBudget}
                   remainingToAllocate={resolvedAnalytics.zeroBased.remainingToAllocate}

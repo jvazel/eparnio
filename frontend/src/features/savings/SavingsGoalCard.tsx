@@ -1,10 +1,11 @@
-import { ChevronDown, Minus, MoreVertical, Pencil, Plus, Trash2 } from 'lucide-react';
+import { ChevronDown, Minus, MoreVertical, Pencil, Plus, Sparkles, Trash2 } from 'lucide-react';
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { Button } from '../../components/ui/Button';
 import { Card } from '../../components/ui/Card';
 import { resolvePastelTheme } from '../../components/ui/PastelEnvelopeCard';
 import { ProgressBar } from '../../components/ui/ProgressBar';
-import { translate } from '../../i18n';
+import { useSavingsMilestone, type SavingsMilestone } from '../../hooks/useSavingsMilestone';
+import { getLanguage, translate } from '../../i18n';
 import type {
   BudgetMember,
   EnvelopeItem,
@@ -66,6 +67,23 @@ export function SavingsGoalCard({
   const withdrawals = goal.withdrawals ?? [];
   const isGoalCompleted = goal.targetAmount > 0 && goal.currentAmount >= goal.targetAmount;
   const prevGoalCompletedRef = useRef(isGoalCompleted);
+  const activeMilestone = useSavingsMilestone({
+    goalId: goal.id,
+    currentAmount: goal.currentAmount,
+    targetAmount: goal.targetAmount
+  });
+  const isEn = getLanguage() === 'en';
+  const milestoneLabels: Record<SavingsMilestone, string> = isEn
+    ? {
+        25: 'Great start · 25% reached',
+        50: 'Halfway there! 50% reached',
+        75: 'Final stretch · 75% reached'
+      }
+    : {
+        25: 'Beau démarrage · 25 % atteints',
+        50: 'À mi-chemin ! 50 % atteints',
+        75: 'Dernière ligne droite · 75 % atteints'
+      };
 
   useEffect(() => {
     const wasCompleted = prevGoalCompletedRef.current;
@@ -193,6 +211,7 @@ export function SavingsGoalCard({
           <button
             type="button"
             onClick={() => {
+              triggerHaptic('light');
               setIsMenuOpen((previous) => !previous);
               setIsConfirmingDelete(false);
             }}
@@ -214,6 +233,7 @@ export function SavingsGoalCard({
                 type="button"
                 role="menuitem"
                 onClick={() => {
+                  triggerHaptic('light');
                   setIsMenuOpen(false);
                   onEditGoal(goal);
                 }}
@@ -226,6 +246,7 @@ export function SavingsGoalCard({
                 type="button"
                 role="menuitem"
                 onClick={() => {
+                  triggerHaptic('warning');
                   setIsMenuOpen(false);
                   setIsConfirmingDelete(true);
                 }}
@@ -258,7 +279,10 @@ export function SavingsGoalCard({
               type="button"
               variant="danger"
               disabled={isBusy}
-              onClick={handleConfirmDeleteGoal}
+              onClick={() => {
+                triggerHaptic('warning');
+                void handleConfirmDeleteGoal();
+              }}
               className="px-3 py-1.5 text-xs"
             >
               Confirmer
@@ -290,6 +314,18 @@ export function SavingsGoalCard({
         className="h-2"
       />
 
+      {activeMilestone ? (
+        <div
+          role="status"
+          aria-live="polite"
+          data-testid="savings-milestone-banner"
+          className="animate-eparnio-fade-in flex items-center gap-1.5 rounded-xl bg-emerald-50 px-2.5 py-1.5 text-[11px] font-semibold text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300"
+        >
+          <Sparkles className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+          <span>{milestoneLabels[activeMilestone]}</span>
+        </div>
+      ) : null}
+
       {goal.currentAmount < goal.targetAmount && (
         <div className="flex items-center justify-between gap-2">
           {goal.projection &&
@@ -312,15 +348,16 @@ export function SavingsGoalCard({
           {onOpenForecast ? (
             <button
               type="button"
-              onClick={() =>
+              onClick={() => {
+                triggerHaptic('light');
                 onOpenForecast(
                   goal,
                   goal.projection?.averageMonthlyContribution3m &&
                     goal.projection.averageMonthlyContribution3m > 0
                     ? goal.projection.averageMonthlyContribution3m
                     : monthlyTotal
-                )
-              }
+                );
+              }}
               className="shrink-0 rounded-full bg-violet-50 px-2.5 py-1 text-[11px] font-semibold text-violet-700 transition hover:bg-violet-100 dark:bg-violet-950/50 dark:text-violet-300"
             >
               Simuler
@@ -332,7 +369,10 @@ export function SavingsGoalCard({
       <div className="flex items-center justify-between gap-3 pt-1">
         <button
           type="button"
-          onClick={() => setIsExpanded((previous) => !previous)}
+          onClick={() => {
+            triggerHaptic('light');
+            setIsExpanded((previous) => !previous);
+          }}
           aria-expanded={isExpanded}
           aria-controls={accordionId}
           className="inline-flex min-h-11 items-center gap-1.5 rounded-xl px-1 text-left text-xs text-slate-600 transition-colors hover:text-slate-900"
@@ -355,7 +395,10 @@ export function SavingsGoalCard({
           {onAddWithdrawal ? (
             <button
               type="button"
-              onClick={() => onAddWithdrawal(goal)}
+              onClick={() => {
+                triggerHaptic('light');
+                onAddWithdrawal(goal);
+              }}
               aria-label={`Utiliser ou retirer de ${goal.name}`}
               className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-amber-50 text-amber-700 shadow-sm transition-transform hover:bg-amber-100 active:scale-95 dark:bg-amber-950/60 dark:text-amber-300 dark:hover:bg-amber-900/60"
             >
@@ -365,7 +408,10 @@ export function SavingsGoalCard({
 
           <button
             type="button"
-            onClick={() => onAddContribution(goal)}
+            onClick={() => {
+              triggerHaptic('light');
+              onAddContribution(goal);
+            }}
             aria-label={`Ajouter un versement pour ${goal.name}`}
             style={{
               backgroundColor: pastelTheme.background,

@@ -1,6 +1,6 @@
 # 📋 Cahier des Charges & Spécifications Produit (PRD) — Eparnio
 
-> **Version :** `0.21.4` (Étapes 1 à 176 réalisées)  
+> **Version :** `0.21.6` (Étapes 1 à 178 réalisées)  
 > **Type :** Application Web Mobile-First (PWA Offline-First) & Android (Capacitor)  
 > **Domaine :** Gestion budgétaire personnelle et partagée — Méthode **Budget Base Zéro**
 
@@ -73,7 +73,7 @@ La majorité des applications de budget sont **passives** : elles agrègent les 
 | **Must Have** | **Sécurité & PWA** | Auth JWT `HttpOnly` + `tokenVersion`, clé de récupération + reset SMTP Gmail, WebAuthn, Mode Hors-Ligne (IndexedDB + file résiliente `OfflineQueueSheet`), Mode Discret (`Alt+H`), i18n FR/EN, thème clair/sombre. |
 | **Should Have** | **Productivité** | Palette unifiée `⌘K` (recherche multi-mois + 21 actions rapides), dictée vocale & OCR 100 % locaux, tickets fractionnés (`Split`), **remboursements attendus**, règles d'auto-catégorisation (`Payee Rules`), scénarios de budget, import CSV/OFX, exports PDF/CSV/JSON v2. |
 | **Should Have** | **Pilotage & Patrimoine** | Mode Essentiel / Détaillé + dashboard configurable, Indice de Sérénité, Burn Rate, Calendrier prévisionnel, Patrimoine Net (`Actifs − Passifs`) lié aux objectifs sans double comptage, vue Abonnements + simulateur de résiliation, Clôture de mois en Stories. |
-| **Could Have** | **Engagement & Mobile** | Simulateur *« Et si… ? »*, Eparnio Wrapped annuel, Pull-to-Refresh tactile avec haptique, pastilles d'alerte `BottomNav`, Web Push VAPID, raccourcis Apple Pay / Android Widgets. |
+| **Could Have** | **Engagement & Mobile** | Simulateur *« Et si… ? »*, Eparnio Wrapped annuel, micro-célébration « Zéro Parfait » (`0,00 €`) et paliers d'épargne (`25 % / 50 % / 75 % / 100 %`), Pull-to-Refresh tactile avec haptique, pastilles d'alerte `BottomNav`, Web Push VAPID, raccourcis Apple Pay / Android Widgets. |
 
 ---
 
@@ -110,11 +110,11 @@ flowchart TD
   Onb -- Non --> Wizard["OnboardingWizard\n(Base Zéro + Jour de paie)"]
   Onb -- Oui --> Shell["MobileShell\n(TopHeader · PeriodSelector · BottomNav)"]
   Wizard --> Shell
-  Shell --> T1["Revenus"]
-  Shell --> T2["Dépenses fixes & Abonnements"]
-  Shell --> T3["Enveloppes → Détail → Saisie rapide"]
+  Shell --> T1["Budget (Aujourd'hui / Synthèse / Calendrier)"]
+  T1 --> T1R["Revenus (réservoir)"]
+  Shell --> T2["Enveloppes → Détail → Saisie rapide"]
+  Shell --> T3["Fixes & Abonnements"]
   Shell --> T4["Épargne (Objectifs / Patrimoine)"]
-  Shell --> T5["Budget (Aujourd'hui / Synthèse / Calendrier)"]
   Shell --> K["Palette ⌘K (Recherche + 21 Actions)"]
 ```
 
@@ -136,8 +136,8 @@ flowchart TD
 | Élément | Spécification |
 | :--- | :--- |
 | **Couleurs clés** | Violet actif `#7C3AED` (`eparnio-violet`), Bleu action `#1D7DFA` (`eparnio-blue`), Fond clair `#F6F7FB` (`eparnio-bg`), Fond sombre `#020617` (`slate-950`), Succès `#22C55E`, Alerte `#F59E0B`, Danger `#EF4444`. |
-| **Typographie** | **Plus Jakarta Sans** (`font-display`) pour les titres, **Inter** pour le corps, **`tabular-nums`** obligatoire sur tous les montants. |
-| **Tactile & Mobile** | Zones de tap `≥ 44×44 px`, `viewport-fit=cover` + `safe-area-inset-*`, `overscroll-y-contain`, Pull-to-Refresh, retour haptique léger, tiroirs `BottomSheet` glissants avec pied de validation collant. |
+| **Typographie** | **Plus Jakarta Sans** (`font-display`) pour les titres, **Inter** pour le corps (polices auto-hébergées via `@fontsource`, 100 % hors-ligne et sans requête tierce), **`tabular-nums`** obligatoire sur tous les montants. |
+| **Tactile & Mobile** | Zones de tap `≥ 44×44 px`, `viewport-fit=cover` + `safe-area-inset-*`, `overscroll-y-contain`, Pull-to-Refresh, retour haptique complet (`light` / `medium` / `success` / `warning`) sur Budget, Épargne et micro-célébrations, tiroirs `BottomSheet` glissants avec pied de validation collant. |
 | **Accessibilité** | Contraste WCAG AA (clair et sombre), `aria-label` / `aria-live`, navigation clavier sur `BottomSheet` et `⌘K`, respect de `prefers-reduced-motion`. |
 | **Confidentialité visuelle** | Mode Discret (`privacy-mode` / `.privacy-amount`) floutant instantanément tous les montants sans `CLS`. |
 
@@ -191,4 +191,4 @@ Chaque évolution fonctionnelle ou technique est validée par :
 ### 9.2. Livrables & Documentation Vivante
 * Code source monorepo (`frontend/` + `backend/`).
 * Contrat d'API vivant OpenAPI 3.1.0 & Swagger UI (`/api/docs`).
-* Documentation synchronisée : [README.md](./README.md), [USER_GUIDE.md](./USER_GUIDE.md), [ARCHITECTURE.md](./ARCHITECTURE.md), [ROADMAP.md](./ROADMAP.md), [DEPLOY_GUIDE.md](./DEPLOY_GUIDE.md) et [ANDROID_APK_GUIDE.md](./ANDROID_APK_GUIDE.md).
+* Documentation synchronisée : [README.md](./README.md), [USER_GUIDE.md](./USER_GUIDE.md), [ARCHITECTURE.md](./ARCHITECTURE.md), [ROADMAP.md](./ROADMAP.md) et [ANDROID_APK_GUIDE.md](./ANDROID_APK_GUIDE.md).

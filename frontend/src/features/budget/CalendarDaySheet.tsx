@@ -4,6 +4,7 @@ import {
   type CalendarDay,
   type CalendarEvent,
 } from '../../services/calendar.service';
+import { triggerHaptic } from '../../utils/haptics';
 
 interface CalendarDaySheetProps {
   day: CalendarDay | null;
@@ -136,7 +137,10 @@ export function CalendarDaySheet({
                     <button
                       type="button"
                       disabled={isToggling}
-                      onClick={() => onTogglePaid(ev.envelopeId, !ev.isPaid)}
+                      onClick={() => {
+                        triggerHaptic(ev.isPaid ? 'light' : 'success');
+                        onTogglePaid(ev.envelopeId, !ev.isPaid);
+                      }}
                       aria-label={ev.isPaid ? 'Marquer comme à venir' : 'Pointer comme payé'}
                       className={`w-8 h-8 rounded-full flex items-center justify-center transition-colors ${
                         ev.isPaid
@@ -151,7 +155,10 @@ export function CalendarDaySheet({
                   {ev.kind === 'transaction' && onDuplicateExpense && (
                     <button
                       type="button"
-                      onClick={() => onDuplicateExpense(ev)}
+                      onClick={() => {
+                        triggerHaptic('light');
+                        onDuplicateExpense(ev);
+                      }}
                       aria-label={`Dupliquer ${ev.label}`}
                       title="Dupliquer cette dépense"
                       className="w-8 h-8 rounded-full bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-200 hover:bg-violet-100 hover:text-violet-700 dark:hover:bg-violet-950/60 dark:hover:text-violet-300 flex items-center justify-center transition-colors"
@@ -168,7 +175,10 @@ export function CalendarDaySheet({
         {/* Bouton rapide d'ajout */}
         <button
           type="button"
-          onClick={() => onAddExpenseOnDay(day.dateKey)}
+          onClick={() => {
+            triggerHaptic('light');
+            onAddExpenseOnDay(day.dateKey);
+          }}
           className="mt-4 w-full py-3.5 rounded-2xl bg-[#1D7DFA] text-white font-semibold text-sm flex items-center justify-center gap-2 shadow-sm active:scale-[0.99] transition-transform"
         >
           <Plus className="w-4 h-4" />

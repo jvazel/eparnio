@@ -4,6 +4,7 @@ import { SectionErrorBoundary } from '../../components/ui/SectionErrorBoundary';
 import { TabSkeleton } from '../../components/ui/TabSkeleton';
 import { useMicroCoach } from '../../hooks/useMicroCoach';
 import { useTranslation } from '../../i18n';
+import { triggerHaptic } from '../../utils/haptics';
 import type {
   BudgetMember,
   BudgetPeriodSummary,
@@ -81,7 +82,10 @@ export function SavingsTab({
               type="button"
               role="tab"
               aria-selected={effectiveSubView === view}
-              onClick={() => handleChangeSubView(view)}
+              onClick={() => {
+                if (effectiveSubView !== view) triggerHaptic('light');
+                handleChangeSubView(view);
+              }}
               className={`flex-1 rounded-xl py-2 text-xs font-semibold transition-all ${
                 effectiveSubView === view
                   ? 'bg-white text-slate-900 shadow-sm dark:bg-slate-700 dark:text-slate-100'

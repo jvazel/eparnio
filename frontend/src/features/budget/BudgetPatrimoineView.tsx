@@ -26,6 +26,7 @@ import {
   type AssetCategory,
 } from '../../services/netWorth.service';
 import type { SavingsGoalItem } from '../../types/budget.types';
+import { triggerHaptic } from '../../utils/haptics';
 
 interface BudgetPatrimoineViewProps {
   budgetId: string;
@@ -300,6 +301,7 @@ export function BudgetPatrimoineView({
           <button
             type="button"
             onClick={() => {
+              triggerHaptic('light');
               setAmountInput('0');
               setIsAddOpen(true);
             }}
@@ -322,6 +324,7 @@ export function BudgetPatrimoineView({
             type="button"
             aria-label={t('patrimoineEditAccountAria', { name: acc.name })}
             onClick={() => {
+              triggerHaptic('light');
               setEditingAccount(acc);
               setSheetTab('operation');
               setEditMode('add');
@@ -393,6 +396,7 @@ export function BudgetPatrimoineView({
                 type="button"
                 aria-label={t('patrimoineViewHistoryAria')}
                 onClick={() => {
+                  triggerHaptic('light');
                   setFullHistoryAccount(editingAccount);
                   setHistorySearch('');
                   setEditingAccount(null);
@@ -404,9 +408,10 @@ export function BudgetPatrimoineView({
               <button
                 type="button"
                 aria-label={t('patrimoineAccountSettingsAria')}
-                onClick={() =>
-                  setSheetTab((prev) => (prev === 'settings' ? 'operation' : 'settings'))
-                }
+                onClick={() => {
+                  triggerHaptic('light');
+                  setSheetTab((prev) => (prev === 'settings' ? 'operation' : 'settings'));
+                }}
                 className={`inline-flex min-h-11 min-w-11 items-center justify-center rounded-full transition-colors ${
                   sheetTab === 'settings'
                     ? 'bg-violet-600 text-white'
@@ -423,9 +428,14 @@ export function BudgetPatrimoineView({
             <button
               type="button"
               disabled={createMutation.isPending || updateMutation.isPending}
-              onClick={() =>
-                editingAccount ? updateMutation.mutate() : createMutation.mutate()
-              }
+              onClick={() => {
+                triggerHaptic('success');
+                if (editingAccount) {
+                  updateMutation.mutate();
+                } else {
+                  createMutation.mutate();
+                }
+              }}
               className="w-full py-3.5 rounded-2xl bg-[#1D7DFA] text-white font-semibold text-sm"
             >
               {t('patrimoineSave')}
@@ -435,7 +445,10 @@ export function BudgetPatrimoineView({
               <button
                 type="button"
                 disabled={deleteMutation.isPending}
-                onClick={() => deleteMutation.mutate()}
+                onClick={() => {
+                  triggerHaptic('warning');
+                  deleteMutation.mutate();
+                }}
                 className="w-full py-2.5 rounded-2xl bg-red-50 dark:bg-red-900/30 text-red-600 dark:text-red-400 font-semibold text-xs"
               >
                 {deleteMutation.isPending ? t('patrimoineDeleting') : t('patrimoineDeleteAccount')}
@@ -465,7 +478,10 @@ export function BudgetPatrimoineView({
                     <button
                       key={m.key}
                       type="button"
-                      onClick={() => setEditMode(m.key)}
+                      onClick={() => {
+                        if (editMode !== m.key) triggerHaptic('light');
+                        setEditMode(m.key);
+                      }}
                       className={`py-1.5 rounded-xl text-xs font-semibold transition-all ${
                         editMode === m.key
                           ? m.activeClass
@@ -638,7 +654,10 @@ export function BudgetPatrimoineView({
           <div className="bg-white dark:bg-slate-800 px-4 py-3.5 border-b border-slate-100 dark:border-slate-700 flex items-center justify-between gap-3">
             <button
               type="button"
-              onClick={() => setFullHistoryAccount(null)}
+              onClick={() => {
+                triggerHaptic('light');
+                setFullHistoryAccount(null);
+              }}
               aria-label={t('patrimoineBackAria')}
               className="inline-flex h-11 w-11 items-center justify-center rounded-2xl bg-white text-slate-800 shadow-card transition-transform active:scale-95 dark:border dark:border-slate-800 dark:bg-slate-900 dark:text-slate-100"
             >
@@ -718,12 +737,13 @@ export function BudgetPatrimoineView({
                           type="button"
                           disabled={deleteOpMutation.isPending}
                           aria-label={t('patrimoineDeleteOpAria', { label: op.label })}
-                          onClick={() =>
+                          onClick={() => {
+                            triggerHaptic('warning');
                             deleteOpMutation.mutate({
                               assetId: fullHistoryAccount.id,
                               operationId: op.id,
-                            })
-                          }
+                            });
+                          }}
                           className="inline-flex h-9 w-9 items-center justify-center rounded-xl text-slate-400 transition-colors hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-950/50 dark:hover:text-red-400"
                         >
                           <Trash2 className="h-4 w-4" aria-hidden="true" />

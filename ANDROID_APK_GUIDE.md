@@ -1,8 +1,17 @@
 # Guide Complet — Créer, Signer et Partager l’APK Android d’Eparnio (depuis un Mac)
 
-> **Objectif :** Compiler une application Android **Eparnio** (avec les **2 widgets d’écran d’accueil**) depuis votre **Mac**, sans passer par le Google Play Store, pour la distribuer en production à un cercle restreint (famille, proches, couple).
+> **Objectif :** Compiler une application Android **Eparnio** (avec les **3 widgets d’écran d’accueil**) depuis votre **Mac**, sans passer par le Google Play Store, pour la distribuer en production à un cercle restreint (famille, proches, couple).
 >
 > **Important :** Votre application Web/PWA (Vercel) reste **100 % accessible sur navigateur** (PC, iOS Safari, Android Chrome). Grâce au **Mode Hybride Capacitor**, toutes vos futures mises à jour React déployées sur Vercel apparaîtront automatiquement dans l’APK **sans avoir à renvoyer un nouveau fichier APK** à vos proches.
+
+```mermaid
+flowchart LR
+  V["☁️ Vercel (PWA React)\nMises à jour instantanées"] --> W["📱 APK Android (Capacitor)\nWebView hybride"]
+  W <--> P["🧩 Plugin natif\n(SharedPreferences)"]
+  P --> W1["📊 Widget Budget du jour"]
+  P --> W2["➕ Widget Ajout rapide"]
+  P --> W3["🛍️ Widget Mes Enveloppes"]
+```
 
 ---
 
@@ -11,10 +20,10 @@
 1. [Prérequis à installer sur votre Mac (1 seule fois)](#1-prérequis-à-installer-sur-votre-mac-1-seule-fois)
 2. [Vérifier la configuration du projet avant de compiler](#2-vérifier-la-configuration-du-projet-avant-de-compiler)
 3. [Synchroniser et ouvrir le projet dans Android Studio](#3-synchroniser-et-ouvrir-le-projet-dans-android-studio)
-4. [Tester l’application et les 2 widgets avant de générer l’APK](#4-tester-lapplication-et-les-2-widgets-avant-de-générer-lapk)
+4. [Tester l’application et les 3 widgets avant de générer l’APK](#4-tester-lapplication-et-les-3-widgets-avant-de-générer-lapk)
 5. [Générer votre clé de signature (Keystore) et l’APK Release](#5-générer-votre-clé-de-signature-keystore-et-lapk-release)
 6. [Partager l’APK à vos proches & procédure d’installation Android](#6-partager-lapk-à-vos-proches--procédure-dinstallation-android)
-7. [Ajouter les 2 widgets sur l’écran d’accueil Android](#7-ajouter-les-2-widgets-sur-lécran-daccueil-android)
+7. [Ajouter les 3 widgets sur l’écran d’accueil Android](#7-ajouter-les-3-widgets-sur-lécran-daccueil-android)
 8. [Comment gérer les mises à jour par la suite ?](#8-comment-gérer-les-mises-à-jour-par-la-suite-)
 9. [Sécuriser l’accès en production (Code d’invitation)](#9-sécuriser-laccès-en-production-code-dinvitation)
 10. [Dépannage (FAQ)](#10-dépannage-faq)
@@ -59,8 +68,6 @@ source ~/.zshrc
 
 ## 2. Vérifier la configuration du projet avant de compiler
 
-*(Ces étapes s’appliquent une fois l’**Étape 70** de `ROADMAP.md` implémentée dans le dépôt.)*
-
 1. Récupérez la dernière version du dépôt sur votre Mac et installez les dépendances :
    ```bash
    git pull
@@ -99,7 +106,7 @@ npx cap open android
 
 ---
 
-## 4. Tester l’application et les 2 widgets avant de générer l’APK
+## 4. Tester l’application et les 3 widgets avant de générer l’APK
 
 ### Option A — Sur votre vrai téléphone Android *(recommandé)*
 1. Sur votre téléphone Android, activez les **Options pour les développeurs** :
@@ -108,7 +115,7 @@ npx cap open android
 2. Revenez dans **Paramètres → Système → Options pour les développeurs** et activez **Débogage USB**.
 3. Branchez votre téléphone au Mac avec un câble USB (acceptez la pop-up *« Autoriser le débogage USB »* sur le téléphone).
 4. Dans la barre supérieure d’Android Studio, sélectionnez votre téléphone dans la liste des appareils, puis cliquez sur le bouton vert **Run ▶**.
-5. L’appli **Eparnio** s’installe et se lance sur votre téléphone. Connectez-vous pour alimenter les données du widget, puis testez l’ajout des 2 widgets sur votre écran d’accueil.
+5. L’appli **Eparnio** s’installe et se lance sur votre téléphone. Connectez-vous pour alimenter les données du widget, puis testez l’ajout des 3 widgets sur votre écran d’accueil.
 
 ### Option B — Sur un émulateur Android (sans téléphone branché)
 1. Dans Android Studio, ouvrez **Tools → Device Manager → Create Virtual Device**.

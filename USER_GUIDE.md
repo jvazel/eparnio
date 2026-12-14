@@ -29,12 +29,22 @@ La plupart des applications vous montrent où est parti votre argent *après cou
 Revenus du mois − Dépenses fixes − Enveloppes variables − Épargne = 0 €
 ```
 
+```mermaid
+flowchart LR
+  R["💰 Revenus du mois\n(ex. 2 200 €)"] --> F["🏠 Charges fixes\n(ex. 1 100 €)"]
+  R --> E["🛍️ Enveloppes variables\n(ex. 700 €)"]
+  R --> S["🎯 Épargne\n(ex. 400 €)"]
+  F --> Z["✨ Restant à répartir = 0 €\n(Budget Base Zéro équilibré)"]
+  E --> Z
+  S --> Z
+```
+
 ### Les 3 indicateurs clés à connaître
 
 | Indicateur | Ce qu'il signifie concrètement | Où le trouver |
 | :--- | :--- | :--- |
 | **Restant à répartir** | L'argent de vos revenus qui n'a pas encore de mission. Objectif : atteindre **0 €** en le plaçant dans vos enveloppes ou votre épargne. | Bandeau Base Zéro & formulaires d'ajout |
-| **Reste à vivre** | Ce qu'il vous reste réellement pour vivre jusqu'à la fin du cycle (après charges fixes, épargne et dépenses déjà saisies). | Onglet **Dépenses** & **Budget** |
+| **Reste à vivre** | Ce qu'il vous reste réellement pour vivre jusqu'à la fin du cycle (après charges fixes, épargne et dépenses déjà saisies). | Onglet **Fixes** & **Budget** |
 | **Solde estimé en compte** | Estimation de l'argent actuellement présent sur votre compte en banque (`Revenus perçus ✓ − Charges payées ✓ − Épargne − Dépenses variables`). | Onglets **Fixes** & **Budget > Synthèse** |
 
 ---
@@ -53,7 +63,7 @@ Eparnio est une **PWA** (application web installable) qui fonctionne comme une a
 
 ### Étape 3 — Configurer votre premier mois à `0 €`
 1. **Ajoutez vos revenus** depuis la carte **Revenus du mois** en haut de l'onglet **Budget** (bouton central **`+`**) et cochez **Récurrent** pour vos salaires.
-2. **Ajoutez vos charges fixes** dans l'onglet **Dépenses** (loyer, factures, abonnements, crédits) en cochant **Récurrent**.
+2. **Ajoutez vos charges fixes** dans l'onglet **Fixes** (loyer, factures, abonnements, crédits) en cochant **Récurrent**.
 3. **Créez vos enveloppes** dans l'onglet **Enveloppes** (*Courses*, *Carburant*, *Sorties*, *Imprévus*…) et répartissez votre budget jusqu'à ce que **Restant à répartir** affiche **`0 €`**.
 4. **Définissez vos objectifs** dans l'onglet **Épargne** (*Matelas de sécurité*, *Vacances*…).
 
@@ -62,6 +72,18 @@ Eparnio est une **PWA** (application web installable) qui fonctionne comme une a
 ---
 
 ## 3. Votre routine au quotidien (les 4 onglets d'action)
+
+```mermaid
+flowchart TD
+  Bar["Barre de navigation inférieure"] --> B["📊 Budget\n(Aujourd'hui · Synthèse · Calendrier)"]
+  B --> Rev["💰 Revenus du mois\n(accès 1-tap en tête de Budget)"]
+  Bar --> Env["🛍️ Enveloppes\n(dépenses variables)"]
+  Bar --> Plus["➕ Bouton central (+)"]
+  Bar --> Fix["📅 Fixes\n(charges & abonnements)"]
+  Bar --> Ep["🎯 Épargne\n(Objectifs · Patrimoine)"]
+  Plus -- "Tap court" --> Quick["⚡ Saisie rapide (< 5 s)"]
+  Plus -- "Appui long" --> Radial["🎛️ Menu radial\n🎤 Dicter · 📷 Scanner · 🔁 Transférer"]
+```
 
 ### 3.1. Enregistrer une dépense en moins de 5 secondes (Onglet « Enveloppes »)
 
@@ -97,7 +119,7 @@ Pas de panique : la méthode Base Zéro est flexible.
 
 ---
 
-### 3.3. Gérer vos Dépenses fixes & Abonnements (Onglet « Dépenses »)
+### 3.3. Gérer vos Dépenses fixes & Abonnements (Onglet « Fixes »)
 Enregistrez ici tout ce qui tombe chaque mois : loyer, énergie, assurances, abonnements, mensualités de crédit.
 
 * **Pointer vos prélèvements :** touchez **`✓`** pour passer une charge de *À venir* à *Payée*.
@@ -134,7 +156,7 @@ Idéale pour un coup d'œil de 10 secondes chaque matin :
 * **Point du dimanche & Jalons de régularité :** chaque semaine, faites le point en 30 secondes au format **3 Stories swipables** (*1. Cap de la semaine*, *2. Charges des 7 prochains jours* pointables en 1 tap `✓`, *3. Enveloppes à surveiller*) et cumulez vos jalons de régularité sans remise à zéro punitive.
 
 ### 4.2. Vue « Synthèse » (bilan du mois)
-* **Ruban KPI horizontal & 4 onglets pilules :** un bandeau horizontal en tête affiche vos indicateurs clés en 2 secondes (*Reste à vivre*, *Budget/jour*, *Base Zéro*, + *Sérénité* et *Solde estimé* en Mode détaillé). En Mode détaillé, les cartes sont organisées en **4 onglets pilules** (*Essentiel*, *Santé* avec badge d'alerte, *Tendances*, *Outils*) pour passer d'un thème à l'autre en 1 tap sans scroller.
+* **Ruban KPI horizontal & 3 piliers :** un bandeau horizontal en tête affiche vos indicateurs clés en 2 secondes (*Reste à vivre*, *Budget/jour*, *Base Zéro*, + *Sérénité* et *Solde estimé* en Mode détaillé). En Mode détaillé, les cartes sont organisées en **3 piliers** (*Essentiel*, *Santé* avec badge d'alerte, *Tendances*) pour passer d'un thème à l'autre en 1 tap sans scroller.
 * **Comparateur libre de 2 mois (`⇄ Comparer 2 mois`) :** accessible depuis le tiroir **Outils & Bilans** (icône **`🎛️`** en haut à droite de l'onglet **Budget**), il compare librement n'importe quels 2 mois (*Mois A* vs *Mois B*, avec bouton d'inversion `⇄` et raccourcis *Mois dernier*, *Il y a 3 mois*, *An dernier*) poste par poste et enveloppe par enveloppe avec les écarts en `€` et `%` et filtres `Toutes | Hausses | Baisses`.
 * **Entrées et sorties d'argent & Budget quotidien :** résumé complet du mois + phrase dynamique *« Il reste X jours avant la fin du mois & Y € à dépenser par jour ! »*.
 * **Indice de Sérénité (sur 100) :** score transparent basé sur 5 piliers, avec évolution sur 6 mois et conseils chiffrés pour progresser.
@@ -167,6 +189,13 @@ Appuyez sur le bouton **`🎛️`** (à droite des sous-vues dans l'onglet **Bud
 
 Eparnio sépare totalement votre **Budget Perso** de vos espaces partagés (*Budget Commun*, *Vacances*, *Travaux*…), en illimité et gratuitement.
 
+```mermaid
+flowchart LR
+  I["🔗 Invitation\n(Lien ou QR Code 24 h)"] --> R["⚖️ Répartition\n(50/50 ou Prorata)"]
+  R --> S["🏷️ Saisie quotidienne\n(pastille membre + payeur)"]
+  S --> T["🔄 Synchro temps réel\n(fil d'activité 🔔 & bilan)"]
+```
+
 ### Changer ou créer un espace
 1. Appuyez sur l'icône **Espaces** (calques empilés) en haut à droite de l'en-tête.
 2. **Swipez** horizontalement pour changer d'espace, ou créez-en un nouveau depuis les options (**`•••`**).
@@ -189,6 +218,13 @@ Ces outils sont disponibles selon vos besoins (notamment via le tiroir **Outils 
 
 * **Palette de Recherche & Actions Rapides (`🔍` ou `⌘K` / `Ctrl+K`) :** depuis la loupe en haut à droite (ou `⌘K` / `Ctrl+K` sur ordinateur), accédez dès l'ouverture à vos **6 raccourcis d'actions rapides** (*Ajouter une dépense*, *Ajouter un revenu*, *Ajouter une enveloppe*, *Simulateur What-If*, *Export PDF*, *Clôturer le mois*…) ainsi qu'au **hub d'exploration 1-tap** (*Ce mois-ci*, `> 50 €`, `> 100 €`, *3 derniers mois*, *Par membre* en budget commun et recherches récentes). Pendant la saisie, les **21 actions & outils contextuels** (création, exports PDF/CSV/JSON, mode discret, changement d'espace, calculateur 50/50, calendrier, patrimoine…) sont filtrés instantanément au-dessus des résultats de transactions, avec navigation clavier (`↑`/`↓`/`Entrée`/`Échap`). Ouvrez le bouton **Filtres (`SlidersHorizontal`)** à droite du champ pour combiner dates, plage de montants (`Min € / Max €`) et `#tag`, retirez chaque filtre actif en 1 tap via sa pilule `×`, **triez les résultats** (*Plus récent*, *Montant ↓*, *Montant ↑*), repérez le terme recherché grâce au **surlignage** et consultez le **sous-total instantané**.
 * **Remboursements & Dépenses avancées :** lors de la saisie d'une dépense (frais pro, restaurant entre amis, mutuelle), ouvrez **Options avancées** (les champs restent masqués par défaut pour préserver la saisie rapide) et cochez **« Remboursement attendu »** en précisant le montant attendu et de qui. L'enveloppe consomme d'abord 100 % de la somme avancée (reste à vivre prudent), puis dès que vous appuyez sur **« Reçu »** dans la carte **Remboursements en attente** (configurable dans le paramétrage du tableau de bord et compatible **mode discret**), l'enveloppe d'origine et le reste à vivre sont automatiquement recrédités — sans fausser vos revenus.
+
+```mermaid
+flowchart LR
+  A["💳 Avance de frais\n(ex. 60 € dans Restos)"] --> B["📉 Enveloppe débitée à 100 %\n(Reste à vivre prudent)"]
+  B --> C["⏳ Badge En attente\n(suivi du montant attendu)"]
+  C -- "Tap sur Reçu" --> D["✅ Enveloppe recréditée\n(sans gonfler vos revenus)"]
+```
 * **Clôture de fin de mois (`Budget`) :** en fin de cycle, parcourez votre bilan en **4 Stories guidées** (*1. Ce qui a bien marché*, *2. Enveloppe à ajuster*, *3. Décision sur le surplus*, *4. Prêt pour le mois suivant*) — ou basculez en 1 tap vers le *Mode détaillé* pour régler chaque enveloppe ligne par ligne. Une fois clôturé, le mois passe automatiquement en **lecture seule** (bandeau `🔒 Mois clôturé` et bouton `+` masqué) pour protéger votre historique ; vous pouvez le déverrouiller à tout moment en 1 tap via le bouton **« Rouvrir »**.
 * **Import manuel de relevé CSV / OFX (`Budget`) :** appuyez sur **« Importer un relevé CSV »** pour trier vos opérations **100 % localement dans votre navigateur** (zéro connexion bancaire), avec détection des doublons et affectation rapide aux enveloppes.
 * **Règles d'auto-catégorisation (`Paramètres de l'espace → Général`) :** créez des règles simples (ex. *SI contient "CARREFOUR" → Enveloppe Courses + `#alimentation`*) ou des exclusions automatiques pour vos imports CSV, et testez-les en direct.
@@ -240,7 +276,7 @@ Non ! Touchez le bouton **`Combler`** sur l'enveloppe pour transférer la diffé
 Le **Reste à vivre** anticipe déjà toutes vos charges fixes du mois (même celles pas encore prélevées). Le **Solde estimé en compte** ne déduit que ce qui est déjà pointé **`✓`** — il reflète donc ce que vous voyez sur votre application bancaire aujourd'hui.
 
 **Mes charges fixes du mois dernier n'apparaissent pas sur le nouveau mois, que faire ?**  
-Vérifiez que la case **Récurrent** est bien cochée sur vos charges fixes. Vous pouvez aussi appuyer sur **« Reconduire le mois précédent »** dans l'onglet **Dépenses** pour les importer en 1 tap.
+Vérifiez que la case **Récurrent** est bien cochée sur vos charges fixes. Vous pouvez aussi appuyer sur **« Reconduire le mois précédent »** dans l'onglet **Fixes** pour les importer en 1 tap.
 
 **Je suis dans les transports et je ne veux pas qu'on voie mes montants.**  
 Touchez votre **avatar** en haut à gauche et activez le switch **Mode discret** (ou appuyez sur `Alt + H` sur ordinateur) pour flouter instantanément tous les chiffres et graphiques. Un badge violet **`👁️‍🗨️`** s'affiche alors en haut à droite pour le désactiver en 1 tap.
@@ -262,7 +298,7 @@ Touchez votre **avatar** en haut à gauche et activez le switch **Mode discret**
   * **En-tête allégé & Mode discret :** le **Mode discret** (floutage des montants à l'écran) s'active depuis le switch rapide en haut de votre **Profil** (tap sur votre avatar). Lorsqu'il est actif, un badge violet **`👁️‍🗨️`** apparaît dans l'en-tête pour le désactiver en 1 tap. Un seul bandeau d'information système s'affiche à la fois en haut d'écran (hors-ligne, mois clôturé, premiers pas ou installation) pour garder vos chiffres toujours visibles.
   * **Retour haptique généralisé :** les boutons d'action, le bouton central `+` (appui court & menu radial sur appui long) et la fermeture des tiroirs déclenchent un léger retour tactile (vibration subtile adaptée au type d'action : navigation, validation ou suppression) sur les appareils compatibles.
   * **Onglet « Budget » épuré & tiroir Outils :** le sélecteur d'affichage **Essentiel / Détaillé** et la personnalisation du tableau de bord sont désormais regroupés dans le tiroir **Outils & Bilans** (icône **`🎛️`** à droite des sous-vues), libérant davantage d'espace en haut d'écran pour vos chiffres clés.
-  * **Icône d'espace budgétaire clarifiée :** en haut à droite de l'en-tête, le bouton de changement d'espace budgétaire (Budget Perso / Budget Commun) utilise désormais une icône de **calques empilés**, bien distincte de l'icône carte bancaire de l'onglet « Dépenses ».
+  * **Icône d'espace budgétaire clarifiée :** en haut à droite de l'en-tête, le bouton de changement d'espace budgétaire (Budget Perso / Budget Commun) utilise désormais une icône de **calques empilés**, bien distincte de l'icône carte bancaire de l'onglet « Fixes ».
   * **Sélecteur rapide de mois et d'année :** touchez directement le nom du mois dans la barre de période (ex. `Décembre 2025 ⌄`) pour ouvrir une grille des 12 mois, changer d'année en un tap ou revenir immédiatement au mois en cours grâce au bouton **« Revenir au mois actuel »**.
   * **Paramètres de l'espace repensés (`•••`) :** un bandeau d'identité résume l'espace actif (type, membres, cycle) en haut de la popin ; le jour de début de cycle propose des raccourcis rapides (`1er`, `25`, `27`, `28`) avec aperçu dynamique, la suppression est isolée dans une **Zone de danger**, le **Calculateur 50/50 & Prorata** est regroupé dans l'onglet **Membres (N)** et l'onglet **Données** sépare clairement *Rapports & Exports* et *Sauvegarde & Restauration*.
   * **Tiroir « Profil » réorganisé en 3 onglets :** touchez votre avatar pour retrouver un bandeau d'identité (prénom, e-mail, version) suivi de 3 onglets clairs — **Profil** (mode discret, avatar, prénom, déconnexion), **Préférences** (thème, langue `FR`/`EN`, onglet par défaut, notifications et rappels) et **Sécurité** (mot de passe, clé de récupération, Face ID / Empreinte et *Zone de danger*).
@@ -366,7 +402,7 @@ Tous les montants sont arrondis au centime près (`2` décimales) afin d'éviter
 
 * **Pastilles intelligentes sur la `BottomNav` (0 appel réseau) :**
   * Onglet **Enveloppes** : pastille **rouge** si au moins une enveloppe variable est dépassée (`dépensé > alloué`), sinon pastille **ambre** si au moins une enveloppe atteint **`≥ 85 %`** de son plafond.
-  * Onglet **Dépenses** : pastille **ambre** si au moins une charge fixe non payée (`isPaid: false`) a une date d'échéance dans les **prochaines 48 heures** (ou déjà dépassée).
+  * Onglet **Fixes** : pastille **ambre** si au moins une charge fixe non payée (`isPaid: false`) a une date d'échéance dans les **prochaines 48 heures** (ou déjà dépassée).
 * **Détection d'anomalies :** compare chaque dépense à l'historique médian de son enveloppe pour signaler préventivement un montant inhabituellement élevé (alerte ignorable par transaction).
 * **Mode Hors-Ligne PWA (Lecture & Écriture) :**
   * **Lecture à froid :** le cache React Query est persisté dans IndexedDB (TTL **7 jours**) et purgé automatiquement à la déconnexion.

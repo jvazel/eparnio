@@ -32,7 +32,39 @@
 ### 1.3. Base de données, Orchestration & Environnement Local
 * **Orchestrateur racine (`Eparnio/package.json`) :** `concurrently` permettant de lancer simultanément le frontend et le backend via `npm run dev`, et de piloter les vérifications globales (`npm test`, `npm run test:coverage`, `npm run typecheck`, `npm run build`).
 * **MongoDB :** Conteneurisé localement via `docker-compose.yml` (ou connecté à un cluster **MongoDB Atlas** en production).
-* **Outils transverses :** TypeScript strict dans les deux dossiers, ESLint / Prettier.
+* **Outils transverses :** TypeScript strict dans les deux dossiers.
+
+```mermaid
+flowchart LR
+  subgraph Client["Frontend PWA / Android (React 18 + Capacitor)"]
+    UI["Interface Mobile-First"]
+    Cache["TanStack Query + IndexedDB"]
+    Queue["File Hors-Ligne (userId)"]
+    SW["Service Worker (Workbox + Push)"]
+  end
+
+  subgraph API["Backend REST (Node.js + Express)"]
+    MW["Helmet · CORS · Rate Limit · JWT HttpOnly · Zod"]
+    Svc["Services Métier (Base Zéro, Rollover, Patrimoine)"]
+    SSE["Temps Réel SSE (Budgets partagés)"]
+  end
+
+  subgraph Data["Stockage & Notifications"]
+    DB[("MongoDB 7 / Atlas")]
+    Push["Web Push VAPID"]
+  end
+
+  UI <--> Cache
+  UI --> Queue
+  Queue -- "REST + X-Idempotency-Key" --> MW
+  Cache <--> MW
+  MW --> Svc
+  Svc <--> DB
+  Svc --> SSE
+  SSE -- "Événements live" --> UI
+  Svc --> Push
+  Push --> SW
+```
 
 ---
 
@@ -45,7 +77,7 @@ Eparnio/
 ├── .gitignore                          # Exclusions Git (node_modules, .env, dist, coverage...)
 ├── AGENTS.md                           # Instructions globales et spécifications de référence du projet
 ├── README.md                           # Guide de démarrage rapide (Docker, npm run dev, tests)
-├── ROADMAP.md                          # Roadmap de développement étape par étape (Étapes 1 à 176)
+├── ROADMAP.md                          # Roadmap de développement étape par étape (Étapes 1 à 178)
 ├── SPECIFICATIONS_EPARNIO.md           # Cahier des charges fonctionnel, UX & Design System
 ├── ARCHITECTURE.md                     # Ce document d'architecture technique
 │
@@ -108,11 +140,11 @@ Eparnio/
     ├── AGENTS.md                       # Règles Mobile-First, Design System et tests frontend
     ├── package.json
     ├── tsconfig.json
-    ├── vite.config.ts                  # Proxy /api -> backend + vite-plugin-pwa (cache fonts Google Fonts) + Vitest
+    ├── vite.config.ts                  # Proxy /api -> backend + vite-plugin-pwa (précaching woff2 auto-hébergées) + Vitest
     ├── vitest.config.ts                # Config Vitest & seuils de couverture v8 frontend
     ├── tailwind.config.js              # Design tokens Eparnio (couleurs eparnio-*, polices sans/display, ombres)
     ├── postcss.config.js               # Configuration PostCSS / Tailwind CSS
-    ├── index.html                      # Balises viewport-fit=cover, theme-color clair/sombre, Google Fonts & meta PWA
+    ├── index.html                      # Balises viewport-fit=cover, theme-color clair/sombre (#020617) & meta PWA (polices @fontsource)
     ├── .env.example                    # VITE_API_URL, VITE_PORT, VITE_API_PROXY_TARGET
     ├── public/
     │   └── manifest.webmanifest        # Métadonnées d'installation PWA (nom Eparnio, thème)
@@ -137,7 +169,7 @@ Eparnio/
         │   │   └── NumericKeypad.tsx   # Pavé numérique ergonomique au pouce
         │   └── layout/                 # Squelette Mobile-First
         │       ├── MobileShell.tsx     # Conteneur centré mobile (max-w-md sur desktop)
-        │       ├── TopHeader.tsx       # Avatar violet + "Bonjour Prénom" + bouton portefeuille (BudgetSwitcher)
+        │       ├── TopHeader.tsx       # Avatar violet + "Bonjour Prénom" + bouton calques (BudgetSwitcher)
         │       ├── PeriodSelector.tsx  # Pilule blanche < Mois Année > + titre ⓘ Section
         │       ├── BudgetSwitcher.tsx  # Overlay BudgetSwitcherOverlay + cartes Espace Budget
         │       ├── BottomNav.tsx       # 4 onglets symétriques (Budget, Enveloppes, Fixes, Epargne) + bouton `+` centré
@@ -220,7 +252,28 @@ Eparnio/
 
 ## 3. Contrat d'API REST Principal (Frontend ↔ Backend)
 
-Toutes les routes (hors authentification publique et santé) sont montées sous `/api` et protégées par le middleware JWT (`Authorization: Bearer <token>`), avec vérification systématique que l'utilisateur appartient au `budgetId` demandé.
+Toutes les routes (hors authentification publique et santé) sont montées sous `/api` et protégées par le middleware JWT (cookies `HttpOnly` `access`/`refresh`, avec repli `Authorization: Bearer <token>` pour les clients natifs/API), avec vérification systématique que l'utilisateur appartient au `budgetId` demandé.
+
+```mermaid
+sequenceDiagram
+  actor U as Utilisateur (Hors-ligne)
+  participant Q as File Hors-Ligne (IndexedDB)
+  participant API as API Express
+  participant DB as MongoDB
+
+  U->>Q: Saisit une dépense (sans réseau)
+  Q-->>U: Mise à jour optimiste + badge en attente
+  Note over Q,API: Retour du réseau
+  Q->>API: POST /api/periods/:id/transactions (X-Idempotency-Key)
+  API->>DB: Vérifie idempotence & enregistre
+  alt Succès (201)
+    API-->>Q: 201 Created
+    Q-->>U: Purge de l'action + invalidation cache
+  else Conflit métier (409 / 423 période clôturée)
+    API-->>Q: 409 / 423
+    Q-->>U: Isole l'action en conflit (sans bloquer la suite)
+  end
+```
 
 ### 3.1. Authentification (`/api/auth`)
 | Méthode | Endpoint | Description |

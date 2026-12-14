@@ -11,6 +11,7 @@ import {
   type CalendarPillar,
 } from '../../services/calendar.service';
 import { updateEnvelope } from '../../services/envelope.service';
+import { triggerHaptic } from '../../utils/haptics';
 import { CalendarDaySheet } from './CalendarDaySheet';
 import { CalendarGrid } from './CalendarGrid';
 import { CashFlowProjectionChart } from './CashFlowProjectionChart';
@@ -107,9 +108,10 @@ export function BudgetCalendarView({
             <button
               key={m.userId}
               type="button"
-              onClick={() =>
-                setActiveMemberFilter((prev) => (prev === m.userId ? 'all' : m.userId))
-              }
+              onClick={() => {
+                triggerHaptic('light');
+                setActiveMemberFilter((prev) => (prev === m.userId ? 'all' : m.userId));
+              }}
               className={`px-2.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap flex items-center gap-1 transition-colors ${
                 activeMemberFilter === m.userId
                   ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-900'
@@ -146,7 +148,10 @@ export function BudgetCalendarView({
         {calendar.days.some((d) => d.isToday) && (
           <button
             type="button"
-            onClick={() => setSelectedDateKey(calendar.todayKey)}
+            onClick={() => {
+              triggerHaptic('light');
+              setSelectedDateKey(calendar.todayKey);
+            }}
             className="px-3 py-1.5 rounded-xl bg-blue-50 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400 text-xs font-semibold"
           >
             {t('calendarToday')}

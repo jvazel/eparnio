@@ -6,6 +6,7 @@ import { Card } from '../../components/ui/Card';
 import { DonutSummaryCard, type DonutSegmentItem } from '../../components/ui/DonutChart';
 import { EmptyStateIllustration } from '../../components/ui/EmptyStateIllustration';
 import { useTranslation } from '../../i18n';
+import { triggerHaptic } from '../../utils/haptics';
 import { fetchBudgetNetWorth } from '../../services/netWorth.service';
 import type {
   BudgetMember,
@@ -167,7 +168,14 @@ export function SavingsGoalsList({
                 {t('emptySubtitle')}
               </p>
               <div className="mt-4">
-                <Button type="button" variant="primary" onClick={onAddGoal}>
+                <Button
+                  type="button"
+                  variant="primary"
+                  onClick={() => {
+                    triggerHaptic('light');
+                    onAddGoal();
+                  }}
+                >
                   <Plus className="h-4 w-4" aria-hidden="true" />
                   {t('createFirstCta')}
                 </Button>

@@ -343,6 +343,38 @@ dialog.eparnio-sheet[open]::backdrop {
   animation: eparnio-splash-badge-pulse 2.2s ease-in-out infinite;
 }
 
+/* Micro-célébration Zéro Parfait (Étape 177) */
+@keyframes eparnio-shimmer {
+  0% {
+    transform: translateX(-120%) skewX(-18deg);
+  }
+  100% {
+    transform: translateX(220%) skewX(-18deg);
+  }
+}
+
+@keyframes eparnio-confetti-pop {
+  0% {
+    opacity: 0;
+    transform: translate(0, 0) scale(0.4);
+  }
+  25% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--confetti-x, 0px), var(--confetti-y, -18px)) scale(1);
+  }
+}
+
+.animate-eparnio-shimmer {
+  animation: eparnio-shimmer 1.15s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.animate-eparnio-confetti {
+  animation: eparnio-confetti-pop 950ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto !important;
@@ -355,7 +387,9 @@ dialog.eparnio-sheet[open]::backdrop {
   .animate-eparnio-overlay-in,
   .animate-eparnio-celebrate,
   .animate-eparnio-splash-bar,
-  .animate-eparnio-splash-badge {
+  .animate-eparnio-splash-badge,
+  .animate-eparnio-shimmer,
+  .animate-eparnio-confetti {
     animation: none;
   }
 

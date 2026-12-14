@@ -12,6 +12,7 @@ import type { ReactNode } from 'react';
 import { BottomSheet } from '../../components/ui/BottomSheet';
 import { useTranslation } from '../../i18n';
 import type { BudgetViewMode } from '../../types/budget.types';
+import { triggerHaptic } from '../../utils/haptics';
 
 export interface BudgetToolsSheetProps {
   isOpen: boolean;
@@ -50,7 +51,10 @@ function ToolRow({ icon, iconClassName, title, description, badge, onClick }: To
   return (
     <button
       type="button"
-      onClick={onClick}
+      onClick={() => {
+        triggerHaptic('light');
+        onClick();
+      }}
       className="flex min-h-[52px] w-full items-center gap-3 rounded-2xl border border-slate-100 bg-slate-50/70 px-3 py-2.5 text-left transition-colors hover:border-violet-200 hover:bg-violet-50/50 active:scale-[0.99] dark:border-slate-800 dark:bg-slate-800/60 dark:hover:border-violet-700 dark:hover:bg-violet-950/30"
     >
       <span
@@ -158,7 +162,10 @@ export function BudgetToolsSheet({
                     disabled={isSwitchingViewMode}
                     aria-pressed={isEssential}
                     onClick={() => {
-                      if (!isEssential) void onSwitchViewMode('essential');
+                      if (!isEssential) {
+                        triggerHaptic('light');
+                        void onSwitchViewMode('essential');
+                      }
                     }}
                     className={`inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold transition-all disabled:opacity-60 ${
                       isEssential
@@ -174,7 +181,10 @@ export function BudgetToolsSheet({
                     disabled={isSwitchingViewMode}
                     aria-pressed={!isEssential}
                     onClick={() => {
-                      if (isEssential) void onSwitchViewMode('advanced');
+                      if (isEssential) {
+                        triggerHaptic('light');
+                        void onSwitchViewMode('advanced');
+                      }
                     }}
                     className={`inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold transition-all disabled:opacity-60 ${
                       !isEssential

@@ -1,6 +1,7 @@
 import { SlidersHorizontal } from 'lucide-react';
 import { useTranslation } from '../../i18n';
 import type { BudgetSubViewId } from '../../types/budget.types';
+import { triggerHaptic } from '../../utils/haptics';
 
 export interface BudgetSubViewSwitcherProps {
   visibleSubViews: BudgetSubViewId[];
@@ -38,7 +39,10 @@ export function BudgetSubViewSwitcher({
             type="button"
             role="tab"
             aria-selected={activeSubView === view}
-            onClick={() => onChangeSubView(view)}
+            onClick={() => {
+              if (activeSubView !== view) triggerHaptic('light');
+              onChangeSubView(view);
+            }}
             className={`flex-1 rounded-xl py-2 text-xs font-semibold transition-all ${
               activeSubView === view
                 ? 'bg-white text-slate-900 shadow-sm dark:bg-slate-700 dark:text-slate-100'
@@ -52,7 +56,10 @@ export function BudgetSubViewSwitcher({
 
       <button
         type="button"
-        onClick={onOpenTools}
+        onClick={() => {
+          triggerHaptic('light');
+          onOpenTools();
+        }}
         aria-label={tTools('budgetToolsBtn')}
         title={tTools('budgetToolsBtn')}
         className="relative inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border border-slate-200/80 bg-white text-slate-700 shadow-sm transition-colors hover:border-violet-300 hover:text-violet-700 active:scale-95 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:border-violet-500 dark:hover:text-violet-300"

@@ -27,6 +27,7 @@ import type {
 } from '../../types/budget.types';
 import { computeActiveAccountBalance } from '../../utils/activeBalance';
 import { formatCurrency, formatFullDate } from '../../utils/format';
+import { triggerHaptic } from '../../utils/haptics';
 import { ExportActionsCard } from '../budget/ExportActionsCard';
 import { ZeroBasedBanner, type ZeroBasedQuickActions } from '../budget/ZeroBasedBanner';
 import { AllocationDonutCard } from './AllocationDonut';
@@ -597,7 +598,10 @@ export function MonthlyInsights({
                         type="button"
                         role="tab"
                         aria-selected={isActive}
-                        onClick={() => setActiveSection(sectionId)}
+                        onClick={() => {
+                          if (!isActive) triggerHaptic('light');
+                          setActiveSection(sectionId);
+                        }}
                         className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold transition-all ${
                           isActive
                             ? 'bg-[#7C3AED] text-white shadow-sm'

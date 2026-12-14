@@ -104,8 +104,7 @@ const transactionSchema = new Schema<ITransaction>(
       default: []
     },
     splitGroupId: {
-      type: String,
-      index: true
+      type: String
     },
     isAnomalyDismissed: {
       type: Boolean,
@@ -140,6 +139,7 @@ transactionSchema.index({ budgetPeriodId: 1, date: -1 });
 transactionSchema.index({ envelopeId: 1, date: -1 });
 transactionSchema.index({ budgetId: 1, date: -1 });
 transactionSchema.index({ budgetId: 1, tags: 1 });
+transactionSchema.index({ splitGroupId: 1 }, { sparse: true });
 transactionSchema.index(
   { budgetId: 1, reimbursementStatus: 1 },
   { partialFilterExpression: { reimbursementStatus: { $in: ['expected', 'partial', 'reimbursed'] } } }

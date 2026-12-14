@@ -5,6 +5,7 @@ import { Button } from '../../components/ui/Button';
 import { markGestureHintSeen, useGestureHint } from '../../hooks/useGestureHint';
 import { useTouchDragReorder } from '../../hooks/useTouchDragReorder';
 import { useTranslation } from '../../i18n';
+import { triggerHaptic } from '../../utils/haptics';
 import type {
   BudgetViewMode,
   DashboardLayout,
@@ -191,7 +192,15 @@ export function BudgetDashboardConfigSheet({
       size="full"
       footer={
         <div className="flex flex-col gap-2">
-          <Button type="button" fullWidth onClick={handleSave} disabled={isSaving}>
+          <Button
+            type="button"
+            fullWidth
+            onClick={() => {
+              triggerHaptic('success');
+              void handleSave();
+            }}
+            disabled={isSaving}
+          >
             <SlidersHorizontal className="h-4 w-4" aria-hidden="true" />
             {isSaving ? tCommon('saving') : t('saveLayout')}
           </Button>
@@ -199,7 +208,10 @@ export function BudgetDashboardConfigSheet({
             type="button"
             variant="secondary"
             fullWidth
-            onClick={handleReset}
+            onClick={() => {
+              triggerHaptic('medium');
+              void handleReset();
+            }}
             disabled={isSaving}
           >
             <RotateCcw className="h-4 w-4" aria-hidden="true" />
@@ -222,7 +234,10 @@ export function BudgetDashboardConfigSheet({
                 <button
                   key={presetId}
                   type="button"
-                  onClick={() => applyPreset(presetId)}
+                  onClick={() => {
+                    triggerHaptic('light');
+                    applyPreset(presetId);
+                  }}
                   className="min-h-[44px] rounded-2xl border border-slate-200 bg-slate-50 px-2.5 py-2 text-center text-xs font-semibold text-slate-800 transition-colors hover:border-violet-400 hover:bg-violet-50 dark:border-slate-700 dark:bg-slate-800/80 dark:text-slate-100 dark:hover:border-violet-500 dark:hover:bg-violet-950/40"
                 >
                   {t(`presets.${presetId}`)}
@@ -245,7 +260,10 @@ export function BudgetDashboardConfigSheet({
                   type="button"
                   role="switch"
                   aria-checked={isVisible}
-                  onClick={() => toggleSubView(subView.id)}
+                  onClick={() => {
+                    triggerHaptic('light');
+                    toggleSubView(subView.id);
+                  }}
                   className={`flex min-h-[44px] items-center justify-between rounded-2xl border px-3 py-2 text-xs font-semibold transition-colors ${
                     isVisible
                       ? 'border-violet-300 bg-violet-50/80 text-violet-900 dark:border-violet-700 dark:bg-violet-950/40 dark:text-violet-100'
@@ -291,7 +309,10 @@ export function BudgetDashboardConfigSheet({
                   type="button"
                   role="tab"
                   aria-selected={isActive}
-                  onClick={() => setActiveSectionTab(sectionId)}
+                  onClick={() => {
+                    if (!isActive) triggerHaptic('light');
+                    setActiveSectionTab(sectionId);
+                  }}
                   className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-semibold transition-colors ${
                     isActive
                       ? 'bg-[#7C3AED] text-white shadow-sm'
@@ -359,7 +380,10 @@ export function BudgetDashboardConfigSheet({
                     role="switch"
                     aria-checked={isEnabled}
                     aria-label={`${isEnabled ? 'Masquer' : 'Afficher'} ${def.label}`}
-                    onClick={() => toggleWidget(widgetId)}
+                    onClick={() => {
+                      triggerHaptic('light');
+                      toggleWidget(widgetId);
+                    }}
                     className="flex min-h-[44px] min-w-0 flex-1 items-center gap-2.5 text-left"
                   >
                     <span
@@ -387,7 +411,10 @@ export function BudgetDashboardConfigSheet({
                   <div className="flex shrink-0 items-center gap-1">
                     <button
                       type="button"
-                      onClick={() => moveWidget(widgetId, 'up')}
+                      onClick={() => {
+                        triggerHaptic('light');
+                        moveWidget(widgetId, 'up');
+                      }}
                       disabled={index === 0}
                       aria-label={`Monter ${def.label}`}
                       className="flex h-11 w-11 items-center justify-center rounded-xl border border-slate-200 text-slate-600 transition-colors hover:bg-slate-100 disabled:opacity-30 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-700"
@@ -396,7 +423,10 @@ export function BudgetDashboardConfigSheet({
                     </button>
                     <button
                       type="button"
-                      onClick={() => moveWidget(widgetId, 'down')}
+                      onClick={() => {
+                        triggerHaptic('light');
+                        moveWidget(widgetId, 'down');
+                      }}
                       disabled={index === sectionWidgets.length - 1}
                       aria-label={`Descendre ${def.label}`}
                       className="flex h-11 w-11 items-center justify-center rounded-xl border border-slate-200 text-slate-600 transition-colors hover:bg-slate-100 disabled:opacity-30 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-700"

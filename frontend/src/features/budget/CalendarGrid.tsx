@@ -1,5 +1,6 @@
 import { translate } from '../../i18n';
 import type { CalendarDay, CalendarEvent, CalendarPillar } from '../../services/calendar.service';
+import { triggerHaptic } from '../../utils/haptics';
 
 interface CalendarGridProps {
   days: CalendarDay[];
@@ -97,7 +98,10 @@ export function CalendarGrid({
             <button
               key={day.dateKey}
               type="button"
-              onClick={() => onSelectDay(day)}
+              onClick={() => {
+                triggerHaptic('light');
+                onSelectDay(day);
+              }}
               aria-label={`Jour ${day.dateKey}`}
               className={`min-h-[56px] rounded-xl p-1 flex flex-col items-center justify-between transition-colors ${
                 isSelected

@@ -1,9 +1,10 @@
 import { useQuery } from '@tanstack/react-query';
 import { AlertTriangle, CalendarClock, Check, Pin, RotateCcw, Sparkles, Zap } from 'lucide-react';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type CSSProperties } from 'react';
 import { BottomSheet } from '../../components/ui/BottomSheet';
 import { Button } from '../../components/ui/Button';
 import { Card } from '../../components/ui/Card';
+import { usePerfectZeroCelebration } from '../../hooks/usePerfectZeroCelebration';
 import { getLanguage, useTranslation } from '../../i18n';
 import { fetchCashFlowForecast, formatDateKeyDDMMYYYY } from '../../services/calendar.service';
 import type { EnvelopeItem, PeriodAnalytics, QuickTemplateItem } from '../../types/budget.types';
@@ -29,8 +30,20 @@ export interface BudgetTodayViewProps {
   onOpenQuickAdd?: () => void;
   onGoToSynthese?: () => void;
   budgetId?: string;
+  periodId?: string;
+  plannedIncome?: number;
+  isPeriodClosed?: boolean;
   onGoToCalendar?: () => void;
 }
+
+const PERFECT_ZERO_CONFETTI = [
+  { x: '-18px', y: '-16px', color: '#34D399', delay: '0ms' },
+  { x: '0px', y: '-22px', color: '#FDE047', delay: '40ms' },
+  { x: '18px', y: '-16px', color: '#C4B5FD', delay: '80ms' },
+  { x: '-22px', y: '8px', color: '#60A5FA', delay: '60ms' },
+  { x: '22px', y: '8px', color: '#6EE7B7', delay: '100ms' },
+  { x: '6px', y: '18px', color: '#FBBF24', delay: '120ms' }
+] as const;
 
 export function BudgetTodayView({
   dailyBudget,
@@ -46,12 +59,22 @@ export function BudgetTodayView({
   onUndoInstantQuickAdd,
   onGoToSynthese,
   budgetId,
+  periodId,
+  plannedIncome = 0,
+  isPeriodClosed = false,
   onGoToCalendar
 }: BudgetTodayViewProps) {
   const { t } = useTranslation('budget');
   const { t: tCommon } = useTranslation('common');
   const { t: tTools } = useTranslation('budgetToolsDomain');
   const isEn = getLanguage() === 'en';
+  const { isCelebrating: isPerfectZeroCelebrating, showConfetti: showPerfectZeroConfetti } =
+    usePerfectZeroCelebration({
+      periodId,
+      remainingToAllocate,
+      plannedIncome,
+      isPeriodClosed
+    });
 
   const { data: forecast3m } = useQuery({
     queryKey: ['cashflow-forecast', budgetId, 3, 'all', undefined],
@@ -205,7 +228,10 @@ export function BudgetTodayView({
             {onGoToCalendar && (
               <button
                 type="button"
-                onClick={onGoToCalendar}
+                onClick={() => {
+                  triggerHaptic('light');
+                  onGoToCalendar();
+                }}
                 className="shrink-0 rounded-xl bg-red-600 px-2.5 py-1.5 text-[11px] font-bold text-white transition-colors hover:bg-red-700"
               >
                 {tTools('todayForecastViewCurveBtn')}
@@ -265,7 +291,10 @@ export function BudgetTodayView({
             {onGoToCalendar && (
               <button
                 type="button"
-                onClick={onGoToCalendar}
+                onClick={() => {
+                  triggerHaptic('light');
+                  onGoToCalendar();
+                }}
                 className="shrink-0 rounded-xl bg-amber-600 px-2.5 py-1.5 text-[11px] font-bold text-white transition-colors hover:bg-amber-700"
               >
                 {tTools('todayForecastViewCurveBtn')}
@@ -294,13 +323,50 @@ export function BudgetTodayView({
             </div>
             <button
               type="button"
-              onClick={onGoToSynthese}
-              className={`min-h-[36px] shrink-0 rounded-full px-3 py-1.5 text-[11px] font-bold transition-colors ${
+              onClick={() => {
+                triggerHaptic('light');
+                onGoToSynthese?.();
+              }}
+              data-perfect-zero-celebrating={isPerfectZeroCelebrating ? 'true' : undefined}
+              className={`relative min-h-[36px] shrink-0 rounded-full px-3 py-1.5 text-[11px] font-bold transition-colors ${
                 isBalanced
-                  ? 'bg-emerald-400/25 text-emerald-100 hover:bg-emerald-400/35'
+                  ? `bg-emerald-400/25 text-emerald-100 hover:bg-emerald-400/35 ${
+                      isPerfectZeroCelebrating
+                        ? 'animate-eparnio-celebrate ring-2 ring-emerald-200/80'
+                        : ''
+                    }`
                   : 'bg-amber-400/25 text-amber-100 hover:bg-amber-400/35'
               }`}
             >
+              {isPerfectZeroCelebrating ? (
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-0 overflow-hidden rounded-full"
+                >
+                  <span className="animate-eparnio-shimmer absolute inset-y-0 left-0 w-1/2 bg-gradient-to-r from-transparent via-white/45 to-transparent" />
+                </span>
+              ) : null}
+              {showPerfectZeroConfetti ? (
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute left-1/2 top-1/2"
+                >
+                  {PERFECT_ZERO_CONFETTI.map((dot, idx) => (
+                    <span
+                      key={idx}
+                      className="animate-eparnio-confetti absolute h-1.5 w-1.5 rounded-full"
+                      style={
+                        {
+                          backgroundColor: dot.color,
+                          animationDelay: dot.delay,
+                          '--confetti-x': dot.x,
+                          '--confetti-y': dot.y
+                        } as CSSProperties
+                      }
+                    />
+                  ))}
+                </span>
+              ) : null}
               {isBalanced ? (
                 <span className="inline-flex items-center gap-1">
                   <Sparkles className="h-3 w-3" aria-hidden="true" />
@@ -328,7 +394,10 @@ export function BudgetTodayView({
             {instantToast.transactionId && onUndoInstantQuickAdd && (
               <button
                 type="button"
-                onClick={() => void handleUndoInstant()}
+                onClick={() => {
+                  triggerHaptic('light');
+                  void handleUndoInstant();
+                }}
                 className="inline-flex shrink-0 items-center gap-1 rounded-full bg-emerald-600 px-2.5 py-1 text-[11px] font-bold text-white hover:bg-emerald-700"
               >
                 <RotateCcw className="h-3 w-3" aria-hidden="true" />
@@ -374,7 +443,10 @@ export function BudgetTodayView({
             {onSavePinnedEnvelopes && variableEnvelopes.length > 0 ? (
               <button
                 type="button"
-                onClick={openPinSheet}
+                onClick={() => {
+                  triggerHaptic('light');
+                  openPinSheet();
+                }}
                 aria-label={t('today.pinSheetTitle')}
                 className="inline-flex min-h-[36px] items-center gap-1 rounded-xl px-2 py-1 text-xs font-semibold text-violet-600 hover:bg-violet-50 dark:text-violet-300 dark:hover:bg-violet-950/40"
               >
@@ -401,7 +473,10 @@ export function BudgetTodayView({
                   <button
                     key={env.id}
                     type="button"
-                    onClick={() => onSelectEnvelopeForExpense?.(env)}
+                    onClick={() => {
+                      triggerHaptic('light');
+                      onSelectEnvelopeForExpense?.(env);
+                    }}
                     className="flex min-h-[52px] w-full items-center gap-3 rounded-2xl border border-slate-100 bg-slate-50/70 px-3 py-2 text-left transition-colors hover:border-violet-200 hover:bg-violet-50/40 dark:border-slate-800 dark:bg-slate-800/60 dark:hover:border-violet-700"
                   >
                     <span
@@ -464,7 +539,10 @@ export function BudgetTodayView({
                   key={env.id}
                   type="button"
                   disabled={isDisabled}
-                  onClick={() => toggleDraftPin(env.name)}
+                  onClick={() => {
+                    triggerHaptic('light');
+                    toggleDraftPin(env.name);
+                  }}
                   className={`flex min-h-[44px] w-full items-center justify-between rounded-2xl border px-3 py-2 text-left text-xs font-semibold transition-colors disabled:opacity-40 ${
                     isPinned
                       ? 'border-violet-400 bg-violet-50 text-violet-900 dark:border-violet-600 dark:bg-violet-950/40 dark:text-violet-100'
@@ -485,7 +563,15 @@ export function BudgetTodayView({
               );
             })}
           </div>
-          <Button type="button" fullWidth onClick={handleSavePins} disabled={isSavingPins}>
+          <Button
+            type="button"
+            fullWidth
+            onClick={() => {
+              triggerHaptic('success');
+              void handleSavePins();
+            }}
+            disabled={isSavingPins}
+          >
             {isSavingPins ? tCommon('saving') : t('today.saveSelection')}
           </Button>
         </div>

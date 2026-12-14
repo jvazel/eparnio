@@ -3844,3 +3844,33 @@
   * Passer `BottomNav` en `bg-white/85 dark:bg-slate-900/85 backdrop-blur-md`.
 - [x] **3. État vide illustré & actionnable (`TransactionHistory.tsx`, `EnvelopeDetailPage.tsx`) :**
   * Intégrer `<EmptyStateIllustration variant="envelopes" />` et un bouton CTA direct **« + Ajouter une dépense »** dans `TransactionHistory` lorsqu'une enveloppe ne contient encore aucune transaction.
+
+---
+
+## Étape 177 : Micro-célébration du « Zéro Parfait » *(Budget Base Zéro · 100 % Frontend)*
+
+> **Objectif :** Valoriser le moment clé du Budget Base Zéro — lorsque `Restant à répartir` atteint exactement `0,00 €` pour la première fois du mois — via une micro-célébration tactile et visuelle douce, non intrusive et respectueuse de `prefers-reduced-motion`.
+
+- [x] **1. Détection unique par période (`usePerfectZeroCelebration.ts`) :**
+  * Détecter le passage à `remainingToAllocate === 0` (avec `plannedIncome > 0` et période non clôturée) une seule fois par `periodId` (mémorisation légère en `localStorage`, sans spam au rechargement).
+  * Déclencher `triggerHaptic('success')` au moment exact où l'équilibre est atteint.
+- [x] **2. Rendu visuel doux & accessible (`BudgetTodayView.tsx`, `ZeroBasedBanner.tsx`, `index.css`) :**
+  * Ajouter un léger effet d'éclat / *shimmer* temporaire sur la pastille **« Équilibré »** (et sur le bandeau Base Zéro lorsqu'il passe à `0,00 €`).
+  * Ajouter un micro-confettis discret (CSS/SVG léger, sans dépendance lourde) automatiquement désactivé lorsque `prefers-reduced-motion: reduce` est actif.
+- [x] **3. Tests & Validation (`perfectZeroCelebration.test.tsx`, `typecheck`, `test`, `build`) :**
+  * Vérifier le déclenchement unique par période, l'appel à `triggerHaptic('success')`, le non-déclenchement si `plannedIncome === 0` et le respect de `prefers-reduced-motion`.
+
+---
+
+## Étape 178 : Paliers intermédiaires d'épargne *(25 % · 50 % · 75 % · 100 % Frontend)*
+
+> **Objectif :** Maintenir la motivation sur les objectifs d'épargne longs (fonds d'urgence, vacances, apport) en déclenchant un court message d'encouragement bienveillant et un retour haptique `success` lors du franchissement des paliers `25 %`, `50 %` (*« À mi-chemin ! »*) et `75 %`, en complément de la célébration à `100 %` existante.
+
+- [x] **1. Détection unique par palier (`useSavingsMilestone.ts`) :**
+  * Calculer le palier intermédiaire atteint (`25`, `50`, `75` — hors `100 %` déjà célébré) sur un objectif (`targetAmount > 0`).
+  * Déclencher `triggerHaptic('success')` uniquement lors d'une progression réelle franchissant un nouveau palier, avec mémorisation par `goalId` en `localStorage` pour éviter tout déclenchement intempestif au chargement initial.
+- [x] **2. Micro-bandeau d'encouragement dans `SavingsGoalCard.tsx` (FR/EN, `prefers-reduced-motion`) :**
+  * Afficher un court badge/message d'encouragement temporaire (auto-masqué après quelques secondes) : `25 %` (*« Beau démarrage · 25 % atteints »*), `50 %` (*« À mi-chemin ! 50 % atteints »*), `75 %` (*« Dernière ligne droite · 75 % atteints »*).
+  * Animation douce respectant `prefers-reduced-motion: reduce`, modes clair et sombre.
+- [x] **3. Tests & Validation (`useSavingsMilestone.test.tsx`, `typecheck`, `test`, `build`) :**
+  * Vérifier le déclenchement au franchissement de `25 %`, `50 %` et `75 %`, l'absence de re-déclenchement au rechargement, la non-interférence avec `100 %` et l'appel à `triggerHaptic('success')`.
