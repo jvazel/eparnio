@@ -13,7 +13,7 @@ function buildAccount(): AssetAccountDTO {
     id: 'asset-1',
     budgetId: 'budget-1',
     name: 'Livret A',
-    category: 'savings',
+    category: 'cash',
     icon: '🏦',
     color: '#10B981',
     currentBalance: 2450,
