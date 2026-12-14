@@ -8,6 +8,8 @@ import type {
 } from '../types/budget.types';
 import type { QuickAddPrefill } from '../utils/quickAddDeepLink';
 
+export type QuickAddCaptureMode = 'voice' | 'scan';
+
 export interface EnvelopeEditorState {
   isOpen: boolean;
   pillar: 'income' | 'fixed_charge' | 'variable_envelope';
@@ -50,6 +52,7 @@ export function useAppModals() {
   const [isWrappedOpen, setIsWrappedOpen] = useState(false);
   const [isQuickAddExpenseOpen, setIsQuickAddExpenseOpen] = useState(false);
   const [quickAddPrefill, setQuickAddPrefill] = useState<QuickAddPrefill | null>(null);
+  const [quickAddCaptureMode, setQuickAddCaptureMode] = useState<QuickAddCaptureMode | null>(null);
   const [editorState, setEditorState] = useState<EnvelopeEditorState>({
     isOpen: false,
     pillar: 'fixed_charge',
@@ -96,6 +99,7 @@ export function useAppModals() {
     setIsWrappedOpen(false);
     setIsQuickAddExpenseOpen(false);
     setQuickAddPrefill(null);
+    setQuickAddCaptureMode(null);
     setEditorState((prev) => ({ ...prev, isOpen: false, item: null }));
     setIsSearchOpen(false);
     setSelectedTag(null);
@@ -123,6 +127,8 @@ export function useAppModals() {
     setIsQuickAddExpenseOpen,
     quickAddPrefill,
     setQuickAddPrefill,
+    quickAddCaptureMode,
+    setQuickAddCaptureMode,
     editorState,
     setEditorState,
     isSearchOpen,

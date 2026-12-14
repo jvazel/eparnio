@@ -31,6 +31,7 @@ export interface GlobalSearchModalProps {
   quickActions?: QuickPaletteAction[];
   onClose: () => void;
   onSelectResult: (item: GlobalSearchItem) => void;
+  onDuplicateResult?: (item: GlobalSearchItem) => void;
 }
 
 export function GlobalSearchModal({
@@ -40,7 +41,8 @@ export function GlobalSearchModal({
   members = [],
   quickActions = [],
   onClose,
-  onSelectResult
+  onSelectResult,
+  onDuplicateResult
 }: GlobalSearchModalProps) {
   const { t, language } = useTranslation('budgetToolsDomain');
   const isEn = language === 'en';
@@ -842,6 +844,14 @@ export function GlobalSearchModal({
                 isSharedBudget={isSharedBudget}
                 memberMap={memberMap}
                 onSelectItem={handleSelectItem}
+                onDuplicateItem={
+                  onDuplicateResult
+                    ? (item) => {
+                        onDuplicateResult(item);
+                        onClose();
+                      }
+                    : undefined
+                }
               />
             </>
           )}

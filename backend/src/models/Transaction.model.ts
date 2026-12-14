@@ -140,7 +140,10 @@ transactionSchema.index({ budgetPeriodId: 1, date: -1 });
 transactionSchema.index({ envelopeId: 1, date: -1 });
 transactionSchema.index({ budgetId: 1, date: -1 });
 transactionSchema.index({ budgetId: 1, tags: 1 });
-transactionSchema.index({ budgetId: 1, reimbursementStatus: 1 }, { sparse: true });
+transactionSchema.index(
+  { budgetId: 1, reimbursementStatus: 1 },
+  { partialFilterExpression: { reimbursementStatus: { $in: ['expected', 'partial', 'reimbursed'] } } }
+);
 
 /**
  * Sérialise une transaction Mongoose pour la réponse JSON de l'API.

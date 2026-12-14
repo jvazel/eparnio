@@ -1,4 +1,4 @@
-import { Eye, Fingerprint, EyeOff, KeyRound, Lock, Mail, ShieldCheck, Sparkles, User } from 'lucide-react';
+import { KeyRound, Mail, Sparkles } from 'lucide-react';
 import { type FormEvent, useEffect, useState } from 'react';
 import { Button } from '../../components/ui/Button';
 import { Card } from '../../components/ui/Card';
@@ -16,43 +16,18 @@ import {
 import { useAuthStore } from '../../store/useAuthStore';
 import { useBudgetStore } from '../../store/useBudgetStore';
 import { validateStrongPassword } from '../../utils/format';
-
-type AuthMode = 'login' | 'register' | 'reset-password';
-
-interface FieldErrors {
-  displayName?: string;
-  email?: string;
-  recoveryKey?: string;
-  password?: string;
-}
-
-const AVATAR_EMOJIS = [
-  '🧑', '👩', '👨', '🧔', '👩‍💻', '👨‍💻', '🦊', '🐱',
-  '🐶', '🐼', '🦁', '🦉', '🚀', '🌟', '💼', '🎯'
-];
-const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const REMEMBERED_EMAIL_STORAGE_KEY = 'eparnio_remembered_email';
-
-function readRememberedEmail(): string {
-  try {
-    return localStorage.getItem(REMEMBERED_EMAIL_STORAGE_KEY)?.trim() ?? '';
-  } catch {
-    return '';
-  }
-}
-
-function persistRememberedEmail(shouldRemember: boolean, value: string): void {
-  try {
-    const trimmed = value.trim();
-    if (shouldRemember && trimmed) {
-      localStorage.setItem(REMEMBERED_EMAIL_STORAGE_KEY, trimmed);
-    } else {
-      localStorage.removeItem(REMEMBERED_EMAIL_STORAGE_KEY);
-    }
-  } catch {
-    // Ignorer si localStorage est indisponible
-  }
-}
+import { AuthBiometricsButton, AuthRememberAndForgotRow } from './screen/AuthLoginExtras';
+import { AuthModeHeader } from './screen/AuthModeHeader';
+import { AuthPasswordField } from './screen/AuthPasswordField';
+import { AuthRegisterIdentityFields } from './screen/AuthRegisterIdentityFields';
+import { AuthResetRecoveryField } from './screen/AuthResetRecoveryField';
+import {
+  type AuthMode,
+  EMAIL_REGEX,
+  type FieldErrors,
+  persistRememberedEmail,
+  readRememberedEmail
+} from './screen/authScreen.utils';
 
 /**
  * Écran Mobile-First d'authentification (Connexion, Création de compte et Mise à jour du mot de passe).
@@ -260,10 +235,26 @@ export function AuthScreen() {
     }
   };
 
-  const emailInputId = mode === 'register' ? 'register-email' : mode === 'reset-password' ? 'reset-email' : 'login-email';
-  const passwordInputId = mode === 'login' ? 'current-password' : 'new-password';
-  const passwordInputName = mode === 'login' ? 'password' : 'new-password';
-  const passwordAutoComplete = mode === 'login' ? 'current-password' : 'new-password';
+  const handleBiometricsLogin = async () => {
+    if (!email.trim()) {
+      setFieldErrors({ email: t('authBiometricsEmailRequired') });
+      return;
+    }
+    setSubmitError(null);
+    setIsSubmitting(true);
+    try {
+      const response = await loginWithBiometrics(email.trim());
+      persistRememberedEmail(rememberMe, email);
+      setSession(response.token, response.user);
+    } catch (err) {
+      setSubmitError(getApiErrorMessage(err, t('authBiometricsErrorFallback')));
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const emailInputId =
+    mode === 'register' ? 'register-email' : mode === 'reset-password' ? 'reset-email' : 'login-email';
 
   return (
     <div className="mx-auto flex min-h-dvh w-full max-w-md flex-col justify-center bg-[#F6F7FB] px-4 py-8">
@@ -280,54 +271,7 @@ export function AuthScreen() {
       </div>
 
       <Card className="p-5">
-        {mode !== 'reset-password' ? (
-          <div
-            role="tablist"
-            aria-label={t('authTablistAriaLabel')}
-            className="mb-5 grid grid-cols-2 rounded-2xl bg-slate-100 p-1"
-          >
-            <button
-              type="button"
-              role="tab"
-              aria-selected={mode === 'login'}
-              onClick={() => switchMode('login')}
-              className={`min-h-11 rounded-xl text-sm font-semibold transition-colors ${
-                mode === 'login'
-                  ? 'bg-white text-violet-700 shadow-sm'
-                  : 'text-slate-600 hover:text-slate-900'
-              }`}
-            >
-              {t('authTabLogin')}
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={mode === 'register'}
-              onClick={() => switchMode('register')}
-              className={`min-h-11 rounded-xl text-sm font-semibold transition-colors ${
-                mode === 'register'
-                  ? 'bg-white text-violet-700 shadow-sm'
-                  : 'text-slate-600 hover:text-slate-900'
-              }`}
-            >
-              {t('authTabRegister')}
-            </button>
-          </div>
-        ) : (
-          <div className="mb-5 flex items-center justify-between gap-2">
-            <h2 className="flex items-center gap-2 text-lg font-bold text-slate-900 dark:text-slate-50">
-              <KeyRound className="h-5 w-5 text-violet-600" aria-hidden="true" />
-              {t('authResetPasswordHeading')}
-            </h2>
-            <button
-              type="button"
-              onClick={() => switchMode('login')}
-              className="min-h-11 px-2 text-sm font-semibold text-violet-600 hover:underline"
-            >
-              {t('authBackButton')}
-            </button>
-          </div>
-        )}
+        <AuthModeHeader mode={mode} onSwitchMode={switchMode} />
 
         {successMessage ? (
           <div
@@ -351,68 +295,17 @@ export function AuthScreen() {
 
         <form method="post" noValidate onSubmit={handleSubmit} className="space-y-4">
           {mode === 'register' ? (
-            <>
-              <div>
-                <p className="mb-2 text-sm font-medium text-slate-700">{t('authYourAvatar')}</p>
-                <div className="flex flex-wrap gap-2" role="radiogroup" aria-label={t('authAvatarAriaLabel')}>
-                  {AVATAR_EMOJIS.map((emoji) => (
-                    <button
-                      key={emoji}
-                      type="button"
-                      role="radio"
-                      aria-checked={avatarEmoji === emoji}
-                      aria-label={t('authAvatarEmojiAriaLabel', { emoji })}
-                      onClick={() => setAvatarEmoji(emoji)}
-                      className={`flex h-11 w-11 items-center justify-center rounded-full text-xl transition-transform ${
-                        avatarEmoji === emoji
-                          ? 'bg-[#8B3DFF] ring-2 ring-violet-600 ring-offset-2 scale-105'
-                          : 'bg-slate-100 hover:bg-slate-200'
-                      }`}
-                    >
-                      {emoji}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              <div>
-                <label
-                  htmlFor="display-name"
-                  className="mb-1.5 block text-sm font-semibold text-slate-700"
-                >
-                  {t('authDisplayNameLabel')}
-                </label>
-                <div className="relative">
-                  <User
-                    className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"
-                    aria-hidden="true"
-                  />
-                  <input
-                    id="display-name"
-                    name="name"
-                    type="text"
-                    autoComplete="name"
-                    required
-                    enterKeyHint="next"
-                    value={displayName}
-                    onChange={(e) => {
-                      setDisplayName(e.target.value);
-                      clearFieldError('displayName');
-                    }}
-                    onBlur={() => handleFieldBlur('displayName', displayName)}
-                    aria-invalid={Boolean(fieldErrors.displayName)}
-                    aria-describedby={fieldErrors.displayName ? 'display-name-error' : undefined}
-                    placeholder={t('authDisplayNamePlaceholder')}
-                    className="min-h-12 w-full rounded-2xl border border-slate-200 bg-slate-50 pl-10 pr-4 text-base text-slate-900 placeholder:text-slate-400 focus:border-violet-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-violet-200"
-                  />
-                </div>
-                {fieldErrors.displayName ? (
-                  <p id="display-name-error" className="mt-1 text-xs font-medium text-red-600">
-                    {fieldErrors.displayName}
-                  </p>
-                ) : null}
-              </div>
-            </>
+            <AuthRegisterIdentityFields
+              avatarEmoji={avatarEmoji}
+              displayName={displayName}
+              displayNameError={fieldErrors.displayName}
+              onAvatarChange={setAvatarEmoji}
+              onDisplayNameChange={(value) => {
+                setDisplayName(value);
+                clearFieldError('displayName');
+              }}
+              onDisplayNameBlur={() => handleFieldBlur('displayName', displayName)}
+            />
           ) : null}
 
           <div>
@@ -485,151 +378,44 @@ export function AuthScreen() {
           ) : null}
 
           {mode === 'reset-password' ? (
-            <div>
-              <label
-                htmlFor="reset-recovery-key"
-                className="mb-1.5 block text-sm font-semibold text-slate-700"
-              >
-                {t('authRecoveryKeyLabel')}
-              </label>
-              <div className="relative">
-                <ShieldCheck
-                  className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"
-                  aria-hidden="true"
-                />
-                <input
-                  id="reset-recovery-key"
-                  name="recoveryKey"
-                  type="text"
-                  autoComplete="off"
-                  required
-                  enterKeyHint="next"
-                  value={recoveryOrCurrent}
-                  onChange={(e) => {
-                    setRecoveryOrCurrent(e.target.value);
-                    clearFieldError('recoveryKey');
-                  }}
-                  onBlur={() => handleFieldBlur('recoveryKey', recoveryOrCurrent)}
-                  aria-invalid={Boolean(fieldErrors.recoveryKey)}
-                  aria-describedby={
-                    fieldErrors.recoveryKey ? 'recovery-key-error' : 'recovery-key-hint'
-                  }
-                  placeholder={t('authRecoveryKeyPlaceholder')}
-                  className="min-h-12 w-full rounded-2xl border border-slate-200 bg-slate-50 pl-10 pr-4 text-base text-slate-900 placeholder:text-slate-400 focus:border-violet-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-violet-200"
-                />
-              </div>
-              <p id="recovery-key-hint" className="mt-1 text-xs text-slate-500">
-                {t('authRecoveryKeyHint')}
-              </p>
-              <button
-                type="button"
-                disabled={isRequestingEmailCode || isSubmitting}
-                onClick={() => void handleRequestEmailCode()}
-                className="mt-1.5 inline-flex min-h-9 items-center text-xs font-semibold text-violet-600 hover:underline disabled:opacity-50"
-              >
-                {isRequestingEmailCode
-                  ? t('authSendingEmailCode')
-                  : t('authRequestEmailCode')}
-              </button>
-              {fieldErrors.recoveryKey ? (
-                <p id="recovery-key-error" className="mt-1 text-xs font-medium text-red-600">
-                  {fieldErrors.recoveryKey}
-                </p>
-              ) : null}
-            </div>
+            <AuthResetRecoveryField
+              value={recoveryOrCurrent}
+              error={fieldErrors.recoveryKey}
+              isSubmitting={isSubmitting}
+              isRequestingEmailCode={isRequestingEmailCode}
+              onChange={(value) => {
+                setRecoveryOrCurrent(value);
+                clearFieldError('recoveryKey');
+              }}
+              onBlur={() => handleFieldBlur('recoveryKey', recoveryOrCurrent)}
+              onRequestEmailCode={() => void handleRequestEmailCode()}
+            />
           ) : null}
 
-          <div>
-            <label
-              htmlFor={passwordInputId}
-              className="mb-1.5 block text-sm font-semibold text-slate-700"
-            >
-              {mode === 'reset-password' ? t('authNewPasswordLabel') : t('authPasswordLabel')}
-            </label>
-            <div className="relative">
-              <Lock
-                className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"
-                aria-hidden="true"
-              />
-              <input
-                id={passwordInputId}
-                name={passwordInputName}
-                type={showPassword ? 'text' : 'password'}
-                autoComplete={passwordAutoComplete}
-                minLength={mode === 'login' ? undefined : 8}
-                required
-                enterKeyHint="done"
-                value={password}
-                onChange={(e) => {
-                  setPassword(e.target.value);
-                  clearFieldError('password');
-                }}
-                onBlur={() => handleFieldBlur('password', password)}
-                aria-invalid={Boolean(fieldErrors.password)}
-                aria-describedby={
-                  fieldErrors.password
-                    ? 'password-error'
-                    : mode !== 'login'
-                      ? 'password-constraints'
-                      : undefined
-                }
-                placeholder="••••••••"
-                className="min-h-12 w-full rounded-2xl border border-slate-200 bg-slate-50 pl-10 pr-12 text-base text-slate-900 placeholder:text-slate-400 focus:border-violet-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-violet-200"
-              />
-              <button
-                type="button"
-                aria-pressed={showPassword}
-                aria-label={
-                  showPassword ? t('authHidePasswordAriaLabel') : t('authShowPasswordAriaLabel')
-                }
-                onClick={() => setShowPassword((prev) => !prev)}
-                className="absolute right-1 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-xl text-slate-500 hover:bg-slate-200/60"
-              >
-                {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-              </button>
-            </div>
-            {mode !== 'login' ? (
-              <p id="password-constraints" className="mt-1 text-xs text-slate-500">
-                {t('authPasswordConstraints')}
-              </p>
-            ) : null}
-            {fieldErrors.password ? (
-              <p id="password-error" className="mt-1 text-xs font-medium text-red-600">
-                {fieldErrors.password}
-              </p>
-            ) : null}
-          </div>
+          <AuthPasswordField
+            mode={mode}
+            password={password}
+            showPassword={showPassword}
+            error={fieldErrors.password}
+            onChange={(value) => {
+              setPassword(value);
+              clearFieldError('password');
+            }}
+            onBlur={() => handleFieldBlur('password', password)}
+            onToggleShowPassword={() => setShowPassword((prev) => !prev)}
+          />
 
           {mode === 'login' ? (
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <label
-                htmlFor="login-remember-me"
-                className="inline-flex min-h-11 cursor-pointer select-none items-center gap-2 text-xs font-medium text-slate-600 dark:text-slate-300"
-              >
-                <input
-                  id="login-remember-me"
-                  name="rememberMe"
-                  type="checkbox"
-                  checked={rememberMe}
-                  onChange={(e) => {
-                    const checked = e.target.checked;
-                    setRememberMe(checked);
-                    if (!checked) {
-                      persistRememberedEmail(false, '');
-                    }
-                  }}
-                  className="h-4 w-4 rounded border-slate-300 text-violet-600 accent-violet-600 focus:ring-2 focus:ring-violet-200"
-                />
-                <span>{t('authRememberMe')}</span>
-              </label>
-              <button
-                type="button"
-                onClick={() => switchMode('reset-password')}
-                className="min-h-11 px-1 text-xs font-semibold text-violet-600 hover:underline"
-              >
-                {t('authForgotPasswordLink')}
-              </button>
-            </div>
+            <AuthRememberAndForgotRow
+              rememberMe={rememberMe}
+              onRememberMeChange={(checked) => {
+                setRememberMe(checked);
+                if (!checked) {
+                  persistRememberedEmail(false, '');
+                }
+              }}
+              onForgotPassword={() => switchMode('reset-password')}
+            />
           ) : null}
 
           <Button type="submit" fullWidth disabled={isSubmitting}>
@@ -643,32 +429,10 @@ export function AuthScreen() {
           </Button>
 
           {mode === 'login' && typeof browserSupportsWebAuthn === 'function' && browserSupportsWebAuthn() ? (
-            <Button
-              type="button"
-              variant="secondary"
-              fullWidth
+            <AuthBiometricsButton
               disabled={isSubmitting}
-              onClick={async () => {
-                if (!email.trim()) {
-                  setFieldErrors({ email: t('authBiometricsEmailRequired') });
-                  return;
-                }
-                setSubmitError(null);
-                setIsSubmitting(true);
-                try {
-                  const response = await loginWithBiometrics(email.trim());
-                  persistRememberedEmail(rememberMe, email);
-                  setSession(response.token, response.user);
-                } catch (err) {
-                  setSubmitError(getApiErrorMessage(err, t('authBiometricsErrorFallback')));
-                } finally {
-                  setIsSubmitting(false);
-                }
-              }}
-            >
-              <Fingerprint className="h-4 w-4 text-violet-600" aria-hidden="true" />
-              {t('authBiometricsLoginButton')}
-            </Button>
+              onClick={() => void handleBiometricsLogin()}
+            />
           ) : null}
         </form>
       </Card>

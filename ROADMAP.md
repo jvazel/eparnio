@@ -3787,3 +3787,60 @@
   * Ajouter toutes les clés FR et EN dans les fichiers de locales (`frontend/src/locales/`).
   * Écrire les tests unitaires et d'intégration dans `frontend/src/__tests__/microCoach.test.tsx` (affichage 1re fois, persistance `localStorage` par `userId`, règle d'un seul coach visible simultanément, fermeture/action directe, réinitialisation depuis `ProfileSheet`).
   * Valider par `npm run typecheck`, `npm --prefix frontend test` et `npm run build` (0 erreur, 0 régression).
+
+
+---
+
+## Étape 174 : Déclenchement Direct de la Dictée Vocale et du Scan OCR depuis le Menu Radial `(+)` *(100 % Frontend)*
+
+> **Objectif :** Faire en sorte que l'appui long sur le bouton central `(+)` suivi d'un choix **Dicter** ou **Scanner** déclenche immédiatement la dictée vocale ou le sélecteur de scan de ticket dans `AddExpenseSheet`, sans nécessiter un second tap à l'ouverture du tiroir.
+
+- [x] **1. État du mode de capture initial (`useAppModals.ts`, `App.tsx`, `useAppModalsProps.ts`, `TransactionModalsHost.tsx`) :**
+  * Ajouter un état `quickAddCaptureMode: 'voice' | 'scan' | null` dans `useAppModals.ts` (réinitialisé automatiquement à la fermeture du tiroir de saisie rapide).
+  * Mettre à jour `fabRadialActions` dans `App.tsx` pour ouvrir `AddExpenseSheet` avec `quickAddCaptureMode = 'voice'` sur **Dicter** et `'scan'` sur **Scanner**.
+  * Propager `initialCaptureMode` depuis `useAppModalsProps.ts` vers `TransactionModalsHost.tsx` puis `AddExpenseSheet.tsx`.
+- [x] **2. Auto-déclenchement dans `AddExpenseSheet` (`AddExpenseSheet.tsx`, `ExpenseLabelSection.tsx`) :**
+  * Accepter la prop optionnelle `initialCaptureMode?: 'voice' | 'scan' | null`.
+  * À l'ouverture du tiroir (`isOpen === true`), déclencher une seule fois le mode demandé :
+    * `'voice'` → lancer directement la dictée vocale (ou afficher un message clair si le navigateur ne supporte pas la Web Speech API).
+    * `'scan'` → ouvrir directement le sélecteur de fichier / appareil photo OCR (avec repli propre si bloqué par le navigateur).
+  * Nettoyer/consommer le mode initial après déclenchement afin qu'il ne se relance pas lors des re-rendus suivants.
+- [x] **3. Tests de Non-Régression & Validation (`quickAddCaptureMode.test.tsx`, `typecheck`, `build`) :**
+  * Ajouter des tests unitaires vérifiant que `initialCaptureMode="voice"` lance la dictée, `initialCaptureMode="scan"` déclenche l'entrée scan/caméra, et que la fermeture réinitialise bien le mode.
+  * Valider par `npm run typecheck`, `npm --prefix frontend test` et `npm run build` (0 erreur, 0 régression).
+
+
+---
+
+## Étape 175 : Tendance par Enveloppe sur 6/12 Mois (Sparkline & Moyenne Mensuelle dans `EnvelopeDetailPage`) *(Backend + Frontend)*
+
+> **Objectif :** Permettre de visualiser en un coup d'œil l'historique des dépenses d'une enveloppe variable (*Courses*, *Restaurants*…) sur les 6 ou 12 derniers mois directement dans `EnvelopeDetailPage`, afin d'aider à calibrer ses plafonds en Budget Base Zéro sans quitter la vue détail.
+
+- [x] **1. Backend — Endpoint d'Historique par Enveloppe (`envelope.routes.ts`, `envelope.controller.ts`, `envelopeHistory.service.ts`) :**
+  * Ajouter `GET /api/periods/:periodId/envelopes/:id/history?months=6` (validation Zod : `months` ∈ `{6, 12}`, défaut `6`, contrôle d'accès membre du budget).
+  * Récupérer les `N` dernières `BudgetPeriod` du budget jusqu'à la période active incluse et retrouver l'enveloppe variable correspondante par nom normalisé (même logique que `pace-comparison`).
+  * Retourner `{ status: 'ok', months, monthsWithData, averageSpent, minSpent, maxSpent, points: [{ year, month, label, allocatedAmount, spentAmount, isCurrent }] }`.
+- [x] **2. Frontend — Service, Requête & Composant `EnvelopeTrendCard` (`envelope.service.ts`, `EnvelopeDetailContainer.tsx`, `EnvelopeTrendCard.tsx`, `EnvelopeDetailPage.tsx`) :**
+  * Ajouter `fetchEnvelopeHistory(periodId, envelopeId, months)` dans `envelope.service.ts` et charger les données via TanStack Query dans `EnvelopeDetailContainer.tsx`.
+  * Créer `EnvelopeTrendCard.tsx` : carte compacte (masquée si `monthsWithData < 2`) avec switch **`6M | 12M`**, moyenne mensuelle (`tabular-nums`, compatible Mode Discret `.privacy-amount`) et **sparkline SVG native** à la couleur de l'enveloppe avec ligne pointillée de moyenne et sélection tactile d'un mois pour voir *Dépensé / Plafond*.
+  * Intégrer `EnvelopeTrendCard` dans `EnvelopeDetailPage.tsx` juste sous la carte synthèse `RingGauge` (modes clair et sombre, i18n FR/EN, `prefers-reduced-motion`).
+- [x] **3. Tests de Non-Régression, Documentation & Validation (`envelopeTrendCard.test.tsx`, `typecheck`, `test:coverage`, `build`) :**
+  * Tests API Backend (`GET /history?months=6|12`, enveloppe absente sur certains mois, contrôle d'accès `403`, moyenne et bornes).
+  * Tests UI Frontend (`EnvelopeTrendCard` : masquage si `< 2` mois, switch `6M`/`12M`, tap sur un mois, affichage moyenne).
+  * Synchroniser la documentation (`SPECIFICATIONS_EPARNIO.md`, `ARCHITECTURE.md`, `ROADMAP.md`) et valider par `npm run typecheck && npm run test:coverage && npm run build`.
+
+
+---
+
+## Étape 176 : Polish UI — Contraste Mode Sombre, Glassmorphism & État Vide Actionnable *(100 % Frontend)*
+
+> **Objectif :** Renforcer la hiérarchie visuelle en mode sombre, donner un rendu « app native » aux barres de navigation et rendre l'état vide de l'historique d'une enveloppe immédiatement actionnable.
+
+- [x] **1. Contraste des surfaces en Mode Sombre (`index.css`, `Card.tsx`) :**
+  * Aligner `--eparnio-bg` sombre sur `#020617` (`slate-950`) et `--eparnio-sheet-bg` sur `#0f172a` (`slate-900`).
+  * Affiner les cartes en `dark:bg-slate-900/95 dark:border-slate-800/80` pour créer un relief net par rapport au fond de page.
+- [x] **2. Effet « App Native » (*glassmorphism*) (`TopHeader.tsx`, `BottomNav.tsx`) :**
+  * Passer `TopHeader` en `sticky top-0 z-20` avec `bg-eparnio-bg/85 dark:bg-slate-950/85 backdrop-blur-md`.
+  * Passer `BottomNav` en `bg-white/85 dark:bg-slate-900/85 backdrop-blur-md`.
+- [x] **3. État vide illustré & actionnable (`TransactionHistory.tsx`, `EnvelopeDetailPage.tsx`) :**
+  * Intégrer `<EmptyStateIllustration variant="envelopes" />` et un bouton CTA direct **« + Ajouter une dépense »** dans `TransactionHistory` lorsqu'une enveloppe ne contient encore aucune transaction.

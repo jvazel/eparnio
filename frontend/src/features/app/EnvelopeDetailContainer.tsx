@@ -1,11 +1,12 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { lazy, Suspense } from 'react';
+import { lazy, Suspense, useState } from 'react';
 import type { TabId } from '../../components/layout/BottomNav';
 import type { QuickAddRadialAction } from '../../components/layout/QuickAddButton';
 import { TabSkeleton } from '../../components/ui/TabSkeleton';
 import type { NavBadgesMap } from '../../utils/navBadges';
 import { useTranslation } from '../../i18n';
 import {
+  fetchEnvelopeHistory,
   fetchEnvelopePaceComparison,
   transferEnvelopeBudget,
   type UpdateEnvelopePayload
@@ -86,6 +87,7 @@ export function EnvelopeDetailContainer({
   const { t: tCommon } = useTranslation('common');
   const { t: tTransactions } = useTranslation('transactionsDomain');
   const queryClient = useQueryClient();
+  const [historyMonths, setHistoryMonths] = useState<6 | 12>(6);
 
   const paceComparisonQuery = useQuery({
     queryKey: [
@@ -95,6 +97,19 @@ export function EnvelopeDetailContainer({
       selectedEnvelope.spentOrPaidAmount
     ],
     queryFn: () => fetchEnvelopePaceComparison(activePeriod!.id, selectedEnvelope.id),
+    enabled: Boolean(activePeriod?.id && selectedEnvelope.id),
+    staleTime: 60_000
+  });
+
+  const historyQuery = useQuery({
+    queryKey: [
+      'envelope-history',
+      activePeriod?.id,
+      selectedEnvelope.id,
+      historyMonths,
+      selectedEnvelope.spentOrPaidAmount
+    ],
+    queryFn: () => fetchEnvelopeHistory(activePeriod!.id, selectedEnvelope.id, historyMonths),
     enabled: Boolean(activePeriod?.id && selectedEnvelope.id),
     staleTime: 60_000
   });
@@ -114,6 +129,9 @@ export function EnvelopeDetailContainer({
         allEnvelopes={variableEnvelopes}
         transactions={envelopeTransactions}
         paceComparison={paceComparisonQuery.data ?? null}
+        history={historyQuery.data ?? null}
+        historyMonths={historyMonths}
+        onChangeHistoryMonths={setHistoryMonths}
         members={activeBudget?.members ?? []}
         currentUserId={currentUserId}
         isSharedBudget={activeBudget?.type === 'shared'}

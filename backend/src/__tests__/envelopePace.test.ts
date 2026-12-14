@@ -20,7 +20,7 @@ describe('computeEnvelopePaceComparison', () => {
 
   afterAll(async () => {
     await mongoose.disconnect();
-    await mongoServer.stop();
+    await mongoServer?.stop();
   });
 
   it('compare les dépenses cumulées à la même date du cycle (J+11) en tenant compte des remboursements', async () => {
@@ -30,6 +30,7 @@ describe('computeEnvelopePaceComparison', () => {
       budgetId,
       year: 2026,
       month: 11,
+      label: 'Novembre 2026',
       startDate: new Date('2026-11-01T00:00:00.000Z'),
       endDate: new Date('2026-11-30T23:59:59.999Z')
     });
@@ -38,6 +39,7 @@ describe('computeEnvelopePaceComparison', () => {
       budgetId,
       year: 2026,
       month: 12,
+      label: 'Décembre 2026',
       startDate: new Date('2026-12-01T00:00:00.000Z'),
       endDate: new Date('2026-12-31T23:59:59.999Z')
     });
@@ -114,6 +116,7 @@ describe('computeEnvelopePaceComparison', () => {
       budgetId,
       year: 2026,
       month: 12,
+      label: 'Décembre 2026',
       startDate: new Date('2026-12-01T00:00:00.000Z'),
       endDate: new Date('2026-12-31T23:59:59.999Z')
     });

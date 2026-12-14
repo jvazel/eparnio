@@ -1,6 +1,7 @@
 export const fr = {
   common: {
     appName: 'Eparnio',
+    defaultPersonalBudget: 'Budget Perso',
     greeting: 'Bonjour {{name}}',
     save: 'Enregistrer',
     saving: 'Enregistrement...',
@@ -115,6 +116,12 @@ export const fr = {
         'Le reste de votre budget reste accessible. Vous pouvez réessayer cet affichage.',
       retry: 'Réessayer'
     },
+    fixedChargePresets: {
+      rent: 'Loyer',
+      electricity: 'Électricité',
+      mobile: 'Mobile',
+      internet: 'Internet'
+    },
     envelopePresets: {
       groceries: 'Courses',
       dining: 'Sorties',
@@ -224,7 +231,12 @@ export const fr = {
       defaultAria: 'Ajouter un élément',
       menuAria: 'Actions rapides',
       primaryDesc: 'Saisie rapide, ticket ou dictée',
-      secondaryDesc: 'Créer un budget variable'
+      secondaryDesc: 'Créer un budget variable',
+      voice: 'Dicter',
+      scan: 'Scanner',
+      transfer: 'Transférer',
+      addExpense: 'Ajouter une dépense',
+      addAccount: 'Ajouter un compte'
     },
     header: {
       profileAria: 'Profil de {{name}}',

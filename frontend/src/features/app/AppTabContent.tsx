@@ -319,7 +319,18 @@ export function AppTabContent({
           onOpenQuickAddForDate: (dateKey: string) => {
             modals.setQuickAddPrefill({ source: 'shortcut', date: dateKey });
             modals.setIsQuickAddExpenseOpen(true);
-          }
+          },
+          onDuplicateCalendarExpense: !activePeriod?.closedAt
+            ? (ev) => {
+                modals.setQuickAddPrefill({
+                  source: 'shortcut',
+                  amount: ev.amount,
+                  label: ev.label,
+                  envelopeId: ev.envelopeId
+                });
+                modals.setIsQuickAddExpenseOpen(true);
+              }
+            : undefined
         }}
         actions={{
           isAutoBalancing: actions.isMutating,

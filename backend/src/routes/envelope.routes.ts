@@ -5,7 +5,9 @@ import {
   createEnvelope,
   createEnvelopeBodySchema,
   deleteEnvelope,
+  envelopeHistoryQuerySchema,
   envelopeItemParamsSchema,
+  getEnvelopeHistory,
   getEnvelopePaceComparison,
   listEnvelopes,
   listEnvelopesQuerySchema,
@@ -58,6 +60,11 @@ envelopeRouter.get(
   '/:id/pace-comparison',
   validate({ params: envelopeItemParamsSchema }),
   getEnvelopePaceComparison
+);
+envelopeRouter.get(
+  '/:id/history',
+  validate({ params: envelopeItemParamsSchema, query: envelopeHistoryQuerySchema }),
+  getEnvelopeHistory
 );
 envelopeRouter.patch(
   '/:id',

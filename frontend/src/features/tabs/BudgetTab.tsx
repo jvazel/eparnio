@@ -75,6 +75,7 @@ export interface BudgetTabModalsProps {
   onOpenCalculator?: () => void;
   onOpenQuickAdd?: () => void;
   onOpenQuickAddForDate?: (dateKey: string) => void;
+  onDuplicateCalendarExpense?: ComponentProps<typeof BudgetCalendarView>['onDuplicateExpense'];
 }
 
 export interface BudgetTabActionsProps {
@@ -270,6 +271,7 @@ export function BudgetTab({ view, context, insights, modals, actions }: BudgetTa
                   onAddExpenseOnDay={
                     modals.onOpenQuickAddForDate ?? (() => actions.onNavigateToTab('enveloppes'))
                   }
+                  onDuplicateExpense={modals.onDuplicateCalendarExpense}
                 />
               ) : (
                 <BudgetSynthesisSection

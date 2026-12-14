@@ -1,4 +1,4 @@
-import { Check, Plus, X } from 'lucide-react';
+import { Check, Copy, Plus, X } from 'lucide-react';
 import {
   formatDateKeyLongFr,
   type CalendarDay,
@@ -10,6 +10,7 @@ interface CalendarDaySheetProps {
   onClose: () => void;
   onTogglePaid: (envelopeId: string, nextIsPaid: boolean) => void;
   onAddExpenseOnDay: (dateKey: string) => void;
+  onDuplicateExpense?: (event: CalendarEvent) => void;
   isToggling?: boolean;
 }
 
@@ -33,6 +34,7 @@ export function CalendarDaySheet({
   onClose,
   onTogglePaid,
   onAddExpenseOnDay,
+  onDuplicateExpense,
   isToggling = false,
 }: CalendarDaySheetProps) {
   if (!day) return null;
@@ -143,6 +145,18 @@ export function CalendarDaySheet({
                       }`}
                     >
                       <Check className="w-4 h-4" />
+                    </button>
+                  )}
+
+                  {ev.kind === 'transaction' && onDuplicateExpense && (
+                    <button
+                      type="button"
+                      onClick={() => onDuplicateExpense(ev)}
+                      aria-label={`Dupliquer ${ev.label}`}
+                      title="Dupliquer cette dépense"
+                      className="w-8 h-8 rounded-full bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-200 hover:bg-violet-100 hover:text-violet-700 dark:hover:bg-violet-950/60 dark:hover:text-violet-300 flex items-center justify-center transition-colors"
+                    >
+                      <Copy className="w-3.5 h-3.5" aria-hidden="true" />
                     </button>
                   )}
                 </div>

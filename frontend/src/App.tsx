@@ -11,6 +11,7 @@ import { AuthSplashFallback } from './features/app/AuthSplashFallback';
 import { EnvelopeDetailContainer } from './features/app/EnvelopeDetailContainer';
 import { EnvelopeSavingsTransferHost } from './features/app/EnvelopeSavingsTransferHost';
 import { useAppShellController } from './features/app/useAppShellController';
+import { useTranslation } from './i18n';
 import { runViewTransition } from './utils/viewTransition';
 
 const AuthScreen = lazy(() =>
@@ -21,6 +22,7 @@ const OnboardingWizard = lazy(() =>
 );
 
 function AppContent() {
+  const { t: tCommon } = useTranslation('common');
   const ctrl = useAppShellController();
 
   if (ctrl.isRestoringSession || ctrl.needsSessionRestore) {
@@ -50,21 +52,27 @@ function AppContent() {
     : [
         {
           id: 'voice',
-          label: 'Dicter',
+          label: tCommon('quickAdd.voice'),
           icon: <Mic className="h-5 w-5" aria-hidden="true" />,
           accentClass: 'bg-eparnio-violet text-white',
-          onClick: () => modals.setIsQuickAddExpenseOpen(true)
+          onClick: () => {
+            modals.setQuickAddCaptureMode('voice');
+            modals.setIsQuickAddExpenseOpen(true);
+          }
         },
         {
           id: 'scan',
-          label: 'Scanner',
+          label: tCommon('quickAdd.scan'),
           icon: <Camera className="h-5 w-5" aria-hidden="true" />,
           accentClass: 'bg-sky-500 text-white',
-          onClick: () => modals.setIsQuickAddExpenseOpen(true)
+          onClick: () => {
+            modals.setQuickAddCaptureMode('scan');
+            modals.setIsQuickAddExpenseOpen(true);
+          }
         },
         {
           id: 'transfer',
-          label: 'Transférer',
+          label: tCommon('quickAdd.transfer'),
           icon: <ArrowLeftRight className="h-5 w-5" aria-hidden="true" />,
           accentClass: 'bg-emerald-500 text-white',
           onClick: () => {
@@ -164,7 +172,7 @@ function AppContent() {
         <MobileShell
           firstName={ctrl.user.displayName}
           avatarEmoji={ctrl.user.avatarEmoji}
-          activeBudgetName={queries.activeBudget?.name ?? 'Budget Perso'}
+          activeBudgetName={queries.activeBudget?.name ?? tCommon('defaultPersonalBudget')}
           periodLabel={ctrl.periodLabel}
           periodYear={ctrl.referenceDate.getFullYear()}
           periodMonth={ctrl.referenceDate.getMonth() + 1}
@@ -182,9 +190,9 @@ function AppContent() {
             queries.activePeriod?.closedAt
               ? undefined
               : ctrl.activeTab === 'budget'
-                ? 'Ajouter une dépense'
+                ? tCommon('quickAdd.addExpense')
                 : ctrl.activeTab === 'epargne' && ctrl.savingsSubView === 'patrimoine'
-                  ? 'Ajouter un compte'
+                  ? tCommon('quickAdd.addAccount')
                   : ctrl.currentConfig.addTitle || undefined
           }
           fabRadialActions={fabRadialActions}

@@ -70,11 +70,17 @@ export function SavingsTab({
   return (
     <div className="space-y-4">
       {canShowPatrimoine ? (
-        <div className="flex items-center gap-1 rounded-2xl bg-slate-200/70 p-1 dark:bg-slate-800">
+        <div
+          role="tablist"
+          aria-label={t('savingsSubViews.objectifs')}
+          className="flex items-center gap-1 rounded-2xl bg-slate-200/70 p-1 dark:bg-slate-800"
+        >
           {(['objectifs', 'patrimoine'] as const).map((view) => (
             <button
               key={view}
               type="button"
+              role="tab"
+              aria-selected={effectiveSubView === view}
               onClick={() => handleChangeSubView(view)}
               className={`flex-1 rounded-xl py-2 text-xs font-semibold transition-all ${
                 effectiveSubView === view

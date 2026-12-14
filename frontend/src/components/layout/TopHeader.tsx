@@ -32,7 +32,7 @@ export function TopHeader({
   const { t } = useTranslation('common');
 
   return (
-    <header className="flex items-center justify-between gap-2 px-4 pb-2 pt-[max(1rem,env(safe-area-inset-top))]">
+    <header className="sticky top-0 z-20 flex items-center justify-between gap-2 bg-eparnio-bg/85 px-4 pb-2 pt-[max(1rem,env(safe-area-inset-top))] backdrop-blur-md dark:bg-slate-950/85">
       <button
         type="button"
         onClick={onProfileClick}

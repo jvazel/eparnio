@@ -103,7 +103,7 @@ export function BottomNav({ activeTab, onChange, badges, actionSlot }: BottomNav
   return (
     <nav
       aria-label={t('nav.mainAria')}
-      className="fixed bottom-0 left-1/2 z-20 w-full max-w-md -translate-x-1/2 border-t border-slate-100 bg-white pb-safe shadow-[0_-4px_20px_-2px_rgba(15,23,42,0.06)] dark:border-slate-800 dark:bg-slate-900"
+      className="fixed bottom-0 left-1/2 z-20 w-full max-w-md -translate-x-1/2 border-t border-slate-100/90 bg-white/85 pb-safe shadow-[0_-4px_20px_-2px_rgba(15,23,42,0.06)] backdrop-blur-md dark:border-slate-800/80 dark:bg-slate-900/85"
     >
       <ul
         className={`relative z-20 grid items-center px-1 ${

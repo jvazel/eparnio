@@ -7,6 +7,7 @@ import {
   fetchPeriodCalendar,
   formatDateKeyDDMMYYYY,
   type CalendarDay,
+  type CalendarEvent,
   type CalendarPillar,
 } from '../../services/calendar.service';
 import { updateEnvelope } from '../../services/envelope.service';
@@ -17,6 +18,7 @@ import { CashFlowProjectionChart } from './CashFlowProjectionChart';
 interface BudgetCalendarViewProps {
   periodId: string;
   onAddExpenseOnDay?: (dateKey: string) => void;
+  onDuplicateExpense?: (event: CalendarEvent) => void;
 }
 
 const PILLAR_FILTER_KEYS: Array<{ key: CalendarPillar | 'all'; labelKey: string }> = [
@@ -31,6 +33,7 @@ const PILLAR_FILTER_KEYS: Array<{ key: CalendarPillar | 'all'; labelKey: string 
 export function BudgetCalendarView({
   periodId,
   onAddExpenseOnDay,
+  onDuplicateExpense,
 }: BudgetCalendarViewProps) {
   const { t } = useTranslation('budgetToolsDomain');
   const queryClient = useQueryClient();
@@ -220,6 +223,14 @@ export function BudgetCalendarView({
           setSelectedDateKey(null);
           onAddExpenseOnDay?.(dateKey);
         }}
+        onDuplicateExpense={
+          onDuplicateExpense
+            ? (ev) => {
+                setSelectedDateKey(null);
+                onDuplicateExpense(ev);
+              }
+            : undefined
+        }
       />
     </div>
   );

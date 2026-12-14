@@ -7,6 +7,7 @@ type DeepString<T> = {
 export const en: DeepString<TranslationSchema> = {
   common: {
     appName: 'Eparnio',
+    defaultPersonalBudget: 'Personal Budget',
     greeting: 'Hello {{name}}',
     save: 'Save',
     saving: 'Saving...',
@@ -113,6 +114,12 @@ export const en: DeepString<TranslationSchema> = {
       sectionDescription:
         'The rest of your budget remains available. You can retry loading this section.',
       retry: 'Retry'
+    },
+    fixedChargePresets: {
+      rent: 'Rent',
+      electricity: 'Electricity',
+      mobile: 'Mobile',
+      internet: 'Internet'
     },
     envelopePresets: {
       groceries: 'Groceries',
@@ -229,7 +236,12 @@ export const en: DeepString<TranslationSchema> = {
       defaultAria: 'Add an item',
       menuAria: 'Quick actions',
       primaryDesc: 'Quick entry, receipt or voice',
-      secondaryDesc: 'Create a variable budget'
+      secondaryDesc: 'Create a variable budget',
+      voice: 'Dictate',
+      scan: 'Scan',
+      transfer: 'Transfer',
+      addExpense: 'Add expense',
+      addAccount: 'Add account'
     },
     header: {
       profileAria: "{{name}}'s profile",

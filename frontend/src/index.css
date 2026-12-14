@@ -12,9 +12,9 @@
 
 :root.dark {
   color-scheme: dark;
-  --eparnio-bg: #0f172a;
+  --eparnio-bg: #020617;
   --eparnio-text: #f8fafc;
-  --eparnio-sheet-bg: #1e293b;
+  --eparnio-sheet-bg: #0f172a;
   --eparnio-sheet-backdrop: rgba(2, 6, 23, 0.72);
 }
 

@@ -23,7 +23,7 @@ export function Card({
 }: CardProps) {
   return (
     <div
-      className={`rounded-2xl border border-slate-100/80 bg-white shadow-card dark:border-slate-800 dark:bg-slate-900 ${PADDING_CLASSES[padding]} ${className}`.trim()}
+      className={`rounded-2xl border border-slate-100/80 bg-white shadow-card dark:border-slate-800/80 dark:bg-slate-900/95 ${PADDING_CLASSES[padding]} ${className}`.trim()}
       {...props}
     >
       {children}

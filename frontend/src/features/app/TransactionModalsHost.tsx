@@ -2,7 +2,11 @@ import type { ComponentProps } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { lazy } from 'react';
 import type { TabId } from '../../components/layout/BottomNav';
-import type { EnvelopeEditorState, ExpenseEditorState } from '../../hooks/useAppModals';
+import type {
+  EnvelopeEditorState,
+  ExpenseEditorState,
+  QuickAddCaptureMode
+} from '../../hooks/useAppModals';
 import { useDelayedUnmount } from '../../hooks/useDelayedUnmount';
 import { createQuickTemplate, deleteQuickTemplate } from '../../services/budget.service';
 import { transferEnvelopeBudget } from '../../services/envelope.service';
@@ -80,6 +84,7 @@ export interface TransactionModalsHostProps {
 
   isQuickAddExpenseOpen: boolean;
   quickAddPrefill: QuickAddPrefill | null;
+  quickAddCaptureMode?: QuickAddCaptureMode | null;
   onCloseQuickAddExpense: () => void;
 
   selectedTag: string | null;
@@ -88,6 +93,7 @@ export interface TransactionModalsHostProps {
   isSearchOpen: boolean;
   onCloseSearch: () => void;
   onSelectSearchResult: (item: GlobalSearchItem) => void;
+  onDuplicateSearchResult?: (item: GlobalSearchItem) => void;
   searchQuickActions?: QuickPaletteAction[];
 
   showToastMessage: (message: string) => void;
@@ -121,12 +127,14 @@ export function TransactionModalsHost({
   onCloseCsvImport,
   isQuickAddExpenseOpen,
   quickAddPrefill,
+  quickAddCaptureMode = null,
   onCloseQuickAddExpense,
   selectedTag,
   onCloseTagDetail,
   isSearchOpen,
   onCloseSearch,
   onSelectSearchResult,
+  onDuplicateSearchResult,
   searchQuickActions,
   showToastMessage
 }: TransactionModalsHostProps) {
@@ -250,6 +258,7 @@ export function TransactionModalsHost({
         <AddExpenseSheet
           isOpen={isQuickAddExpenseOpen}
           initialPrefill={quickAddPrefill}
+          initialCaptureMode={quickAddCaptureMode}
           defaultDate={defaultEntryDate}
           onClose={onCloseQuickAddExpense}
           envelopes={envelopes.filter((env) => env.pillar === 'variable_envelope')}
@@ -290,6 +299,7 @@ export function TransactionModalsHost({
           quickActions={searchQuickActions}
           onClose={onCloseSearch}
           onSelectResult={onSelectSearchResult}
+          onDuplicateResult={onDuplicateSearchResult}
         />
       ) : null}
     </>

@@ -1,5 +1,6 @@
 import { BottomSheet } from '../../components/ui/BottomSheet';
 import { MicroCoachTip } from '../../components/ui/MicroCoachTip';
+import type { QuickAddCaptureMode } from '../../hooks/useAppModals';
 import { useMicroCoach } from '../../hooks/useMicroCoach';
 import { useTranslation } from '../../i18n';
 import type {
@@ -41,6 +42,7 @@ export interface AddExpenseSheetProps {
   onClose: () => void;
   envelope?: EnvelopeItem | null;
   initialPrefill?: QuickAddPrefill | null;
+  initialCaptureMode?: QuickAddCaptureMode | null;
   defaultDate?: string;
   initialTransaction?: TransactionItem | null;
   members?: BudgetMember[];
@@ -72,6 +74,7 @@ export function AddExpenseSheet({
   onClose,
   envelope = null,
   initialPrefill = null,
+  initialCaptureMode = null,
   defaultDate,
   initialTransaction = null,
   members = [],
@@ -107,27 +110,34 @@ export function AddExpenseSheet({
     onDelete
   });
 
-  if (!form.activeEnvelope) {
-    return null;
-  }
-
+  const hasActiveEnvelope = Boolean(form.activeEnvelope);
   const keypadCoach = useMicroCoach(
     'keypad_calculator',
-    isOpen && form.isKeypadOpen && !form.isEditing && form.numericAmount === 0
+    hasActiveEnvelope && isOpen && form.isKeypadOpen && !form.isEditing && form.numericAmount === 0
   );
   const reimbursementCoach = useMicroCoach(
     'reimbursement_hint',
-    isOpen && !form.isRefund && !form.isEditing && form.numericAmount >= 50 && form.numericAmount < 60
+    hasActiveEnvelope &&
+      isOpen &&
+      !form.isRefund &&
+      !form.isEditing &&
+      form.numericAmount >= 50 &&
+      form.numericAmount < 60
   );
   const splitCoach = useMicroCoach(
     'split_expense_hint',
-    isOpen &&
+    hasActiveEnvelope &&
+      isOpen &&
       !form.isRefund &&
       !form.isEditing &&
       !form.isSplitMode &&
       envelopes.length > 1 &&
       form.numericAmount >= 60
   );
+
+  if (!form.activeEnvelope) {
+    return null;
+  }
 
   return (
     <BottomSheet isOpen={isOpen} onClose={onClose} title={form.sheetTitle}>
@@ -181,6 +191,8 @@ export function AddExpenseSheet({
 
         <div className="space-y-3">
           <ExpenseLabelSection
+            isSheetOpen={isOpen}
+            initialCaptureMode={initialCaptureMode}
             label={form.label}
             onChangeLabel={form.setLabel}
             onFocusLabel={() => form.setIsKeypadOpen(false)}

@@ -1,5 +1,7 @@
-import { Check, Copy, Pencil, RotateCcw, StickyNote, Trash2, X } from 'lucide-react';
+import { Check, Copy, Pencil, Plus, RotateCcw, StickyNote, Trash2, X } from 'lucide-react';
 import { useRef, useState, type TouchEvent } from 'react';
+import { Button } from '../../components/ui/Button';
+import { EmptyStateIllustration } from '../../components/ui/EmptyStateIllustration';
 import { useGestureHint } from '../../hooks/useGestureHint';
 import { useTranslation } from '../../i18n';
 import type { BudgetMember, TransactionItem } from '../../types/budget.types';
@@ -13,6 +15,7 @@ export interface TransactionHistoryProps {
   isSharedBudget?: boolean;
   isDeleting?: boolean;
   isDuplicating?: boolean;
+  onAddTransaction?: () => void;
   onEditTransaction: (transaction: TransactionItem) => void;
   onDuplicateTransaction?: (transaction: TransactionItem) => Promise<void> | void;
   onDeleteTransaction: (transactionId: string) => Promise<void> | void;
@@ -29,6 +32,7 @@ export function TransactionHistory({
   isSharedBudget = false,
   isDeleting = false,
   isDuplicating = false,
+  onAddTransaction,
   onEditTransaction,
   onDuplicateTransaction,
   onDeleteTransaction
@@ -103,12 +107,21 @@ export function TransactionHistory({
   if (transactions.length === 0) {
     return (
       <div className="rounded-2xl border border-dashed border-slate-200 bg-slate-50/70 px-4 py-6 text-center dark:border-slate-700 dark:bg-slate-800/50">
-        <p className="text-sm font-medium text-slate-600 dark:text-slate-300">
+        <EmptyStateIllustration variant="envelopes" className="mx-auto mb-3 h-20 w-24" />
+        <p className="text-sm font-semibold text-slate-700 dark:text-slate-200">
           {t('emptyTransactionsTitle')}
         </p>
-        <p className="mt-1 text-xs text-slate-400 dark:text-slate-400">
+        <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
           {t('emptyTransactionsHint')}
         </p>
+        {onAddTransaction ? (
+          <div className="mt-4 flex justify-center">
+            <Button type="button" onClick={onAddTransaction} className="gap-1.5 px-4 py-2 text-xs">
+              <Plus className="h-4 w-4" aria-hidden="true" />
+              Ajouter une dépense
+            </Button>
+          </div>
+        ) : null}
       </div>
     );
   }

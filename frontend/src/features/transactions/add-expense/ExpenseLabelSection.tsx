@@ -1,6 +1,7 @@
 import { Camera, Loader2, Mic, MicOff, ShieldCheck, X } from 'lucide-react';
-import { type ChangeEvent, useId, useMemo, useRef } from 'react';
+import { type ChangeEvent, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { formatAmountToKeypadString } from '../../../components/ui/NumericKeypad';
+import type { QuickAddCaptureMode } from '../../../hooks/useAppModals';
 import { useTranslation } from '../../../i18n';
 import type { TransactionSuggestion } from '../../../services/transaction.service';
 import type { ParsedReceipt } from '../../../utils/parseReceiptText';
@@ -24,6 +25,8 @@ export interface SpeechRecognitionState {
 }
 
 export interface ExpenseLabelSectionProps {
+  isSheetOpen?: boolean;
+  initialCaptureMode?: QuickAddCaptureMode | null;
   label: string;
   onChangeLabel: (value: string) => void;
   onFocusLabel: () => void;
@@ -39,6 +42,8 @@ export interface ExpenseLabelSectionProps {
 }
 
 export function ExpenseLabelSection({
+  isSheetOpen = true,
+  initialCaptureMode = null,
   label,
   onChangeLabel,
   onFocusLabel,
@@ -55,6 +60,44 @@ export function ExpenseLabelSection({
   const { t } = useTranslation('transactionsDomain');
   const labelInputId = useId();
   const receiptInputRef = useRef<HTMLInputElement | null>(null);
+  const hasTriggeredCaptureRef = useRef(false);
+  const [voiceUnsupportedHint, setVoiceUnsupportedHint] = useState(false);
+
+  useEffect(() => {
+    if (!isSheetOpen) {
+      hasTriggeredCaptureRef.current = false;
+      setVoiceUnsupportedHint(false);
+      return;
+    }
+
+    if (!initialCaptureMode || hasTriggeredCaptureRef.current || isEditing || isRefund) {
+      return;
+    }
+
+    hasTriggeredCaptureRef.current = true;
+
+    if (initialCaptureMode === 'voice') {
+      if (speech.isSupported) {
+        if (!speech.isListening) {
+          speech.startListening();
+        }
+      } else {
+        setVoiceUnsupportedHint(true);
+      }
+      return;
+    }
+
+    if (initialCaptureMode === 'scan' && !receiptScanner.isScanning) {
+      receiptInputRef.current?.click();
+    }
+  }, [
+    isSheetOpen,
+    initialCaptureMode,
+    isEditing,
+    isRefund,
+    speech,
+    receiptScanner.isScanning
+  ]);
 
   const matchingSuggestions = useMemo(() => {
     const trimmed = label.trim().toLowerCase();
@@ -213,6 +256,11 @@ export function ExpenseLabelSection({
         {speech.error && (
           <p role="alert" className="mt-2 text-[11px] font-semibold text-red-600 dark:text-red-400">
             {speech.error}
+          </p>
+        )}
+        {voiceUnsupportedHint && !speech.isSupported && (
+          <p role="status" className="mt-2 text-[11px] font-medium text-amber-700 dark:text-amber-300">
+            La dictée vocale n’est pas disponible sur ce navigateur.
           </p>
         )}
       </div>

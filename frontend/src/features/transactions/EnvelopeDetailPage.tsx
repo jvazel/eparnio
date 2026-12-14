@@ -10,10 +10,14 @@ import { Card } from '../../components/ui/Card';
 import { ListFilterBar } from '../../components/ui/ListFilterBar';
 import { RingGauge } from '../../components/ui/RingGauge';
 import { useTranslation } from '../../i18n';
-import type { EnvelopePaceComparisonResponse } from '../../services/envelope.service';
+import type {
+  EnvelopeHistoryResponse,
+  EnvelopePaceComparisonResponse
+} from '../../services/envelope.service';
 import type { BudgetMember, EnvelopeItem, TransactionItem } from '../../types/budget.types';
 import { formatCurrency } from '../../utils/format';
 import { EnvelopeSettingsSheet } from './EnvelopeSettingsSheet';
+import { EnvelopeTrendCard } from './EnvelopeTrendCard';
 import { TransactionHistory } from './TransactionHistory';
 
 const CoverOverspendSheet = lazy(() =>
@@ -25,6 +29,9 @@ export interface EnvelopeDetailPageProps {
   allEnvelopes: EnvelopeItem[];
   transactions: TransactionItem[];
   paceComparison?: EnvelopePaceComparisonResponse | null;
+  history?: EnvelopeHistoryResponse | null;
+  historyMonths?: 6 | 12;
+  onChangeHistoryMonths?: (months: 6 | 12) => void;
   members: BudgetMember[];
   currentUserId: string;
   isSharedBudget: boolean;
@@ -64,6 +71,9 @@ export function EnvelopeDetailPage({
   allEnvelopes,
   transactions,
   paceComparison = null,
+  history = null,
+  historyMonths = 6,
+  onChangeHistoryMonths,
   members,
   currentUserId,
   isSharedBudget,
@@ -288,6 +298,13 @@ export function EnvelopeDetailPage({
           </div>
         </Card>
 
+        <EnvelopeTrendCard
+          history={history}
+          months={historyMonths}
+          onChangeMonths={onChangeHistoryMonths}
+          accentColor={accentColor}
+        />
+
         <section className="space-y-2.5">
           <h2 className="text-base font-bold text-slate-900 dark:text-slate-50">
             {t('expenseHistoryHeading')}
@@ -339,6 +356,7 @@ export function EnvelopeDetailPage({
             isSharedBudget={isSharedBudget}
             isDeleting={Boolean(deletingTransactionId)}
             isDuplicating={isDuplicatingTransaction}
+            onAddTransaction={transactions.length === 0 ? onAddExpense : undefined}
             onEditTransaction={onEditExpense}
             onDuplicateTransaction={onDuplicateExpense}
             onDeleteTransaction={onDeleteExpense}

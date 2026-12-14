@@ -27,11 +27,17 @@ export function BudgetSubViewSwitcher({
 
   return (
     <div className="flex items-center gap-2">
-      <div className="flex flex-1 items-center gap-1 rounded-2xl bg-slate-200/70 p-1 dark:bg-slate-800">
+      <div
+        role="tablist"
+        aria-label={t('subViews.synthese')}
+        className="flex flex-1 items-center gap-1 rounded-2xl bg-slate-200/70 p-1 dark:bg-slate-800"
+      >
         {visibleSubViews.map((view) => (
           <button
             key={view}
             type="button"
+            role="tab"
+            aria-selected={activeSubView === view}
             onClick={() => onChangeSubView(view)}
             className={`flex-1 rounded-xl py-2 text-xs font-semibold transition-all ${
               activeSubView === view

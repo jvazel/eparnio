@@ -163,3 +163,34 @@ export async function fetchEnvelopePaceComparison(
   );
   return data;
 }
+
+export interface EnvelopeHistoryPoint {
+  year: number;
+  month: number;
+  label: string;
+  allocatedAmount: number;
+  spentAmount: number;
+  isCurrent: boolean;
+}
+
+export interface EnvelopeHistoryResponse {
+  status: 'ok';
+  months: 6 | 12;
+  monthsWithData: number;
+  averageSpent: number;
+  minSpent: number;
+  maxSpent: number;
+  points: EnvelopeHistoryPoint[];
+}
+
+export async function fetchEnvelopeHistory(
+  periodId: string,
+  envelopeId: string,
+  months: 6 | 12 = 6
+): Promise<EnvelopeHistoryResponse> {
+  const { data } = await apiClient.get<EnvelopeHistoryResponse>(
+    `/periods/${periodId}/envelopes/${envelopeId}/history`,
+    { params: { months } }
+  );
+  return data;
+}
