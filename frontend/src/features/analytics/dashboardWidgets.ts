@@ -164,7 +164,8 @@ export const DASHBOARD_WIDGET_REGISTRY: readonly DashboardWidgetDefinition[] = [
     description: 'Réconciliation manuelle avec votre compte',
     category: 'advanced',
     section: 'essential',
-    defaultVisibleInEssential: false
+    defaultVisibleInEssential: false,
+    hiddenFromConfig: true
   },
   {
     id: 'reimbursements',
