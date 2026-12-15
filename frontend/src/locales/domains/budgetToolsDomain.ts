@@ -123,6 +123,7 @@ export const budgetToolsDomainFr = {
   forecastWhatIfAmountPlaceholder: 'Montant (€)',
   forecastWhatIfAmountAria: 'Montant de la simulation',
   forecastWhatIfClearBtn: 'Effacer',
+  forecastEndBalanceLabel: 'Solde prévu',
   forecastWhatIfSeries: 'Avec simulation',
   forecastWhatIfOverdraftVerdict:
     'Cette simulation fait passer votre solde à {{amount}} le {{date}}',
@@ -714,6 +715,7 @@ export const budgetToolsDomainEn: Record<keyof typeof budgetToolsDomainFr, strin
   forecastWhatIfAmountPlaceholder: 'Amount (€)',
   forecastWhatIfAmountAria: 'Simulation amount',
   forecastWhatIfClearBtn: 'Clear',
+  forecastEndBalanceLabel: 'Projected balance',
   forecastWhatIfSeries: 'With simulation',
   forecastWhatIfOverdraftVerdict:
     'This simulation drops your balance to {{amount}} on {{date}}',

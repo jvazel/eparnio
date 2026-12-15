@@ -407,7 +407,7 @@ export function AssetHistoryView({
                     }}
                     className={`inline-flex shrink-0 items-center rounded-full px-3 py-1.5 text-xs font-semibold transition-colors ${
                       isActive
-                        ? 'bg-slate-900 text-white shadow-sm dark:bg-slate-100 dark:text-slate-900'
+                        ? 'bg-[#7C3AED] text-white shadow-sm dark:bg-violet-500 dark:text-white'
                         : 'bg-white text-slate-600 ring-1 ring-slate-200/80 hover:text-slate-900 dark:bg-slate-900 dark:text-slate-300 dark:ring-slate-800'
                     }`}
                   >

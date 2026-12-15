@@ -89,7 +89,7 @@ export function ListFilterBar({
       ) : null}
 
       {/* Pills de tri */}
-      <div className="flex gap-1.5 overflow-x-auto pb-0.5 no-scrollbar">
+      <div className="flex gap-1.5 overflow-x-auto px-0.5 py-1 no-scrollbar">
         {sortOptions.map((option) => {
           const active = sortBy === option.value;
           return (
@@ -97,10 +97,10 @@ export function ListFilterBar({
               key={option.value}
               type="button"
               onClick={() => onSortChange(option.value)}
-              className={`shrink-0 rounded-full px-2.5 py-1 text-[11px] font-medium transition ${
+              className={`shrink-0 rounded-full border px-2.5 py-1 text-[11px] font-semibold transition ${
                 active
-                  ? 'bg-slate-800 text-white dark:bg-slate-100 dark:text-slate-900'
-                  : 'bg-white text-slate-500 ring-1 ring-slate-200 hover:bg-slate-50 dark:bg-slate-900 dark:text-slate-400 dark:ring-slate-700'
+                  ? 'border-violet-300 bg-violet-100 text-[#7C3AED] dark:border-violet-700 dark:bg-violet-950/70 dark:text-violet-200'
+                  : 'border-slate-200 bg-white text-slate-500 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-400'
               }`}
             >
               {option.label}

@@ -1,4 +1,5 @@
-import { type ChangeEvent, type FormEvent, useCallback, useEffect, useMemo, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { type ChangeEvent, type FormEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   formatAmountToKeypadString,
   parseAmountString
@@ -6,6 +7,7 @@ import {
 import { useReceiptScanner } from '../../../hooks/useReceiptScanner';
 import { useSpeechRecognition } from '../../../hooks/useSpeechRecognition';
 import { useTranslation } from '../../../i18n';
+import { fetchPayeeRules } from '../../../services/payeeRule.service';
 import type {
   EnvelopeAnomalyThreshold,
   SplitTransactionPayload,
@@ -16,6 +18,7 @@ import type {
   QuickTemplateItem,
   TransactionItem
 } from '../../../types/budget.types';
+import { applyPayeeRules } from '../../../utils/applyPayeeRules';
 import { formatCurrency, toDateInputValue } from '../../../utils/format';
 import { triggerHaptic } from '../../../utils/haptics';
 import { parseNaturalExpense } from '../../../utils/parseNaturalExpense';
@@ -93,6 +96,50 @@ export function useAddExpenseForm({
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [isSplitMode, setIsSplitMode] = useState(false);
   const [splitParts, setSplitParts] = useState<Array<{ envelopeId: string; amount: string }>>([]);
+
+  const activeBudgetId = envelope?.budgetId ?? envelopes[0]?.budgetId ?? null;
+  const lastAutoRuleKeyRef = useRef<string | null>(null);
+
+  const payeeRulesQuery = useQuery({
+    queryKey: ['payee-rules', activeBudgetId],
+    queryFn: () => fetchPayeeRules(activeBudgetId!),
+    enabled: isOpen && Boolean(activeBudgetId) && !isEditing,
+    staleTime: 60_000
+  });
+
+  useEffect(() => {
+    if (!isOpen || isEditing || envelope) return;
+    const rules = payeeRulesQuery.data;
+    if (!rules || rules.length === 0) return;
+
+    const numericAmount = parseAmountString(amountInput);
+    const amountForRule =
+      Number.isFinite(numericAmount) && numericAmount > 0 ? numericAmount : undefined;
+    if (!label.trim() && amountForRule === undefined) return;
+
+    const match = applyPayeeRules(label, transactionType, rules, envelopes, amountForRule);
+    if (!match) return;
+
+    const ruleKey = `${match.matchedRule.id}:${match.resolvedEnvelopeId ?? ''}`;
+    if (lastAutoRuleKeyRef.current === ruleKey) return;
+    lastAutoRuleKeyRef.current = ruleKey;
+
+    if (match.resolvedEnvelopeId) {
+      setSelectedEnvelopeId(match.resolvedEnvelopeId);
+    }
+    if (match.addTags.length > 0) {
+      setTags((prev) => Array.from(new Set([...prev, ...match.addTags])).slice(0, 5));
+    }
+  }, [
+    isOpen,
+    isEditing,
+    envelope,
+    payeeRulesQuery.data,
+    label,
+    amountInput,
+    transactionType,
+    envelopes
+  ]);
   const [showAdvancedOptions, setShowAdvancedOptions] = useState(false);
   const [isKeypadOpen, setIsKeypadOpen] = useState(true);
   const [savingTemplate, setSavingTemplate] = useState(false);

@@ -39,7 +39,7 @@ export function PillarInfoPopover({ title, description }: PillarInfoPopoverProps
           aria-expanded={!supportsNativePopover ? fallbackOpen : undefined}
           className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-full text-slate-900 transition-colors hover:bg-slate-200/60 dark:text-slate-100 dark:hover:bg-slate-800/80"
         >
-          <span className="inline-flex h-4 w-4 items-center justify-center rounded-full bg-slate-900 text-white dark:bg-slate-200 dark:text-slate-900">
+          <span className="inline-flex h-4 w-4 items-center justify-center rounded-full bg-violet-600 text-white dark:bg-violet-500 dark:text-white">
             <Info className="h-3 w-3" strokeWidth={2.5} />
           </span>
         </button>
