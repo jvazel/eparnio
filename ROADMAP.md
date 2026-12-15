@@ -3891,3 +3891,20 @@
   * **Testeur en direct & recherche :** ajouter un champ **Montant (€)** dans le testeur en direct (avec surlignage de la règle gagnante) et une barre de recherche rapide dans la liste.
 - [x] **3. Traductions FR/EN, Tests & Validation (`payeeRule.test.ts`, `payeeRules.test.tsx`, `typecheck`, `build`) :**
   * Couvrir les règles par montant seul, libellé + montant, l'édition d'une règle et la rétrocompatibilité des règles existantes.
+
+---
+
+## Étape 180 : Rapprochement bancaire guidé (« Vérifier mon solde ») *(100 % Frontend)*
+
+> **Objectif :** Permettre à l'utilisateur de vérifier en moins de 30 secondes que son **Solde estimé Eparnio** correspond au **solde réel affiché sur son compte bancaire**, d'identifier instantanément l'origine d'un écart (oubli, charge fixe ou revenu non pointé, doublon) et de le résoudre directement depuis un tiroir dédié.
+
+- [x] **1. Moteur de rapprochement & détection de pistes (`reconcileBalance.ts`) :**
+  * Calculer l'écart en temps réel : `gap = roundCurrency(actualBankBalance - (openingBalance + estimatedBankBalance))`.
+  * Implémenter `findReconciliationMatches(gap, unpaidItems, recentTransactions)` pour détecter automatiquement les correspondances exactes (et combinaisons simples de 2 opérations) parmi les revenus/charges fixes non pointés (`isPaid: false`) et les transactions récentes susceptibles d'expliquer l'écart.
+  * Mémoriser par `periodId` en `localStorage` la date du dernier rapprochement réussi (`lastReconciledAt`) et l'éventuel `openingBalance` (solde de départ du mois).
+- [x] **2. Tiroir `ReconcileBalanceSheet.tsx` & points d'entrée (`BudgetToolsSheet`, `GlobalSearchModal`, KPI Solde estimé) :**
+  * **Saisie & diagnostic immédiat :** affichage du solde estimé Eparnio, saisie du solde réel bancaire (et option repliable *Solde de départ*), affichage de l'écart avec code couleur (vert `0,00 €` + `triggerHaptic('success')` lorsque les comptes sont alignés, ambre/rouge sinon) et diagnostic contextuel selon le signe de l'écart.
+  * **Résolution guidée en place :** section *« Piste probable »* mettant en avant toute correspondance exacte, liste compacte des revenus et charges fixes non pointés avec pointage `✓` en 1 tap (recalcul instantané de l'écart), et bouton raccourci **« + Saisir une dépense de X € »** ouvrant `AddExpenseSheet` avec le montant pré-rempli.
+  * **Accès rapides :** brancher l'ouverture depuis le tiroir **Outils & Bilans** (`BudgetToolsSheet`), la palette rapide **`⌘K`** (`GlobalSearchModal`) et un tap sur le KPI **Solde estimé** (avec badge discret *« Vérifié »* si rapproché récemment).
+- [x] **3. Traductions FR/EN, Tests & Validation (`reconcileBalance.test.ts`, `reconcileBalanceSheet.test.tsx`, `typecheck`, `build`) :**
+  * Couvrir le calcul d'écart (positif, négatif, nul avec `openingBalance`), la détection de correspondances exactes, le pointage en direct, le pré-remplissage d'une dépense oubliée et les traductions FR/EN.

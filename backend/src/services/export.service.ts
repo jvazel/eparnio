@@ -3,7 +3,9 @@ import { AppError } from '../middlewares/error.middleware';
 import { AssetAccountModel } from '../models/AssetAccount.model';
 import { toBudgetResponse } from '../models/Budget.model';
 import { BudgetPeriodModel, toBudgetPeriodResponse } from '../models/BudgetPeriod.model';
+import { BudgetTemplateModel, toBudgetTemplateResponse } from '../models/BudgetTemplate.model';
 import { EnvelopeModel, toEnvelopeResponse } from '../models/Envelope.model';
+import { PayeeRuleModel, toPayeeRuleResponse } from '../models/PayeeRule.model';
 import { SavingsGoalModel, toSavingsGoalResponse } from '../models/SavingsGoal.model';
 import { TransactionModel, toTransactionResponse } from '../models/Transaction.model';
 import { UserModel } from '../models/User.model';
@@ -192,7 +194,12 @@ export async function buildBudgetCsvExport({
         Math.abs(env.allocatedAmount).toFixed(2),
         statusLabel,
         memberName,
-        ''
+        '',
+        '0.00',
+        Math.abs(env.allocatedAmount).toFixed(2),
+        '',
+        '',
+        env.pillar === 'fixed_charge' && env.isSubscription ? 'Oui' : ''
       ]
     });
   }
@@ -207,6 +214,18 @@ export async function buildBudgetCsvExport({
         : tx.type === 'transfer'
           ? 'Virement'
           : 'Dépense variable';
+    const rawAmount = Math.abs(tx.amount);
+    const reimbursedAmount = Math.max(0, tx.reimbursedAmount ?? 0);
+    const netAmount = Math.max(0, rawAmount - reimbursedAmount);
+    const reimbursementStatusLabel =
+      tx.reimbursementStatus === 'reimbursed'
+        ? 'Remboursé'
+        : tx.reimbursementStatus === 'partial'
+          ? 'Remb. partiel'
+          : tx.reimbursementStatus === 'expected'
+            ? 'Remb. attendu'
+            : '';
+    const tagsLabel = (tx.tags ?? []).map((tag) => `#${tag}`).join(' ');
 
     rows.push({
       sortDate: new Date(tx.date).getTime(),
@@ -216,10 +235,15 @@ export async function buildBudgetCsvExport({
         typeLabel,
         env?.name ?? 'Enveloppe',
         tx.label,
-        Math.abs(tx.amount).toFixed(2),
+        rawAmount.toFixed(2),
         'Enregistrée',
         payerName,
-        tx.notes ?? ''
+        tx.notes ?? '',
+        reimbursedAmount.toFixed(2),
+        netAmount.toFixed(2),
+        reimbursementStatusLabel,
+        tagsLabel,
+        ''
       ]
     });
   }
@@ -258,7 +282,12 @@ export async function buildBudgetCsvExport({
           Math.abs(withdrawal.amount).toFixed(2),
           'Effectué',
           memberName,
-          withdrawal.notes ?? ''
+          withdrawal.notes ?? '',
+          '0.00',
+          Math.abs(withdrawal.amount).toFixed(2),
+          '',
+          '',
+          ''
         ]
       });
     }
@@ -275,7 +304,12 @@ export async function buildBudgetCsvExport({
     'Montant (EUR)',
     'Statut',
     'Membre',
-    'Notes'
+    'Notes',
+    'Remboursé (EUR)',
+    'Coût net (EUR)',
+    'Statut remboursement',
+    'Tags',
+    'Abonnement'
   ];
 
   const lines = [
@@ -304,21 +338,24 @@ export async function buildBudgetCsvExport({
 export async function buildBudgetJsonExport(budgetId: string, userId?: string) {
   const { budget } = await assertBudgetAccess(budgetId, userId);
 
-  const [periods, envelopes, transactions, goals, assets, profiles] = await Promise.all([
-    BudgetPeriodModel.find({ budgetId: budget._id }).sort({ year: 1, month: 1 }),
-    EnvelopeModel.find({ budgetId: budget._id }).sort({
-      budgetPeriodId: 1,
-      pillar: 1,
-      order: 1
-    }),
-    TransactionModel.find({ budgetId: budget._id }).sort({ date: 1, createdAt: 1 }),
-    SavingsGoalModel.find({ budgetId: budget._id }).sort({ order: 1, createdAt: 1 }),
-    AssetAccountModel.find({ budgetId: budget._id }).sort({ createdAt: 1 }),
-    loadMemberProfilesMap(
-      budget.ownerId,
-      budget.members.map((m) => m.userId)
-    )
-  ]);
+  const [periods, envelopes, transactions, goals, assets, payeeRules, templates, profiles] =
+    await Promise.all([
+      BudgetPeriodModel.find({ budgetId: budget._id }).sort({ year: 1, month: 1 }),
+      EnvelopeModel.find({ budgetId: budget._id }).sort({
+        budgetPeriodId: 1,
+        pillar: 1,
+        order: 1
+      }),
+      TransactionModel.find({ budgetId: budget._id }).sort({ date: 1, createdAt: 1 }),
+      SavingsGoalModel.find({ budgetId: budget._id }).sort({ order: 1, createdAt: 1 }),
+      AssetAccountModel.find({ budgetId: budget._id }).sort({ createdAt: 1 }),
+      PayeeRuleModel.find({ budgetId: budget._id }).sort({ order: 1, createdAt: 1 }),
+      BudgetTemplateModel.find({ budgetId: budget._id }).sort({ createdAt: 1 }),
+      loadMemberProfilesMap(
+        budget.ownerId,
+        budget.members.map((m) => m.userId)
+      )
+    ]);
 
   const slug = sanitizeDownloadSlug(budget.name);
 
@@ -333,6 +370,8 @@ export async function buildBudgetJsonExport(budgetId: string, userId?: string) {
       envelopes: envelopes.map(toEnvelopeResponse),
       transactions: transactions.map(toTransactionResponse),
       goals: goals.map(toSavingsGoalResponse),
+      payeeRules: payeeRules.map(toPayeeRuleResponse),
+      templates: templates.map(toBudgetTemplateResponse),
       assets: assets.map((asset) => ({
         id: asset._id.toString(),
         budgetId: asset.budgetId.toString(),

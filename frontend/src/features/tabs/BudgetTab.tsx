@@ -1,5 +1,5 @@
 import { ChevronRight, Wallet } from 'lucide-react';
-import { lazy, Suspense, type ComponentProps } from 'react';
+import { lazy, Suspense, useState, type ComponentProps } from 'react';
 import type { TabId } from '../../components/layout/BottomNav';
 import { MicroCoachTip } from '../../components/ui/MicroCoachTip';
 import { SectionErrorBoundary } from '../../components/ui/SectionErrorBoundary';
@@ -77,6 +77,7 @@ export interface BudgetTabModalsProps {
   onOpenCalculator?: () => void;
   onOpenQuickAdd?: () => void;
   onOpenQuickAddForDate?: (dateKey: string) => void;
+  onOpenQuickAddWithAmount?: (amount: number) => void;
   onDuplicateCalendarExpense?: ComponentProps<typeof BudgetCalendarView>['onDuplicateExpense'];
 }
 
@@ -130,6 +131,7 @@ export function BudgetTab({ view, context, insights, modals, actions }: BudgetTa
   } = insights;
   const { t } = useTranslation('budget');
   const { t: tCoach } = useTranslation('microCoach');
+  const [isReconcileBalanceOpen, setIsReconcileBalanceOpen] = useState(false);
 
   const ctrl = useBudgetTabController({
     budgetSubView,
@@ -343,6 +345,8 @@ export function BudgetTab({ view, context, insights, modals, actions }: BudgetTa
         activePeriod={activePeriod}
         summary={summary}
         daysRemaining={resolvedAnalytics.dailyBudget.daysRemaining}
+        envelopes={envelopes}
+        activeBalance={activeBalance}
         variableEnvelopes={variableEnvelopes}
         isSharedBudget={resolvedAnalytics.budgetType === 'shared'}
         hasWeeklyDigest={Boolean(weeklyDigest)}
@@ -353,6 +357,7 @@ export function BudgetTab({ view, context, insights, modals, actions }: BudgetTa
         isWhatIfOpen={modals.isWhatIfOpen}
         isWrappedOpen={modals.isWrappedOpen}
         isMonthComparatorOpen={ctrl.isMonthComparatorOpen}
+        isReconcileBalanceOpen={isReconcileBalanceOpen}
         isToolsSheetOpen={ctrl.isToolsSheetOpen}
         isDashboardConfigOpen={ctrl.isDashboardConfigOpen}
         onOpenWhatIf={modals.onOpenWhatIf}
@@ -361,6 +366,13 @@ export function BudgetTab({ view, context, insights, modals, actions }: BudgetTa
         onCloseWrapped={modals.onCloseWrapped}
         onOpenMonthComparator={() => ctrl.setIsMonthComparatorOpen(true)}
         onCloseMonthComparator={() => ctrl.setIsMonthComparatorOpen(false)}
+        onOpenReconcileBalance={() => setIsReconcileBalanceOpen(true)}
+        onCloseReconcileBalance={() => setIsReconcileBalanceOpen(false)}
+        onToggleEnvelopePaid={actions.onToggleFixedChargePaid}
+        onQuickAddExpenseFromReconcile={
+          modals.onOpenQuickAddWithAmount ??
+          (modals.onOpenQuickAdd ? () => modals.onOpenQuickAdd?.() : undefined)
+        }
         onCloseToolsSheet={() => ctrl.setIsToolsSheetOpen(false)}
         onOpenDashboardConfig={() => ctrl.setIsDashboardConfigOpen(true)}
         onCloseDashboardConfig={() => ctrl.setIsDashboardConfigOpen(false)}

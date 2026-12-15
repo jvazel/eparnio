@@ -1,9 +1,6 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
-  AlertTriangle,
   Camera,
-  Check,
-  ChevronDown,
   Copy,
   Layers,
   Pencil,
@@ -35,109 +32,14 @@ function formatEuro(amount: number): string {
   return euroFormatter.format(amount);
 }
 
-export interface AvailableTemplateEnvelope {
-  id: string;
-  pillar: 'variable_envelope' | 'savings';
-  name: string;
-  icon: string;
-  color: string;
-  allocatedAmount: number;
-  linkedGoalId?: string;
-}
+import {
+  TemplateEnvelopeCombobox,
+  type AvailableTemplateEnvelope
+} from './templates/TemplateEnvelopeCombobox';
+import { TemplatePreviewSection } from './templates/TemplatePreviewSection';
+import { TemplateSnapshotForm } from './templates/TemplateSnapshotForm';
 
-function TemplateEnvelopeCombobox({
-  value,
-  placeholder,
-  ariaLabel,
-  availableEnvelopes,
-  onChangeName,
-  onSelectEnvelope
-}: {
-  value: string;
-  placeholder: string;
-  ariaLabel: string;
-  availableEnvelopes: AvailableTemplateEnvelope[];
-  onChangeName: (val: string) => void;
-  onSelectEnvelope: (env: AvailableTemplateEnvelope) => void;
-}) {
-  const [isOpen, setIsOpen] = useState(false);
-
-  const normalizedQuery = value.trim().toLowerCase();
-  const filteredEnvelopes = normalizedQuery
-    ? availableEnvelopes.filter((env) => env.name.toLowerCase().includes(normalizedQuery))
-    : availableEnvelopes;
-  const displayedEnvelopes =
-    filteredEnvelopes.length > 0 ? filteredEnvelopes : availableEnvelopes;
-
-  return (
-    <div className="relative min-w-0 flex-1">
-      <div className="flex min-h-11 items-center rounded-xl border border-slate-200 bg-white pr-1 focus-within:border-violet-400 dark:border-slate-700 dark:bg-slate-900">
-        <input
-          type="text"
-          role="combobox"
-          aria-expanded={isOpen}
-          aria-label={ariaLabel}
-          value={value}
-          onFocus={() => {
-            if (availableEnvelopes.length > 0) setIsOpen(true);
-          }}
-          onBlur={() => {
-            window.setTimeout(() => setIsOpen(false), 150);
-          }}
-          onChange={(e) => {
-            onChangeName(e.target.value);
-            if (availableEnvelopes.length > 0) setIsOpen(true);
-          }}
-          placeholder={placeholder}
-          className="min-w-0 flex-1 bg-transparent px-3 py-2 text-xs font-medium text-slate-800 placeholder:text-slate-400 focus:outline-none dark:text-slate-100"
-        />
-        {availableEnvelopes.length > 0 ? (
-          <button
-            type="button"
-            tabIndex={-1}
-            aria-label={ariaLabel}
-            onMouseDown={(e) => {
-              e.preventDefault();
-              setIsOpen((prev) => !prev);
-            }}
-            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
-          >
-            <ChevronDown
-              className={`h-4 w-4 transition-transform ${isOpen ? 'rotate-180' : ''}`}
-              aria-hidden="true"
-            />
-          </button>
-        ) : null}
-      </div>
-
-      {isOpen && displayedEnvelopes.length > 0 ? (
-        <div className="absolute left-0 right-0 z-30 mt-1 max-h-64 divide-y divide-slate-100 overflow-y-auto rounded-2xl border border-slate-200 bg-white shadow-xl dark:divide-slate-700 dark:border-slate-700 dark:bg-slate-800">
-          {displayedEnvelopes.map((env) => {
-            const isSelected = env.name.trim().toLowerCase() === normalizedQuery;
-            return (
-              <button
-                key={env.id}
-                type="button"
-                onMouseDown={(e) => {
-                  e.preventDefault();
-                  onSelectEnvelope(env);
-                  setIsOpen(false);
-                }}
-                className="flex w-full items-center justify-between px-3 py-2.5 text-left text-xs font-medium text-slate-800 hover:bg-slate-50 dark:text-slate-100 dark:hover:bg-slate-700/50"
-              >
-                <span className="flex items-center gap-1.5 truncate">
-                  <span aria-hidden="true">{env.icon}</span>
-                  <span className="truncate">{env.name}</span>
-                </span>
-                {isSelected ? <Check className="h-3.5 w-3.5 shrink-0 text-violet-600" /> : null}
-              </button>
-            );
-          })}
-        </div>
-      ) : null}
-    </div>
-  );
-}
+export type { AvailableTemplateEnvelope };
 
 export interface BudgetTemplatesSheetProps {
   isOpen: boolean;
@@ -582,88 +484,19 @@ export function BudgetTemplatesSheet({
         ) : null}
 
         {view === 'snapshot' ? (
-          <div className="space-y-3">
-            <p className="text-xs text-slate-500 dark:text-slate-400">
-              {t('templatesSnapshotIntro')}
-            </p>
-            <div className="flex flex-wrap gap-1.5">
-              {(
-                [
-                  { icon: '🌿', fr: 'Mois normal', en: 'Normal month' },
-                  { icon: '❄️', fr: 'Mois serré', en: 'Tight month' },
-                  { icon: '✈️', fr: 'Vacances', en: 'Vacation' },
-                  { icon: '🛡️', fr: 'Épargne max', en: 'Max savings' }
-                ] as const
-              ).map((preset) => (
-                <button
-                  key={preset.fr}
-                  type="button"
-                  onClick={() => {
-                    setName(isEn ? preset.en : preset.fr);
-                    setIcon(preset.icon);
-                  }}
-                  className="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-semibold text-slate-700 hover:border-violet-300 hover:bg-violet-50 hover:text-violet-800 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
-                >
-                  <span aria-hidden="true">{preset.icon}</span>
-                  <span>{isEn ? preset.en : preset.fr}</span>
-                </button>
-              ))}
-            </div>
-            <div>
-              <label
-                htmlFor="tpl-snapshot-name"
-                className="block text-xs font-semibold text-slate-700 dark:text-slate-300"
-              >
-                {t('templatesNameLabel')}
-              </label>
-              <input
-                id="tpl-snapshot-name"
-                type="text"
-                maxLength={60}
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                placeholder={t('templatesSnapshotPlaceholder')}
-                className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-900 focus:border-blue-500 focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
-              />
-            </div>
-            <div className="flex flex-wrap gap-1.5">
-              {TEMPLATE_ICONS.map((emoji) => (
-                <button
-                  key={emoji}
-                  type="button"
-                  onClick={() => setIcon(emoji)}
-                  className={`flex h-10 w-10 items-center justify-center rounded-xl border text-lg ${
-                    icon === emoji
-                      ? 'border-blue-500 bg-blue-50 dark:border-blue-400 dark:bg-blue-950/50'
-                      : 'border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-900'
-                  }`}
-                >
-                  {emoji}
-                </button>
-              ))}
-            </div>
-            <div className="flex gap-2">
-              <Button
-                type="button"
-                variant="secondary"
-                className="flex-1"
-                onClick={() => setView('list')}
-              >
-                {t('templatesBackButton')}
-              </Button>
-              <Button
-                type="button"
-                variant="primary"
-                className="flex-1"
-                disabled={isBusy}
-                onClick={() => {
-                  void handleSaveSnapshot();
-                }}
-              >
-                {isBusy ? t('templatesSavingButton') : t('templatesSaveButton')}
-              </Button>
-            </div>
-          </div>
+          <TemplateSnapshotForm
+            isEn={isEn}
+            name={name}
+            setName={setName}
+            icon={icon}
+            setIcon={setIcon}
+            templateIcons={TEMPLATE_ICONS}
+            isBusy={isBusy}
+            onBack={() => setView('list')}
+            onSave={() => {
+              void handleSaveSnapshot();
+            }}
+          />
         ) : null}
 
         {view === 'edit' ? (
@@ -859,93 +692,15 @@ export function BudgetTemplatesSheet({
         ) : null}
 
         {view === 'preview' && previewResult ? (
-          <div className="space-y-3">
-            <div className="grid grid-cols-2 gap-2 rounded-2xl border border-slate-200 bg-slate-50 p-3 text-xs dark:border-slate-700 dark:bg-slate-800/70">
-              <div>
-                <span className="text-slate-500 dark:text-slate-400">
-                  {t('templatesRemainingToAllocate')}
-                </span>
-                <p className="mt-0.5 font-bold tabular-nums text-slate-900 dark:text-slate-50">
-                  {formatEuro(previewResult.summaryBefore.remainingToAllocate)} →{' '}
-                  {formatEuro(previewResult.summaryAfter.remainingToAllocate)}
-                </p>
-              </div>
-              <div>
-                <span className="text-slate-500 dark:text-slate-400">
-                  {t('templatesRemainingToLive')}
-                </span>
-                <p className="mt-0.5 font-bold tabular-nums text-slate-900 dark:text-slate-50">
-                  {formatEuro(previewResult.summaryBefore.remainingToLive)} →{' '}
-                  {formatEuro(previewResult.summaryAfter.remainingToLive)}
-                </p>
-              </div>
-            </div>
-
-            {previewResult.warnings.length > 0 ? (
-              <div className="rounded-2xl border border-amber-200 bg-amber-50 p-3 dark:border-amber-900/60 dark:bg-amber-950/40">
-                <div className="flex items-center gap-1.5 text-xs font-bold text-amber-800 dark:text-amber-300">
-                  <AlertTriangle className="h-4 w-4 shrink-0" aria-hidden="true" />
-                  <span>{t('templatesWarningsTitle')}</span>
-                </div>
-                <ul className="mt-1 space-y-1 text-xs text-amber-800 dark:text-amber-200">
-                  {previewResult.warnings.map((w) => (
-                    <li key={w}>• {w}</li>
-                  ))}
-                </ul>
-              </div>
-            ) : null}
-
-            <div className="max-h-60 space-y-1.5 overflow-y-auto pr-1">
-              {previewResult.changes.map((c, idx) => (
-                <div
-                  key={`${c.pillar}-${c.name}-${idx}`}
-                  className="flex items-center justify-between gap-2 rounded-xl border border-slate-100 bg-white px-3 py-2 text-xs dark:border-slate-800 dark:bg-slate-900"
-                >
-                  <div className="min-w-0">
-                    <p className="truncate font-semibold text-slate-900 dark:text-slate-100">
-                      {c.icon} {c.name}
-                    </p>
-                    <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                      {c.status === 'created'
-                        ? t('templatesStatusCreated')
-                        : c.status === 'reset_to_zero'
-                          ? t('templatesStatusResetToZero')
-                          : c.status === 'updated'
-                            ? t('templatesStatusUpdated')
-                            : t('templatesStatusUnchanged')}
-                    </p>
-                  </div>
-                  <span className="shrink-0 font-bold tabular-nums text-slate-900 dark:text-slate-100">
-                    {formatEuro(c.previousAmount)} → {formatEuro(c.newAmount)}
-                  </span>
-                </div>
-              ))}
-            </div>
-
-            <div className="flex gap-2">
-              <Button
-                type="button"
-                variant="secondary"
-                className="flex-1"
-                disabled={isBusy}
-                onClick={() => setView('list')}
-              >
-                {t('templatesBackButton')}
-              </Button>
-              <Button
-                type="button"
-                variant="primary"
-                className="flex-1"
-                disabled={isBusy}
-                onClick={() => {
-                  void handleConfirmApply();
-                }}
-              >
-                <Check className="h-4 w-4" aria-hidden="true" />
-                {isBusy ? t('templatesApplyingButton') : t('templatesConfirmApplyButton')}
-              </Button>
-            </div>
-          </div>
+          <TemplatePreviewSection
+            previewResult={previewResult}
+            formatEuro={formatEuro}
+            isBusy={isBusy}
+            onBack={() => setView('list')}
+            onConfirmApply={() => {
+              void handleConfirmApply();
+            }}
+          />
         ) : null}
 
         {successMessage ? (

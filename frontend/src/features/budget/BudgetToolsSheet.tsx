@@ -2,6 +2,9 @@ import {
   ArrowLeftRight,
   CalendarCheck2,
   ChevronRight,
+  FileSpreadsheet,
+  FileText,
+  Landmark,
   Layers,
   Lock,
   SlidersHorizontal,
@@ -28,6 +31,7 @@ export interface BudgetToolsSheetProps {
   onOpenCustomize?: () => void;
   onOpenWhatIf?: () => void;
   onOpenMonthComparator?: () => void;
+  onOpenReconcileBalance?: () => void;
   onOpenWeeklyDigest?: () => void;
   onOpenWrapped?: () => void;
   onOpenMonthClosing?: () => void;
@@ -103,6 +107,7 @@ export function BudgetToolsSheet({
   onOpenCustomize,
   onOpenWhatIf,
   onOpenMonthComparator,
+  onOpenReconcileBalance,
   onOpenWeeklyDigest,
   onOpenWrapped,
   onOpenMonthClosing,
@@ -126,15 +131,15 @@ export function BudgetToolsSheet({
   };
 
   const hasDisplaySection = Boolean(onSwitchViewMode || onOpenCustomize);
-  const hasSimulateSection = Boolean(onOpenWhatIf || onOpenMonthComparator);
+  const hasSimulateSection = Boolean(
+    onOpenWhatIf || onOpenMonthComparator || onOpenReconcileBalance
+  );
   const hasReportsSection = Boolean(
     (hasWeeklyDigest && onOpenWeeklyDigest) || onOpenWrapped || onOpenMonthClosing
   );
-  // Les exports & imports sont centralisés dans BudgetSettingsSheet (onglet Données)
+  const hasExportsSection = Boolean(onExportPdf || onExportAnnualPdf || onExportCsv);
+  // La sauvegarde complète JSON et l'import CSV/OFX restent centralisés dans BudgetSettingsSheet (onglet Données)
   void onOpenCsvImport;
-  void onExportCsv;
-  void onExportPdf;
-  void onExportAnnualPdf;
   void onExportJson;
 
   return (
@@ -249,6 +254,15 @@ export function BudgetToolsSheet({
                   onClick={() => triggerAndClose(onOpenMonthComparator)}
                 />
               )}
+              {onOpenReconcileBalance && (
+                <ToolRow
+                  icon={<Landmark className="h-4 w-4" />}
+                  iconClassName="bg-sky-100 text-sky-600 dark:bg-sky-950/70 dark:text-sky-300"
+                  title={t('budgetToolsReconcileTitle')}
+                  description={t('budgetToolsReconcileDesc')}
+                  onClick={() => triggerAndClose(onOpenReconcileBalance)}
+                />
+              )}
             </div>
           </section>
         )}
@@ -327,8 +341,77 @@ export function BudgetToolsSheet({
           </section>
         )}
 
+        {hasExportsSection && (
+          <section
+            aria-label={isEn ? 'Exports & Reports' : 'Exporter & Rapports'}
+            className="space-y-2"
+          >
+            <h3 className="px-1 text-[11px] font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+              {isEn ? 'Exports & Reports' : 'Exporter & Rapports'}
+            </h3>
+            <div className="space-y-2">
+              {onExportPdf && (
+                <ToolRow
+                  icon={<FileText className="h-4 w-4" />}
+                  iconClassName="bg-violet-100 text-violet-600 dark:bg-violet-950/70 dark:text-violet-300"
+                  title={isEn ? 'Monthly PDF report' : 'Bilan PDF du mois'}
+                  description={
+                    isEn
+                      ? 'Complete summary, envelopes, fixed charges and expenses'
+                      : 'Synthèse complète, enveloppes, charges fixes et dépenses'
+                  }
+                  badge={{
+                    label: 'PDF',
+                    className:
+                      'bg-violet-100 text-violet-700 dark:bg-violet-950/70 dark:text-violet-300'
+                  }}
+                  onClick={() => triggerAndClose(onExportPdf)}
+                />
+              )}
+              {onExportAnnualPdf && (
+                <ToolRow
+                  icon={<FileText className="h-4 w-4" />}
+                  iconClassName="bg-indigo-100 text-indigo-600 dark:bg-indigo-950/70 dark:text-indigo-300"
+                  title={isEn ? 'Annual PDF report' : 'Bilan PDF annuel'}
+                  description={
+                    isEn
+                      ? '12-month overview, chart, top envelopes and net worth'
+                      : 'Synthèse sur l’année, graphique, top enveloppes et patrimoine'
+                  }
+                  badge={{
+                    label: isEn ? 'Annual' : 'Annuel',
+                    className:
+                      'bg-indigo-100 text-indigo-700 dark:bg-indigo-950/70 dark:text-indigo-300'
+                  }}
+                  onClick={() => triggerAndClose(onExportAnnualPdf)}
+                />
+              )}
+              {onExportCsv && (
+                <ToolRow
+                  icon={<FileSpreadsheet className="h-4 w-4" />}
+                  iconClassName="bg-emerald-100 text-emerald-600 dark:bg-emerald-950/70 dark:text-emerald-300"
+                  title={isEn ? 'Export CSV (Excel)' : 'Export CSV (Excel)'}
+                  description={
+                    isEn
+                      ? 'Spreadsheet of transactions for the active period'
+                      : 'Tableur des opérations de la période active'
+                  }
+                  badge={{
+                    label: 'CSV',
+                    className:
+                      'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/70 dark:text-emerald-300'
+                  }}
+                  onClick={() => triggerAndClose(onExportCsv)}
+                />
+              )}
+            </div>
+          </section>
+        )}
+
         <p className="px-1 text-[11px] text-slate-400 dark:text-slate-500">
-          Les exports (CSV, PDF, JSON) et imports sont centralisés dans les paramètres de votre espace budget (onglet Données).
+          {isEn
+            ? 'Full JSON backup and CSV/OFX imports remain available in Budget Settings (Data tab).'
+            : 'La sauvegarde complète JSON et les imports CSV/OFX restent accessibles dans les paramètres de l’espace budget (onglet Données).'}
         </p>
       </div>
     </BottomSheet>

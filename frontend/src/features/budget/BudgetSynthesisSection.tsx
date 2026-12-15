@@ -20,7 +20,6 @@ import type { MonthlyInsights as MonthlyInsightsComponent } from '../analytics/M
 import { PendingReimbursementsCard } from '../analytics/PendingReimbursementsCard';
 import type { TagAnalyticsCard } from '../analytics/TagAnalyticsCard';
 import type { WeeklyDigestCard } from '../analytics/WeeklyDigestCard';
-import { CheckingAccountCard } from './CheckingAccountCard';
 
 const MonthlyInsights = lazy(() =>
   import('../analytics/MonthlyInsights').then((m) => ({ default: m.MonthlyInsights }))
@@ -160,17 +159,6 @@ export function BudgetSynthesisSection({
         tags={tags}
         onSelectTag={onSelectTag}
         activeBalance={activeBalance}
-        checkingAccountNode={
-          activeBudget && activePeriod ? (
-            <CheckingAccountCard
-              budgetId={activeBudget.id}
-              periodId={activePeriod.id}
-              budgetName={activeBudget.name}
-              currentBalance={activeBalance}
-              compact={budgetViewMode === 'essential'}
-            />
-          ) : undefined
-        }
       />
     </>
   );

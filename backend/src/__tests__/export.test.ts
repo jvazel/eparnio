@@ -178,6 +178,7 @@ describe('Étape 29 — Export CSV / JSON & Sécurité', () => {
     expect(csvPeriodRes.headers['x-content-type-options']).toBe('nosniff');
 
     expect(csvPeriodRes.text.startsWith('\uFEFF')).toBe(true);
+    expect(csvPeriodRes.text).toContain('Remboursé (EUR);Coût net (EUR);Statut remboursement;Tags;Abonnement');
     expect(csvPeriodRes.text).toContain('Salaire');
     expect(csvPeriodRes.text).toContain('3000.00');
     expect(csvPeriodRes.text).toContain(`"'=CMD(""hack"")"`);
@@ -204,6 +205,8 @@ describe('Étape 29 — Export CSV / JSON & Sécurité', () => {
     expect(jsonRes.headers['content-disposition']).toContain('eparnio-backup-');
     expect(jsonRes.body.schemaVersion).toBe(2);
     expect(Array.isArray(jsonRes.body.assets)).toBe(true);
+    expect(Array.isArray(jsonRes.body.payeeRules)).toBe(true);
+    expect(Array.isArray(jsonRes.body.templates)).toBe(true);
     expect(jsonRes.body.budget.id).toBe(budgetId);
     expect(jsonRes.body.periods).toHaveLength(2);
     expect(jsonRes.body.envelopes.length).toBeGreaterThanOrEqual(4);

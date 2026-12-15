@@ -1,6 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query';
 import {
-  AlertTriangle,
   CalendarDays,
   Check,
   CheckCircle2,
@@ -8,9 +7,7 @@ import {
   Download,
   KeyRound,
   Layers,
-  Plus,
-  Target,
-  Trash2
+  Target
 } from 'lucide-react';
 import { type FormEvent, useState } from 'react';
 import { Button } from '../../components/ui/Button';
@@ -22,114 +19,16 @@ import { createBudget, listBudgets } from '../../services/budget.service';
 import { bootstrapCurrentPeriod } from '../../services/period.service';
 import { useAuthStore } from '../../store/useAuthStore';
 import { downloadRecoveryKeyFile } from '../../utils/format';
-
-const PAYDAY_PRESETS = [1, 25, 27, 28];
-
-interface CustomOnboardingEnvelope {
-  id: string;
-  name: string;
-  amount: number;
-  icon: string;
-  color: string;
-}
-
-const CUSTOM_ENVELOPE_PALETTE = [
-  { icon: '🚌', color: '#06B6D4' },
-  { icon: '💊', color: '#EC4899' },
-  { icon: '👕', color: '#6366F1' },
-  { icon: '🐾', color: '#14B8A6' }
-] as const;
-
-const SAVINGS_GOAL_PRESETS = [
-  { id: 'emergency', labelKey: 'onboardingGoalEmergency', icon: '🐷', color: '#10B981' },
-  { id: 'vacation', labelKey: 'onboardingGoalVacation', icon: '✈️', color: '#0EA5E9' },
-  { id: 'project', labelKey: 'onboardingGoalProject', icon: '🎯', color: '#8B5CF6' },
-  { id: 'home', labelKey: 'onboardingGoalHome', icon: '🏡', color: '#F59E0B' }
-] as const;
-
-type SavingsGoalPresetId = (typeof SAVINGS_GOAL_PRESETS)[number]['id'];
-
-type StarterProfileId = 'solo' | 'couple' | 'student' | 'family';
-
-interface StarterProfilePreset {
-  id: StarterProfileId;
-  emoji: string;
-  labelKey:
-    | 'onboardingProfileSolo'
-    | 'onboardingProfileCouple'
-    | 'onboardingProfileStudent'
-    | 'onboardingProfileFamily';
-  monthlyIncome: number;
-  fixedAmount: number;
-  groceriesAmount: number;
-  leisureAmount: number;
-  savingsAmount: number;
-  savingsGoal: SavingsGoalPresetId;
-  extraEnvelopes: Array<{
-    frName: string;
-    enName: string;
-    amount: number;
-    icon: string;
-    color: string;
-  }>;
-}
-
-const STARTER_PROFILES: readonly StarterProfilePreset[] = [
-  {
-    id: 'solo',
-    emoji: '🧑',
-    labelKey: 'onboardingProfileSolo',
-    monthlyIncome: 2000,
-    fixedAmount: 800,
-    groceriesAmount: 400,
-    leisureAmount: 300,
-    savingsAmount: 500,
-    savingsGoal: 'emergency',
-    extraEnvelopes: []
-  },
-  {
-    id: 'couple',
-    emoji: '👥',
-    labelKey: 'onboardingProfileCouple',
-    monthlyIncome: 3200,
-    fixedAmount: 1300,
-    groceriesAmount: 600,
-    leisureAmount: 400,
-    savingsAmount: 600,
-    savingsGoal: 'vacation',
-    extraEnvelopes: [
-      { frName: 'Maison & sorties', enName: 'Home & outings', amount: 300, icon: '🏡', color: '#06B6D4' }
-    ]
-  },
-  {
-    id: 'student',
-    emoji: '🎓',
-    labelKey: 'onboardingProfileStudent',
-    monthlyIncome: 900,
-    fixedAmount: 450,
-    groceriesAmount: 200,
-    leisureAmount: 100,
-    savingsAmount: 100,
-    savingsGoal: 'emergency',
-    extraEnvelopes: [
-      { frName: 'Transports', enName: 'Transport', amount: 50, icon: '🚌', color: '#06B6D4' }
-    ]
-  },
-  {
-    id: 'family',
-    emoji: '👨‍👩‍👧',
-    labelKey: 'onboardingProfileFamily',
-    monthlyIncome: 4000,
-    fixedAmount: 1600,
-    groceriesAmount: 800,
-    leisureAmount: 400,
-    savingsAmount: 800,
-    savingsGoal: 'home',
-    extraEnvelopes: [
-      { frName: 'Enfants & école', enName: 'Kids & school', amount: 400, icon: '🎒', color: '#EC4899' }
-    ]
-  }
-];
+import {
+  CUSTOM_ENVELOPE_PALETTE,
+  PAYDAY_PRESETS,
+  SAVINGS_GOAL_PRESETS,
+  type CustomOnboardingEnvelope,
+  type SavingsGoalPresetId,
+  type StarterProfileId,
+  type StarterProfilePreset
+} from './onboarding/onboardingPresets';
+import { OnboardingStep4Form } from './onboarding/OnboardingStep4Form';
 
 /**
  * Parcours pédagogique en 3 étapes expliquant la méthode Budget Base Zéro
@@ -626,361 +525,39 @@ export function OnboardingWizard() {
           ) : null}
 
           {step === 4 ? (
-            <div className="space-y-4">
-              {(() => {
-                const customEnvelopesTotal = customEnvelopes.reduce(
-                  (acc, env) => acc + env.amount,
-                  0
-                );
-                const remaining =
-                  Math.round(
-                    (monthlyIncome -
-                      (fixedAmount +
-                        groceriesAmount +
-                        leisureAmount +
-                        customEnvelopesTotal +
-                        savingsAmount)) *
-                      100
-                  ) / 100;
-                const isBalanced = remaining === 0 && monthlyIncome > 0;
-                const isOverBudget = remaining < 0;
-                const overBudgetAmount = Math.abs(remaining);
-
-                return isCelebrating ? (
-                  <div className="space-y-4 py-4 text-center">
-                    <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-emerald-100 text-3xl dark:bg-emerald-900/40 animate-bounce">
-                      🎉
-                    </div>
-                    <h2 className="text-lg font-extrabold text-slate-900 dark:text-slate-100">
-                      {t('onboardingCelebrateTitle')}
-                    </h2>
-                    <p className="text-xs text-slate-600 dark:text-slate-300">
-                      {t('onboardingCelebrateDescBefore')}
-                      <span className="font-bold text-emerald-600 dark:text-emerald-400">
-                        0,00 €
-                      </span>
-                      {t('onboardingCelebrateDescAfter')}
-                    </p>
-                    {selectedProfile === 'couple' ? (
-                      <label className="flex cursor-pointer items-center gap-2.5 rounded-2xl border border-violet-200 bg-violet-50/70 px-3 py-2.5 text-left text-xs font-medium text-violet-900 dark:border-violet-800/60 dark:bg-violet-950/30 dark:text-violet-100">
-                        <input
-                          type="checkbox"
-                          checked={createSharedForCouple}
-                          onChange={(e) => setCreateSharedForCouple(e.target.checked)}
-                          className="h-4 w-4 rounded border-violet-300 text-violet-600 focus:ring-violet-500"
-                        />
-                        <span>{t('onboardingCoupleCreateSharedLabel')}</span>
-                      </label>
-                    ) : null}
-                    <div className="space-y-2.5">
-                      <Button
-                        type="button"
-                        fullWidth
-                        disabled={isSaving}
-                        onClick={() => void finishOnboarding(true)}
-                      >
-                        {isSaving
-                          ? t('onboardingCreatingBudget')
-                          : t('onboardingCreateWithAmounts')}
-                      </Button>
-                      <button
-                        type="button"
-                        disabled={isSaving}
-                        onClick={() => void finishOnboarding(false)}
-                        className="w-full py-1.5 text-center text-xs font-medium text-slate-500 underline-offset-2 hover:underline dark:text-slate-400"
-                      >
-                        {t('onboardingStartEmptyBudget')}
-                      </button>
-                    </div>
-                  </div>
-                ) : (
-                  <>
-                    <div className="text-center">
-                      <h2 className="text-base font-bold text-slate-900 dark:text-slate-100">
-                        {t('onboardingStep4Title')}
-                      </h2>
-                      <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-                        {t('onboardingStep4Desc')}
-                      </p>
-                    </div>
-
-                    <div className="space-y-1.5">
-                      <span className="block text-[11px] font-semibold text-slate-500 dark:text-slate-400">
-                        {t('onboardingProfileTitle')}
-                      </span>
-                      <div className="grid grid-cols-2 gap-1.5" role="group" aria-label={t('onboardingProfileTitle')}>
-                        {STARTER_PROFILES.map((profile) => {
-                          const isSelected = selectedProfile === profile.id;
-                          return (
-                            <button
-                              key={profile.id}
-                              type="button"
-                              aria-pressed={isSelected}
-                              onClick={() => handleSelectProfile(profile)}
-                              className={`flex items-center gap-1.5 rounded-xl border px-2.5 py-2 text-left text-xs font-semibold transition-colors ${
-                                isSelected
-                                  ? 'border-violet-500 bg-violet-50 text-violet-800 dark:border-violet-500/70 dark:bg-violet-950/40 dark:text-violet-200'
-                                  : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300'
-                              }`}
-                            >
-                              <span aria-hidden="true">{profile.emoji}</span>
-                              <span className="truncate">{t(profile.labelKey)}</span>
-                            </button>
-                          );
-                        })}
-                      </div>
-                    </div>
-
-                    <div
-                      role={isOverBudget ? 'alert' : undefined}
-                      className={`rounded-2xl p-3 text-center transition-colors ${
-                        isOverBudget
-                          ? 'border border-red-200 bg-red-50 text-red-700 dark:border-red-900/60 dark:bg-red-950/40 dark:text-red-300'
-                          : isBalanced
-                            ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300'
-                            : 'bg-violet-50 text-violet-800 dark:bg-violet-950/40 dark:text-violet-200'
-                      }`}
-                    >
-                      <p className="inline-flex items-center justify-center gap-1 text-[11px] font-semibold uppercase tracking-wide">
-                        {isOverBudget ? (
-                          <AlertTriangle className="h-3.5 w-3.5" aria-hidden="true" />
-                        ) : null}
-                        {isOverBudget
-                          ? t('onboardingOverBudgetTitle')
-                          : t('onboardingRemainingToAllocate')}
-                      </p>
-                      <p className="text-2xl font-extrabold tabular-nums">
-                        {remaining.toFixed(2).replace('.', ',')} €
-                      </p>
-                      {isOverBudget ? (
-                        <p className="mt-0.5 text-xs font-medium">
-                          {t('onboardingOverBudgetMessage', {
-                            amount: overBudgetAmount.toFixed(2).replace('.', ',')
-                          })}
-                        </p>
-                      ) : null}
-                    </div>
-
-                    {isOverBudget && (
-                      <button
-                        type="button"
-                        onClick={() => handleAutoAdjustOverBudget(overBudgetAmount)}
-                        className="w-full rounded-xl bg-red-100 py-2 text-xs font-semibold text-red-800 transition-colors hover:bg-red-200 dark:bg-red-950/60 dark:text-red-200 dark:hover:bg-red-900/60"
-                      >
-                        {t('onboardingAutoAdjustOverBudget', {
-                          amount: overBudgetAmount.toFixed(2).replace('.', ',')
-                        })}
-                      </button>
-                    )}
-
-                    <div className="grid grid-cols-2 gap-2.5 text-xs">
-                      <label className="space-y-1">
-                        <span className="font-semibold text-slate-600 dark:text-slate-300">
-                          {t('onboardingFieldIncome')}
-                        </span>
-                        <input
-                          type="number"
-                          min={0}
-                          value={monthlyIncome}
-                          onChange={(e) => setMonthlyIncome(Math.max(0, Number(e.target.value)))}
-                          className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 font-bold tabular-nums dark:border-slate-700 dark:bg-slate-800"
-                        />
-                      </label>
-                      <label className="space-y-1">
-                        <span className="font-semibold text-slate-600 dark:text-slate-300">
-                          {t('onboardingFieldFixed')}
-                        </span>
-                        <input
-                          type="number"
-                          min={0}
-                          value={fixedAmount}
-                          onChange={(e) => setFixedAmount(Math.max(0, Number(e.target.value)))}
-                          className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 font-bold tabular-nums dark:border-slate-700 dark:bg-slate-800"
-                        />
-                      </label>
-                    </div>
-
-                    <div className="space-y-2 rounded-2xl border border-slate-100 bg-slate-50/70 p-2.5 dark:border-slate-800 dark:bg-slate-900/40">
-                      <div className="flex items-center justify-between">
-                        <span className="text-[11px] font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">
-                          {t('onboardingCustomEnvelopesTitle')}
-                        </span>
-                        {customEnvelopes.length < 4 ? (
-                          <button
-                            type="button"
-                            onClick={handleAddCustomEnvelope}
-                            className="inline-flex items-center gap-1 rounded-lg bg-white px-2 py-1 text-[11px] font-semibold text-violet-700 shadow-sm hover:bg-violet-50 dark:bg-slate-800 dark:text-violet-300"
-                          >
-                            <Plus className="h-3 w-3" aria-hidden="true" />
-                            {t('onboardingAddEnvelopeButton')}
-                          </button>
-                        ) : null}
-                      </div>
-
-                      <div className="grid grid-cols-2 gap-2 text-xs">
-                        <div className="space-y-1">
-                          <input
-                            type="text"
-                            maxLength={40}
-                            aria-label={t('onboardingRenameEnvelopeAria')}
-                            value={groceriesName}
-                            onChange={(e) => setGroceriesName(e.target.value)}
-                            className="w-full rounded-lg border border-transparent bg-transparent px-1 py-0.5 font-semibold text-slate-700 hover:border-slate-200 focus:border-violet-400 focus:bg-white focus:outline-none dark:text-slate-200 dark:focus:bg-slate-800"
-                          />
-                          <input
-                            type="number"
-                            min={0}
-                            aria-label={t('onboardingFieldGroceries')}
-                            value={groceriesAmount}
-                            onChange={(e) =>
-                              setGroceriesAmount(Math.max(0, Number(e.target.value)))
-                            }
-                            className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 font-bold tabular-nums dark:border-slate-700 dark:bg-slate-800"
-                          />
-                        </div>
-                        <div className="space-y-1">
-                          <input
-                            type="text"
-                            maxLength={40}
-                            aria-label={t('onboardingRenameEnvelopeAria')}
-                            value={leisureName}
-                            onChange={(e) => setLeisureName(e.target.value)}
-                            className="w-full rounded-lg border border-transparent bg-transparent px-1 py-0.5 font-semibold text-slate-700 hover:border-slate-200 focus:border-violet-400 focus:bg-white focus:outline-none dark:text-slate-200 dark:focus:bg-slate-800"
-                          />
-                          <input
-                            type="number"
-                            min={0}
-                            aria-label={t('onboardingFieldLeisure')}
-                            value={leisureAmount}
-                            onChange={(e) =>
-                              setLeisureAmount(Math.max(0, Number(e.target.value)))
-                            }
-                            className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 font-bold tabular-nums dark:border-slate-700 dark:bg-slate-800"
-                          />
-                        </div>
-                      </div>
-
-                      {customEnvelopes.map((env) => (
-                        <div key={env.id} className="flex items-center gap-1.5 text-xs">
-                          <span className="text-sm" aria-hidden="true">
-                            {env.icon}
-                          </span>
-                          <input
-                            type="text"
-                            maxLength={40}
-                            placeholder={t('onboardingCustomEnvelopePlaceholder')}
-                            aria-label={t('onboardingRenameEnvelopeAria')}
-                            value={env.name}
-                            onChange={(e) =>
-                              handleUpdateCustomEnvelope(env.id, { name: e.target.value })
-                            }
-                            className="min-w-0 flex-1 rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 font-medium text-slate-800 focus:border-violet-400 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
-                          />
-                          <input
-                            type="number"
-                            min={0}
-                            value={env.amount}
-                            onChange={(e) =>
-                              handleUpdateCustomEnvelope(env.id, {
-                                amount: Math.max(0, Number(e.target.value))
-                              })
-                            }
-                            className="w-20 rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 font-bold tabular-nums dark:border-slate-700 dark:bg-slate-800"
-                          />
-                          <button
-                            type="button"
-                            aria-label={t('onboardingRemoveEnvelopeAria')}
-                            onClick={() => handleRemoveCustomEnvelope(env.id)}
-                            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl text-slate-400 hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-950/40"
-                          >
-                            <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-                          </button>
-                        </div>
-                      ))}
-                    </div>
-
-                    <div className="space-y-2 text-xs">
-                      <label className="block space-y-1">
-                        <span className="font-semibold text-slate-600 dark:text-slate-300">
-                          {t('onboardingFieldSavings')}
-                        </span>
-                        <input
-                          type="number"
-                          min={0}
-                          value={savingsAmount}
-                          onChange={(e) => setSavingsAmount(Math.max(0, Number(e.target.value)))}
-                          className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 font-bold tabular-nums dark:border-slate-700 dark:bg-slate-800"
-                        />
-                      </label>
-
-                      {savingsAmount > 0 ? (
-                        <div className="space-y-1.5">
-                          <span className="block text-[11px] font-semibold text-slate-500 dark:text-slate-400">
-                            {t('onboardingSavingsGoalLabel')}
-                          </span>
-                          <div className="grid grid-cols-2 gap-1.5">
-                            {SAVINGS_GOAL_PRESETS.map((preset) => {
-                              const isSelected = savingsGoalPreset === preset.id;
-                              return (
-                                <button
-                                  key={preset.id}
-                                  type="button"
-                                  onClick={() => setSavingsGoalPreset(preset.id)}
-                                  className={`flex items-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-left text-[11px] font-semibold transition-colors ${
-                                    isSelected
-                                      ? 'border-emerald-500 bg-emerald-50 text-emerald-800 dark:border-emerald-500/70 dark:bg-emerald-950/40 dark:text-emerald-200'
-                                      : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300'
-                                  }`}
-                                >
-                                  <span aria-hidden="true">{preset.icon}</span>
-                                  <span className="truncate">{t(preset.labelKey)}</span>
-                                </button>
-                              );
-                            })}
-                          </div>
-                        </div>
-                      ) : null}
-                    </div>
-
-                    {!isBalanced && remaining > 0 && (
-                      <button
-                        type="button"
-                        onClick={() => setSavingsAmount((prev) => prev + remaining)}
-                        className="w-full rounded-xl bg-emerald-50 py-2 text-xs font-semibold text-emerald-700 hover:bg-emerald-100 dark:bg-emerald-950/40 dark:text-emerald-300"
-                      >
-                        {t('onboardingPutRemainingInSavings', {
-                          amount: remaining.toFixed(2).replace('.', ',')
-                        })}
-                      </button>
-                    )}
-
-                    <div className="flex gap-3 pt-1">
-                      <Button variant="secondary" className="flex-1" onClick={() => setStep(3)}>
-                        {t('onboardingPrevious')}
-                      </Button>
-                      <Button
-                        type="button"
-                        className="flex-[1.5]"
-                        disabled={!isBalanced}
-                        onClick={() => setIsCelebrating(true)}
-                      >
-                        {t('onboardingValidateZero')}
-                      </Button>
-                    </div>
-
-                    <form onSubmit={handleFinish}>
-                      <button
-                        type="submit"
-                        disabled={isSaving}
-                        className="w-full text-center text-xs font-medium text-slate-500 underline-offset-2 hover:underline dark:text-slate-400"
-                      >
-                        {isSaving ? t('onboardingSaving') : t('onboardingConfigureLater')}
-                      </button>
-                    </form>
-                  </>
-                );
-              })()}
-            </div>
+            <OnboardingStep4Form
+              isCelebrating={isCelebrating}
+              setIsCelebrating={setIsCelebrating}
+              isSaving={isSaving}
+              selectedProfile={selectedProfile}
+              handleSelectProfile={handleSelectProfile}
+              createSharedForCouple={createSharedForCouple}
+              setCreateSharedForCouple={setCreateSharedForCouple}
+              monthlyIncome={monthlyIncome}
+              setMonthlyIncome={setMonthlyIncome}
+              fixedAmount={fixedAmount}
+              setFixedAmount={setFixedAmount}
+              groceriesName={groceriesName}
+              setGroceriesName={setGroceriesName}
+              groceriesAmount={groceriesAmount}
+              setGroceriesAmount={setGroceriesAmount}
+              leisureName={leisureName}
+              setLeisureName={setLeisureName}
+              leisureAmount={leisureAmount}
+              setLeisureAmount={setLeisureAmount}
+              customEnvelopes={customEnvelopes}
+              handleAddCustomEnvelope={handleAddCustomEnvelope}
+              handleUpdateCustomEnvelope={handleUpdateCustomEnvelope}
+              handleRemoveCustomEnvelope={handleRemoveCustomEnvelope}
+              savingsAmount={savingsAmount}
+              setSavingsAmount={setSavingsAmount}
+              savingsGoalPreset={savingsGoalPreset}
+              setSavingsGoalPreset={setSavingsGoalPreset}
+              handleAutoAdjustOverBudget={handleAutoAdjustOverBudget}
+              finishOnboarding={finishOnboarding}
+              handleFinish={handleFinish}
+              onPreviousStep={() => setStep(3)}
+            />
           ) : null}
         </Card>
       </div>

@@ -25,12 +25,17 @@ const WrappedModal = lazy(() =>
 const MonthComparatorSheet = lazy(() =>
   import('../analytics/MonthComparatorSheet').then((m) => ({ default: m.MonthComparatorSheet }))
 );
+const ReconcileBalanceSheet = lazy(() =>
+  import('./ReconcileBalanceSheet').then((m) => ({ default: m.ReconcileBalanceSheet }))
+);
 
 export interface BudgetOverlaysHostProps {
   activeBudgetId: string | null;
   activePeriod: BudgetPeriod | null;
   summary: BudgetPeriodSummary;
   daysRemaining: number;
+  envelopes?: EnvelopeItem[];
+  activeBalance?: number;
   variableEnvelopes: EnvelopeItem[];
   isSharedBudget: boolean;
   hasWeeklyDigest: boolean;
@@ -41,6 +46,7 @@ export interface BudgetOverlaysHostProps {
   isWhatIfOpen: boolean;
   isWrappedOpen: boolean;
   isMonthComparatorOpen: boolean;
+  isReconcileBalanceOpen?: boolean;
   isToolsSheetOpen: boolean;
   isDashboardConfigOpen: boolean;
   onOpenWhatIf: () => void;
@@ -49,6 +55,10 @@ export interface BudgetOverlaysHostProps {
   onCloseWrapped: () => void;
   onOpenMonthComparator: () => void;
   onCloseMonthComparator: () => void;
+  onOpenReconcileBalance?: () => void;
+  onCloseReconcileBalance?: () => void;
+  onToggleEnvelopePaid?: (envelope: EnvelopeItem) => Promise<void> | void;
+  onQuickAddExpenseFromReconcile?: (amount: number) => void;
   onCloseToolsSheet: () => void;
   onOpenDashboardConfig: () => void;
   onCloseDashboardConfig: () => void;
@@ -74,6 +84,8 @@ export function BudgetOverlaysHost({
   activePeriod,
   summary,
   daysRemaining,
+  envelopes = [],
+  activeBalance = 0,
   variableEnvelopes,
   isSharedBudget,
   hasWeeklyDigest,
@@ -84,6 +96,7 @@ export function BudgetOverlaysHost({
   isWhatIfOpen,
   isWrappedOpen,
   isMonthComparatorOpen,
+  isReconcileBalanceOpen = false,
   isToolsSheetOpen,
   isDashboardConfigOpen,
   onOpenWhatIf,
@@ -92,6 +105,10 @@ export function BudgetOverlaysHost({
   onCloseWrapped,
   onOpenMonthComparator,
   onCloseMonthComparator,
+  onOpenReconcileBalance,
+  onCloseReconcileBalance,
+  onToggleEnvelopePaid,
+  onQuickAddExpenseFromReconcile,
   onCloseToolsSheet,
   onOpenDashboardConfig,
   onCloseDashboardConfig,
@@ -163,6 +180,7 @@ export function BudgetOverlaysHost({
             onOpenCustomize={onOpenDashboardConfig}
             onOpenWhatIf={activePeriod ? onOpenWhatIf : undefined}
             onOpenMonthComparator={activeBudgetId && activePeriod ? onOpenMonthComparator : undefined}
+            onOpenReconcileBalance={activePeriod ? onOpenReconcileBalance : undefined}
             onOpenWeeklyDigest={onOpenWeeklyDigest}
             onOpenWrapped={activeBudgetId ? onOpenWrapped : undefined}
             onOpenMonthClosing={onOpenMonthClosing}
@@ -171,6 +189,22 @@ export function BudgetOverlaysHost({
             onExportPdf={onExportPdf}
             onExportAnnualPdf={onExportAnnualPdf}
             onExportJson={onExportJson}
+          />
+        </Suspense>
+      )}
+
+      {activePeriod && isReconcileBalanceOpen && onCloseReconcileBalance && (
+        <Suspense fallback={null}>
+          <ReconcileBalanceSheet
+            isOpen={isReconcileBalanceOpen}
+            onClose={onCloseReconcileBalance}
+            budgetId={activeBudgetId ?? undefined}
+            periodId={activePeriod.id}
+            estimatedBalance={activeBalance}
+            envelopes={envelopes}
+            isPeriodClosed={Boolean(activePeriod.closedAt)}
+            onToggleEnvelopePaid={onToggleEnvelopePaid}
+            onQuickAddExpense={onQuickAddExpenseFromReconcile}
           />
         </Suspense>
       )}

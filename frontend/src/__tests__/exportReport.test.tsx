@@ -335,4 +335,116 @@ describe('Étape 29 — Exports CSV / Bilan PDF & Sauvegarde JSON', () => {
     });
     expect(filename).toBe('eparnio-bilan-annuel-budget-perso-2026.pdf');
   });
+
+  it('inclut revenus, épargne du mois, solde pointé, remboursements/tags/payeur dans le PDF mensuel et les sections enrichies dans le PDF annuel', () => {
+    const richEnvelopes: EnvelopeItem[] = [
+      {
+        id: 'inc-1',
+        budgetId: 'budget-1',
+        budgetPeriodId: 'period-2026-11',
+        pillar: 'income',
+        name: 'Salaire principal',
+        icon: '💶',
+        color: '#22C55E',
+        allocatedAmount: 3500,
+        spentOrPaidAmount: 0,
+        date: '2026-11-01T12:00:00.000Z',
+        isRecurring: true,
+        isPaid: true,
+        order: 0
+      },
+      {
+        id: 'sav-1',
+        budgetId: 'budget-1',
+        budgetPeriodId: 'period-2026-11',
+        pillar: 'savings',
+        name: 'Virement Livret A',
+        icon: '🏦',
+        color: '#22C55E',
+        allocatedAmount: 400,
+        spentOrPaidAmount: 0,
+        date: '2026-11-05T12:00:00.000Z',
+        isRecurring: true,
+        isPaid: true,
+        order: 0
+      },
+      {
+        id: 'var-1',
+        budgetId: 'budget-1',
+        budgetPeriodId: 'period-2026-11',
+        pillar: 'variable_envelope',
+        name: 'Courses',
+        icon: '🛒',
+        color: '#16A34A',
+        allocatedAmount: 400,
+        rolloverAmount: 50,
+        spentOrPaidAmount: 120,
+        date: '2026-11-01T12:00:00.000Z',
+        isRecurring: true,
+        isPaid: false,
+        order: 0
+      }
+    ];
+
+    const monthlyBytes = generatePeriodPdfBytes({
+      budgetName: 'Budget Foyer',
+      periodLabel: 'Novembre 2026',
+      analytics: sampleAnalytics,
+      envelopes: richEnvelopes,
+      goals: sampleGoals,
+      language: 'fr',
+      transactions: [
+        {
+          id: 'tx-1',
+          budgetId: 'budget-1',
+          budgetPeriodId: 'period-2026-11',
+          envelopeId: 'var-1',
+          authorId: 'u-1',
+          paidByUserId: 'u-1',
+          type: 'expense',
+          amount: 120,
+          label: 'Pharmacie',
+          date: '2026-11-10T12:00:00.000Z',
+          tags: ['sante'],
+          reimbursementStatus: 'partial',
+          reimbursementExpectedAmount: 100,
+          reimbursedAmount: 60
+        }
+      ]
+    });
+
+    const monthlyText = new TextDecoder('latin1').decode(monthlyBytes);
+    expect(monthlyText).toContain('Revenus du mois');
+    expect(monthlyText).toContain('Salaire principal');
+    expect(monthlyText).toContain('Solde estim');
+    expect(monthlyText).toContain('Virement Livret A');
+    expect(monthlyText).toContain('report');
+    expect(monthlyText).toContain('Remb. partiel');
+    expect(monthlyText).toContain('#sante');
+    expect(monthlyText).toContain('Sous-total');
+
+    const annualBytes = generateAnnualPdfBytes({
+      budgetName: 'Budget Foyer',
+      year: 2026,
+      language: 'fr',
+      months: [
+        { label: 'Janvier', plannedIncome: 3000, plannedFixedCharges: 1100, spentVariables: 900, plannedSavings: 500 },
+        { label: 'Février', plannedIncome: 3200, plannedFixedCharges: 1100, spentVariables: 850, plannedSavings: 550 }
+      ],
+      topEnvelopes: [{ name: 'Courses', icon: '🛒', color: '#16A34A', totalSpent: 4800 }],
+      topTags: [{ tag: 'vacances', totalSpent: 1200, count: 6 }],
+      memberBreakdown: [
+        { userId: 'u-1', displayName: 'Johann', avatarEmoji: '🧑', incomeContributed: 24000, expensesPaid: 12000 }
+      ],
+      subscriptions: [{ name: 'Netflix', annualCost: 161.88 }],
+      goals: sampleGoals
+    });
+    const annualText = new TextDecoder('latin1').decode(annualBytes);
+    expect(annualText).toContain('Moyenne mensuelle');
+    expect(annualText).toContain('Top enveloppes');
+    expect(annualText).toContain('Top tags');
+    expect(annualText).toContain('#vacances');
+    expect(annualText).toContain('Netflix');
+    expect(annualText).toContain('Johann');
+  });
 });

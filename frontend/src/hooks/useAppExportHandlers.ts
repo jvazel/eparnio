@@ -1,6 +1,7 @@
 import { fetchBudgetTrends } from '../services/analytics.service';
 import { fetchBudgetNetWorth } from '../services/netWorth.service';
 import { listTransactions } from '../services/transaction.service';
+import { fetchAnnualWrapped } from '../services/wrapped.service';
 import type {
   BudgetPeriod,
   BudgetSpace,
@@ -76,16 +77,37 @@ export function useAppExportHandlers({
 
   const onExportAnnualPdf = activeBudget
     ? async () => {
-        const [{ downloadAnnualPdfReport }, trendsRes, netWorthData] = await Promise.all([
-          import('../utils/exportReport'),
-          fetchBudgetTrends(activeBudget.id, 12).catch(() => ({ months: 12, items: [] })),
-          fetchBudgetNetWorth(activeBudget.id).catch(() => undefined)
-        ]);
         const year = activePeriod?.year ?? new Date().getFullYear();
+        const [{ downloadAnnualPdfReport }, trendsRes, netWorthData, wrappedData] =
+          await Promise.all([
+            import('../utils/exportReport'),
+            fetchBudgetTrends(activeBudget.id, 24).catch(() => ({ months: 24, items: [] })),
+            fetchBudgetNetWorth(activeBudget.id).catch(() => undefined),
+            fetchAnnualWrapped(activeBudget.id, year).catch(() => undefined)
+          ]);
+
+        const yearItems = trendsRes.items.filter((m) => m.year === year);
+        const resolvedMonths = yearItems.length > 0 ? yearItems : trendsRes.items.slice(-12);
+
+        const frequencyMultiplier = (freq?: EnvelopeItem['recurrenceFrequency']): number => {
+          if (freq === 'yearly') return 1;
+          if (freq === 'semiannual') return 2;
+          if (freq === 'quarterly') return 4;
+          return 12;
+        };
+
+        const subscriptions = envelopes
+          .filter((env) => env.pillar === 'fixed_charge' && env.isSubscription)
+          .map((env) => ({
+            name: env.name,
+            annualCost: Math.round(env.allocatedAmount * frequencyMultiplier(env.recurrenceFrequency) * 100) / 100
+          }))
+          .sort((a, b) => b.annualCost - a.annualCost);
+
         return downloadAnnualPdfReport({
           budgetName: activeBudget.name,
           year,
-          months: trendsRes.items.map((m) => ({
+          months: resolvedMonths.map((m) => ({
             label: m.label,
             plannedIncome: m.plannedIncome,
             plannedFixedCharges: m.plannedFixedCharges,
@@ -93,7 +115,12 @@ export function useAppExportHandlers({
             plannedSavings: m.plannedSavings
           })),
           netWorth: netWorthData,
-          goals
+          goals,
+          topEnvelopes: wrappedData?.highlights.topEnvelopes,
+          topTags: wrappedData?.topTags,
+          memberBreakdown:
+            activeBudget.type === 'shared' ? wrappedData?.memberBreakdown : undefined,
+          subscriptions: subscriptions.length > 0 ? subscriptions : undefined
         });
       }
     : undefined;

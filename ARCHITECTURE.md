@@ -77,7 +77,7 @@ Eparnio/
 ├── .gitignore                          # Exclusions Git (node_modules, .env, dist, coverage...)
 ├── AGENTS.md                           # Instructions globales et spécifications de référence du projet
 ├── README.md                           # Guide de démarrage rapide (Docker, npm run dev, tests)
-├── ROADMAP.md                          # Roadmap de développement étape par étape (Étapes 1 à 179)
+├── ROADMAP.md                          # Roadmap de développement étape par étape (Étapes 1 à 180)
 ├── SPECIFICATIONS_EPARNIO.md           # Cahier des charges fonctionnel, UX & Design System
 ├── ARCHITECTURE.md                     # Ce document d'architecture technique
 │
@@ -507,7 +507,8 @@ En local, les 3 briques restent strictement découplées tout en offrant un pilo
   * **Slot Unique de Bandeau, « Native Feel » Mobile, `GoalFormSheet` & Palette Nocturne (Étapes 136 à 139 — `progressiveDisclosure.ts`, `BottomSheet.tsx`, `PeriodSelector.tsx`, `GoalFormSheet.tsx`, `PastelEnvelopeCard.tsx`, `index.css`) :** arbitrage d'un seul bandeau contextuel prioritaire dans `Budget → Synthèse`, pied de tiroir collant (`footer`) + `visualViewport` + variante plein écran `size="full"` sur `BottomSheet`, swipe horizontal sur `PeriodSelector`, refonte progressive de `GoalFormSheet`, et palette sombre apaisée sur les tuiles pastel.
   * **Refactoring d'Architecture Frontend & Transitions Natives des Popins (Étape 140 — `features/app/`, `useDelayedUnmount.ts`, `BottomSheet.tsx`, `index.css`) :**
     * Extraction des modales/tiroirs hors de `App.tsx` (`1 605 → 1 285` L) vers `AppModalsHost.tsx` et 3 hôtes de domaine (`TransactionModalsHost.tsx`, `SavingsModalsHost.tsx`, `WorkspaceModalsHost.tsx`) conservant tous les `lazy()` / `Suspense`.
-    * Découpage des 5 écrans > 800 lignes en sous-composants cohésifs : `features/budget/closing/` (`MonthClosingWizard`), `features/transactions/add-expense/` (`AddExpenseSheet`), `features/budget/search/` (`GlobalSearchModal`), `features/auth/profile/ProfileSecurityExtras.tsx` (`ProfileSheet`) et `features/budget/creation/` (`CreationFormModal`).
+    * Découpage des 5 écrans > 800 lignes en sous-composants cohésifs : `features/budget/closing/` (`MonthClosingWizard`), `features/transactions/add-expense/` (`AddExpenseSheet`), `features/budget/search/` (`GlobalSearchModal`, `SearchIdleHub`), `features/auth/profile/ProfileSecurityExtras.tsx` (`ProfileSheet`) et `features/budget/creation/` (`CreationFormModal`).
+    * Poursuite de la modularisation (`v0.22.0`) : `features/auth/onboarding/` (`OnboardingWizard`), `features/budget/templates/` (`BudgetTemplatesSheet`), `features/budget/rules/` (`PayeeRulesSheet`) et ajout du tiroir `ReconcileBalanceSheet.tsx` + moteur `utils/reconcileBalance.ts` (Étape 180).
     * Transition native bas → haut à l'ouverture (`translateY(100%) → 0`) et haut → bas à la fermeture (`eparnio-sheet-closing` + `useDelayedUnmount` 320 ms) sur toutes les popins `BottomSheet`, compatible tous navigateurs et WebViews mobiles.
   * **Polish Bancaire & Ergonomie de Saisie (Étapes 141 à 143 — `EnvelopesList.tsx`, `AddExpenseSheet.tsx`, `PastelEnvelopeCard.tsx`, `transactionsDomain.ts`) :**
     * **Jauge des enveloppes avec report (`EnvelopesList.tsx`) :** plafond de `RingGauge` calculé sur `totalAvailable` (`plannedEnvelopes + totalRollover`) + micro-badge discret `+ X € reportés` / `+ X € rolled over` lorsque `totalRollover > 0`.
