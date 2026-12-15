@@ -1,5 +1,6 @@
 import { apiClient } from './api';
 import type {
+  PayeeAmountCondition,
   PayeeMatchType,
   PayeeRule,
   PayeeRuleTransactionType
@@ -15,9 +16,12 @@ export async function fetchPayeeRules(budgetId: string): Promise<PayeeRule[]> {
 export async function createPayeeRule(
   budgetId: string,
   payload: {
-    pattern: string;
+    pattern?: string;
     matchType?: PayeeMatchType;
     transactionType?: PayeeRuleTransactionType;
+    amountCondition?: PayeeAmountCondition;
+    amountMin?: number;
+    amountMax?: number;
     targetEnvelopeName?: string;
     renameLabel?: string;
     addTags?: string[];
@@ -39,6 +43,9 @@ export async function updatePayeeRule(
     pattern?: string;
     matchType?: PayeeMatchType;
     transactionType?: PayeeRuleTransactionType;
+    amountCondition?: PayeeAmountCondition;
+    amountMin?: number | null;
+    amountMax?: number | null;
     targetEnvelopeName?: string | null;
     renameLabel?: string | null;
     addTags?: string[];

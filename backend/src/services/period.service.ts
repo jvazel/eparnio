@@ -17,13 +17,48 @@ import {
 } from './periodRollover.service';
 import { recalculatePeriodSummary } from './remainingToLive.service';
 
+export interface BootstrapCustomEnvelopeInput {
+  name: string;
+  amount: number;
+  icon?: string;
+  color?: string;
+}
+
+export interface BootstrapSavingsGoalInput {
+  name: string;
+  icon?: string;
+  color?: string;
+}
+
 export interface BootstrapPeriodInput {
   monthlyIncome: number;
   fixedAmount: number;
   groceriesAmount: number;
   leisureAmount: number;
   savingsAmount: number;
+  locale?: 'fr' | 'en';
+  groceriesName?: string;
+  leisureName?: string;
+  customEnvelopes?: BootstrapCustomEnvelopeInput[];
+  savingsGoal?: BootstrapSavingsGoalInput;
 }
+
+const BOOTSTRAP_DEFAULT_LABELS = {
+  fr: {
+    income: 'Salaire',
+    fixed: 'Charges fixes',
+    groceries: 'Courses',
+    leisure: 'Loisirs',
+    savings: 'Épargne de précaution'
+  },
+  en: {
+    income: 'Salary',
+    fixed: 'Fixed charges',
+    groceries: 'Groceries',
+    leisure: 'Leisure',
+    savings: 'Emergency fund'
+  }
+} as const;
 
 /**
  * Charge les enveloppes d'une période triées par pilier, ordre manuel et date de création.
@@ -163,7 +198,20 @@ export async function bootstrapBudgetCurrentPeriod(
   budget: IBudget,
   input: BootstrapPeriodInput
 ) {
-  const { monthlyIncome, fixedAmount, groceriesAmount, leisureAmount, savingsAmount } = input;
+  const {
+    monthlyIncome,
+    fixedAmount,
+    groceriesAmount,
+    leisureAmount,
+    savingsAmount,
+    locale = 'fr',
+    groceriesName,
+    leisureName,
+    customEnvelopes = [],
+    savingsGoal
+  } = input;
+
+  const labels = BOOTSTRAP_DEFAULT_LABELS[locale] ?? BOOTSTRAP_DEFAULT_LABELS.fr;
 
   const { year, month } = resolveCycleYearMonthForDate(new Date(), budget.budgetStartDay);
   const period = await getOrCreatePeriodWithRollover(budget, year, month);
@@ -185,7 +233,7 @@ export async function bootstrapBudgetCurrentPeriod(
       budgetId: budget._id,
       budgetPeriodId: period._id,
       pillar: 'income',
-      name: 'Salaire',
+      name: labels.income,
       icon: '💵',
       color: '#22C55E',
       allocatedAmount: monthlyIncome,
@@ -203,7 +251,7 @@ export async function bootstrapBudgetCurrentPeriod(
       budgetId: budget._id,
       budgetPeriodId: period._id,
       pillar: 'fixed_charge',
-      name: 'Charges fixes',
+      name: labels.fixed,
       icon: '🏠',
       color: '#8B5CF6',
       allocatedAmount: fixedAmount,
@@ -222,7 +270,7 @@ export async function bootstrapBudgetCurrentPeriod(
       budgetId: budget._id,
       budgetPeriodId: period._id,
       pillar: 'variable_envelope',
-      name: 'Courses',
+      name: groceriesName?.trim() || labels.groceries,
       icon: '🛒',
       color: '#3B82F6',
       allocatedAmount: groceriesAmount,
@@ -240,7 +288,7 @@ export async function bootstrapBudgetCurrentPeriod(
       budgetId: budget._id,
       budgetPeriodId: period._id,
       pillar: 'variable_envelope',
-      name: 'Loisirs',
+      name: leisureName?.trim() || labels.leisure,
       icon: '🎉',
       color: '#F59E0B',
       allocatedAmount: leisureAmount,
@@ -253,13 +301,37 @@ export async function bootstrapBudgetCurrentPeriod(
     });
   }
 
+  for (const customEnv of customEnvelopes) {
+    if (customEnv.amount > 0 && customEnv.name.trim()) {
+      envelopesToCreate.push({
+        budgetId: budget._id,
+        budgetPeriodId: period._id,
+        pillar: 'variable_envelope',
+        name: customEnv.name.trim(),
+        icon: customEnv.icon?.trim() || '✨',
+        color: customEnv.color?.trim() || '#EC4899',
+        allocatedAmount: customEnv.amount,
+        spentOrPaidAmount: 0,
+        date: baseDate,
+        isRecurring: false,
+        recurrenceFrequency: 'monthly',
+        isPaid: false,
+        order: variableOrder++
+      });
+    }
+  }
+
   let createdGoal = null;
   if (savingsAmount > 0) {
+    const goalName = savingsGoal?.name?.trim() || labels.savings;
+    const goalIcon = savingsGoal?.icon?.trim() || '🐷';
+    const goalColor = savingsGoal?.color?.trim() || '#10B981';
+
     createdGoal = await SavingsGoalModel.create({
       budgetId: budget._id,
-      name: 'Épargne de précaution',
-      icon: '🐷',
-      color: '#10B981',
+      name: goalName,
+      icon: goalIcon,
+      color: goalColor,
       targetAmount: Math.max(Math.round(savingsAmount * 6), 1000),
       initialAmount: 0,
       currentAmount: savingsAmount,
@@ -271,9 +343,9 @@ export async function bootstrapBudgetCurrentPeriod(
       budgetId: budget._id,
       budgetPeriodId: period._id,
       pillar: 'savings',
-      name: 'Épargne de précaution',
-      icon: '🐷',
-      color: '#10B981',
+      name: goalName,
+      icon: goalIcon,
+      color: goalColor,
       allocatedAmount: savingsAmount,
       spentOrPaidAmount: savingsAmount,
       date: baseDate,

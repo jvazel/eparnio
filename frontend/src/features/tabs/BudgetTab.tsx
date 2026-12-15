@@ -16,6 +16,7 @@ import type {
   EnvelopeItem,
   SavingsGoalItem
 } from '../../types/budget.types';
+import { ActivationChecklistCard } from '../analytics/ActivationChecklistCard';
 import type { HabitMilestonesCard } from '../analytics/HabitMilestonesCard';
 import type { MonthlyInsights as MonthlyInsightsComponent } from '../analytics/MonthlyInsights';
 import type { TagAnalyticsCard } from '../analytics/TagAnalyticsCard';
@@ -215,6 +216,15 @@ export function BudgetTab({ view, context, insights, modals, actions }: BudgetTa
           hasRecommendedRitual={ctrl.hasRecommendedRitual}
           onOpenTools={() => ctrl.setIsToolsSheetOpen(true)}
         />
+
+        {ctrl.gettingStartedChecklist.isComplete ? (
+          <ActivationChecklistCard
+            envelopes={envelopes}
+            summary={summary}
+            onNavigateToTab={actions.onNavigateToTab}
+            onOpenQuickAdd={modals.onOpenQuickAdd}
+          />
+        ) : null}
 
         {unallocatedCoach.isVisible ? (
           <MicroCoachTip

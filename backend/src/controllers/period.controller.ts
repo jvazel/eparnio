@@ -50,7 +50,28 @@ export const bootstrapCurrentPeriodBodySchema = z.object({
   fixedAmount: z.coerce.number().finite().min(0).max(1_000_000).default(0),
   groceriesAmount: z.coerce.number().finite().min(0).max(1_000_000).default(0),
   leisureAmount: z.coerce.number().finite().min(0).max(1_000_000).default(0),
-  savingsAmount: z.coerce.number().finite().min(0).max(1_000_000).default(0)
+  savingsAmount: z.coerce.number().finite().min(0).max(1_000_000).default(0),
+  locale: z.enum(['fr', 'en']).optional().default('fr'),
+  groceriesName: z.string().trim().min(1).max(60).optional(),
+  leisureName: z.string().trim().min(1).max(60).optional(),
+  customEnvelopes: z
+    .array(
+      z.object({
+        name: z.string().trim().min(1).max(60),
+        amount: z.coerce.number().finite().min(0).max(1_000_000),
+        icon: z.string().trim().min(1).max(12).optional(),
+        color: z.string().trim().min(4).max(20).optional()
+      })
+    )
+    .max(6)
+    .optional(),
+  savingsGoal: z
+    .object({
+      name: z.string().trim().min(1).max(60),
+      icon: z.string().trim().min(1).max(12).optional(),
+      color: z.string().trim().min(4).max(20).optional()
+    })
+    .optional()
 });
 
 export const closePeriodBodySchema = z.object({

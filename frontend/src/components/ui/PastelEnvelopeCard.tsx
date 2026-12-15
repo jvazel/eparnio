@@ -1,4 +1,3 @@
-import { Plus } from 'lucide-react';
 import { type CSSProperties, type TouchEvent, useRef } from 'react';
 import { EPARNIO_COLORS } from '../../styles/designTokens';
 import { useTranslation } from '../../i18n';
@@ -247,21 +246,6 @@ export function PastelEnvelopeCard({
       }
       className="relative flex min-h-11 w-full flex-col justify-between gap-2.5 rounded-2xl border border-transparent [background-color:var(--eparnio-pastel-bg)] p-3.5 text-left shadow-card transition-transform dark:[background-color:var(--eparnio-pastel-dark-bg)] dark:[border-color:var(--eparnio-pastel-dark-border)]"
     >
-      {onQuickAddExpense && (
-        <button
-          type="button"
-          onClick={(event) => {
-            event.stopPropagation();
-            triggerHaptic('light');
-            onQuickAddExpense(envelope);
-          }}
-          aria-label={t('quickAddExpenseAria', { name: envelope.name })}
-          className="absolute right-2 top-2 z-10 inline-flex h-8 w-8 items-center justify-center rounded-full bg-white/85 text-slate-700 shadow-xs transition-all hover:bg-white hover:text-blue-600 active:scale-90 dark:bg-slate-900/80 dark:text-slate-200 dark:hover:bg-slate-900 dark:hover:text-blue-400"
-        >
-          <Plus className="h-4 w-4" strokeWidth={2.5} aria-hidden="true" />
-        </button>
-      )}
-
       <button
         type="button"
         onClick={handleCardClick}
@@ -310,7 +294,7 @@ export function PastelEnvelopeCard({
           </span>
         </div>
 
-        <div className={`min-w-0 flex-1 ${onQuickAddExpense ? 'pr-8' : ''}`}>
+        <div className="min-w-0 flex-1">
           <p className="line-clamp-2 text-sm font-bold leading-tight text-slate-900 dark:text-slate-100">
             {envelope.name}
           </p>

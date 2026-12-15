@@ -115,6 +115,43 @@ describe('POST /api/budgets/:budgetId/periods/current/bootstrap (Étape 100)', (
     expect(res.status).toBe(400);
   });
 
+  it('supporte la locale anglaise, les enveloppes personnalisées et un objectif d’épargne choisi', async () => {
+    const res = await request(app)
+      .post(`/api/budgets/${budgetId}/periods/current/bootstrap`)
+      .set('Authorization', `Bearer ${token}`)
+      .send({
+        monthlyIncome: 2500,
+        fixedAmount: 900,
+        groceriesAmount: 450,
+        leisureAmount: 250,
+        savingsAmount: 600,
+        locale: 'en',
+        groceriesName: 'Supermarket',
+        customEnvelopes: [
+          { name: 'Transport', amount: 300, icon: '🚌', color: '#06B6D4' }
+        ],
+        savingsGoal: {
+          name: 'Vacation',
+          icon: '✈️',
+          color: '#0EA5E9'
+        }
+      });
+
+    expect(res.status).toBe(201);
+    expect(res.body.bootstrapped).toBe(true);
+    expect(res.body.envelopes).toHaveLength(6);
+    const names = (res.body.envelopes as Array<{ name: string }>).map((e) => e.name);
+    expect(names).toContain('Salary');
+    expect(names).toContain('Fixed charges');
+    expect(names).toContain('Supermarket');
+    expect(names).toContain('Leisure');
+    expect(names).toContain('Transport');
+    expect(names).toContain('Vacation');
+    expect(res.body.goal.name).toBe('Vacation');
+    expect(res.body.goal.icon).toBe('✈️');
+    expect(res.body.period.summary.remainingToAllocate).toBe(0);
+  });
+
   it('rejette un identifiant de budget invalide (400)', async () => {
     const fakeId = new mongoose.Types.ObjectId().toString();
     const res = await request(app)

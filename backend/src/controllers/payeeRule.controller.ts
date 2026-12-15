@@ -37,15 +37,48 @@ function normalizeTags(tags?: string[]): string[] {
 
 export const createPayeeRuleBodySchema = z
   .object({
-    pattern: z.string().trim().min(1, 'Le texte à rechercher est requis').max(80),
+    pattern: z.string().trim().max(80).optional().default(''),
     matchType: z.enum(['contains', 'starts_with', 'exact']).optional().default('contains'),
     transactionType: z.enum(['all', 'expense', 'income']).optional().default('all'),
+    amountCondition: z
+      .enum(['any', 'exact', 'min', 'max', 'between'])
+      .optional()
+      .default('any'),
+    amountMin: z.coerce.number().finite().min(0).max(1_000_000).optional(),
+    amountMax: z.coerce.number().finite().min(0).max(1_000_000).optional(),
     targetEnvelopeName: z.string().trim().max(120).optional(),
     renameLabel: z.string().trim().max(80).optional(),
     addTags: z.array(z.string().trim().min(1).max(40)).max(5).optional().default([]),
     autoExcludeFromImport: z.boolean().optional().default(false),
     isActive: z.boolean().optional().default(true)
   })
+  .refine(
+    (data) => Boolean(data.pattern && data.pattern.length > 0) || data.amountCondition !== 'any',
+    {
+      message: 'Définissez au moins un critère (libellé ou condition sur le montant).'
+    }
+  )
+  .refine(
+    (data) => {
+      if (data.amountCondition === 'exact' || data.amountCondition === 'min') {
+        return data.amountMin !== undefined;
+      }
+      if (data.amountCondition === 'max') {
+        return data.amountMax !== undefined;
+      }
+      if (data.amountCondition === 'between') {
+        return (
+          data.amountMin !== undefined &&
+          data.amountMax !== undefined &&
+          data.amountMin <= data.amountMax
+        );
+      }
+      return true;
+    },
+    {
+      message: 'Condition sur le montant invalide (vérifiez les bornes saisies).'
+    }
+  )
   .refine(
     (data) =>
       Boolean(data.targetEnvelopeName && data.targetEnvelopeName.length > 0) ||
@@ -59,9 +92,12 @@ export const createPayeeRuleBodySchema = z
   );
 
 export const updatePayeeRuleBodySchema = z.object({
-  pattern: z.string().trim().min(1).max(80).optional(),
+  pattern: z.string().trim().max(80).optional(),
   matchType: z.enum(['contains', 'starts_with', 'exact']).optional(),
   transactionType: z.enum(['all', 'expense', 'income']).optional(),
+  amountCondition: z.enum(['any', 'exact', 'min', 'max', 'between']).optional(),
+  amountMin: z.coerce.number().finite().min(0).max(1_000_000).nullable().optional(),
+  amountMax: z.coerce.number().finite().min(0).max(1_000_000).nullable().optional(),
   targetEnvelopeName: z.string().trim().max(120).nullable().optional(),
   renameLabel: z.string().trim().max(80).nullable().optional(),
   addTags: z.array(z.string().trim().min(1).max(40)).max(5).optional(),
@@ -125,9 +161,16 @@ export async function createPayeeRule(
 
     const created = await PayeeRuleModel.create({
       budgetId: budget._id,
-      pattern: body.pattern,
+      pattern: body.pattern ?? '',
       matchType: body.matchType ?? 'contains',
       transactionType: body.transactionType ?? 'all',
+      amountCondition: body.amountCondition ?? 'any',
+      ...(body.amountCondition !== 'any' && body.amountMin !== undefined
+        ? { amountMin: body.amountMin }
+        : {}),
+      ...(body.amountCondition !== 'any' && body.amountMax !== undefined
+        ? { amountMax: body.amountMax }
+        : {}),
       ...(body.targetEnvelopeName ? { targetEnvelopeName: body.targetEnvelopeName } : {}),
       ...(body.renameLabel ? { renameLabel: body.renameLabel } : {}),
       addTags: normalizeTags(body.addTags),
@@ -169,6 +212,19 @@ export async function updatePayeeRule(
     if (body.pattern !== undefined) existing.pattern = body.pattern;
     if (body.matchType !== undefined) existing.matchType = body.matchType;
     if (body.transactionType !== undefined) existing.transactionType = body.transactionType;
+    if (body.amountCondition !== undefined) {
+      existing.amountCondition = body.amountCondition;
+      if (body.amountCondition === 'any') {
+        existing.amountMin = undefined;
+        existing.amountMax = undefined;
+      }
+    }
+    if (body.amountMin !== undefined) {
+      existing.amountMin = body.amountMin === null ? undefined : body.amountMin;
+    }
+    if (body.amountMax !== undefined) {
+      existing.amountMax = body.amountMax === null ? undefined : body.amountMax;
+    }
     if (body.targetEnvelopeName !== undefined) {
       existing.targetEnvelopeName =
         body.targetEnvelopeName === null || body.targetEnvelopeName === ''

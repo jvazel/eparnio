@@ -153,7 +153,7 @@ export function EnvelopeTrendCard({
                 aria-pressed={isSelected}
                 className={`rounded-lg py-0.5 text-center text-[10px] font-semibold transition-colors ${
                   isSelected
-                    ? 'bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900'
+                    ? 'bg-[#7C3AED] text-white shadow-xs dark:bg-violet-500 dark:text-white'
                     : 'text-slate-500 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800'
                 }`}
               >

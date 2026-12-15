@@ -64,6 +64,53 @@ describe('Payee Rules — Moteur pur & UI (Étape 54)', () => {
     expect(matchExclude?.autoExcludeFromImport).toBe(true);
   });
 
+  it('évalue les critères de montant seuls ou combinés au libellé (exact, min, between)', () => {
+    const rules: PayeeRule[] = [
+      {
+        id: 'r-netflix',
+        budgetId: 'b1',
+        pattern: '',
+        matchType: 'contains',
+        transactionType: 'expense',
+        amountCondition: 'exact',
+        amountMin: 15.99,
+        targetEnvelopeName: 'Abonnements',
+        addTags: [],
+        autoExcludeFromImport: false,
+        isActive: true,
+        order: 0
+      },
+      {
+        id: 'r-big-groceries',
+        budgetId: 'b1',
+        pattern: 'CARREFOUR',
+        matchType: 'contains',
+        transactionType: 'expense',
+        amountCondition: 'min',
+        amountMin: 50,
+        targetEnvelopeName: 'Grosses courses',
+        addTags: [],
+        autoExcludeFromImport: false,
+        isActive: true,
+        order: 1
+      }
+    ];
+
+    const envelopes = [
+      { id: 'env-sub', name: 'Abonnements' },
+      { id: 'env-big', name: 'Grosses courses' }
+    ];
+
+    // Montant exact seul (sans libellé requis)
+    const matchExact = applyPayeeRules('PRLV INCONNU', 'expense', rules, envelopes, 15.99);
+    expect(matchExact?.resolvedEnvelopeId).toBe('env-sub');
+
+    // Libellé + montant >= 50 €
+    expect(applyPayeeRules('CB CARREFOUR', 'expense', rules, envelopes, 20)).toBeNull();
+    const matchCombined = applyPayeeRules('CB CARREFOUR', 'expense', rules, envelopes, 75.5);
+    expect(matchCombined?.resolvedEnvelopeId).toBe('env-big');
+  });
+
   it('affiche les règles, permet de tester un libellé en direct et de créer une nouvelle règle', async () => {
     vi.spyOn(apiClient, 'get').mockResolvedValueOnce({
       data: {
@@ -110,26 +157,26 @@ describe('Payee Rules — Moteur pur & UI (Étape 54)', () => {
       expect(screen.getByText(/« CARREFOUR »/)).toBeInTheDocument();
     });
 
-    // Testeur en direct
-    fireEvent.change(screen.getByLabelText(/Tester un libellé en direct/i), {
+    // Testeur en direct (libellé + montant)
+    fireEvent.change(screen.getByPlaceholderText(/CB MONOPRIX|Ex\./i), {
       target: { value: 'CB CARREFOUR MARKET' }
     });
-    expect(screen.getByText(/Courses · « Carrefour » · #alimentation/i)).toBeInTheDocument();
+    expect(screen.getByText(/✓.*Courses/i)).toBeInTheDocument();
 
     // Création d'une règle
     fireEvent.click(screen.getByRole('button', { name: /Nouvelle règle/i }));
-    fireEvent.change(screen.getByLabelText(/Texte à rechercher/i), {
+    fireEvent.change(screen.getByPlaceholderText(/Libellé \(ex\. Carrefour/i), {
       target: { value: 'NETFLIX' }
     });
-    fireEvent.change(screen.getByLabelText(/Enveloppe cible/i), {
-      target: { value: 'Loisirs' }
+    fireEvent.change(screen.getByPlaceholderText(/Courses|Enveloppe|budgetToolsDomain/i), {
+      target: { value: 'Courses' }
     });
-    fireEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
+    fireEvent.click(screen.getByRole('button', { name: /Enregistrer/i }));
 
     await waitFor(() => {
       expect(postSpy).toHaveBeenCalledWith(
         '/budgets/b1/payee-rules',
-        expect.objectContaining({ pattern: 'NETFLIX', targetEnvelopeName: 'Loisirs' })
+        expect.objectContaining({ pattern: 'NETFLIX', targetEnvelopeName: 'Courses' })
       );
     });
   });

@@ -1,5 +1,6 @@
 export type PayeeMatchType = 'contains' | 'starts_with' | 'exact';
 export type PayeeRuleTransactionType = 'all' | 'expense' | 'income';
+export type PayeeAmountCondition = 'any' | 'exact' | 'min' | 'max' | 'between';
 
 export interface PayeeRule {
   id: string;
@@ -7,6 +8,9 @@ export interface PayeeRule {
   pattern: string;
   matchType: PayeeMatchType;
   transactionType: PayeeRuleTransactionType;
+  amountCondition?: PayeeAmountCondition;
+  amountMin?: number;
+  amountMax?: number;
   targetEnvelopeName?: string;
   renameLabel?: string;
   addTags: string[];
@@ -53,23 +57,56 @@ export function extractSuggestedPattern(rawLabel: string): string {
   return (cleaned || rawLabel.trim()).slice(0, 80);
 }
 
+function matchesAmountCondition(rule: PayeeRule, amount?: number): boolean {
+  const cond = rule.amountCondition ?? 'any';
+  if (cond === 'any') return true;
+  if (amount === undefined || !Number.isFinite(amount)) return false;
+
+  const absAmount = Math.round(Math.abs(amount) * 100) / 100;
+  if (cond === 'exact') {
+    return rule.amountMin !== undefined && Math.abs(absAmount - rule.amountMin) < 0.005;
+  }
+  if (cond === 'min') {
+    return rule.amountMin !== undefined && absAmount >= rule.amountMin - 0.001;
+  }
+  if (cond === 'max') {
+    return rule.amountMax !== undefined && absAmount <= rule.amountMax + 0.001;
+  }
+  if (cond === 'between') {
+    return (
+      rule.amountMin !== undefined &&
+      rule.amountMax !== undefined &&
+      absAmount >= rule.amountMin - 0.001 &&
+      absAmount <= rule.amountMax + 0.001
+    );
+  }
+  return true;
+}
+
 /**
  * Évalue de manière déterministe les règles actives (triées par `order`) sur un libellé brut
- * et retourne la première règle correspondante avec l'enveloppe résolue sur la période active.
+ * et/ou un montant, et retourne la première règle correspondante avec l'enveloppe résolue.
  */
 export function applyPayeeRules(
   rawLabel: string,
   transactionType: 'expense' | 'income',
   rules: PayeeRule[],
-  activeEnvelopes: EnvelopeMatchCandidate[]
+  activeEnvelopes: EnvelopeMatchCandidate[],
+  amount?: number
 ): AppliedPayeeRuleResult | null {
   const normalizedInput = normalizeRuleText(rawLabel);
-  if (!normalizedInput || rules.length === 0) {
+  const hasAmount = amount !== undefined && Number.isFinite(amount);
+  if ((!normalizedInput && !hasAmount) || rules.length === 0) {
     return null;
   }
 
   const orderedActiveRules = [...rules]
-    .filter((r) => r.isActive && r.pattern.trim().length > 0)
+    .filter((r) => {
+      if (!r.isActive) return false;
+      const hasPattern = Boolean(r.pattern && r.pattern.trim().length > 0);
+      const hasAmountRule = Boolean(r.amountCondition && r.amountCondition !== 'any');
+      return hasPattern || hasAmountRule;
+    })
     .sort((a, b) => a.order - b.order);
 
   for (const rule of orderedActiveRules) {
@@ -77,19 +114,23 @@ export function applyPayeeRules(
       continue;
     }
 
-    const normalizedPattern = normalizeRuleText(rule.pattern);
-    if (!normalizedPattern) continue;
-
-    let isMatch = false;
-    if (rule.matchType === 'exact') {
-      isMatch = normalizedInput === normalizedPattern;
-    } else if (rule.matchType === 'starts_with') {
-      isMatch = normalizedInput.startsWith(normalizedPattern);
-    } else {
-      isMatch = normalizedInput.includes(normalizedPattern);
+    const normalizedPattern = normalizeRuleText(rule.pattern ?? '');
+    if (normalizedPattern) {
+      if (!normalizedInput) continue;
+      let isLabelMatch = false;
+      if (rule.matchType === 'exact') {
+        isLabelMatch = normalizedInput === normalizedPattern;
+      } else if (rule.matchType === 'starts_with') {
+        isLabelMatch = normalizedInput.startsWith(normalizedPattern);
+      } else {
+        isLabelMatch = normalizedInput.includes(normalizedPattern);
+      }
+      if (!isLabelMatch) continue;
     }
 
-    if (!isMatch) continue;
+    if (!matchesAmountCondition(rule, amount)) {
+      continue;
+    }
 
     let resolvedEnvelopeId: string | undefined;
     let resolvedEnvelopeName: string | undefined;

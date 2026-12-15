@@ -1,5 +1,15 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { AlertTriangle, Camera, Check, ChevronDown, Layers, Pencil, Plus, Trash2 } from 'lucide-react';
+import {
+  AlertTriangle,
+  Camera,
+  Check,
+  ChevronDown,
+  Copy,
+  Layers,
+  Pencil,
+  Plus,
+  Trash2
+} from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { BottomSheet } from '../../components/ui/BottomSheet';
 import { Button } from '../../components/ui/Button';
@@ -154,10 +164,17 @@ export function BudgetTemplatesSheet({
   activePeriodLabel,
   availableEnvelopes = []
 }: BudgetTemplatesSheetProps) {
-  const { t } = useTranslation('budgetToolsDomain');
+  const { t, language } = useTranslation('budgetToolsDomain');
+  const isEn = language === 'en';
   const queryClient = useQueryClient();
   const [view, setView] = useState<SheetView>('list');
   const [editingTemplate, setEditingTemplate] = useState<BudgetTemplate | null>(null);
+  const [pendingDeleteId, setPendingDeleteId] = useState<string | null>(null);
+
+  const currentMonthTotal = availableEnvelopes.reduce(
+    (sum, env) => sum + (env.allocatedAmount || 0),
+    0
+  );
   const [name, setName] = useState('');
   const [icon, setIcon] = useState('🎭');
   const [description, setDescription] = useState('');
@@ -414,70 +431,151 @@ export function BudgetTemplatesSheet({
               </div>
             ) : (
               <div className="space-y-2.5">
-                {templates.map((tpl) => (
-                  <div
-                    key={tpl.id}
-                    className="rounded-2xl border border-slate-200 bg-white p-3.5 shadow-sm dark:border-slate-700 dark:bg-slate-900"
-                  >
-                    <div className="flex items-start justify-between gap-2">
-                      <div className="flex min-w-0 items-center gap-2.5">
-                        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-violet-50 text-lg dark:bg-violet-950/60">
-                          {tpl.icon}
-                        </span>
-                        <div className="min-w-0">
-                          <p className="truncate text-sm font-bold text-slate-900 dark:text-slate-50">
-                            {tpl.name}
-                          </p>
-                          <p className="text-xs text-slate-500 dark:text-slate-400">
-                            {t('templatesItemsSummary', {
-                              count: tpl.items.length,
-                              amount: formatEuro(tpl.totalAllocatedAmount)
-                            })}
-                          </p>
+                {templates.map((tpl) => {
+                  const deltaVsCurrent =
+                    currentMonthTotal > 0
+                      ? Math.round((tpl.totalAllocatedAmount - currentMonthTotal) * 100) / 100
+                      : 0;
+                  const visibleItems = tpl.items.slice(0, 4);
+                  const hiddenCount = Math.max(0, tpl.items.length - visibleItems.length);
+                  const isConfirmingDelete = pendingDeleteId === tpl.id;
+
+                  return (
+                    <div
+                      key={tpl.id}
+                      className="rounded-2xl border border-slate-200 bg-white p-3.5 shadow-sm transition-colors dark:border-slate-700 dark:bg-slate-900"
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="flex min-w-0 items-center gap-2.5">
+                          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-violet-50 text-lg dark:bg-violet-950/60">
+                            {tpl.icon}
+                          </span>
+                          <div className="min-w-0">
+                            <p className="truncate text-sm font-bold text-slate-900 dark:text-slate-50">
+                              {tpl.name}
+                            </p>
+                            <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400">
+                              <span className="tabular-nums">
+                                {t('templatesItemsSummary', {
+                                  count: tpl.items.length,
+                                  amount: formatEuro(tpl.totalAllocatedAmount)
+                                })}
+                              </span>
+                              {currentMonthTotal > 0 && Math.abs(deltaVsCurrent) >= 1 ? (
+                                <span
+                                  className={`rounded-full px-1.5 py-0.5 text-[10px] font-bold tabular-nums ${
+                                    deltaVsCurrent < 0
+                                      ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300'
+                                      : 'bg-amber-50 text-amber-700 dark:bg-amber-950/50 dark:text-amber-300'
+                                  }`}
+                                >
+                                  {deltaVsCurrent > 0 ? '+' : ''}
+                                  {formatEuro(deltaVsCurrent)} {isEn ? 'vs now' : 'vs ce mois'}
+                                </span>
+                              ) : null}
+                            </div>
+                          </div>
+                        </div>
+                        <div className="flex shrink-0 items-center gap-0.5">
+                          <button
+                            type="button"
+                            aria-label={
+                              isEn ? `Duplicate ${tpl.name}` : `Dupliquer ${tpl.name}`
+                            }
+                            onClick={() => {
+                              setEditingTemplate(null);
+                              setName(`${tpl.name}${isEn ? ' (copy)' : ' (copie)'}`.slice(0, 60));
+                              setIcon(tpl.icon);
+                              setItems(
+                                tpl.items.map((item) => ({
+                                  ...item
+                                }))
+                              );
+                              setErrorMessage(null);
+                              setView('edit');
+                            }}
+                            className="flex h-8 w-8 items-center justify-center rounded-xl text-slate-500 hover:bg-slate-100 hover:text-violet-600 dark:text-slate-400 dark:hover:bg-slate-800"
+                          >
+                            <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+                          </button>
+                          <button
+                            type="button"
+                            aria-label={t('templatesEditAria', { name: tpl.name })}
+                            onClick={() => handleOpenEdit(tpl)}
+                            className="flex h-8 w-8 items-center justify-center rounded-xl text-slate-500 hover:bg-slate-100 hover:text-violet-600 dark:text-slate-400 dark:hover:bg-slate-800"
+                          >
+                            <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
+                          </button>
+                          {isConfirmingDelete ? (
+                            <button
+                              type="button"
+                              disabled={isBusy}
+                              onClick={() => {
+                                setPendingDeleteId(null);
+                                void handleDelete(tpl);
+                              }}
+                              className="rounded-xl bg-red-600 px-2 py-1 text-[11px] font-bold text-white hover:bg-red-700"
+                            >
+                              {isEn ? 'Confirm' : 'Supprimer ?'}
+                            </button>
+                          ) : (
+                            <button
+                              type="button"
+                              aria-label={t('templatesDeleteAria', { name: tpl.name })}
+                              disabled={isBusy}
+                              onClick={() => setPendingDeleteId(tpl.id)}
+                              className="flex h-8 w-8 items-center justify-center rounded-xl text-red-500 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-950/40"
+                            >
+                              <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                            </button>
+                          )}
                         </div>
                       </div>
-                      <div className="flex items-center gap-1">
-                        <button
-                          type="button"
-                          aria-label={t('templatesEditAria', { name: tpl.name })}
-                          onClick={() => handleOpenEdit(tpl)}
-                          className="flex h-9 w-9 items-center justify-center rounded-xl text-slate-500 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800"
-                        >
-                          <Pencil className="h-4 w-4" aria-hidden="true" />
-                        </button>
-                        <button
-                          type="button"
-                          aria-label={t('templatesDeleteAria', { name: tpl.name })}
-                          disabled={isBusy}
-                          onClick={() => {
-                            void handleDelete(tpl);
-                          }}
-                          className="flex h-9 w-9 items-center justify-center rounded-xl text-red-500 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-950/40"
-                        >
-                          <Trash2 className="h-4 w-4" aria-hidden="true" />
-                        </button>
-                      </div>
-                    </div>
 
-                    {activePeriodId ? (
-                      <div className="mt-3">
-                        <Button
-                          type="button"
-                          variant="violet"
-                          fullWidth
-                          disabled={isBusy}
-                          onClick={() => {
-                            void handleOpenPreview(tpl);
-                          }}
-                        >
-                          {activePeriodLabel
-                            ? t('templatesApplyOnPeriodButton', { period: activePeriodLabel })
-                            : t('templatesApplyButton')}
-                        </Button>
-                      </div>
-                    ) : null}
-                  </div>
-                ))}
+                      {/* Aperçu rapide des enveloppes du scénario */}
+                      {visibleItems.length > 0 ? (
+                        <div className="mt-2.5 flex flex-wrap gap-1.5">
+                          {visibleItems.map((item, idx) => (
+                            <span
+                              key={`${tpl.id}-chip-${idx}`}
+                              className="inline-flex items-center gap-1 rounded-lg bg-slate-50 px-2 py-1 text-[11px] font-medium text-slate-700 dark:bg-slate-800/80 dark:text-slate-200"
+                            >
+                              <span aria-hidden="true">{item.icon || '✉️'}</span>
+                              <span className="max-w-[96px] truncate">{item.name}</span>
+                              <span className="font-bold tabular-nums text-slate-900 dark:text-slate-100">
+                                {formatEuro(item.allocatedAmount)}
+                              </span>
+                            </span>
+                          ))}
+                          {hiddenCount > 0 ? (
+                            <span className="inline-flex items-center rounded-lg bg-slate-100 px-2 py-1 text-[11px] font-semibold text-slate-500 dark:bg-slate-800 dark:text-slate-400">
+                              +{hiddenCount}
+                            </span>
+                          ) : null}
+                        </div>
+                      ) : null}
+
+                      {activePeriodId ? (
+                        <div className="mt-3">
+                          <Button
+                            type="button"
+                            variant="violet"
+                            fullWidth
+                            disabled={isBusy}
+                            onClick={() => {
+                              setPendingDeleteId(null);
+                              void handleOpenPreview(tpl);
+                            }}
+                          >
+                            {activePeriodLabel
+                              ? t('templatesApplyOnPeriodButton', { period: activePeriodLabel })
+                              : t('templatesApplyButton')}
+                          </Button>
+                        </div>
+                      ) : null}
+                    </div>
+                  );
+                })}
               </div>
             )}
           </>
@@ -488,6 +586,29 @@ export function BudgetTemplatesSheet({
             <p className="text-xs text-slate-500 dark:text-slate-400">
               {t('templatesSnapshotIntro')}
             </p>
+            <div className="flex flex-wrap gap-1.5">
+              {(
+                [
+                  { icon: '🌿', fr: 'Mois normal', en: 'Normal month' },
+                  { icon: '❄️', fr: 'Mois serré', en: 'Tight month' },
+                  { icon: '✈️', fr: 'Vacances', en: 'Vacation' },
+                  { icon: '🛡️', fr: 'Épargne max', en: 'Max savings' }
+                ] as const
+              ).map((preset) => (
+                <button
+                  key={preset.fr}
+                  type="button"
+                  onClick={() => {
+                    setName(isEn ? preset.en : preset.fr);
+                    setIcon(preset.icon);
+                  }}
+                  className="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-semibold text-slate-700 hover:border-violet-300 hover:bg-violet-50 hover:text-violet-800 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+                >
+                  <span aria-hidden="true">{preset.icon}</span>
+                  <span>{isEn ? preset.en : preset.fr}</span>
+                </button>
+              ))}
+            </div>
             <div>
               <label
                 htmlFor="tpl-snapshot-name"

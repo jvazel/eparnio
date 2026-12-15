@@ -74,12 +74,30 @@ export async function reopenPeriod(
   return data;
 }
 
+export interface BootstrapCustomEnvelopePayload {
+  name: string;
+  amount: number;
+  icon?: string;
+  color?: string;
+}
+
+export interface BootstrapSavingsGoalPayload {
+  name: string;
+  icon?: string;
+  color?: string;
+}
+
 export interface BootstrapCurrentPeriodPayload {
   monthlyIncome: number;
   fixedAmount: number;
   groceriesAmount: number;
   leisureAmount: number;
   savingsAmount: number;
+  locale?: 'fr' | 'en';
+  groceriesName?: string;
+  leisureName?: string;
+  customEnvelopes?: BootstrapCustomEnvelopePayload[];
+  savingsGoal?: BootstrapSavingsGoalPayload;
 }
 
 export interface BootstrapCurrentPeriodResponse extends PeriodWithEnvelopesResponse {

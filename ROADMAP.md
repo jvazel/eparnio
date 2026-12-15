@@ -3874,3 +3874,20 @@
   * Animation douce respectant `prefers-reduced-motion: reduce`, modes clair et sombre.
 - [x] **3. Tests & Validation (`useSavingsMilestone.test.tsx`, `typecheck`, `test`, `build`) :**
   * Vérifier le déclenchement au franchissement de `25 %`, `50 %` et `75 %`, l'absence de re-déclenchement au rechargement, la non-interférence avec `100 %` et l'appel à `triggerHaptic('success')`.
+
+---
+
+## Étape 179 : Refonte UI/UX & Critères de Montant pour les Règles d'Auto-Catégorisation *(Backend + Frontend)*
+
+> **Objectif :** Rendre la création et la consultation des règles d'auto-catégorisation (`Payee Rules`) nettement plus fluides sur mobile grâce à une présentation visuelle **`SI → ALORS`**, l'édition en place et l'ajout de **critères sur le montant** (combinables avec le libellé ou utilisables seuls).
+
+- [x] **1. Critères de montant & libellé optionnel (`PayeeRule.model.ts`, `payeeRule.controller.ts`, `applyPayeeRules.ts`) :**
+  * Étendre le modèle `PayeeRule` et la validation Zod avec `amountCondition?: 'any' | 'exact' | 'min' | 'max' | 'between'`, `amountMin?: number`, `amountMax?: number` (et rendre `pattern` optionnel dès qu'un critère de montant est défini).
+  * Mettre à jour `applyPayeeRules(rawLabel, transactionType, rules, activeEnvelopes, amount?)` pour évaluer de manière déterministe la combinaison *Libellé* **ET** *Montant* **ET** *Type de transaction*.
+  * Brancher le passage du montant depuis `AddExpenseSheet` et l'import CSV/OFX.
+- [x] **2. Refonte UI/UX de `PayeeRulesSheet.tsx` (Saisie, Édition & Consultation Mobile-First) :**
+  * **Cartes `SI → ALORS` :** afficher chaque règle sous forme de chips lisibles (conditions `Libellé`, `Montant`, `Type` → `Enveloppe`, `Renommage`, `Tags`, `Exclusion`), avec switch d'activation, **bouton Modifier** et suppression.
+  * **Formulaire en 2 blocs (« Quand ? » / « Alors faire… ») :** chips de type de transaction (`Toutes / Dépense / Revenu`), sélecteur de condition montant en 1 tap (`Aucun / Exact / ≥ / ≤ / Entre`), sélecteur visuel d'enveloppe avec emoji, et **options avancées repliées par défaut** (renommage, tags, exclusion import).
+  * **Testeur en direct & recherche :** ajouter un champ **Montant (€)** dans le testeur en direct (avec surlignage de la règle gagnante) et une barre de recherche rapide dans la liste.
+- [x] **3. Traductions FR/EN, Tests & Validation (`payeeRule.test.ts`, `payeeRules.test.tsx`, `typecheck`, `build`) :**
+  * Couvrir les règles par montant seul, libellé + montant, l'édition d'une règle et la rétrocompatibilité des règles existantes.

@@ -1,11 +1,13 @@
-import { type FormEvent } from 'react';
-import { Bell, Lightbulb, Moon, Sun } from 'lucide-react';
+import { type FormEvent, useState } from 'react';
+import { Bell, Compass, Lightbulb, Moon, Sun } from 'lucide-react';
 import { changeLanguage, useTranslation } from '../../../i18n';
 import { DropdownSelect } from '../../../components/ui/DropdownSelect';
 import { Button } from '../../../components/ui/Button';
 import { NotificationsSettingsSection } from '../NotificationsSettingsSection';
 import { useReminders } from '../../../hooks/useReminders';
 import { resetAllMicroCoaches } from '../../../hooks/useMicroCoach';
+import { updateMe } from '../../../services/auth.service';
+import { useAuthStore } from '../../../store/useAuthStore';
 import type { LanguageCode, ThemeMode, UserProfile } from '../../../types/budget.types';
 
 export type DefaultTabValue = NonNullable<UserProfile['preferences']['defaultTab']>;
@@ -45,6 +47,20 @@ export function ProfilePreferencesSection({
 }: ProfilePreferencesSectionProps) {
   const { t } = useTranslation('authDomain');
   const { t: tCoach } = useTranslation('microCoach');
+  const updateUser = useAuthStore((state) => state.updateUser);
+  const [isReplayingOnboarding, setIsReplayingOnboarding] = useState(false);
+
+  const handleReplayOnboarding = async () => {
+    setIsReplayingOnboarding(true);
+    try {
+      const updated = await updateMe({ hasCompletedOnboarding: false });
+      updateUser(updated);
+    } catch {
+      onProfileErrorChange(t('profileUpdateError'));
+    } finally {
+      setIsReplayingOnboarding(false);
+    }
+  };
 
   const {
     isSupported: isNotificationsSupported,
@@ -159,6 +175,17 @@ export function ProfilePreferencesSection({
         >
           <Lightbulb className="h-4 w-4" aria-hidden="true" />
           <span>{tCoach('resetButton')}</span>
+        </button>
+
+        <button
+          type="button"
+          disabled={isReplayingOnboarding}
+          onClick={() => void handleReplayOnboarding()}
+          data-testid="replay-onboarding-button"
+          className="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-100 disabled:opacity-50 dark:border-slate-700 dark:bg-slate-800/70 dark:text-slate-200 dark:hover:bg-slate-800"
+        >
+          <Compass className="h-4 w-4" aria-hidden="true" />
+          <span>{t('profileReplayOnboardingButton')}</span>
         </button>
 
         {profileError ? (
