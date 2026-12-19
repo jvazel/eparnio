@@ -314,13 +314,13 @@ export function GlobalSearchModal({
       className="fixed inset-0 z-50 flex flex-col bg-[#F6F7FB] dark:bg-slate-950"
     >
       {/* En-tête épuré à 2 lignes max */}
-      <div className="border-b border-slate-200/80 bg-white/95 px-4 pb-3 pt-4 backdrop-blur-sm dark:border-slate-800 dark:bg-slate-900/95">
+      <div className="border-b border-slate-200/80 bg-white/95 px-4 pb-3 pt-[max(1rem,env(safe-area-inset-top))] backdrop-blur-sm dark:border-slate-800 dark:bg-slate-900/95">
         <div className="mx-auto flex max-w-md items-center gap-2">
           <button
             type="button"
             onClick={onClose}
             aria-label={t('searchCloseAria')}
-            className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-slate-100 text-slate-700 transition-transform active:scale-95 dark:bg-slate-800 dark:text-slate-200"
+            className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-slate-100 text-slate-700 transition-transform active:scale-95 dark:bg-slate-800 dark:text-slate-200"
           >
             <ChevronLeft className="h-5 w-5" />
           </button>
@@ -337,7 +337,7 @@ export function GlobalSearchModal({
               onChange={(e) => setQuery(e.target.value)}
               placeholder={t('searchInputPlaceholder')}
               aria-label={t('searchInputAria')}
-              className="w-full rounded-2xl border border-slate-200/90 bg-slate-100/80 py-2.5 pl-10 pr-9 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#7C3AED] focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:focus:bg-slate-900"
+              className="w-full rounded-2xl border border-slate-200/90 bg-slate-100/80 py-2.5 pl-10 pr-9 text-base text-slate-900 placeholder:text-slate-400 focus:border-[#7C3AED] focus:bg-white focus:outline-none sm:text-sm dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:focus:bg-slate-900"
             />
             {query ? (
               <button
@@ -356,7 +356,7 @@ export function GlobalSearchModal({
             onClick={() => setShowAdvancedFilters((prev) => !prev)}
             aria-label={t('searchFiltersButton')}
             aria-expanded={showAdvancedFilters}
-            className={`relative inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full transition-colors ${
+            className={`relative inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full transition-colors ${
               showAdvancedFilters || hasAdvancedFilter
                 ? 'bg-[#7C3AED] text-white shadow-sm'
                 : 'bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300'
@@ -380,7 +380,7 @@ export function GlobalSearchModal({
                 key={option.id}
                 type="button"
                 onClick={() => setActiveFilter(option.id)}
-                className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-semibold transition-colors ${
+                className={`shrink-0 rounded-full px-3 py-2 text-xs font-semibold transition-colors ${
                   active
                     ? 'bg-[#7C3AED] text-white shadow-sm'
                     : 'bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700'
@@ -473,25 +473,25 @@ export function GlobalSearchModal({
                 <span className="text-[11px] font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">
                   {isEn ? 'Period' : 'Période'}
                 </span>
-                <div className="flex items-center gap-1">
+                <div className="flex items-center gap-1.5">
                   <button
                     type="button"
                     onClick={() => applyPeriodPreset('month')}
-                    className="rounded-full bg-white px-2 py-0.5 text-[11px] font-semibold text-slate-700 shadow-sm dark:bg-slate-900 dark:text-slate-200"
+                    className="min-h-8 rounded-full bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-700 shadow-sm dark:bg-slate-900 dark:text-slate-200"
                   >
                     {t('searchPresetMonth')}
                   </button>
                   <button
                     type="button"
                     onClick={() => applyPeriodPreset('3months')}
-                    className="rounded-full bg-white px-2 py-0.5 text-[11px] font-semibold text-slate-700 shadow-sm dark:bg-slate-900 dark:text-slate-200"
+                    className="min-h-8 rounded-full bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-700 shadow-sm dark:bg-slate-900 dark:text-slate-200"
                   >
                     {t('searchPreset3Months')}
                   </button>
                   <button
                     type="button"
                     onClick={() => applyPeriodPreset('year')}
-                    className="rounded-full bg-white px-2 py-0.5 text-[11px] font-semibold text-slate-700 shadow-sm dark:bg-slate-900 dark:text-slate-200"
+                    className="min-h-8 rounded-full bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-700 shadow-sm dark:bg-slate-900 dark:text-slate-200"
                   >
                     {t('searchPresetYear')}
                   </button>
@@ -503,14 +503,14 @@ export function GlobalSearchModal({
                   aria-label={t('searchDateFromAria')}
                   value={dateFrom}
                   onChange={(e) => setDateFrom(e.target.value)}
-                  className="rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-800 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+                  className="rounded-xl border border-slate-200 bg-white px-2.5 py-2 text-base text-slate-800 sm:py-1.5 sm:text-xs dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
                 />
                 <input
                   type="date"
                   aria-label={t('searchDateToAria')}
                   value={dateTo}
                   onChange={(e) => setDateTo(e.target.value)}
-                  className="rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-800 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+                  className="rounded-xl border border-slate-200 bg-white px-2.5 py-2 text-base text-slate-800 sm:py-1.5 sm:text-xs dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
                 />
               </div>
             </div>
@@ -522,23 +522,25 @@ export function GlobalSearchModal({
               <div className="grid grid-cols-3 gap-2">
                 <input
                   type="number"
+                  inputMode="decimal"
                   min="0"
                   step="0.01"
                   placeholder={t('searchMinAmountPlaceholder')}
                   aria-label={t('searchMinAmountAria')}
                   value={minAmount}
                   onChange={(e) => setMinAmount(e.target.value)}
-                  className="rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-800 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+                  className="rounded-xl border border-slate-200 bg-white px-2.5 py-2 text-base text-slate-800 sm:py-1.5 sm:text-xs dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
                 />
                 <input
                   type="number"
+                  inputMode="decimal"
                   min="0"
                   step="0.01"
                   placeholder={t('searchMaxAmountPlaceholder')}
                   aria-label={t('searchMaxAmountAria')}
                   value={maxAmount}
                   onChange={(e) => setMaxAmount(e.target.value)}
-                  className="rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-800 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+                  className="rounded-xl border border-slate-200 bg-white px-2.5 py-2 text-base text-slate-800 sm:py-1.5 sm:text-xs dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
                 />
                 <input
                   type="text"
@@ -546,7 +548,7 @@ export function GlobalSearchModal({
                   aria-label={t('searchTagAria')}
                   value={tagFilter}
                   onChange={(e) => setTagFilter(e.target.value)}
-                  className="rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-800 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+                  className="rounded-xl border border-slate-200 bg-white px-2.5 py-2 text-base text-slate-800 sm:py-1.5 sm:text-xs dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
                 />
               </div>
             </div>

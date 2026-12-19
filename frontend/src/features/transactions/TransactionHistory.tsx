@@ -167,7 +167,7 @@ export function TransactionHistory({
               style={{
                 transform: rowOffset !== 0 ? `translateX(${rowOffset}px)` : undefined
               }}
-              className={`relative flex items-center gap-2 rounded-2xl border border-slate-100 bg-white px-3 py-2 shadow-card dark:border-slate-800 dark:bg-slate-900 ${
+              className={`relative flex flex-col rounded-2xl border border-slate-100 bg-white px-3 py-2 shadow-card dark:border-slate-800 dark:bg-slate-900 ${
                 isRowSwiping ? '' : 'transition-transform duration-200 ease-out'
               } ${isPeeking ? 'animate-eparnio-peek-left' : ''}`}
             >
@@ -182,7 +182,7 @@ export function TransactionHistory({
                 setConfirmingId(null);
               }}
               aria-expanded={isSelected}
-              className="flex min-h-11 min-w-0 flex-1 items-center justify-between gap-2 text-left"
+              className="flex min-h-11 w-full min-w-0 items-center justify-between gap-2 text-left"
             >
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-1.5">
@@ -255,7 +255,10 @@ export function TransactionHistory({
             </button>
 
             {isSelected && !isConfirming && (
-              <div className="flex shrink-0 items-center gap-1">
+              <div
+                data-testid={`tx-actions-${tx.id}`}
+                className="mt-2 flex items-center justify-end gap-1.5 border-t border-slate-100 pt-2 dark:border-slate-800"
+              >
                 {onDuplicateTransaction ? (
                   <button
                     type="button"
@@ -291,7 +294,7 @@ export function TransactionHistory({
             )}
 
             {isConfirming && (
-              <div className="flex shrink-0 items-center gap-1">
+              <div className="mt-2 flex items-center justify-end gap-1.5 border-t border-slate-100 pt-2 dark:border-slate-800">
                 <button
                   type="button"
                   disabled={isDeleting}

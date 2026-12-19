@@ -12,6 +12,7 @@ export interface BottomSheetProps {
   children: ReactNode;
   footer?: ReactNode;
   headerActions?: ReactNode;
+  errorMessage?: string | null;
   size?: 'default' | 'full';
 }
 
@@ -26,6 +27,7 @@ export function BottomSheet({
   children,
   footer,
   headerActions,
+  errorMessage,
   size = 'default'
 }: BottomSheetProps) {
   const { t } = useTranslation('common');
@@ -224,7 +226,10 @@ export function BottomSheet({
       style={dialogStyle}
       {...({ closedby: 'any' } as Record<string, string>)}
     >
-      <div className={`flex flex-col ${isFull ? 'h-full max-h-[94dvh]' : 'max-h-[90dvh]'}`}>
+      <div
+        className={`flex min-h-0 flex-col ${isFull ? 'h-full max-h-[94dvh]' : 'max-h-[90dvh]'}`}
+        style={viewportMaxHeight !== null ? { maxHeight: `${viewportMaxHeight}px` } : undefined}
+      >
         <div
           onTouchStart={handleTouchStart}
           onTouchMove={handleTouchMove}
@@ -255,6 +260,15 @@ export function BottomSheet({
               </button>
             </div>
           </div>
+          {errorMessage && shouldRenderChildren ? (
+            <p
+              role="alert"
+              data-testid="bottom-sheet-error"
+              className="mt-2 rounded-2xl bg-red-50 px-3.5 py-2.5 text-xs font-semibold text-red-600 dark:bg-red-950/50 dark:text-red-300"
+            >
+              {errorMessage}
+            </p>
+          ) : null}
         </div>
         <div
           className={`flex-1 overflow-y-auto overscroll-contain px-5 ${

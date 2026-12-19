@@ -173,6 +173,7 @@ export function GoalFormSheet({
       isOpen={isOpen}
       onClose={onClose}
       title={isEditing ? t('goalFormEditTitle') : t('goalFormAddTitle')}
+      errorMessage={errorMessage}
       footer={
         <div className="space-y-2">
           <Button type="submit" form={formId} variant="primary" fullWidth disabled={isSubmitting}>
@@ -222,6 +223,7 @@ export function GoalFormSheet({
       <form
         id={formId}
         method="post"
+        noValidate
         onSubmit={handleFormSubmit}
         className="space-y-4 rounded-3xl bg-gradient-to-b from-violet-50/75 via-blue-50/45 to-slate-50/60 p-3.5 dark:from-slate-800/80 dark:via-slate-900/90 dark:to-slate-900"
       >
@@ -408,14 +410,6 @@ export function GoalFormSheet({
           )}
         </div>
 
-        {errorMessage && (
-          <p
-            role="alert"
-            className="rounded-2xl bg-red-50 px-3.5 py-2.5 text-xs font-semibold text-red-600 dark:bg-red-950/50 dark:text-red-300"
-          >
-            {errorMessage}
-          </p>
-        )}
       </form>
     </BottomSheet>
   );

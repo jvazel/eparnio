@@ -150,6 +150,7 @@ export function FixedChargesList({
   const visibleItems = useMemo(() => {
     const query = searchQuery.trim().toLowerCase();
     const filtered = sortedItems.filter((item) => {
+      if (viewMode === 'subscriptions' && !item.isSubscription) return false;
       if (filter === 'upcoming' && item.isPaid) return false;
       if (filter === 'paid' && !item.isPaid) return false;
       if (query && !item.name.toLowerCase().includes(query)) return false;
@@ -162,7 +163,7 @@ export function FixedChargesList({
       return [...filtered].sort((a, b) => a.allocatedAmount - b.allocatedAmount);
     }
     return filtered;
-  }, [filter, searchQuery, sortBy, sortedItems]);
+  }, [filter, searchQuery, sortBy, sortedItems, viewMode]);
 
   const filteredTotal = useMemo(
     () => visibleItems.reduce((acc, item) => acc + item.allocatedAmount, 0),
@@ -217,12 +218,12 @@ export function FixedChargesList({
       />
 
       <section aria-label={translate('common.a11y.fixedChargesHistory')} className="space-y-2.5">
-        {onSyncRecurring ? (
+        {onSyncRecurring && (sortedItems.length === 0 || isManageMode) ? (
           <div className="flex justify-end">
             <button
               type="button"
               onClick={() => void onSyncRecurring()}
-              className="rounded-full bg-violet-50 px-3 py-1.5 text-xs font-semibold text-violet-700 hover:bg-violet-100 dark:bg-violet-950/60 dark:text-violet-300 dark:hover:bg-violet-900/60"
+              className="min-h-11 rounded-full bg-violet-50 px-3.5 py-2 text-xs font-semibold text-violet-700 hover:bg-violet-100 dark:bg-violet-950/60 dark:text-violet-300 dark:hover:bg-violet-900/60"
             >
               Reconduire le mois précédent
             </button>

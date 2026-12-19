@@ -33,29 +33,33 @@ export function TopHeader({
 
   return (
     <header className="sticky top-0 z-20 flex items-center justify-between gap-2 bg-eparnio-bg/85 px-4 pb-2 pt-[max(1rem,env(safe-area-inset-top))] backdrop-blur-md dark:bg-slate-950/85">
-      <button
-        type="button"
-        onClick={onProfileClick}
-        aria-label={t('header.profileAria', { name: firstName })}
-        className="flex min-h-11 min-w-0 flex-1 items-center gap-2.5 rounded-full pr-1 text-left transition-opacity hover:opacity-90 sm:gap-3"
-      >
-        <span
-          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-eparnio-avatar text-xl shadow-sm"
-          aria-hidden="true"
+      <div className="flex min-h-11 min-w-0 flex-1 items-center gap-2.5 pr-1 sm:gap-3">
+        <button
+          type="button"
+          onClick={onProfileClick}
+          aria-label={t('header.profileAria', { name: firstName })}
+          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-eparnio-avatar text-xl shadow-sm transition-opacity hover:opacity-90"
         >
-          {avatarEmoji}
-        </span>
-        <div className="flex min-w-0 flex-col">
-          <span className="truncate text-sm font-medium text-slate-900 dark:text-slate-100 sm:text-base">
+          <span aria-hidden="true">{avatarEmoji}</span>
+        </button>
+        <div className="flex min-w-0 flex-col items-start">
+          <span
+            onClick={onProfileClick}
+            className="max-w-full cursor-pointer truncate text-left text-sm font-medium text-slate-900 transition-opacity hover:opacity-80 dark:text-slate-100 sm:text-base"
+          >
             {t('greeting', { name: firstName })}
           </span>
           {activeBudgetName ? (
-            <span className="truncate text-[11px] font-medium text-slate-500 dark:text-slate-400">
+            <button
+              type="button"
+              onClick={onBudgetSwitcherClick}
+              className="max-w-full truncate text-left text-[11px] font-medium text-slate-500 transition-colors hover:text-eparnio-violet dark:text-slate-400 dark:hover:text-violet-300"
+            >
               {activeBudgetName}
-            </span>
+            </button>
           ) : null}
         </div>
-      </button>
+      </div>
 
       <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
         {onSearchClick ? (

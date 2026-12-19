@@ -92,22 +92,42 @@ export function QuickAddButton({
 
   if (!visible) return null;
 
+  const [isPressing, setIsPressing] = useState(false);
+  const pointerStartRef = useRef<{ x: number; y: number } | null>(null);
+
   const handlePointerDown = (event: PointerEvent<HTMLButtonElement>) => {
     if (!hasRadial || isRadialOpen) return;
     if (event.pointerType === 'mouse' && event.button !== 0) return;
     didLongPressRef.current = false;
+    pointerStartRef.current = { x: event.clientX, y: event.clientY };
+    setIsPressing(true);
     clearLongPressTimer();
     longPressTimerRef.current = window.setTimeout(() => {
       didLongPressRef.current = true;
       longPressTimerRef.current = null;
+      pointerStartRef.current = null;
+      setIsPressing(false);
       triggerHaptic('medium');
       setIsMenuOpen(false);
       setIsRadialOpen(true);
     }, LONG_PRESS_DELAY_MS);
   };
 
+  const handlePointerMove = (event: PointerEvent<HTMLButtonElement>) => {
+    if (!pointerStartRef.current || longPressTimerRef.current === null) return;
+    const dx = event.clientX - pointerStartRef.current.x;
+    const dy = event.clientY - pointerStartRef.current.y;
+    if (Math.hypot(dx, dy) > 16) {
+      clearLongPressTimer();
+      pointerStartRef.current = null;
+      setIsPressing(false);
+    }
+  };
+
   const handlePointerEnd = () => {
     clearLongPressTimer();
+    pointerStartRef.current = null;
+    setIsPressing(false);
   };
 
   const handleMainClick = () => {
@@ -184,19 +204,19 @@ export function QuickAddButton({
         type="button"
         onClick={handleMainClick}
         onPointerDown={handlePointerDown}
+        onPointerMove={handlePointerMove}
         onPointerUp={handlePointerEnd}
-        onPointerLeave={handlePointerEnd}
         onPointerCancel={handlePointerEnd}
         onContextMenu={(event) => {
           if (hasRadial) event.preventDefault();
         }}
         aria-label={resolvedAriaLabel}
         aria-expanded={hasMenu || hasRadial ? isAnyOpen : undefined}
-        className={
+        className={`${
           isDocked
-            ? 'pointer-events-auto relative z-30 inline-flex h-12 w-12 select-none items-center justify-center rounded-full bg-gradient-to-tr from-eparnio-blue via-indigo-500 to-eparnio-violet text-white shadow-[0_6px_16px_-2px_rgba(29,125,250,0.45)] transition-transform duration-200 hover:brightness-110 active:scale-95'
-            : 'pointer-events-auto inline-flex h-14 w-14 select-none items-center justify-center rounded-full bg-eparnio-blue text-white shadow-lg transition-transform duration-200 hover:bg-blue-600 active:scale-95'
-        }
+            ? 'pointer-events-auto relative z-30 inline-flex h-12 w-12 touch-none select-none items-center justify-center rounded-full bg-gradient-to-tr from-eparnio-blue via-indigo-500 to-eparnio-violet text-white shadow-[0_6px_16px_-2px_rgba(29,125,250,0.45)] transition-transform duration-200 hover:brightness-110 active:scale-95'
+            : 'pointer-events-auto inline-flex h-14 w-14 touch-none select-none items-center justify-center rounded-full bg-eparnio-blue text-white shadow-lg transition-transform duration-200 hover:bg-blue-600 active:scale-95'
+        } ${isPressing && hasRadial ? 'scale-110 ring-4 ring-violet-400/40' : ''}`}
       >
         <Plus
           className={`${isDocked ? 'h-6 w-6' : 'h-7 w-7'} transition-transform duration-200 ${

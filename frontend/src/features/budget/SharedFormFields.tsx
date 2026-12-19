@@ -38,6 +38,7 @@ export interface AmountHeroFieldProps {
   subtitle: string;
   subtitleTone?: 'neutral' | 'emerald' | 'red';
   subtitleTestId?: string;
+  useCustomKeypad?: boolean;
 }
 
 const SUBTITLE_TONES: Record<NonNullable<AmountHeroFieldProps['subtitleTone']>, string> = {
@@ -54,7 +55,8 @@ export function AmountHeroField({
   onChange,
   subtitle,
   subtitleTone = 'neutral',
-  subtitleTestId
+  subtitleTestId,
+  useCustomKeypad = false
 }: AmountHeroFieldProps) {
   const inputId = useId();
 
@@ -67,7 +69,7 @@ export function AmountHeroField({
         <input
           id={inputId}
           type="text"
-          inputMode="decimal"
+          inputMode={useCustomKeypad ? 'none' : 'decimal'}
           value={value}
           placeholder="0,00"
           onChange={(event) => onChange(sanitizeTypedAmount(event.target.value))}

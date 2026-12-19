@@ -391,7 +391,7 @@ export function MonthlyInsights({
   };
 
   const monthClosingCard = isPeriodClosed ? (
-    <Card className="border-emerald-200/80 bg-emerald-50/70 dark:border-emerald-900/60 dark:bg-emerald-950/40">
+    <Card className="space-y-3 border-emerald-200/80 bg-emerald-50/70 dark:border-emerald-900/60 dark:bg-emerald-950/40">
       <div className="flex items-center gap-3">
         <span
           className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-100 text-emerald-700 dark:bg-emerald-900/60 dark:text-emerald-300"
@@ -399,7 +399,7 @@ export function MonthlyInsights({
         >
           <Lock className="h-4 w-4" />
         </span>
-        <div className="min-w-0">
+        <div className="min-w-0 flex-1">
           <p className="text-sm font-bold text-emerald-900 dark:text-emerald-100">
             {t('monthClosedTitle')}
           </p>
@@ -410,6 +410,11 @@ export function MonthlyInsights({
           </p>
         </div>
       </div>
+      {onOpenMonthClosing && (
+        <Button type="button" variant="secondary" fullWidth onClick={onOpenMonthClosing}>
+          {t('reopenMonthBtn')}
+        </Button>
+      )}
     </Card>
   ) : onOpenMonthClosing ? (
     <Card className="space-y-3 border-violet-100 dark:border-violet-900/60">

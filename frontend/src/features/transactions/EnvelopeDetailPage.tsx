@@ -134,7 +134,10 @@ export function EnvelopeDetailPage({
     () =>
       Math.round(
         filteredTransactions.reduce(
-          (acc, tx) => (tx.type === 'income' ? acc - tx.amount : acc + tx.amount),
+          (acc, tx) =>
+            tx.type === 'income'
+              ? acc - tx.amount
+              : acc + Math.max(0, tx.amount - (tx.reimbursedAmount ?? 0)),
           0
         ) * 100
       ) / 100,

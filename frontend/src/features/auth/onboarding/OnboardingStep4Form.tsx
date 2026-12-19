@@ -222,9 +222,13 @@ export function OnboardingStep4Form({
               </span>
               <input
                 type="number"
+                inputMode="decimal"
                 min={0}
-                value={monthlyIncome}
-                onChange={(e) => setMonthlyIncome(Math.max(0, Number(e.target.value)))}
+                placeholder="0"
+                value={monthlyIncome === 0 ? '' : monthlyIncome}
+                onChange={(e) =>
+                  setMonthlyIncome(e.target.value === '' ? 0 : Math.max(0, Number(e.target.value)))
+                }
                 className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 font-bold tabular-nums dark:border-slate-700 dark:bg-slate-800"
               />
             </label>
@@ -234,9 +238,13 @@ export function OnboardingStep4Form({
               </span>
               <input
                 type="number"
+                inputMode="decimal"
                 min={0}
-                value={fixedAmount}
-                onChange={(e) => setFixedAmount(Math.max(0, Number(e.target.value)))}
+                placeholder="0"
+                value={fixedAmount === 0 ? '' : fixedAmount}
+                onChange={(e) =>
+                  setFixedAmount(e.target.value === '' ? 0 : Math.max(0, Number(e.target.value)))
+                }
                 className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 font-bold tabular-nums dark:border-slate-700 dark:bg-slate-800"
               />
             </label>
@@ -271,10 +279,16 @@ export function OnboardingStep4Form({
                 />
                 <input
                   type="number"
+                  inputMode="decimal"
                   min={0}
+                  placeholder="0"
                   aria-label={t('onboardingFieldGroceries')}
-                  value={groceriesAmount}
-                  onChange={(e) => setGroceriesAmount(Math.max(0, Number(e.target.value)))}
+                  value={groceriesAmount === 0 ? '' : groceriesAmount}
+                  onChange={(e) =>
+                    setGroceriesAmount(
+                      e.target.value === '' ? 0 : Math.max(0, Number(e.target.value))
+                    )
+                  }
                   className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 font-bold tabular-nums dark:border-slate-700 dark:bg-slate-800"
                 />
               </div>
@@ -289,10 +303,16 @@ export function OnboardingStep4Form({
                 />
                 <input
                   type="number"
+                  inputMode="decimal"
                   min={0}
+                  placeholder="0"
                   aria-label={t('onboardingFieldLeisure')}
-                  value={leisureAmount}
-                  onChange={(e) => setLeisureAmount(Math.max(0, Number(e.target.value)))}
+                  value={leisureAmount === 0 ? '' : leisureAmount}
+                  onChange={(e) =>
+                    setLeisureAmount(
+                      e.target.value === '' ? 0 : Math.max(0, Number(e.target.value))
+                    )
+                  }
                   className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 font-bold tabular-nums dark:border-slate-700 dark:bg-slate-800"
                 />
               </div>
@@ -314,11 +334,13 @@ export function OnboardingStep4Form({
                 />
                 <input
                   type="number"
+                  inputMode="decimal"
                   min={0}
-                  value={env.amount}
+                  placeholder="0"
+                  value={env.amount === 0 ? '' : env.amount}
                   onChange={(e) =>
                     handleUpdateCustomEnvelope(env.id, {
-                      amount: Math.max(0, Number(e.target.value))
+                      amount: e.target.value === '' ? 0 : Math.max(0, Number(e.target.value))
                     })
                   }
                   className="w-20 rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 font-bold tabular-nums dark:border-slate-700 dark:bg-slate-800"
@@ -342,9 +364,13 @@ export function OnboardingStep4Form({
               </span>
               <input
                 type="number"
+                inputMode="decimal"
                 min={0}
-                value={savingsAmount}
-                onChange={(e) => setSavingsAmount(Math.max(0, Number(e.target.value)))}
+                placeholder="0"
+                value={savingsAmount === 0 ? '' : savingsAmount}
+                onChange={(e) =>
+                  setSavingsAmount(e.target.value === '' ? 0 : Math.max(0, Number(e.target.value)))
+                }
                 className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 font-bold tabular-nums dark:border-slate-700 dark:bg-slate-800"
               />
             </label>

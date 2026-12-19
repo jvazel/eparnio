@@ -201,6 +201,9 @@ export function useAddExpenseForm({
     const alwaysAdvanced = loadProgressiveDisclosureState().alwaysShowAdvancedFormOptions;
 
     if (initialTransaction) {
+      const hasReimbursement = Boolean(
+        initialTransaction.reimbursementStatus && initialTransaction.reimbursementStatus !== 'none'
+      );
       setSelectedEnvelopeId(initialTransaction.envelopeId ?? envelope?.id ?? envelopes[0]?.id ?? '');
       setTransactionType(initialTransaction.type === 'income' ? 'income' : 'expense');
       setAmountInput(formatAmountToKeypadString(initialTransaction.amount));
@@ -209,9 +212,17 @@ export function useAddExpenseForm({
       setTags(initialTransaction.tags ?? []);
       setDateValue(toDateInputValue(initialTransaction.date));
       setPaidByUserId(initialTransaction.paidByUserId ?? currentUserId);
+      setIsReimbursementExpected(hasReimbursement);
+      setReimbursementExpectedInput(
+        hasReimbursement && (initialTransaction.reimbursementExpectedAmount ?? 0) > 0
+          ? formatAmountToKeypadString(initialTransaction.reimbursementExpectedAmount!)
+          : ''
+      );
+      setReimbursementFrom(initialTransaction.reimbursementFrom ?? '');
       setShowAdvancedOptions(
         alwaysAdvanced ||
           initialTransaction.type === 'income' ||
+          hasReimbursement ||
           Boolean(initialTransaction.notes?.trim()) ||
           (initialTransaction.tags?.length ?? 0) > 0
       );
@@ -369,7 +380,12 @@ export function useAddExpenseForm({
           : {}),
         ...(isReimbursementExpected && transactionType === 'expense'
           ? {
-              reimbursementStatus: 'expected' as const,
+              reimbursementStatus:
+                isEditing &&
+                initialTransaction?.reimbursementStatus &&
+                initialTransaction.reimbursementStatus !== 'none'
+                  ? initialTransaction.reimbursementStatus
+                  : ('expected' as const),
               reimbursementExpectedAmount:
                 parseAmountString(reimbursementExpectedInput) > 0
                   ? parseAmountString(reimbursementExpectedInput)

@@ -46,7 +46,8 @@ export function ZeroBasedBanner({
   onAutoBalanceToGoal,
   onNavigateToTab
 }: ZeroBasedBannerProps) {
-  const { t } = useTranslation('budget');
+  const { t, language } = useTranslation('budget');
+  const isEn = language?.startsWith('en');
   const [isPickerOpen, setIsPickerOpen] = useState(false);
   const [submittingTargetKey, setSubmittingTargetKey] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
@@ -139,6 +140,9 @@ export function ZeroBasedBanner({
 
   const adjustButtons = onNavigateToTab
     ? [
+        ...(currentTab !== 'revenus'
+          ? [{ tab: 'revenus' as const, label: isEn ? 'Check income' : 'Vérifier les revenus' }]
+          : []),
         ...(currentTab !== 'enveloppes'
           ? [{ tab: 'enveloppes' as const, label: t('zeroBased.adjustEnvelopes') }]
           : []),
@@ -209,7 +213,7 @@ export function ZeroBasedBanner({
           >
             <span className="inline-flex items-center gap-2">
               <Wand2 className="h-4 w-4 shrink-0 text-violet-600 dark:text-violet-300" aria-hidden="true" />
-              <span>Auto-équilibrer à 0 €</span>
+              <span>{isEn ? 'Auto-balance to €0' : 'Auto-équilibrer à 0 €'}</span>
             </span>
             {isPickerOpen ? (
               <ChevronUp className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -224,7 +228,9 @@ export function ZeroBasedBanner({
               className="mt-2 space-y-2.5 rounded-xl border border-violet-200/80 bg-white/95 p-3 text-slate-900 shadow-sm dark:border-violet-800/60 dark:bg-slate-900/95 dark:text-slate-100"
             >
               <p className="text-xs font-semibold text-slate-700 dark:text-slate-200">
-                Affecter <span className="font-bold tabular-nums">{formatCurrency(roundedSurplus)}</span> en 1 tap :
+                {isEn ? 'Assign ' : 'Affecter '}
+                <span className="font-bold tabular-nums">{formatCurrency(roundedSurplus)}</span>
+                {isEn ? ' in 1 tap:' : ' en 1 tap :'}
               </p>
 
               {actionError ? (
@@ -239,7 +245,7 @@ export function ZeroBasedBanner({
               {envelopeTargets.length > 0 ? (
                 <div className="space-y-1.5">
                   <p className="text-[11px] font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">
-                    Enveloppes variables
+                    {isEn ? 'Variable envelopes' : 'Enveloppes variables'}
                   </p>
                   <div className="space-y-1.5">
                     {envelopeTargets.map((env) => {
@@ -275,7 +281,7 @@ export function ZeroBasedBanner({
               {goalTargets.length > 0 ? (
                 <div className="space-y-1.5">
                   <p className="text-[11px] font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">
-                    Objectifs d’épargne
+                    {isEn ? 'Savings goals' : 'Objectifs d’épargne'}
                   </p>
                   <div className="space-y-1.5">
                     {goalTargets.map((goal) => {
@@ -295,7 +301,11 @@ export function ZeroBasedBanner({
                             <span className="truncate">{goal.name}</span>
                           </span>
                           <span className="shrink-0 font-bold tabular-nums text-emerald-700 dark:text-emerald-300">
-                            {isTargetBusy ? 'En cours…' : `+ ${formatCurrency(roundedSurplus)}`}
+                            {isTargetBusy
+                              ? isEn
+                                ? 'Saving…'
+                                : 'En cours…'
+                              : `+ ${formatCurrency(roundedSurplus)}`}
                           </span>
                         </button>
                       );
@@ -307,7 +317,9 @@ export function ZeroBasedBanner({
               {!hasInteractiveTargets && onNavigateToTab ? (
                 <div className="space-y-2">
                   <p className="text-xs text-slate-600 dark:text-slate-300">
-                    Créez d’abord une enveloppe ou un objectif d’épargne pour y affecter ce reliquat.
+                    {isEn
+                      ? 'Create an envelope or savings goal first to assign this surplus.'
+                      : 'Créez d’abord une enveloppe ou un objectif d’épargne pour y affecter ce reliquat.'}
                   </p>
                   <div className="flex flex-wrap gap-2">
                     <button
@@ -315,14 +327,14 @@ export function ZeroBasedBanner({
                       onClick={() => onNavigateToTab('enveloppes')}
                       className="inline-flex min-h-11 items-center rounded-xl border border-slate-200 bg-slate-50 px-3 text-xs font-semibold text-slate-700 hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
                     >
-                      Ouvrir Enveloppes
+                      {isEn ? 'Open Envelopes' : 'Ouvrir Enveloppes'}
                     </button>
                     <button
                       type="button"
                       onClick={() => onNavigateToTab('epargne')}
                       className="inline-flex min-h-11 items-center rounded-xl border border-slate-200 bg-slate-50 px-3 text-xs font-semibold text-slate-700 hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
                     >
-                      Ouvrir Épargne
+                      {isEn ? 'Open Savings' : 'Ouvrir Épargne'}
                     </button>
                   </div>
                 </div>
@@ -335,7 +347,9 @@ export function ZeroBasedBanner({
       {isOverAllocated ? (
         <div className="mt-2.5 rounded-xl border border-red-200/80 bg-white/80 px-3 py-2 text-xs text-red-900 dark:border-red-900/60 dark:bg-red-950/60 dark:text-red-100">
           <p className="font-medium leading-snug">
-            Réduisez une enveloppe, une charge fixe ou une épargne pour revenir à 0 €.
+            {isEn
+              ? 'Reduce an envelope, fixed charge, or savings goal — or add income — to get back to €0.'
+              : 'Réduisez une enveloppe, une charge fixe ou une épargne (ou ajoutez un revenu) pour revenir à 0 €.'}
           </p>
           {adjustButtons.length > 0 ? (
             <div className="mt-2 flex flex-wrap gap-2">

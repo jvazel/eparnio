@@ -17,9 +17,10 @@ export interface FixedChargesTabProps {
   onDeleteFixedCharge: (item: EnvelopeItem) => Promise<void> | void;
   onSyncRecurring: () => Promise<void>;
   zeroBasedActions?: ZeroBasedQuickActions;
+  isPeriodClosed?: boolean;
 }
 
-export function FixedChargesTab(props: FixedChargesTabProps) {
+export function FixedChargesTab({ isPeriodClosed = false, ...props }: FixedChargesTabProps) {
   const { t: tCoach } = useTranslation('microCoach');
   const hasUnpaidFixed = props.items.some((item) => !item.isPaid);
   const hasManyFixedWithoutSub =
@@ -43,7 +44,12 @@ export function FixedChargesTab(props: FixedChargesTabProps) {
           onDismiss={subscriptionsCoach.dismiss}
         />
       ) : null}
-      <FixedChargesList {...props} />
+      <div
+        aria-disabled={isPeriodClosed || undefined}
+        className={isPeriodClosed ? 'pointer-events-none select-none opacity-75' : undefined}
+      >
+        <FixedChargesList {...props} />
+      </div>
     </div>
   );
 }

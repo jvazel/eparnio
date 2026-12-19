@@ -140,7 +140,12 @@ export function AddExpenseSheet({
   }
 
   return (
-    <BottomSheet isOpen={isOpen} onClose={onClose} title={form.sheetTitle}>
+    <BottomSheet
+      isOpen={isOpen}
+      onClose={onClose}
+      title={form.sheetTitle}
+      errorMessage={form.errorMessage}
+    >
       <form
         method="post"
         onSubmit={form.handleFormSubmit}
@@ -217,50 +222,43 @@ export function AddExpenseSheet({
             />
           )}
 
-          <ExpenseAdvancedOptions
-            isOpen={form.showAdvancedOptions}
-            onToggleOpen={() => form.setShowAdvancedOptions((prev) => !prev)}
-            dateValue={form.dateValue}
-            onChangeDate={form.setDateValue}
-            transactionType={form.transactionType}
-            onChangeTransactionType={form.setTransactionType}
-            isEditing={form.isEditing}
-            label={form.label}
-            numericAmount={form.numericAmount}
-            activeEnvelopeName={form.activeEnvelope.name}
-            quickTemplates={quickTemplates}
-            onApplyQuickTemplate={form.handleApplyQuickTemplate}
-            onDeleteQuickTemplate={onDeleteQuickTemplate}
-            onSaveQuickTemplate={form.handleSaveTemplate}
-            savingTemplate={form.savingTemplate}
-            envelopes={envelopes}
-            canSplit={envelopes.length >= 2 && Boolean(onSplitSubmit)}
-            isSplitMode={form.isSplitMode}
-            splitParts={form.splitParts}
-            splitRemainingToAllocate={form.splitRemainingToAllocate}
-            onToggleSplitMode={form.handleToggleSplitMode}
-            onChangeSplitParts={form.setSplitParts}
-            notes={form.notes}
-            onChangeNotes={form.setNotes}
-            tags={form.tags}
-            onChangeTags={form.setTags}
-            isReimbursementExpected={form.isReimbursementExpected}
-            onChangeReimbursementExpected={form.setIsReimbursementExpected}
-            reimbursementExpectedInput={form.reimbursementExpectedInput}
-            onChangeReimbursementExpectedInput={form.setReimbursementExpectedInput}
-            reimbursementFrom={form.reimbursementFrom}
-            onChangeReimbursementFrom={form.setReimbursementFrom}
-          />
+          <div onFocusCapture={() => form.setIsKeypadOpen(false)}>
+            <ExpenseAdvancedOptions
+              isOpen={form.showAdvancedOptions}
+              onToggleOpen={() => form.setShowAdvancedOptions((prev) => !prev)}
+              dateValue={form.dateValue}
+              onChangeDate={form.setDateValue}
+              transactionType={form.transactionType}
+              onChangeTransactionType={form.setTransactionType}
+              isEditing={form.isEditing}
+              label={form.label}
+              numericAmount={form.numericAmount}
+              activeEnvelopeName={form.activeEnvelope.name}
+              quickTemplates={quickTemplates}
+              onApplyQuickTemplate={form.handleApplyQuickTemplate}
+              onDeleteQuickTemplate={onDeleteQuickTemplate}
+              onSaveQuickTemplate={form.handleSaveTemplate}
+              savingTemplate={form.savingTemplate}
+              envelopes={envelopes}
+              canSplit={envelopes.length >= 2 && Boolean(onSplitSubmit)}
+              isSplitMode={form.isSplitMode}
+              splitParts={form.splitParts}
+              splitRemainingToAllocate={form.splitRemainingToAllocate}
+              onToggleSplitMode={form.handleToggleSplitMode}
+              onChangeSplitParts={form.setSplitParts}
+              notes={form.notes}
+              onChangeNotes={form.setNotes}
+              tags={form.tags}
+              onChangeTags={form.setTags}
+              isReimbursementExpected={form.isReimbursementExpected}
+              onChangeReimbursementExpected={form.setIsReimbursementExpected}
+              reimbursementExpectedInput={form.reimbursementExpectedInput}
+              onChangeReimbursementExpectedInput={form.setReimbursementExpectedInput}
+              reimbursementFrom={form.reimbursementFrom}
+              onChangeReimbursementFrom={form.setReimbursementFrom}
+            />
+          </div>
         </div>
-
-        {form.errorMessage && (
-          <p
-            role="alert"
-            className="rounded-2xl bg-red-50 px-3.5 py-2.5 text-xs font-semibold text-red-600"
-          >
-            {form.errorMessage}
-          </p>
-        )}
 
         <ExpenseSheetFooter
           isEditing={form.isEditing}

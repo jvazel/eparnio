@@ -50,7 +50,7 @@ export function BudgetPatrimoineView({
   goals = [],
   addAccountTrigger = 0,
 }: BudgetPatrimoineViewProps) {
-  const { t } = useTranslation('budgetToolsDomain');
+  const { t, language } = useTranslation('budgetToolsDomain');
   const queryClient = useQueryClient();
   const [editingAccount, setEditingAccount] = useState<AssetAccountDTO | null>(null);
   const [categoryFilter, setCategoryFilter] = useState<AssetCategory | 'all'>('all');
@@ -66,12 +66,15 @@ export function BudgetPatrimoineView({
   const [amountInput, setAmountInput] = useState('0');
   const [newName, setNewName] = useState('');
   const [newCategory, setNewCategory] = useState<AssetCategory>('cash');
+  const [sheetError, setSheetError] = useState<string | null>(null);
+  const isEn = language?.startsWith('en');
 
   const lastAddTriggerRef = useRef(addAccountTrigger);
 
   useEffect(() => {
     if (addAccountTrigger > lastAddTriggerRef.current) {
       setAmountInput('0');
+      setSheetError(null);
       setIsAddOpen(true);
     }
     lastAddTriggerRef.current = addAccountTrigger;
@@ -99,6 +102,16 @@ export function BudgetPatrimoineView({
       setIsAddOpen(false);
       setNewName('');
       setAmountInput('0');
+      setSheetError(null);
+    },
+    onError: (err) => {
+      setSheetError(
+        err instanceof Error
+          ? err.message
+          : isEn
+            ? 'Unable to save this account.'
+            : 'Impossible d’enregistrer ce compte.'
+      );
     },
   });
 
@@ -387,8 +400,10 @@ export function BudgetPatrimoineView({
         onClose={() => {
           setIsAddOpen(false);
           setEditingAccount(null);
+          setSheetError(null);
         }}
         title={editingAccount ? editingAccount.name : t('patrimoineNewAccountTitle')}
+        errorMessage={sheetError}
         headerActions={
           editingAccount ? (
             <>
@@ -428,12 +443,53 @@ export function BudgetPatrimoineView({
               type="button"
               disabled={createMutation.isPending || updateMutation.isPending}
               onClick={() => {
-                triggerHaptic('success');
-                if (editingAccount) {
-                  updateMutation.mutate();
-                } else {
+                setSheetError(null);
+                const parsed = Number.parseFloat(amountInput.replace(',', '.'));
+                if (!editingAccount) {
+                  if (!newName.trim()) {
+                    setSheetError(
+                      isEn ? 'Please enter an account name.' : 'Veuillez saisir un nom de compte.'
+                    );
+                    return;
+                  }
+                  if (Number.isNaN(parsed) || parsed < 0) {
+                    setSheetError(
+                      isEn
+                        ? 'Please enter a valid balance (≥ 0 €).'
+                        : 'Veuillez saisir un solde valide (≥ 0 €).'
+                    );
+                    return;
+                  }
+                  triggerHaptic('success');
                   createMutation.mutate();
+                  return;
                 }
+                if (sheetTab === 'settings' && !newName.trim()) {
+                  setSheetError(
+                    isEn ? 'Please enter an account name.' : 'Veuillez saisir un nom de compte.'
+                  );
+                  return;
+                }
+                if (sheetTab === 'operation') {
+                  if (Number.isNaN(parsed) || parsed < 0) {
+                    setSheetError(
+                      isEn
+                        ? 'Please enter a valid amount (≥ 0 €).'
+                        : 'Veuillez saisir un montant valide (≥ 0 €).'
+                    );
+                    return;
+                  }
+                  if (editMode !== 'set' && parsed <= 0) {
+                    setSheetError(
+                      isEn
+                        ? 'Please enter an amount greater than 0 €.'
+                        : 'Veuillez saisir un montant supérieur à 0 €.'
+                    );
+                    return;
+                  }
+                }
+                triggerHaptic('success');
+                updateMutation.mutate();
               }}
               className="w-full py-3.5 rounded-2xl bg-[#1D7DFA] text-white font-semibold text-sm"
             >

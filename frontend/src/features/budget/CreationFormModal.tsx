@@ -76,7 +76,8 @@ export function CreationFormModal({
   onSubmit,
   onDelete
 }: CreationFormModalProps) {
-  const { t } = useTranslation('transactionsDomain');
+  const { t, language } = useTranslation('transactionsDomain');
+  const isEn = language?.startsWith('en');
   const config = PILLAR_FORM_CONFIG[pillar];
   const isEditing = Boolean(initialItem);
   const { defaultIcon, defaultColor, emojis: emojiChoices, showScheduleCards } = config;
@@ -175,7 +176,16 @@ export function CreationFormModal({
     }
     setIsConfirmingDelete(false);
     setErrorMessage(null);
-  }, [isOpen, initialItem, resolvedDefaultDate, defaultIcon, defaultColor, currentUserId]);
+  }, [
+    isOpen,
+    initialItem,
+    initialPreset,
+    pillar,
+    resolvedDefaultDate,
+    defaultIcon,
+    defaultColor,
+    currentUserId
+  ]);
 
   const numericAmount = parseAmountString(amountInput);
 
@@ -279,7 +289,12 @@ export function CreationFormModal({
   };
 
   return (
-    <BottomSheet isOpen={isOpen} onClose={onClose} title={modalTitle}>
+    <BottomSheet
+      isOpen={isOpen}
+      onClose={onClose}
+      title={modalTitle}
+      errorMessage={errorMessage}
+    >
       <form
         method="post"
         noValidate
@@ -362,7 +377,7 @@ export function CreationFormModal({
               </span>
               <div className="min-w-0 text-left">
                 <p className="truncate text-sm font-bold text-slate-900">
-                  {name.trim() || 'Mon enveloppe'}
+                  {name.trim() || (isEn ? 'My envelope' : 'Mon enveloppe')}
                 </p>
                 <p className="text-xs font-semibold tabular-nums text-slate-700">
                   {formatCurrency(numericAmount)}
@@ -372,15 +387,30 @@ export function CreationFormModal({
           </div>
         ) : !isEditing ? (
           <QuickPresetChips
-            ariaLabel="Suggestions de dépenses fixes"
+            ariaLabel={isEn ? 'Fixed charge suggestions' : 'Suggestions de dépenses fixes'}
             activeName={name}
             presets={[
-              { name: 'Loyer', icon: '🏠', color: '#4F46E5', isRecurring: true },
-              { name: 'Électricité', icon: '⚡', color: '#F59E0B', isRecurring: true },
+              { name: isEn ? 'Rent' : 'Loyer', icon: '🏠', color: '#4F46E5', isRecurring: true },
+              {
+                name: isEn ? 'Electricity' : 'Électricité',
+                icon: '⚡',
+                color: '#F59E0B',
+                isRecurring: true
+              },
               { name: 'Mobile', icon: '📱', color: '#0EA5E9', isRecurring: true },
               { name: 'Internet', icon: '🌐', color: '#8B5CF6', isRecurring: true },
-              { name: 'Assurance', icon: '🛡️', color: '#10B981', isRecurring: true },
-              { name: 'Abonnement', icon: '🍿', color: '#EC4899', isRecurring: true }
+              {
+                name: isEn ? 'Insurance' : 'Assurance',
+                icon: '🛡️',
+                color: '#10B981',
+                isRecurring: true
+              },
+              {
+                name: isEn ? 'Subscription' : 'Abonnement',
+                icon: '🍿',
+                color: '#EC4899',
+                isRecurring: true
+              }
             ]}
             onSelect={(chip) => {
               setName(chip.name);
@@ -716,15 +746,6 @@ export function CreationFormModal({
             />
           )}
         </div>
-
-        {errorMessage && (
-          <p
-            role="alert"
-            className="rounded-2xl bg-red-50 px-3.5 py-2.5 text-xs font-semibold text-red-600 dark:bg-red-950/60 dark:text-red-300"
-          >
-            {errorMessage}
-          </p>
-        )}
 
         <CreationFormFooter
           isEditing={isEditing}

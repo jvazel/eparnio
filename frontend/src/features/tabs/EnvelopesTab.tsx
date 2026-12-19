@@ -19,7 +19,7 @@ export interface EnvelopesTabProps {
 export function EnvelopesTab(props: EnvelopesTabProps) {
   const { t: tCoach } = useTranslation('microCoach');
   const overspentEnvelope = props.items.find(
-    (item) => item.spentOrPaidAmount > item.allocatedAmount
+    (item) => item.spentOrPaidAmount > item.allocatedAmount + (item.rolloverAmount ?? 0)
   );
   const overspendCoach = useMicroCoach('first_overspend', Boolean(overspentEnvelope));
 

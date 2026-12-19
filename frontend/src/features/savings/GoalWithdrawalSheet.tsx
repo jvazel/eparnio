@@ -166,13 +166,62 @@ export function GoalWithdrawalSheet({
     }
   };
 
+  const formId = 'goal-withdrawal-form';
+
   return (
     <BottomSheet
       isOpen={isOpen}
       onClose={onClose}
       title={isEditing ? t('withdrawalEditTitle') : t('withdrawalAddTitle', { name: goal.name })}
+      errorMessage={errorMessage}
+      footer={
+        <div className="space-y-2">
+          <Button type="submit" form={formId} variant="primary" fullWidth disabled={isSubmitting}>
+            {isSubmitting ? t('saving') : isEditing ? t('save') : t('withdrawAction')}
+          </Button>
+
+          {isEditing && onDelete && (
+            <div>
+              {!isConfirmingDelete ? (
+                <Button
+                  type="button"
+                  variant="danger"
+                  fullWidth
+                  disabled={isSubmitting}
+                  onClick={() => setIsConfirmingDelete(true)}
+                >
+                  <Trash2 className="h-4 w-4" aria-hidden="true" />
+                  {t('delete')}
+                </Button>
+              ) : (
+                <div className="flex gap-2">
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    fullWidth
+                    disabled={isSubmitting}
+                    onClick={() => setIsConfirmingDelete(false)}
+                  >
+                    {t('cancel')}
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="danger"
+                    fullWidth
+                    disabled={isSubmitting}
+                    onClick={handleConfirmDelete}
+                  >
+                    {t('confirmDelete')}
+                  </Button>
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+      }
     >
       <form
+        id={formId}
         method="post"
         onSubmit={handleFormSubmit}
         className="space-y-4 rounded-3xl bg-gradient-to-b from-amber-50/70 via-orange-50/35 to-slate-50/60 p-3.5 dark:from-slate-800/80 dark:via-slate-900/90 dark:to-slate-900"
@@ -262,58 +311,6 @@ export function GoalWithdrawalSheet({
           )}
         </div>
 
-        {errorMessage && (
-          <p
-            role="alert"
-            className="rounded-2xl bg-red-50 px-3.5 py-2.5 text-xs font-semibold text-red-600"
-          >
-            {errorMessage}
-          </p>
-        )}
-
-        <div className="space-y-2 pt-1">
-          <Button type="submit" variant="primary" fullWidth disabled={isSubmitting}>
-            {isSubmitting ? t('saving') : isEditing ? t('save') : t('withdrawAction')}
-          </Button>
-
-          {isEditing && onDelete && (
-            <div>
-              {!isConfirmingDelete ? (
-                <Button
-                  type="button"
-                  variant="danger"
-                  fullWidth
-                  disabled={isSubmitting}
-                  onClick={() => setIsConfirmingDelete(true)}
-                >
-                  <Trash2 className="h-4 w-4" aria-hidden="true" />
-                  {t('delete')}
-                </Button>
-              ) : (
-                <div className="flex gap-2">
-                  <Button
-                    type="button"
-                    variant="secondary"
-                    fullWidth
-                    disabled={isSubmitting}
-                    onClick={() => setIsConfirmingDelete(false)}
-                  >
-                    {t('cancel')}
-                  </Button>
-                  <Button
-                    type="button"
-                    variant="danger"
-                    fullWidth
-                    disabled={isSubmitting}
-                    onClick={handleConfirmDelete}
-                  >
-                    {t('confirmDelete')}
-                  </Button>
-                </div>
-              )}
-            </div>
-          )}
-        </div>
       </form>
     </BottomSheet>
   );

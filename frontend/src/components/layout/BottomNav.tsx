@@ -105,15 +105,14 @@ export function BottomNav({ activeTab, onChange, badges, actionSlot }: BottomNav
       aria-label={t('nav.mainAria')}
       className="fixed bottom-0 left-1/2 z-20 w-full max-w-md -translate-x-1/2 border-t border-slate-100/90 bg-white/85 pb-safe shadow-[0_-4px_20px_-2px_rgba(15,23,42,0.06)] backdrop-blur-md dark:border-slate-800/80 dark:bg-slate-900/85"
     >
-      <ul
-        className={`relative z-20 grid items-center px-1 ${
-          actionSlot ? 'grid-cols-5' : 'grid-cols-4'
-        }`}
-      >
+      <ul className="relative z-20 grid grid-cols-5 items-center px-1">
         {leftItems.map(renderTabItem)}
-        {actionSlot ? (
-          <li className="flex min-h-14 items-center justify-center py-1">{actionSlot}</li>
-        ) : null}
+        <li
+          aria-hidden={!actionSlot || undefined}
+          className="flex min-h-14 items-center justify-center py-1"
+        >
+          {actionSlot}
+        </li>
         {rightItems.map(renderTabItem)}
       </ul>
     </nav>

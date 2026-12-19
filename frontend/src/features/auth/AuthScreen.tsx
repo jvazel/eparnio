@@ -257,7 +257,7 @@ export function AuthScreen() {
     mode === 'register' ? 'register-email' : mode === 'reset-password' ? 'reset-email' : 'login-email';
 
   return (
-    <div className="mx-auto flex min-h-dvh w-full max-w-md flex-col justify-center bg-[#F6F7FB] px-4 py-8">
+    <div className="mx-auto flex min-h-dvh w-full max-w-md flex-col justify-center bg-[#F6F7FB] px-4 py-8 dark:bg-slate-950">
       <div className="mb-6 text-center">
         <img
           src="/icon.svg"
@@ -265,7 +265,7 @@ export function AuthScreen() {
           className="mx-auto mb-3 h-14 w-14 rounded-2xl shadow-md"
         />
         <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-50">Eparnio</h1>
-        <p className="mt-1 text-sm text-slate-500">
+        <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
           {t('authTagline')}
         </p>
       </div>
@@ -277,7 +277,7 @@ export function AuthScreen() {
           <div
             role="status"
             aria-live="polite"
-            className="mb-4 rounded-2xl border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-sm font-medium text-emerald-800"
+            className="mb-4 rounded-2xl border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-sm font-medium text-emerald-800 dark:border-emerald-900/60 dark:bg-emerald-950/50 dark:text-emerald-200"
           >
             {successMessage}
           </div>
@@ -287,7 +287,7 @@ export function AuthScreen() {
           <div
             role="alert"
             aria-live="assertive"
-            className="mb-4 rounded-2xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-sm font-medium text-red-700"
+            className="mb-4 rounded-2xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-sm font-medium text-red-700 dark:border-red-900/60 dark:bg-red-950/50 dark:text-red-300"
           >
             {submitError}
           </div>
@@ -311,7 +311,7 @@ export function AuthScreen() {
           <div>
             <label
               htmlFor={emailInputId}
-              className="mb-1.5 block text-sm font-semibold text-slate-700"
+              className="mb-1.5 block text-sm font-semibold text-slate-700 dark:text-slate-200"
             >
               {t('authEmailLabel')}
             </label>
@@ -336,7 +336,7 @@ export function AuthScreen() {
                 aria-invalid={Boolean(fieldErrors.email)}
                 aria-describedby={fieldErrors.email ? 'email-error' : undefined}
                 placeholder={t('authEmailPlaceholder')}
-                className="min-h-12 w-full rounded-2xl border border-slate-200 bg-slate-50 pl-10 pr-4 text-base text-slate-900 placeholder:text-slate-400 focus:border-violet-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-violet-200"
+                className="min-h-12 w-full rounded-2xl border border-slate-200 bg-slate-50 pl-10 pr-4 text-base text-slate-900 placeholder:text-slate-400 focus:border-violet-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-violet-200 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:bg-slate-900 dark:focus:ring-violet-900/50"
               />
             </div>
             {fieldErrors.email ? (
@@ -350,7 +350,7 @@ export function AuthScreen() {
             <div>
               <label
                 htmlFor="register-invite-code"
-                className="mb-1.5 block text-sm font-semibold text-slate-700"
+                className="mb-1.5 block text-sm font-semibold text-slate-700 dark:text-slate-200"
               >
                 {t('authInviteCodeLabel')}
               </label>
@@ -371,7 +371,7 @@ export function AuthScreen() {
                     if (submitError) setSubmitError(null);
                   }}
                   placeholder={t('authInviteCodePlaceholder')}
-                  className="min-h-12 w-full rounded-2xl border border-slate-200 bg-slate-50 pl-10 pr-4 text-base text-slate-900 placeholder:text-slate-400 focus:border-violet-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-violet-200"
+                  className="min-h-12 w-full rounded-2xl border border-slate-200 bg-slate-50 pl-10 pr-4 text-base text-slate-900 placeholder:text-slate-400 focus:border-violet-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-violet-200 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:bg-slate-900 dark:focus:ring-violet-900/50"
                 />
               </div>
             </div>

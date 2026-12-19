@@ -148,7 +148,7 @@ export function CheckableListCard({
           isSwiping ? '' : 'transition-transform duration-200 ease-out'
         } ${isPeeking ? 'animate-eparnio-peek-right' : ''}`}
       >
-        <div className="flex items-center gap-3 pr-9">
+        <div className={`flex items-center gap-3 ${isManageMode ? '' : 'pr-9'}`}>
           {isManageMode && dragHandleProps ? (
             <button
               type="button"
@@ -245,26 +245,28 @@ export function CheckableListCard({
         ) : null}
       </div>
 
-      <button
-        type="button"
-        onClick={() => {
-          triggerHaptic('medium');
-          onTogglePaid(item);
-        }}
-        aria-pressed={item.isPaid}
-        aria-label={paidActionLabel}
-        className="absolute right-0 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center"
-      >
-        <span
-          className={`flex h-7 w-7 items-center justify-center rounded-full border-2 transition-colors ${
-            item.isPaid
-              ? 'border-[#22C55E] bg-[#22C55E] text-white'
-              : 'border-slate-300 bg-white text-slate-300 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-500'
-          }`}
+      {!isManageMode && (
+        <button
+          type="button"
+          onClick={() => {
+            triggerHaptic('medium');
+            onTogglePaid(item);
+          }}
+          aria-pressed={item.isPaid}
+          aria-label={paidActionLabel}
+          className="absolute right-0 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center"
         >
-          <Check className="h-4 w-4 stroke-[2.5]" aria-hidden="true" />
-        </span>
-      </button>
+          <span
+            className={`flex h-7 w-7 items-center justify-center rounded-full border-2 transition-colors ${
+              item.isPaid
+                ? 'border-[#22C55E] bg-[#22C55E] text-white'
+                : 'border-slate-300 bg-white text-slate-300 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-500'
+            }`}
+          >
+            <Check className="h-4 w-4 stroke-[2.5]" aria-hidden="true" />
+          </span>
+        </button>
+      )}
       </div>
     </div>
   );

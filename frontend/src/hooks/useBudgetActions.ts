@@ -204,14 +204,48 @@ export function useBudgetActions({
     const targetTx = previousTransactions?.find((tx) => tx.id === transactionId);
 
     if (previousTransactions && targetTx) {
+      const previousPeriodEntries = queryClient.getQueriesData<{
+        period: BudgetPeriod;
+        envelopes: EnvelopeItem[];
+      }>({ queryKey: ['period'] });
+      const netDelta =
+        targetTx.type === 'income'
+          ? targetTx.amount
+          : -Math.max(0, targetTx.amount - (targetTx.reimbursedAmount ?? 0));
+
       queryClient.setQueryData<TransactionItem[]>(
         queryKey,
         previousTransactions.filter((tx) => tx.id !== transactionId)
       );
+      if (targetTx.envelopeId) {
+        queryClient.setQueriesData<{ period: BudgetPeriod; envelopes: EnvelopeItem[] }>(
+          { queryKey: ['period'] },
+          (old) => {
+            if (!old || old.period.id !== periodId) return old;
+            return {
+              ...old,
+              envelopes: old.envelopes.map((env) =>
+                env.id === targetTx.envelopeId
+                  ? {
+                      ...env,
+                      spentOrPaidAmount: Math.max(
+                        0,
+                        Number((env.spentOrPaidAmount + netDelta).toFixed(2))
+                      )
+                    }
+                  : env
+              )
+            };
+          }
+        );
+      }
       triggerUndoable({
         message: tCommon('toasts.expenseDeleted', { label: targetTx.label }),
         onUndo: () => {
           queryClient.setQueryData<TransactionItem[]>(queryKey, previousTransactions);
+          for (const [key, data] of previousPeriodEntries) {
+            queryClient.setQueryData(key, data);
+          }
         },
         onCommit: () => {
           deleteTransactionMutation.mutate({ periodId, transactionId });

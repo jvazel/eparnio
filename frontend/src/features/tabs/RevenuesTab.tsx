@@ -14,9 +14,14 @@ export interface RevenuesTabProps {
   onDeleteIncome: (item: EnvelopeItem) => Promise<void> | void;
   onBackToBudget?: () => void;
   zeroBasedActions?: ZeroBasedQuickActions;
+  isPeriodClosed?: boolean;
 }
 
-export function RevenuesTab({ onBackToBudget, ...incomeProps }: RevenuesTabProps) {
+export function RevenuesTab({
+  onBackToBudget,
+  isPeriodClosed = false,
+  ...incomeProps
+}: RevenuesTabProps) {
   const { t } = useTranslation('common');
 
   return (
@@ -33,7 +38,12 @@ export function RevenuesTab({ onBackToBudget, ...incomeProps }: RevenuesTabProps
           </button>
         </div>
       ) : null}
-      <IncomeList {...incomeProps} />
+      <div
+        aria-disabled={isPeriodClosed || undefined}
+        className={isPeriodClosed ? 'pointer-events-none select-none opacity-75' : undefined}
+      >
+        <IncomeList {...incomeProps} />
+      </div>
     </div>
   );
 }

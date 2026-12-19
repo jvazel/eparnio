@@ -69,14 +69,20 @@ export function ProfileSheet({
   }, [isOpen]);
 
   useEffect(() => {
-    if (isOpen && user) {
+    if (!user) return;
+    if (isOpen) {
       setDisplayName(user.displayName);
       setAvatarEmoji(user.avatarEmoji);
       setBudgetStartDay(user.preferences.budgetStartDay);
       setTheme(document.documentElement.classList.contains('dark') ? 'dark' : user.preferences.theme);
+      setLanguage(user.preferences.language ?? getLanguage());
       setDefaultTab(user.preferences.defaultTab ?? 'depenses');
       setProfileStatus(null);
       setProfileError(null);
+    } else {
+      const savedTheme = user.preferences.theme;
+      document.documentElement.classList.toggle('dark', savedTheme === 'dark');
+      document.documentElement.style.colorScheme = savedTheme;
     }
   }, [isOpen, user]);
 

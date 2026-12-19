@@ -52,6 +52,7 @@ export function MonthClosingWizard({
   const [storyIndex, setStoryIndex] = useState(0);
   const [storyBulkAction, setStoryBulkAction] = useState<CloseEnvelopeAction>('rollover_next_month');
   const [storyBulkGoalId, setStoryBulkGoalId] = useState<string>(goals[0]?.id ?? '');
+  const [isEnvelopeAdjusted, setIsEnvelopeAdjusted] = useState(false);
   const [step, setStep] = useState<1 | 2 | 3>(1);
   const [decisions, setDecisions] = useState<Record<string, EnvelopeDecisionState>>({});
   const [nextRows, setNextRows] = useState<Record<string, NextMonthRowState>>({});
@@ -111,6 +112,10 @@ export function MonthClosingWizard({
   useEffect(() => {
     if (!isOpen || !period) return;
     setStep(1);
+    setStoryIndex(0);
+    setViewMode(defaultMode);
+    setStoryBulkAction('rollover_next_month');
+    setIsEnvelopeAdjusted(false);
     setErrorMessage(null);
 
     const defaultGoalId = goals[0]?.id ?? '';
@@ -397,6 +402,7 @@ export function MonthClosingWizard({
             type="button"
             variant="secondary"
             fullWidth
+            disabled={isEnvelopeAdjusted}
             onClick={() => {
               const suggested = Math.max(
                 0,
@@ -409,9 +415,12 @@ export function MonthClosingWizard({
                   amountInput: formatAmountToKeypadString(suggested)
                 }
               }));
+              setIsEnvelopeAdjusted(true);
             }}
           >
-            Ajuster à {formatCurrency(Math.max(0, round2(envelopeToAdjust.envelope.spentOrPaidAmount)))} pour {nextMonthLabel}
+            {isEnvelopeAdjusted
+              ? `✓ Ajusté à ${formatCurrency(Math.max(0, round2(envelopeToAdjust.envelope.spentOrPaidAmount)))} pour ${nextMonthLabel}`
+              : `Ajuster à ${formatCurrency(Math.max(0, round2(envelopeToAdjust.envelope.spentOrPaidAmount)))} pour ${nextMonthLabel}`}
           </Button>
         </div>
       ) : (
@@ -481,21 +490,18 @@ export function MonthClosingWizard({
           <p className="text-sm text-slate-600 dark:text-slate-300">
             Votre cycle <strong>{period.label}</strong> va être clôturé et vos enveloppes & charges récurrentes seront reconduites pour <strong>{nextMonthLabel}</strong>.
           </p>
-          {errorMessage ? (
-            <p
-              role="alert"
-              className="rounded-2xl bg-red-50 px-3 py-2 text-xs font-semibold text-red-600 dark:bg-red-950/60 dark:text-red-300"
-            >
-              {errorMessage}
-            </p>
-          ) : null}
         </div>
       )
     }
   ];
 
   return (
-    <BottomSheet isOpen={isOpen} onClose={onClose} title={t('closingTitle', { period: period.label })}>
+    <BottomSheet
+      isOpen={isOpen}
+      onClose={onClose}
+      title={t('closingTitle', { period: period.label })}
+      errorMessage={errorMessage}
+    >
       <form id={formId} method="post" noValidate onSubmit={handleSubmit} className="space-y-4 pb-6">
         <div className="flex items-center justify-end">
           <button

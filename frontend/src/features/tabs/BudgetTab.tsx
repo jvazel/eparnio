@@ -166,11 +166,6 @@ export function BudgetTab({ view, context, insights, modals, actions }: BudgetTa
       Boolean(modals.onOpenMonthClosing),
     currentUserId
   );
-  const detailedModeCoach = useMicroCoach(
-    'detailed_mode_hint',
-    budgetViewMode === 'essential' && ctrl.effectiveBudgetSubView === 'synthese',
-    currentUserId
-  );
 
   return (
     <>
@@ -245,12 +240,6 @@ export function BudgetTab({ view, context, insights, modals, actions }: BudgetTa
             actionLabel={tCoach('actions.discover')}
             onAction={modals.onOpenMonthClosing}
             onDismiss={monthClosingCoach.dismiss}
-          />
-        ) : detailedModeCoach.isVisible ? (
-          <MicroCoachTip
-            testId="micro-coach-detailed-mode"
-            message={tCoach('tips.detailed_mode_hint')}
-            onDismiss={detailedModeCoach.dismiss}
           />
         ) : null}
 

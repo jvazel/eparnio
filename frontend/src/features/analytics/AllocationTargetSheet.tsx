@@ -186,7 +186,12 @@ export function AllocationTargetSheet({
   const totalPct = target.fixedPct + target.variablePct + target.savingsPct;
 
   return (
-    <BottomSheet isOpen={isOpen} onClose={onClose} title={t('allocSheetTitle')}>
+    <BottomSheet
+      isOpen={isOpen}
+      onClose={onClose}
+      title={t('allocSheetTitle')}
+      errorMessage={errorMessage}
+    >
       <div className="space-y-4 pb-6">
         <p className="text-xs text-slate-500 dark:text-slate-400">
           {t('allocSheetDesc')}
@@ -358,12 +363,6 @@ export function AllocationTargetSheet({
             );
           })}
         </div>
-
-        {errorMessage ? (
-          <p role="alert" className="text-xs font-medium text-rose-600 dark:text-rose-400">
-            {errorMessage}
-          </p>
-        ) : null}
 
         <button
           type="button"

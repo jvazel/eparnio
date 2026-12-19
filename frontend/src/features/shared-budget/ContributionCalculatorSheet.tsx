@@ -192,16 +192,21 @@ export function ContributionCalculatorSheet({
   if (!budget) return null;
 
   return (
-    <BottomSheet isOpen={isOpen} onClose={onClose} title={t('calculatorTitle')}>
+    <BottomSheet
+      isOpen={isOpen}
+      onClose={onClose}
+      title={t('calculatorTitle')}
+      errorMessage={error}
+    >
       <form onSubmit={handleSubmit} className="space-y-4 pb-2">
-        <p className="text-xs leading-relaxed text-slate-500">
+        <p className="text-xs leading-relaxed text-slate-500 dark:text-slate-400">
           {t('calculatorIntroStart')}{' '}
-          <strong className="font-semibold text-slate-800">{budget.name}</strong>{' '}
-          {t('calculatorIntroMiddle')} <span className="font-semibold text-emerald-600">0 €</span>.
+          <strong className="font-semibold text-slate-800 dark:text-slate-100">{budget.name}</strong>{' '}
+          {t('calculatorIntroMiddle')} <span className="font-semibold text-emerald-600 dark:text-emerald-400">0 €</span>.
         </p>
 
         <fieldset>
-          <legend className="mb-1.5 text-xs font-semibold text-slate-600">
+          <legend className="mb-1.5 text-xs font-semibold text-slate-600 dark:text-slate-300">
             {t('calculatorMethodLegend')}
           </legend>
           <div className="grid grid-cols-2 gap-2">
@@ -211,8 +216,8 @@ export function ContributionCalculatorSheet({
               onClick={() => setMode('equal_50_50')}
               className={`flex min-h-12 items-center justify-center gap-1.5 rounded-2xl border px-3 text-xs font-bold transition-colors ${
                 mode === 'equal_50_50'
-                  ? 'border-violet-600 bg-violet-50 text-violet-700'
-                  : 'border-slate-200 bg-white text-slate-600'
+                  ? 'border-violet-600 bg-violet-50 text-violet-700 dark:border-violet-500 dark:bg-violet-950/60 dark:text-violet-200'
+                  : 'border-slate-200 bg-white text-slate-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300'
               }`}
             >
               <Users className="h-4 w-4" aria-hidden="true" />
@@ -224,8 +229,8 @@ export function ContributionCalculatorSheet({
               onClick={() => setMode('income_prorata')}
               className={`flex min-h-12 items-center justify-center gap-1.5 rounded-2xl border px-3 text-xs font-bold transition-colors ${
                 mode === 'income_prorata'
-                  ? 'border-violet-600 bg-violet-50 text-violet-700'
-                  : 'border-slate-200 bg-white text-slate-600'
+                  ? 'border-violet-600 bg-violet-50 text-violet-700 dark:border-violet-500 dark:bg-violet-950/60 dark:text-violet-200'
+                  : 'border-slate-200 bg-white text-slate-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300'
               }`}
             >
               <Scale className="h-4 w-4" aria-hidden="true" />
@@ -237,19 +242,17 @@ export function ContributionCalculatorSheet({
         <div>
           <label
             htmlFor="calc-target-amount"
-            className="mb-1 block text-xs font-semibold text-slate-600"
+            className="mb-1 block text-xs font-semibold text-slate-600 dark:text-slate-300"
           >
             {t('calculatorTargetLabel')}
           </label>
           <input
             id="calc-target-amount"
-            type="number"
-            step="0.01"
-            min="0"
+            type="text"
             inputMode="decimal"
             value={targetInput}
             onChange={(event) => setTargetInput(event.target.value)}
-            className="min-h-12 w-full rounded-2xl border border-slate-200 bg-slate-50 px-3.5 text-base font-bold tabular-nums text-slate-900 focus:border-violet-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-violet-200"
+            className="min-h-12 w-full rounded-2xl border border-slate-200 bg-slate-50 px-3.5 text-base font-bold tabular-nums text-slate-900 focus:border-violet-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-violet-200 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:focus:bg-slate-900 dark:focus:ring-violet-900/50"
           />
         </div>
 
@@ -328,12 +331,6 @@ export function ContributionCalculatorSheet({
               {t('calculatorApplyToPeriod')}
             </span>
           </label>
-        ) : null}
-
-        {error ? (
-          <p role="alert" className="text-xs font-medium text-red-600">
-            {error}
-          </p>
         ) : null}
 
         <Button type="submit" fullWidth disabled={isSaving}>

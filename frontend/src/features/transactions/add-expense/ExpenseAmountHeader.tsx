@@ -38,7 +38,12 @@ export function ExpenseAmountHeader({
     <>
       <div className="space-y-2">
         <div onClick={onOpenKeypad}>
-          <AmountHeroField value={amountInput} onChange={onChangeAmount} subtitle="" />
+          <AmountHeroField
+            value={amountInput}
+            onChange={onChangeAmount}
+            subtitle=""
+            useCustomKeypad
+          />
         </div>
 
         <div className="flex flex-wrap items-center justify-center gap-2">

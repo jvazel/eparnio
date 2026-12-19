@@ -149,6 +149,7 @@ export function AppTabContent({
           onDeleteIncome={(item) => actions.handleDeleteById(item.id)}
           onBackToBudget={() => runViewTransition(() => setActiveTab('budget'))}
           zeroBasedActions={zeroBasedActions}
+          isPeriodClosed={Boolean(activePeriod?.closedAt)}
         />
       );
     }
@@ -187,6 +188,7 @@ export function AppTabContent({
             }
           }}
           zeroBasedActions={zeroBasedActions}
+          isPeriodClosed={Boolean(activePeriod?.closedAt)}
         />
       );
     }
@@ -228,6 +230,7 @@ export function AppTabContent({
           members={activeBudget?.members ?? []}
           currentUserId={user.id}
           isSharedBudget={activeBudget?.type === 'shared'}
+          isPeriodClosed={Boolean(activePeriod?.closedAt)}
           emergencyFundAmount={emergencyMetrics.totalAmount}
           hasLiquidAssets={emergencyMetrics.liquidAssetsTotal > 0}
           ageOfMoney={analyticsQuery.data?.analytics?.ageOfMoney}

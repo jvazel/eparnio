@@ -48,6 +48,7 @@ export interface SavingsTabProps {
   emergencyFundAmount?: number;
   hasLiquidAssets?: boolean;
   ageOfMoney?: AgeOfMoneyAnalytics;
+  isPeriodClosed?: boolean;
 }
 
 export function SavingsTab({
@@ -59,6 +60,7 @@ export function SavingsTab({
   emergencyFundAmount,
   hasLiquidAssets = false,
   ageOfMoney,
+  isPeriodClosed = false,
   ...goalsListProps
 }: SavingsTabProps) {
   const { t } = useTranslation('budget');
@@ -132,7 +134,12 @@ export function SavingsTab({
           </SectionErrorBoundary>
         ) : (
           <div className="space-y-4">
+            <div
+            aria-disabled={isPeriodClosed || undefined}
+            className={isPeriodClosed ? 'pointer-events-none select-none opacity-75' : undefined}
+          >
             <SavingsGoalsList {...goalsListProps} />
+          </div>
             <SectionErrorBoundary
               variant="widget"
               resetKey={`savings-health-${activeBudgetId ?? ''}-${activePeriodId ?? ''}`}
