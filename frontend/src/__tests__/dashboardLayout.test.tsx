@@ -20,7 +20,12 @@ describe('Étape 90 — Dashboard modulable (dashboardWidgets & BudgetDashboardC
 
     const advanced = resolveDashboardLayout(undefined, 'advanced');
     expect(advanced.isCustom).toBe(false);
-    expect(advanced.visibleOrder.length).toBe(ALL_DASHBOARD_WIDGET_IDS.length);
+    expect(advanced.visibleOrder).toContain('allocation_donut');
+    expect(advanced.visibleOrder).toContain('serenity_score');
+    expect(advanced.visibleOrder).toContain('envelope_recalibration');
+    expect(advanced.visibleOrder).toContain('trends');
+    expect(advanced.visibleOrder).not.toContain('habit_milestones');
+    expect(advanced.visibleOrder).not.toContain('weekly_digest');
 
     const custom = resolveDashboardLayout(
       {
@@ -38,7 +43,7 @@ describe('Étape 90 — Dashboard modulable (dashboardWidgets & BudgetDashboardC
     expect(isDashboardWidgetVisible('cash_flow', { hidden: ['trends'] }, 'advanced')).toBe(true);
   });
 
-  it('permet de masquer une carte, réordonner, masquer Patrimoine et enregistrer', async () => {
+  it('permet de masquer une carte, réordonner, masquer Calendrier et enregistrer', async () => {
     const onSave = vi.fn().mockResolvedValue(undefined);
     const onClose = vi.fn();
 
@@ -52,8 +57,8 @@ describe('Étape 90 — Dashboard modulable (dashboardWidgets & BudgetDashboardC
       />
     );
 
-    // Masquer le sous-onglet Patrimoine
-    fireEvent.click(screen.getByRole('switch', { name: 'Patrimoine' }));
+    // Masquer le sous-onglet Calendrier
+    fireEvent.click(screen.getByRole('switch', { name: 'Calendrier' }));
 
     // Monter "Budget quotidien" en 1re position (onglet Essentiel actif par défaut)
     fireEvent.click(screen.getByRole('button', { name: 'Monter Budget quotidien' }));
@@ -69,7 +74,7 @@ describe('Étape 90 — Dashboard modulable (dashboardWidgets & BudgetDashboardC
     const saved = onSave.mock.calls[0]?.[0];
     expect(saved.order[0]).toBe('daily_budget');
     expect(saved.hidden).toContain('trends');
-    expect(saved.hiddenSubViews).toEqual(['patrimoine']);
+    expect(saved.hiddenSubViews).toEqual(['calendrier']);
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 

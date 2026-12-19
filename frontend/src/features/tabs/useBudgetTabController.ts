@@ -146,12 +146,10 @@ export function useBudgetTabController({
     }
   });
 
-  const showMilestones = resolvedLayout.isCustom
-    ? !resolvedLayout.hiddenSet.has('habit_milestones')
-    : budgetViewMode === 'advanced';
+  const showMilestones = true;
   const showReimbursements = resolvedLayout.isCustom
     ? !resolvedLayout.hiddenSet.has('reimbursements')
-    : budgetViewMode === 'advanced';
+    : true;
 
   const gettingStartedChecklist = useMemo(
     () => computeGettingStartedChecklist({ envelopes, variableEnvelopes, summary }),

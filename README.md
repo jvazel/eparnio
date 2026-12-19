@@ -56,7 +56,7 @@ Revenus du mois − Dépenses fixes − Enveloppes variables − Épargne = 0 �
 * **Cycle sur-mesure :** jour de début de mois libre (`1` à `31`), reconduction automatique des récurrents, **Rollover** d'enveloppes et **clôture de fin de mois** guidée.
 
 ### 2. Pilotage, Patrimoine & Productivité
-* **Mode Essentiel / Détaillé & Dashboard modulable :** Indice de Sérénité, projection de fin de mois (*Burn Rate*), Calendrier & trésorerie prévisionnelle, Patrimoine Net (`Actifs − Passifs`), Simulateur *« Et si… ? »*, Eparnio Wrapped et **Remboursements en attente**.
+* **Dashboard Budget unifié (Surface calme + Drill-down + Just-in-Time) :** 3 cartes clés cliquables (drill-down vers répartition `50/30/20`, *Burn Rate* et *Tendances*), pastille Indice de Sérénité, alertes *Just-in-Time* (**Remboursements en attente**, enveloppes sous tension, recalibrage), section *Analyses & Tendances* repliable, Calendrier & trésorerie prévisionnelle, Patrimoine Net (`Actifs − Passifs`), Simulateur *« Et si… ? »* et Eparnio Wrapped.
 * **Palette unifiée `⌘K` / `Ctrl+K` :** recherche multi-mois + **21 actions & outils rapides** filtrables instantanément.
 * **Souveraineté des données :** import CSV/OFX local avec règles d'auto-catégorisation (`Payee Rules`), exports PDF mensuel/annuel, CSV et sauvegarde/restauration JSON v2.
 
@@ -153,5 +153,5 @@ Toutes les commandes s'exécutent depuis la racine `Eparnio/` :
 * [📖 Manuel Utilisateur & Règles de Gestion](./USER_GUIDE.md)
 * [📋 Cahier des charges & Design System](./SPECIFICATIONS_EPARNIO.md)
 * [🏗️ Architecture technique & Contrat API](./ARCHITECTURE.md)
-* [🗺️ Roadmap de développement (Étapes 1 à 180)](./ROADMAP.md)
+* [🗺️ Roadmap de développement (Étapes 1 à 181)](./ROADMAP.md)
 * [📱 Guide APK Android & Widgets](./ANDROID_APK_GUIDE.md)

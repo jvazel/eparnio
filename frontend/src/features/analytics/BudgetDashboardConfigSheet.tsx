@@ -13,12 +13,10 @@ import type {
   DashboardWidgetId
 } from '../../types/budget.types';
 import {
-  DASHBOARD_PRESETS,
   DASHBOARD_SECTION_ORDER,
   DASHBOARD_SUB_VIEWS,
   DASHBOARD_WIDGET_REGISTRY,
   resolveDashboardLayout,
-  type DashboardPresetId,
   type DashboardSectionId
 } from './dashboardWidgets';
 
@@ -53,7 +51,6 @@ export function BudgetDashboardConfigSheet({
   const [order, setOrder] = useState<DashboardWidgetId[]>([]);
   const [hidden, setHidden] = useState<DashboardWidgetId[]>([]);
   const [hiddenSubViews, setHiddenSubViews] = useState<DashboardSubViewId[]>([]);
-  const [selectedPreset, setSelectedPreset] = useState<DashboardPresetId | null>(null);
   const [activeSectionTab, setActiveSectionTab] = useState<DashboardSectionId>('essential');
 
   useEffect(() => {
@@ -62,7 +59,6 @@ export function BudgetDashboardConfigSheet({
     setOrder(resolved.order);
     setHidden(Array.from(resolved.hiddenSet));
     setHiddenSubViews(resolved.hiddenSubViews);
-    setSelectedPreset(null);
   }, [isOpen, dashboardLayout, budgetViewMode]);
 
   const visibleWidgetsInList = order.filter((id) => {
@@ -85,14 +81,6 @@ export function BudgetDashboardConfigSheet({
     health: isEn ? 'Health' : 'Santé',
     trends: isEn ? 'Trends' : 'Tendances',
     tools: isEn ? 'Tools' : 'Outils'
-  };
-
-  const applyPreset = (presetId: DashboardPresetId) => {
-    const preset = DASHBOARD_PRESETS[presetId].layout;
-    setOrder([...preset.order]);
-    setHidden([...preset.hidden]);
-    setHiddenSubViews([...preset.hiddenSubViews]);
-    setSelectedPreset(presetId);
   };
 
   const toggleWidget = (id: DashboardWidgetId) => {
@@ -162,20 +150,11 @@ export function BudgetDashboardConfigSheet({
   };
 
   const handleSave = async () => {
-    const nextViewMode: BudgetViewMode | undefined =
-      selectedPreset === 'essential'
-        ? 'essential'
-        : selectedPreset === 'pilotage' || selectedPreset === 'complete'
-          ? 'advanced'
-          : undefined;
-    await onSave(
-      {
-        order,
-        hidden,
-        hiddenSubViews
-      },
-      nextViewMode
-    );
+    await onSave({
+      order,
+      hidden,
+      hiddenSubViews
+    });
     onClose();
   };
 
@@ -224,28 +203,6 @@ export function BudgetDashboardConfigSheet({
         <p className="text-xs text-slate-500 dark:text-slate-400">
           {t('customizeDescription')}
         </p>
-        <div className="space-y-2">
-          <p className="text-xs font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">
-            {t('quickPresets')}
-          </p>
-          <div className="grid grid-cols-3 gap-2">
-            {(['essential', 'pilotage', 'complete'] as const).map((presetId) => {
-              return (
-                <button
-                  key={presetId}
-                  type="button"
-                  onClick={() => {
-                    triggerHaptic('light');
-                    applyPreset(presetId);
-                  }}
-                  className="min-h-[44px] rounded-2xl border border-slate-200 bg-slate-50 px-2.5 py-2 text-center text-xs font-semibold text-slate-800 transition-colors hover:border-violet-400 hover:bg-violet-50 dark:border-slate-700 dark:bg-slate-800/80 dark:text-slate-100 dark:hover:border-violet-500 dark:hover:bg-violet-950/40"
-                >
-                  {t(`presets.${presetId}`)}
-                </button>
-              );
-            })}
-          </div>
-        </div>
 
         <div className="space-y-2">
           <p className="text-xs font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">

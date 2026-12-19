@@ -1,14 +1,13 @@
 import {
   Activity,
   CalendarCheck2,
-  HeartPulse,
-  LayoutDashboard,
+  ChevronDown,
   Lock,
-  Scale,
-  Wrench
+  Scale
 } from 'lucide-react';
 import { type ReactNode, useMemo, useState } from 'react';
 import type { TabId } from '../../components/layout/BottomNav';
+import { BottomSheet } from '../../components/ui/BottomSheet';
 import { Button } from '../../components/ui/Button';
 import { Card } from '../../components/ui/Card';
 import { EmptyStateIllustration } from '../../components/ui/EmptyStateIllustration';
@@ -37,7 +36,6 @@ import { BudgetKpiStrip } from './BudgetKpiStrip';
 import { CashFlowSummaryCard } from './CashFlowSummaryCard';
 import { DailyBudgetCard } from './DailyBudgetCard';
 import {
-  DASHBOARD_SECTION_ORDER,
   type DashboardSectionId,
   resolveDashboardLayout,
   WIDGET_SECTION_MAP
@@ -48,9 +46,7 @@ import { EnvelopeRecalibrationCard } from './EnvelopeRecalibrationCard';
 import { EnvelopesAtRiskCard } from './EnvelopesAtRiskCard';
 import { HabitMilestonesCard } from './HabitMilestonesCard';
 import { MemberBreakdownCard } from './MemberBreakdownCard';
-import { MonthVsEnvelopesCard } from './MonthVsEnvelopesCard';
 import { PaceProjectionCard } from './PaceProjectionCard';
-import { SavingsHealthCard } from './SavingsHealthCard';
 import { SerenityDetailSheet } from './SerenityDetailSheet';
 import { SerenityScoreCard } from './SerenityScoreCard';
 import { SharedActivityCard } from './SharedActivityCard';
@@ -110,9 +106,6 @@ export function MonthlyInsights({
   analytics,
   envelopes = [],
   trends = [],
-  totalSavingsGoals = 0,
-  emergencyFundAmount,
-  hasLiquidAssets = false,
   currentUserId,
   isPeriodClosed = false,
   periodClosedAt,
@@ -150,10 +143,31 @@ export function MonthlyInsights({
 }: MonthlyInsightsProps) {
   const { t, language } = useTranslation('analyticsDomain');
   const isEn = language === 'en';
-  const [activeSection, setActiveSection] = useState<DashboardSectionId>('essential');
   const isSharedBudget = analytics.budgetType === 'shared';
   const [isSerenityDetailOpen, setIsSerenityDetailOpen] = useState(false);
   const [isAllocationTargetOpen, setIsAllocationTargetOpen] = useState(false);
+  const [isCashFlowDetailOpen, setIsCashFlowDetailOpen] = useState(false);
+  const [isDailyBudgetDetailOpen, setIsDailyBudgetDetailOpen] = useState(false);
+  const [isTrendsAccordionOpen, setIsTrendsAccordionOpen] = useState<boolean>(() => {
+    try {
+      return window.localStorage.getItem('eparnio_trends_accordion_open') === 'true';
+    } catch {
+      return false;
+    }
+  });
+
+  const toggleTrendsAccordion = () => {
+    triggerHaptic('light');
+    setIsTrendsAccordionOpen((prev) => {
+      const next = !prev;
+      try {
+        window.localStorage.setItem('eparnio_trends_accordion_open', String(next));
+      } catch {
+        // ignore storage errors
+      }
+      return next;
+    });
+  };
 
   const effectiveAllocationTarget =
     allocationTarget ?? analytics.serenityScore?.allocationComparison.target;
@@ -229,10 +243,17 @@ export function MonthlyInsights({
             cashFlow={analytics.cashFlow}
             activeBalance={activeBalanceMetrics?.activeBalance}
             upcomingFixedCharges={activeBalanceMetrics?.upcomingFixedCharges}
+            onOpenDetail={() => setIsCashFlowDetailOpen(true)}
           />
         );
       case 'daily_budget':
-        return <DailyBudgetCard key={widgetId} dailyBudget={analytics.dailyBudget} />;
+        return (
+          <DailyBudgetCard
+            key={widgetId}
+            dailyBudget={analytics.dailyBudget}
+            onOpenDetail={() => setIsDailyBudgetDetailOpen(true)}
+          />
+        );
       case 'zero_based_banner':
         return (
           <ZeroBasedBanner
@@ -291,24 +312,9 @@ export function MonthlyInsights({
               remainingDays={analytics.dailyBudget.daysRemaining}
               startDate={analytics.dailyBudget.startDate}
             />
-            <MonthVsEnvelopesCard
-              totalDays={analytics.dailyBudget.totalDays}
-              daysRemaining={analytics.dailyBudget.daysRemaining}
-              spentVariables={analytics.cashFlow.spentVariables}
-              plannedEnvelopes={analytics.cashFlow.plannedEnvelopes}
-            />
             {analytics.envelopeComparisons && analytics.envelopeComparisons.length > 0 ? (
               <EnvelopeComparisonCard comparisons={analytics.envelopeComparisons} />
             ) : null}
-            <SavingsHealthCard
-              plannedIncome={analytics.cashFlow.plannedIncome}
-              plannedSavings={analytics.cashFlow.plannedSavings}
-              plannedFixedCharges={analytics.cashFlow.plannedFixedCharges}
-              totalSavingsGoals={totalSavingsGoals}
-              emergencyFundAmount={emergencyFundAmount}
-              hasLiquidAssets={hasLiquidAssets}
-              ageOfMoney={analytics.ageOfMoney}
-            />
           </div>
         );
       case 'trends':
@@ -430,14 +436,6 @@ export function MonthlyInsights({
     </Card>
   ) : null;
 
-  const hasSecondarySections =
-    widgetsBySection.health.length > 0 ||
-    widgetsBySection.trends.length > 0 ||
-    widgetsBySection.tools.length > 0 ||
-    budgetViewMode === 'advanced';
-
-  const isEssentialOnly = budgetViewMode === 'essential' && !hasSecondarySections;
-
   const renderSafeWidget = (id: DashboardWidgetId): ReactNode => {
     const content = renderWidget(id);
     if (!content) return null;
@@ -448,198 +446,125 @@ export function MonthlyInsights({
     );
   };
 
-  const renderSectionContent = (sectionId: DashboardSectionId): ReactNode => {
-    const widgets = widgetsBySection[sectionId].map((id) => renderSafeWidget(id));
-    if (sectionId === 'tools') {
-      return (
-        <>
-          {(onOpenWhatIf || onOpenWrapped || onOpenMonthComparator) && (
-            <div className="grid grid-cols-2 gap-2">
-              {onOpenWhatIf ? (
-                <button
-                  type="button"
-                  onClick={onOpenWhatIf}
-                  className="flex min-h-11 items-center justify-center gap-1.5 rounded-2xl bg-gradient-to-r from-violet-600 to-blue-600 px-3 py-2.5 text-xs font-semibold text-white shadow-sm"
-                >
-                  <span aria-hidden="true">✨</span>
-                  <span>{t('whatIfQuickBtn')}</span>
-                </button>
-              ) : null}
-              {onOpenWrapped ? (
-                <button
-                  type="button"
-                  onClick={onOpenWrapped}
-                  className="flex min-h-11 items-center justify-center gap-1.5 rounded-2xl bg-gradient-to-r from-fuchsia-600 to-cyan-500 px-3 py-2.5 text-xs font-semibold text-white shadow-sm"
-                >
-                  <span aria-hidden="true">🎉</span>
-                  <span>{t('wrappedQuickBtn')}</span>
-                </button>
-              ) : null}
-              {onOpenMonthComparator ? (
-                <button
-                  type="button"
-                  onClick={onOpenMonthComparator}
-                  className="col-span-2 flex min-h-11 items-center justify-center gap-1.5 rounded-2xl border border-slate-200 bg-white px-3 py-2.5 text-xs font-semibold text-slate-700 shadow-sm transition-colors hover:border-violet-300 hover:text-violet-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
-                >
-                  <span aria-hidden="true">⇄</span>
-                  <span>Comparer 2 mois</span>
-                </button>
-              ) : null}
-            </div>
-          )}
-          {onOpenCsvImport && (
-            <Card className="space-y-2.5">
-              <p className="text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
-                {t('manualBankTracking')}
-              </p>
-              <div className="flex flex-wrap gap-2">
-                <Button type="button" variant="secondary" onClick={onOpenCsvImport}>
-                  {t('importCsvBtn')}
-                </Button>
-              </div>
-            </Card>
-          )}
-          {monthClosingCard}
-          {widgets}
-        </>
-      );
-    }
-    return widgets;
-  };
+  const isWidgetEnabled = (id: DashboardWidgetId) =>
+    resolvedLayout.isCustom ? !resolvedLayout.hiddenSet.has(id) : true;
 
-  const sectionMeta: Record<
-    DashboardSectionId,
-    { title: string; icon: ReactNode; summary: string; alertBadge?: string; defaultOpen: boolean }
-  > = {
-    essential: {
-      title: t('sectionEssentialTitle'),
-      icon: <LayoutDashboard className="h-4 w-4" />,
-      summary: t('sectionEssentialSummary', {
-        amount: formatCurrency(analytics.cashFlow.remainingToLive)
-      }),
-      defaultOpen: true
-    },
-    health: {
-      title: t('sectionHealthTitle'),
-      icon: <HeartPulse className="h-4 w-4" />,
-      summary: t('sectionHealthSummary'),
-      alertBadge:
-        healthAlertCount > 0
-          ? healthAlertCount === 1
-            ? t('sectionHealthAlertSingle')
-            : t('sectionHealthAlertPlural', { count: healthAlertCount })
-          : undefined,
-      defaultOpen: false
-    },
-    trends: {
-      title: t('sectionTrendsTitle'),
-      icon: <Activity className="h-4 w-4" />,
-      summary: t('sectionTrendsSummary'),
-      defaultOpen: false
-    },
-    tools: {
-      title: t('sectionToolsTitle'),
-      icon: <Wrench className="h-4 w-4" />,
-      summary: t('sectionToolsSummary'),
-      defaultOpen: false
-    }
-  };
+  const canShowRecalibration =
+    isWidgetEnabled('envelope_recalibration') &&
+    (isPeriodClosed || analytics.dailyBudget.daysRemaining <= 5) &&
+    Boolean(analytics.recalibrationSuggestions?.length) &&
+    Boolean(onApplyRecalibration);
+
+  const deepAnalysisWidgets: DashboardWidgetId[] = (
+    ['trends', 'tags', 'weekly_digest', 'habit_milestones'] as DashboardWidgetId[]
+  ).filter((id) => isWidgetEnabled(id));
+
+  // Unused legacy helpers kept voided for prop backward compatibility
+  void onOpenWhatIf;
+  void onOpenWrapped;
+  void onOpenMonthComparator;
+  void onOpenCsvImport;
+  void healthAlertCount;
+  void formatCurrency;
 
   return (
     <>
       <div className="space-y-4">
-        {!isEssentialOnly ? (
-          <BudgetKpiStrip
-            analytics={analytics}
-            budgetViewMode={budgetViewMode}
-            activeBalance={activeBalance ?? activeBalanceMetrics?.activeBalance}
-            showCheckingKpi={!resolvedLayout.hiddenSet.has('checking_account')}
-            onSelectSerenity={
-              analytics.serenityScore ? () => setIsSerenityDetailOpen(true) : undefined
-            }
-          />
-        ) : null}
+        <BudgetKpiStrip
+          analytics={analytics}
+          budgetViewMode={budgetViewMode}
+          activeBalance={activeBalance ?? activeBalanceMetrics?.activeBalance}
+          showCheckingKpi={!resolvedLayout.hiddenSet.has('checking_account')}
+          onSelectSerenity={
+            analytics.serenityScore ? () => setIsSerenityDetailOpen(true) : undefined
+          }
+        />
 
-        {isEssentialOnly ? (
-          <div className="space-y-4">
-            {widgetsBySection.essential.map((id) => renderSafeWidget(id))}
-            {(isPeriodClosed || analytics.dailyBudget.daysRemaining <= 5) && monthClosingCard}
-          </div>
-        ) : (
-          (() => {
-            const availableSections = DASHBOARD_SECTION_ORDER.filter(
-              (sectionId) => sectionId !== 'tools' && widgetsBySection[sectionId].length > 0
-            );
+        {/* 1. Surface calme : les 3 cartes essentielles (+ budget partagé si actif) */}
+        <div className="space-y-4">
+          {widgetsBySection.essential.map((id) => renderSafeWidget(id))}
+        </div>
 
-            const effectiveSection: DashboardSectionId = availableSections.includes(activeSection)
-              ? activeSection
-              : (availableSections[0] ?? 'essential');
+        {/* 2. Cartes Just-in-Time : visibles uniquement lorsqu'une action est pertinente */}
+        <div className="space-y-4">
+          {isWidgetEnabled('envelopes_at_risk') ? renderSafeWidget('envelopes_at_risk') : null}
+          {canShowRecalibration ? renderSafeWidget('envelope_recalibration') : null}
+          {isWidgetEnabled('anomalies') && anomalies.length > 0 && onDismissAnomaly
+            ? renderSafeWidget('anomalies')
+            : null}
+        </div>
 
-            const shortLabels: Record<DashboardSectionId, string> = {
-              essential: isEn ? 'Essential' : 'Essentiel',
-              health: isEn ? 'Health' : 'Santé',
-              trends: isEn ? 'Trends' : 'Tendances',
-              tools: isEn ? 'Tools' : 'Outils'
-            };
+        {(isPeriodClosed || analytics.dailyBudget.daysRemaining <= 5) && monthClosingCard}
 
-            return (
-              <div className="space-y-4">
-                <div
-                  role="tablist"
-                  aria-label={isEn ? 'Synthesis sections' : 'Sections de la synthèse'}
-                  className="flex items-center gap-1.5 overflow-x-auto pb-0.5"
+        {/* 3. Section Analyses & Tendances repliée par défaut */}
+        {deepAnalysisWidgets.length > 0 ? (
+          <section
+            aria-label={isEn ? 'Analytics & Trends' : 'Analyses & Tendances'}
+            className="rounded-3xl border border-slate-200/80 bg-white/80 shadow-sm dark:border-slate-800 dark:bg-slate-900/70"
+          >
+            <button
+              type="button"
+              aria-expanded={isTrendsAccordionOpen}
+              onClick={toggleTrendsAccordion}
+              className="flex min-h-[52px] w-full items-center justify-between gap-3 px-4 py-3 text-left"
+            >
+              <span className="flex items-center gap-2.5">
+                <span
+                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-violet-50 text-violet-600 dark:bg-violet-950/60 dark:text-violet-300"
+                  aria-hidden="true"
                 >
-                  {availableSections.map((sectionId) => {
-                    const meta = sectionMeta[sectionId];
-                    const isActive = effectiveSection === sectionId;
-                    return (
-                      <button
-                        key={sectionId}
-                        type="button"
-                        role="tab"
-                        aria-selected={isActive}
-                        onClick={() => {
-                          if (!isActive) triggerHaptic('light');
-                          setActiveSection(sectionId);
-                        }}
-                        className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold transition-all ${
-                          isActive
-                            ? 'bg-[#7C3AED] text-white shadow-sm'
-                            : 'bg-white text-slate-600 ring-1 ring-slate-200/80 hover:text-slate-900 dark:bg-slate-800 dark:text-slate-300 dark:ring-slate-700'
-                        }`}
-                      >
-                        <span className="shrink-0" aria-hidden="true">
-                          {meta.icon}
-                        </span>
-                        <span>{shortLabels[sectionId]}</span>
-                        {meta.alertBadge ? (
-                          <span
-                            className={`rounded-full px-1.5 py-0.5 text-[10px] font-bold leading-none ${
-                              isActive
-                                ? 'bg-white/20 text-white'
-                                : 'bg-rose-100 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300'
-                            }`}
-                          >
-                            {meta.alertBadge}
-                          </span>
-                        ) : null}
-                      </button>
-                    );
-                  })}
-                </div>
+                  <Activity className="h-4 w-4" />
+                </span>
+                <span>
+                  <span className="block text-sm font-bold text-slate-900 dark:text-slate-50">
+                    {isEn ? 'Analytics & Trends' : 'Analyses & Tendances'}
+                  </span>
+                  <span className="block text-[11px] text-slate-500 dark:text-slate-400">
+                    {isEn
+                      ? 'Multi-month trends, tags, weekly digest'
+                      : 'Tendances multi-mois, tags, bilan hebdo'}
+                  </span>
+                </span>
+              </span>
+              <ChevronDown
+                className={`h-4 w-4 shrink-0 text-slate-400 transition-transform ${
+                  isTrendsAccordionOpen ? 'rotate-180' : ''
+                }`}
+                aria-hidden="true"
+              />
+            </button>
 
-                <div
-                  key={effectiveSection}
-                  role="tabpanel"
-                  className="animate-eparnio-fade-in space-y-4"
-                >
-                  {renderSectionContent(effectiveSection)}
-                </div>
+            {isTrendsAccordionOpen ? (
+              <div className="space-y-4 border-t border-slate-100 px-3 pb-4 pt-3 dark:border-slate-800">
+                {deepAnalysisWidgets.map((id) => renderSafeWidget(id))}
               </div>
-            );
-          })()
-        )}
+            ) : null}
+          </section>
+        ) : null}
       </div>
+
+      {/* Drill-down 1 : Entrées & sorties → Répartition 50/30/20 + Tendances (si >= 2 mois) */}
+      <BottomSheet
+        isOpen={isCashFlowDetailOpen}
+        onClose={() => setIsCashFlowDetailOpen(false)}
+        title={isEn ? 'Breakdown & Trends' : 'Répartition & Tendances'}
+      >
+        <div className="space-y-4 pb-6">
+          {renderSafeWidget('allocation_donut')}
+          {trends.length >= 2 ? renderSafeWidget('trends') : null}
+        </div>
+      </BottomSheet>
+
+      {/* Drill-down 2 : Budget quotidien → Projection fin de mois */}
+      <BottomSheet
+        isOpen={isDailyBudgetDetailOpen}
+        onClose={() => setIsDailyBudgetDetailOpen(false)}
+        title={isEn ? 'End-of-Month Forecast' : 'Projection fin de mois'}
+      >
+        <div className="space-y-4 pb-6">
+          {renderSafeWidget('pace_projection')}
+        </div>
+      </BottomSheet>
 
       {analytics.serenityScore ? (
         <SerenityDetailSheet

@@ -72,8 +72,8 @@ describe('Étape 169 — Simplification sous-navigation Budget & Patrimoine dans
       </QueryClientProvider>
     );
 
-    const patrimoineBtn = screen.getByRole('button', { name: 'Patrimoine' });
-    fireEvent.click(patrimoineBtn);
+    const patrimoineTab = screen.getByRole('tab', { name: 'Patrimoine' });
+    fireEvent.click(patrimoineTab);
 
     expect(await screen.findByTestId('mock-patrimoine-view')).toHaveTextContent(
       'Patrimoine:budget-1'

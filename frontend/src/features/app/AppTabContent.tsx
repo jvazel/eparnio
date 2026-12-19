@@ -214,6 +214,7 @@ export function AppTabContent({
     }
 
     if (activeTab === 'epargne') {
+      const emergencyMetrics = computeEmergencyFundAmount(goals, netWorthQuery.data?.accounts ?? []);
       return (
         <SavingsTab
           subView={savingsSubView}
@@ -227,6 +228,9 @@ export function AppTabContent({
           members={activeBudget?.members ?? []}
           currentUserId={user.id}
           isSharedBudget={activeBudget?.type === 'shared'}
+          emergencyFundAmount={emergencyMetrics.totalAmount}
+          hasLiquidAssets={emergencyMetrics.liquidAssetsTotal > 0}
+          ageOfMoney={analyticsQuery.data?.analytics?.ageOfMoney}
           onAddGoal={() => modals.setGoalFormState({ isOpen: true, goal: null })}
           onEditGoal={(goal) => modals.setGoalFormState({ isOpen: true, goal })}
           onDeleteGoal={actions.handleDeleteGoal}

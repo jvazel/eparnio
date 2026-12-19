@@ -1,7 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { EnvelopesAtRiskCard } from '../features/analytics/EnvelopesAtRiskCard';
-import { MonthVsEnvelopesCard } from '../features/analytics/MonthVsEnvelopesCard';
 import {
   SavingsHealthCard,
   computeEmergencyFundAmount
@@ -9,22 +8,6 @@ import {
 import type { EnvelopeItem } from '../types/budget.types';
 
 describe('Étape 22 — Indicateurs Avancés de Pilotage (Onglet Budget)', () => {
-  it('affiche MonthVsEnvelopesCard avec alerte Rythme élevé quand la consommation dépasse le mois', () => {
-    render(
-      <MonthVsEnvelopesCard
-        totalDays={30}
-        daysRemaining={15}
-        spentVariables={400}
-        plannedEnvelopes={500}
-      />
-    );
-
-    expect(screen.getByText('Avancement du mois vs Enveloppes')).toBeInTheDocument();
-    expect(screen.getByText('50%')).toBeInTheDocument();
-    expect(screen.getByText('80%')).toBeInTheDocument();
-    expect(screen.getByText('Rythme élevé')).toBeInTheDocument();
-  });
-
   it('affiche SavingsHealthCard avec le taux d’épargne et le matelas de sécurité', () => {
     render(
       <SavingsHealthCard

@@ -5,7 +5,6 @@ import {
   FileSpreadsheet,
   FileText,
   Landmark,
-  Layers,
   Lock,
   SlidersHorizontal,
   Sparkles,
@@ -59,32 +58,33 @@ function ToolRow({ icon, iconClassName, title, description, badge, onClick }: To
         triggerHaptic('light');
         onClick();
       }}
-      className="flex min-h-[52px] w-full items-center gap-3 rounded-2xl border border-slate-100 bg-slate-50/70 px-3 py-2.5 text-left transition-colors hover:border-violet-200 hover:bg-violet-50/50 active:scale-[0.99] dark:border-slate-800 dark:bg-slate-800/60 dark:hover:border-violet-700 dark:hover:bg-violet-950/30"
+      className="flex min-h-[64px] w-full flex-col justify-between gap-1.5 rounded-2xl border border-slate-100 bg-slate-50/70 p-3 text-left transition-colors hover:border-violet-200 hover:bg-violet-50/50 active:scale-[0.99] dark:border-slate-800 dark:bg-slate-800/60 dark:hover:border-violet-700 dark:hover:bg-violet-950/30"
     >
-      <span
-        className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${iconClassName}`}
-        aria-hidden="true"
-      >
-        {icon}
-      </span>
-      <span className="min-w-0 flex-1">
-        <span className="flex items-center gap-1.5">
-          <span className="truncate text-xs font-bold text-slate-900 dark:text-slate-100">
-            {title}
+      <div className="flex w-full items-center justify-between gap-2">
+        <span
+          className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-xl ${iconClassName}`}
+          aria-hidden="true"
+        >
+          {icon}
+        </span>
+        {badge ? (
+          <span
+            className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-bold leading-none ${badge.className}`}
+          >
+            {badge.label}
           </span>
-          {badge ? (
-            <span
-              className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-bold leading-none ${badge.className}`}
-            >
-              {badge.label}
-            </span>
-          ) : null}
+        ) : (
+          <ChevronRight className="h-3.5 w-3.5 shrink-0 text-slate-400 dark:text-slate-500" aria-hidden="true" />
+        )}
+      </div>
+      <span className="min-w-0">
+        <span className="block truncate text-xs font-bold text-slate-900 dark:text-slate-100">
+          {title}
         </span>
         <span className="block truncate text-[11px] text-slate-500 dark:text-slate-400">
           {description}
         </span>
       </span>
-      <ChevronRight className="h-4 w-4 shrink-0 text-slate-400 dark:text-slate-500" aria-hidden="true" />
     </button>
   );
 }
@@ -120,7 +120,6 @@ export function BudgetToolsSheet({
   const { t, language } = useTranslation('budgetToolsDomain');
   const { t: tAnalytics } = useTranslation('analytics');
   const isEn = language === 'en';
-  const isEssential = budgetViewMode === 'essential';
   const isClosingRecommended =
     !isPeriodClosed && typeof daysRemaining === 'number' && daysRemaining <= 5;
 
@@ -130,7 +129,7 @@ export function BudgetToolsSheet({
     action();
   };
 
-  const hasDisplaySection = Boolean(onSwitchViewMode || onOpenCustomize);
+  const hasDisplaySection = Boolean(onOpenCustomize);
   const hasSimulateSection = Boolean(
     onOpenWhatIf || onOpenMonthComparator || onOpenReconcileBalance
   );
@@ -138,6 +137,10 @@ export function BudgetToolsSheet({
     (hasWeeklyDigest && onOpenWeeklyDigest) || onOpenWrapped || onOpenMonthClosing
   );
   const hasExportsSection = Boolean(onExportPdf || onExportAnnualPdf || onExportCsv);
+  // Rétrocompatibilité props (switch Essentiel/Détaillé retiré à l'étape 181)
+  void budgetViewMode;
+  void isSwitchingViewMode;
+  void onSwitchViewMode;
   // La sauvegarde complète JSON et l'import CSV/OFX restent centralisés dans BudgetSettingsSheet (onglet Données)
   void onOpenCsvImport;
   void onExportJson;
@@ -156,53 +159,6 @@ export function BudgetToolsSheet({
               {isEn ? 'Display' : 'Affichage'}
             </h3>
             <div className="space-y-2">
-              {onSwitchViewMode && (
-                <div
-                  role="group"
-                  aria-label={isEn ? 'Display mode' : "Mode d'affichage"}
-                  className="grid grid-cols-2 gap-1 rounded-2xl bg-slate-100 p-1 dark:bg-slate-800/80"
-                >
-                  <button
-                    type="button"
-                    disabled={isSwitchingViewMode}
-                    aria-pressed={isEssential}
-                    onClick={() => {
-                      if (!isEssential) {
-                        triggerHaptic('light');
-                        void onSwitchViewMode('essential');
-                      }
-                    }}
-                    className={`inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold transition-all disabled:opacity-60 ${
-                      isEssential
-                        ? 'bg-white text-[#7C3AED] shadow-sm dark:bg-slate-700 dark:text-violet-300'
-                        : 'text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200'
-                    }`}
-                  >
-                    <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
-                    <span>{isEn ? 'Essential' : 'Essentiel'}</span>
-                  </button>
-                  <button
-                    type="button"
-                    disabled={isSwitchingViewMode}
-                    aria-pressed={!isEssential}
-                    onClick={() => {
-                      if (isEssential) {
-                        triggerHaptic('light');
-                        void onSwitchViewMode('advanced');
-                      }
-                    }}
-                    className={`inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold transition-all disabled:opacity-60 ${
-                      !isEssential
-                        ? 'bg-white text-[#7C3AED] shadow-sm dark:bg-slate-700 dark:text-violet-300'
-                        : 'text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200'
-                    }`}
-                  >
-                    <Layers className="h-3.5 w-3.5" aria-hidden="true" />
-                    <span>{isEn ? 'Detailed' : 'Détaillé'}</span>
-                  </button>
-                </div>
-              )}
-
               {onOpenCustomize && (
                 <ToolRow
                   icon={
@@ -235,7 +191,7 @@ export function BudgetToolsSheet({
             <h3 className="px-1 text-[11px] font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">
               {t('budgetToolsSectionSimulate')}
             </h3>
-            <div className="space-y-2">
+            <div className="grid grid-cols-2 gap-2">
               {onOpenWhatIf && (
                 <ToolRow
                   icon={<Sparkles className="h-4 w-4" />}
@@ -272,7 +228,7 @@ export function BudgetToolsSheet({
             <h3 className="px-1 text-[11px] font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">
               {t('budgetToolsSectionReports')}
             </h3>
-            <div className="space-y-2">
+            <div className="grid grid-cols-2 gap-2">
               {hasWeeklyDigest && onOpenWeeklyDigest && (
                 <ToolRow
                   icon={<TrendingUp className="h-4 w-4" />}
@@ -349,7 +305,7 @@ export function BudgetToolsSheet({
             <h3 className="px-1 text-[11px] font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">
               {isEn ? 'Exports & Reports' : 'Exporter & Rapports'}
             </h3>
-            <div className="space-y-2">
+            <div className="grid grid-cols-2 gap-2">
               {onExportPdf && (
                 <ToolRow
                   icon={<FileText className="h-4 w-4" />}

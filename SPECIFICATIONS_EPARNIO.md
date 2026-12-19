@@ -1,6 +1,6 @@
 # 📋 Cahier des Charges & Spécifications Produit (PRD) — Eparnio
 
-> **Version :** `0.22.0` (Étapes 1 à 180 réalisées)  
+> **Version :** `0.22.1` (Étapes 1 à 181 réalisées)  
 > **Type :** Application Web Mobile-First (PWA Offline-First) & Android (Capacitor)  
 > **Domaine :** Gestion budgétaire personnelle et partagée — Méthode **Budget Base Zéro**
 
@@ -72,7 +72,7 @@ La majorité des applications de budget sont **passives** : elles agrègent les 
 | **Must Have** | **Multi-Budgets & Partage** | Budgets illimités (`personal` / `shared`), invitation par lien & QR Code SVG local (24 h), rôles (`owner`/`editor`/`viewer`), pastilles membre, calculateur 50/50 & Prorata, temps réel SSE. |
 | **Must Have** | **Sécurité & PWA** | Auth JWT `HttpOnly` + `tokenVersion`, clé de récupération + reset SMTP Gmail, WebAuthn, Mode Hors-Ligne (IndexedDB + file résiliente `OfflineQueueSheet`), Mode Discret (`Alt+H`), i18n FR/EN, thème clair/sombre. |
 | **Should Have** | **Productivité** | Palette unifiée `⌘K` (recherche multi-mois + 21 actions rapides), dictée vocale & OCR 100 % locaux, tickets fractionnés (`Split`), **remboursements attendus**, règles d'auto-catégorisation (`Payee Rules`), scénarios de budget, import CSV/OFX, exports PDF/CSV/JSON v2. |
-| **Should Have** | **Pilotage & Patrimoine** | Mode Essentiel / Détaillé + dashboard configurable, Indice de Sérénité, Burn Rate, Calendrier prévisionnel, Patrimoine Net (`Actifs − Passifs`) lié aux objectifs sans double comptage, vue Abonnements + simulateur de résiliation, Clôture de mois en Stories. |
+| **Should Have** | **Pilotage & Patrimoine** | Dashboard Budget unifié (Surface calme + Drill-down + Just-in-Time) & configurable, Indice de Sérénité, Burn Rate, Calendrier prévisionnel, Patrimoine Net (`Actifs − Passifs`) lié aux objectifs sans double comptage, vue Abonnements + simulateur de résiliation, Clôture de mois en Stories. |
 | **Could Have** | **Engagement & Mobile** | Simulateur *« Et si… ? »*, Eparnio Wrapped annuel, micro-célébration « Zéro Parfait » (`0,00 €`) et paliers d'épargne (`25 % / 50 % / 75 % / 100 %`), Pull-to-Refresh tactile avec haptique, pastilles d'alerte `BottomNav`, Web Push VAPID, raccourcis Apple Pay / Android Widgets. |
 
 ---
@@ -124,7 +124,7 @@ flowchart TD
 * **`BottomNav` :** 4 onglets symétriques (`Budget`, `Enveloppes`, `Fixes`, `Épargne`) avec pastilles d'alerte discrètes ; les `Revenus` sont accessibles en 1 tap depuis le réservoir « Revenus du mois » en tête de `Budget` (avec bouton *← Retour au Budget*).
 * **Bouton d'action rapide central `(+)` intégré à `BottomNav` :** bouton circulaire dégradé bleu → violet centré directement dans la barre inférieure entre les 2 onglets de gauche et les 2 de droite (présent sur tous les onglets et le détail d'une enveloppe ; masqué sur une période clôturée). Un **tap court** déclenche l'ajout principal (dépense sur `Budget` / détail d'enveloppe, ou élément de l'onglet actif) ; un **appui long** déploie un **menu radial symétrique** de 3 raccourcis sous le pouce (**Dicter** déclenche directement la dictée vocale, **Scanner** ouvre directement le sélecteur photo/OCR, **Transférer** ouvre le transfert vers l'épargne).
 * **Divulgation progressive :**
-  * Onglet `Budget` : **Mode Essentiel** par défaut (3 cartes clés) vs **Mode Détaillé** (3 piliers `Essentiel`, `Santé`, `Tendances` + personnalisation `BudgetDashboardConfigSheet`), tiroir unifié **Outils & Bilans** (`BudgetToolsSheet`) avec badges contextuels (`Nouveau`, `Recommandé` à J-5, `Annuel` en déc./janv.) et règle d'**un seul bandeau contextuel prioritaire** (`selectTopBudgetBanner`).
+  * Onglet `Budget` : **Dashboard unifié** sans switch de mode — **surface calme** (3 cartes clés cliquables en drill-down vers `50/30/20`, *Burn Rate* et *Tendances* + pastille Sérénité dans `BudgetKpiStrip`), cartes **Just-in-Time** conditionnelles, section **Analyses & Tendances** repliée par défaut, tiroir unifié **Outils & Bilans** (`BudgetToolsSheet`) avec badges contextuels (`Nouveau`, `Recommandé` à J-5, `Annuel` en déc./janv.) et règle d'**un seul bandeau contextuel prioritaire** (`selectTopBudgetBanner`).
   * **Résilience UI granulaire :** chaque onglet, sous-vue Budget et widget analytique est encapsulé dans un `SectionErrorBoundary` dédié avec bouton *« Réessayer »*, empêchant qu'une erreur ponctuelle sur un graphique ne bloque la saisie d'une dépense.
   * `AddExpenseSheet` : **Niveau 1** minimal par défaut (Montant, Enveloppe, Libellé, Valider) ; **Options avancées** repliées (Date, Remboursement attendu, Split, Notes & Tags).
   * **Micro-coachs contextuels « Just-in-Time » (`MicroCoachTip`) :** conseils d'une ligne affichés une seule fois au moment exact où une situation survient (1re enveloppe dépassée, revenu non réparti, calculatrice `12+8`, remboursement attendu, split, pointage `✓`, fin de mois), avec garantie d'un seul conseil visible simultanément et réinitialisation dans `ProfileSheet`.

@@ -1,13 +1,15 @@
-import { CreditCard, Landmark, Mail, PiggyBank, Wallet } from 'lucide-react';
+import { ChevronRight, CreditCard, Landmark, Mail, PiggyBank, Wallet } from 'lucide-react';
 import { Card } from '../../components/ui/Card';
-import { useTranslation } from '../../i18n';
+import { getLanguage, useTranslation } from '../../i18n';
 import type { CashFlowAnalytics } from '../../types/budget.types';
 import { formatCurrency } from '../../utils/format';
+import { triggerHaptic } from '../../utils/haptics';
 
 export interface CashFlowSummaryCardProps {
   cashFlow: CashFlowAnalytics;
   activeBalance?: number;
   upcomingFixedCharges?: number;
+  onOpenDetail?: () => void;
 }
 
 function MoneyBagIcon({ className }: { className?: string }) {
@@ -37,9 +39,11 @@ function MoneyBagIcon({ className }: { className?: string }) {
 export function CashFlowSummaryCard({
   cashFlow,
   activeBalance,
-  upcomingFixedCharges = 0
+  upcomingFixedCharges = 0,
+  onOpenDetail
 }: CashFlowSummaryCardProps) {
   const { t } = useTranslation('analytics');
+  const isEn = getLanguage() === 'en';
   const rows = [
     {
       id: 'income',
@@ -90,9 +94,24 @@ export function CashFlowSummaryCard({
 
   return (
     <Card>
-      <h2 className="mb-2 text-sm font-bold text-slate-900 dark:text-slate-50">
-        {t('cashFlow.title')}
-      </h2>
+      <div className="mb-2 flex items-center justify-between gap-2">
+        <h2 className="text-sm font-bold text-slate-900 dark:text-slate-50">
+          {t('cashFlow.title')}
+        </h2>
+        {onOpenDetail ? (
+          <button
+            type="button"
+            onClick={() => {
+              triggerHaptic('light');
+              onOpenDetail();
+            }}
+            className="inline-flex min-h-[32px] items-center gap-0.5 rounded-full px-2 py-1 text-xs font-semibold text-violet-600 transition-colors hover:bg-violet-50 dark:text-violet-300 dark:hover:bg-violet-950/40"
+          >
+            <span>{isEn ? 'Breakdown' : 'Répartition'}</span>
+            <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
+          </button>
+        ) : null}
+      </div>
       <ul className="divide-y divide-slate-100 dark:divide-slate-800">
         {rows.map(({ id, label, amount, badgeClass, Icon, isBold, amountClass }) => (
           <li key={id} className="flex items-center justify-between gap-3 py-2.5 first:pt-1 last:pb-1">

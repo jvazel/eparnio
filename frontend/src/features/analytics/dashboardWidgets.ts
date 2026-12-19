@@ -58,7 +58,8 @@ export const DASHBOARD_WIDGET_REGISTRY: readonly DashboardWidgetDefinition[] = [
     description: 'Part des dépenses par rapport aux revenus et cibles',
     category: 'pilotage',
     section: 'health',
-    defaultVisibleInEssential: false
+    defaultVisibleInEssential: false,
+    hiddenFromConfig: true
   },
   {
     id: 'serenity_score',
@@ -66,7 +67,8 @@ export const DASHBOARD_WIDGET_REGISTRY: readonly DashboardWidgetDefinition[] = [
     description: 'Score budgétaire 0–100 et conseils bienveillants',
     category: 'pilotage',
     section: 'health',
-    defaultVisibleInEssential: false
+    defaultVisibleInEssential: false,
+    hiddenFromConfig: true
   },
   {
     id: 'envelope_breakdown',
@@ -74,7 +76,8 @@ export const DASHBOARD_WIDGET_REGISTRY: readonly DashboardWidgetDefinition[] = [
     description: 'Répartition du budget consommé par enveloppe',
     category: 'pilotage',
     section: 'health',
-    defaultVisibleInEssential: false
+    defaultVisibleInEssential: false,
+    hiddenFromConfig: true
   },
   {
     id: 'envelope_recalibration',
@@ -98,7 +101,8 @@ export const DASHBOARD_WIDGET_REGISTRY: readonly DashboardWidgetDefinition[] = [
     description: 'Rythme de dépense (burn rate) et atterrissage estimé',
     category: 'pilotage',
     section: 'trends',
-    defaultVisibleInEssential: false
+    defaultVisibleInEssential: false,
+    hiddenFromConfig: true
   },
   {
     id: 'trends',
@@ -217,7 +221,8 @@ const PILOTAGE_VISIBLE_IDS: readonly DashboardWidgetId[] = [
   'envelope_breakdown',
   'envelope_recalibration',
   'trends',
-  'anomalies'
+  'anomalies',
+  'reimbursements'
 ];
 
 export const DASHBOARD_PRESETS: Record<
@@ -279,7 +284,7 @@ export function resolveDashboardLayout(
   );
 
   const basePreset =
-    budgetViewMode === 'advanced' ? DASHBOARD_PRESETS.complete.layout : DASHBOARD_PRESETS.essential.layout;
+    budgetViewMode === 'advanced' ? DASHBOARD_PRESETS.pilotage.layout : DASHBOARD_PRESETS.essential.layout;
 
   const rawOrder = dashboardLayout?.order ?? basePreset.order;
   const dedupedOrder: DashboardWidgetId[] = [];

@@ -3908,3 +3908,25 @@
   * **Accès rapides :** brancher l'ouverture depuis le tiroir **Outils & Bilans** (`BudgetToolsSheet`), la palette rapide **`⌘K`** (`GlobalSearchModal`) et un tap sur le KPI **Solde estimé** (avec badge discret *« Vérifié »* si rapproché récemment).
 - [x] **3. Traductions FR/EN, Tests & Validation (`reconcileBalance.test.ts`, `reconcileBalanceSheet.test.tsx`, `typecheck`, `build`) :**
   * Couvrir le calcul d'écart (positif, négatif, nul avec `openingBalance`), la détection de correspondances exactes, le pointage en direct, le pré-remplissage d'une dépense oubliée et les traductions FR/EN.
+
+---
+
+## Étape 181 : Unification du Dashboard Budget (« Surface calme + Drill-down + Just-in-Time ») *(100 % Frontend)*
+
+> **Objectif :** Supprimer la friction du choix binaire **Essentiel / Détaillé** (et des 3 profils de dashboard) en conciliant simplicité immédiate et profondeur analytique dans une seule interface adaptative : une **surface calme** (3 cartes clés) enrichie par du **drill-down au tap**, des cartes **Just-in-Time** uniquement lorsqu'une action est pertinente, et une section **Analyses & Tendances** repliée par défaut.
+
+- [x] **1. Surface calme + Drill-down au tap (`CashFlowSummaryCard.tsx`, `DailyBudgetCard.tsx`, `BudgetKpiStrip.tsx`, `MonthlyInsights.tsx`) :**
+  * **Entrées & sorties → Drill-down Répartition & Tendances :** rendre `CashFlowSummaryCard` cliquable (avec indicateur discret `›` / *« Répartition »*) pour ouvrir un `BottomSheet` dédié affichant la répartition `50/30/20` (`AllocationDonutCard` + édition des cibles) et `TrendsCard` (dès 2 mois d'historique).
+  * **Budget quotidien → Drill-down Projection fin de mois :** rendre `DailyBudgetCard` cliquable pour ouvrir un `BottomSheet` affichant `PaceProjectionCard` (Burn rate et atterrissage estimé) et `EnvelopeComparisonCard`.
+  * **Ruban KPI compact (`BudgetKpiStrip`) & tiroir Outils 2 colonnes (`BudgetToolsSheet`) :** recentrer `BudgetKpiStrip` sur les 2 indicateurs sans carte dédiée (**Sérénité XX/100** → `SerenityDetailSheet` et **Solde estimé** → Rapprochement), et passer les sections de `BudgetToolsSheet` en grille compacte 2 colonnes.
+- [x] **2. Cartes « Just-in-Time » conditionnelles (`MonthlyInsights.tsx`, `BudgetSynthesisSection.tsx`) :**
+  * Afficher automatiquement (sans configuration manuelle) et **uniquement lorsqu'il y a matière à agir** :
+    * `PendingReimbursementsCard` uniquement s'il existe au moins un remboursement attendu.
+    * `EnvelopesAtRiskCard` uniquement si au moins une enveloppe dépasse `85 %` avant la fin du cycle.
+    * `EnvelopeRecalibrationCard` uniquement dans les 5 derniers jours du cycle (ou sur période clôturable) lorsqu'un écart récurrent sur 3 mois est détecté.
+  * Conserver la règle de sobriété visuelle (pas d'empilement excessif : priorité aux alertes actionnables).
+- [x] **3. Section « Analyses & Tendances » repliée par défaut & suppression du switch Essentiel / Détaillé (`MonthlyInsights.tsx`, `BudgetToolsSheet.tsx`, `dashboardWidgets.ts`, `useBudgetTabController.ts`) :**
+  * Regrouper les analyses de fond occasionnelles (`TrendsCard`, `TagAnalyticsCard`, `WeeklyDigestCard`, `HabitMilestonesCard`) dans une section accordéon **« Analyses & Tendances ⌄ »** repliée par défaut en bas de *Synthèse* (avec mémorisation légère de l'état ouvert/fermé).
+  * Retirer le sélecteur **Essentiel / Détaillé** de `BudgetToolsSheet` et les 3 profils rapides (`Essentiel / Pilotage / Complet`) de `BudgetDashboardConfigSheet.tsx`, tout en masquant les widgets drill-down de la configuration (`hiddenFromConfig: true`) et en garantissant la rétrocompatibilité des préférences `budgetViewMode` / `dashboardLayout` déjà stockées en base.
+- [x] **4. Traductions FR/EN, Tests & Validation (`monthlyInsights.test.tsx`, `dashboardLayout.test.tsx`, `progressiveDisclosure.test.tsx`, `typecheck`, `build`) :**
+  * Vérifier l'ouverture des `BottomSheet` de drill-down au tap, l'affichage conditionnel Just-in-Time (zéro bruit quand tout va bien), le repli/dépli de la section *Analyses & Tendances*, et la rétrocompatibilité des profils utilisateurs existants.

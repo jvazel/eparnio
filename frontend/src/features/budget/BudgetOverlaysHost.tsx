@@ -172,7 +172,7 @@ export function BudgetOverlaysHost({
               await onSaveDashboardLayout({
                 layout:
                   nextMode === 'advanced'
-                    ? DASHBOARD_PRESETS.complete.layout
+                    ? DASHBOARD_PRESETS.pilotage.layout
                     : DASHBOARD_PRESETS.essential.layout,
                 budgetViewMode: nextMode
               });

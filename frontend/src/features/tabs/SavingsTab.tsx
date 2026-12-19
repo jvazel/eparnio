@@ -6,12 +6,14 @@ import { useMicroCoach } from '../../hooks/useMicroCoach';
 import { useTranslation } from '../../i18n';
 import { triggerHaptic } from '../../utils/haptics';
 import type {
+  AgeOfMoneyAnalytics,
   BudgetMember,
   BudgetPeriodSummary,
   EnvelopeItem,
   SavingsGoalItem,
   SavingsWithdrawalItem
 } from '../../types/budget.types';
+import { SavingsHealthCard } from '../analytics/SavingsHealthCard';
 import type { ZeroBasedQuickActions } from '../budget/ZeroBasedBanner';
 import { SavingsGoalsList } from '../savings/SavingsGoalsList';
 
@@ -43,6 +45,9 @@ export interface SavingsTabProps {
   onEditWithdrawal: (goal: SavingsGoalItem, withdrawal: SavingsWithdrawalItem) => void;
   onDeleteWithdrawal: (goalId: string, withdrawalId: string) => Promise<void> | void;
   zeroBasedActions?: ZeroBasedQuickActions;
+  emergencyFundAmount?: number;
+  hasLiquidAssets?: boolean;
+  ageOfMoney?: AgeOfMoneyAnalytics;
 }
 
 export function SavingsTab({
@@ -51,6 +56,9 @@ export function SavingsTab({
   patrimoineAddTrigger = 0,
   activeBudgetId,
   activePeriodId,
+  emergencyFundAmount,
+  hasLiquidAssets = false,
+  ageOfMoney,
   ...goalsListProps
 }: SavingsTabProps) {
   const { t } = useTranslation('budget');
@@ -123,7 +131,23 @@ export function SavingsTab({
             </Suspense>
           </SectionErrorBoundary>
         ) : (
-          <SavingsGoalsList {...goalsListProps} />
+          <div className="space-y-4">
+            <SavingsGoalsList {...goalsListProps} />
+            <SectionErrorBoundary
+              variant="widget"
+              resetKey={`savings-health-${activeBudgetId ?? ''}-${activePeriodId ?? ''}`}
+            >
+              <SavingsHealthCard
+                plannedIncome={goalsListProps.summary.plannedIncome}
+                plannedSavings={goalsListProps.summary.plannedSavings}
+                plannedFixedCharges={goalsListProps.summary.plannedFixedCharges}
+                totalSavingsGoals={goalsListProps.goals.reduce((sum, g) => sum + g.currentAmount, 0)}
+                emergencyFundAmount={emergencyFundAmount}
+                hasLiquidAssets={hasLiquidAssets}
+                ageOfMoney={ageOfMoney}
+              />
+            </SectionErrorBoundary>
+          </div>
         )}
       </div>
     </div>

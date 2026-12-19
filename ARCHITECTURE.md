@@ -77,7 +77,7 @@ Eparnio/
 ├── .gitignore                          # Exclusions Git (node_modules, .env, dist, coverage...)
 ├── AGENTS.md                           # Instructions globales et spécifications de référence du projet
 ├── README.md                           # Guide de démarrage rapide (Docker, npm run dev, tests)
-├── ROADMAP.md                          # Roadmap de développement étape par étape (Étapes 1 à 180)
+├── ROADMAP.md                          # Roadmap de développement étape par étape (Étapes 1 à 181)
 ├── SPECIFICATIONS_EPARNIO.md           # Cahier des charges fonctionnel, UX & Design System
 ├── ARCHITECTURE.md                     # Ce document d'architecture technique
 │
@@ -384,7 +384,8 @@ En local, les 3 briques restent strictement découplées tout en offrant un pilo
 * **Filtres & tri rapide (`ListFilterBar.tsx`) :** Recherche instantanée, tri et sous-total dynamique sur les dépenses fixes (`FixedChargesList.tsx`) et les dépenses variables (`EnvelopeDetailPage.tsx`, avec filtre par membre en budget partagé).
 * **Projection de fin de mois (`PaceProjectionCard.tsx`) :** Calcul du rythme de dépense (`burnRate`), date estimée de passage en négatif et solde projeté en fin de cycle dans l'onglet `Budget`.
 * **Saisie express vocale & langage naturel (`parseNaturalExpense.ts`, `useSpeechRecognition.ts`, `QuickAddExpenseSheet.tsx`) :** Parsing 100 % local (montants FR, dates relatives, enveloppe directe ou via historique `suggestions`, `#tags`, payeur en budget commun) + dictée vocale Web Speech API avec dégradation élégante.
-* **Indicateurs avancés de pilotage (`MonthVsEnvelopesCard.tsx`, `SavingsHealthCard.tsx`, `EnvelopesAtRiskCard.tsx`) :** Comparatif avancement du mois vs enveloppes, taux d'épargne, matelas de sécurité (combinant comptes patrimoniaux `cash` / liquidités et objectifs d'épargne non liés sans double comptage) et top enveloppes en tension dans l'onglet `Budget`.
+* **Indicateurs avancés de pilotage (`PaceProjectionCard.tsx`, `SavingsHealthCard.tsx`, `EnvelopesAtRiskCard.tsx`) :** Projection fin de mois (*Burn Rate*) accessible en drill-down depuis `DailyBudgetCard`, taux d'épargne / matelas de sécurité / Âge de l'argent dans l'onglet `Épargne` (`SavingsTab.tsx`), et top enveloppes en tension en *Just-in-Time* dans l'onglet `Budget`.
+* **Unification du Dashboard Budget (Étape 181 — `MonthlyInsights.tsx`, `CashFlowSummaryCard.tsx`, `DailyBudgetCard.tsx`, `BudgetKpiStrip.tsx`, `BudgetToolsSheet.tsx`) :** Suppression du switch *Essentiel / Détaillé* au profit d'une **surface calme** (3 cartes clés + pastille Sérénité dans `BudgetKpiStrip`), de `BottomSheet` de **drill-down** au tap (*Répartition & Tendances*, *Projection fin de mois*), de cartes **Just-in-Time** conditionnelles et d'une section accordéon **Analyses & Tendances** repliée par défaut.
 * **Équilibrage & activité partagée (`MemberBreakdownCard.tsx`, `SharedActivityCard.tsx`) :** Calcul « Qui doit à qui » (`computeSettlementSuggestion`) avec bouton *Marquer comme réglé* et fil d'activité récente du foyer dans l'onglet `Budget`.
 * **Installation PWA Mobile (`usePwaInstall.ts` / `PwaInstallBanner.tsx`) :** Interception de `beforeinstallprompt` (Android/Chrome) et guide iOS Safari (`Partager → Sur l'écran d'accueil`), masqué automatiquement en mode `standalone`.
 * **Connexion Biométrique (`webauthn.controller.ts` / `@simplewebauthn/server` & `@simplewebauthn/browser`) :**
