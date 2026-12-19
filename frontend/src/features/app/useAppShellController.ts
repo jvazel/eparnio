@@ -200,7 +200,6 @@ export function useAppShellController() {
     exportHandlers,
     periodLabel,
     defaultEntryDate,
-    placeholderTitle: currentConfig.addTitle,
     isPrivacyMode,
     togglePrivacyMode,
     modals,
@@ -273,7 +272,6 @@ export function useAppShellController() {
       modals.setIsQuickAddExpenseOpen(true);
       return;
     }
-    modals.setIsPlaceholderAddOpen(true);
   };
 
   const handlePreviousPeriod = () => {

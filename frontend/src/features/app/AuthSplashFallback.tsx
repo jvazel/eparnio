@@ -10,7 +10,7 @@ import {
 
 const SHOW_DETAILS_DELAY_MS = 1500;
 const WAKEUP_STATUS_DELAY_MS = 6000;
-const TIP_ROTATION_INTERVAL_MS = 5500;
+const TIP_ROTATION_INTERVAL_MS = 9000;
 
 function EparnioLogoMark() {
   const gradientId = useId();

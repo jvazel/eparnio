@@ -1,6 +1,6 @@
 # Eparnio — Frontend : Features Budget & Enveloppes
 
-> Export généré automatiquement pour NotebookLM — **83 fichiers**.
+> Export généré automatiquement pour NotebookLM — **82 fichiers**.
 
 ## Table des matières
 
@@ -75,7 +75,6 @@
 - `frontend/src/features/transactions/EnvelopeDetailPage.tsx`
 - `frontend/src/features/transactions/EnvelopeSettingsSheet.tsx`
 - `frontend/src/features/transactions/EnvelopeTrendCard.tsx`
-- `frontend/src/features/transactions/QuickAddExpenseSheet.tsx`
 - `frontend/src/features/transactions/QuickDateChips.tsx`
 - `frontend/src/features/transactions/ReceiptScanButton.tsx`
 - `frontend/src/features/transactions/TransactionHistory.tsx`
@@ -1279,35 +1278,49 @@ export function BudgetCalendarView({
 ## `frontend/src/features/budget/BudgetOverlaysHost.tsx`
 
 ```tsx
-import { lazy, Suspense } from 'react';
+import { lazy, Suspense, useEffect } from 'react';
 import type {
   BudgetPeriod,
   BudgetPeriodSummary,
   DashboardLayout,
   EnvelopeItem
 } from '../../types/budget.types';
+import { scheduleIdlePreload } from '../../utils/idlePreload';
 import { DASHBOARD_PRESETS } from '../analytics/dashboardWidgets';
 
+const loadBudgetDashboardConfigSheet = () => import('../analytics/BudgetDashboardConfigSheet');
+const loadBudgetToolsSheet = () => import('./BudgetToolsSheet');
+const loadWhatIfSimulatorSheet = () => import('./WhatIfSimulatorSheet');
+const loadWrappedModal = () => import('./WrappedModal');
+const loadMonthComparatorSheet = () => import('../analytics/MonthComparatorSheet');
+const loadReconcileBalanceSheet = () => import('./ReconcileBalanceSheet');
+
+const OVERLAY_PRELOADERS = [
+  loadBudgetToolsSheet,
+  loadBudgetDashboardConfigSheet,
+  loadWhatIfSimulatorSheet,
+  loadMonthComparatorSheet,
+  loadReconcileBalanceSheet,
+  loadWrappedModal
+];
+
 const BudgetDashboardConfigSheet = lazy(() =>
-  import('../analytics/BudgetDashboardConfigSheet').then((m) => ({
+  loadBudgetDashboardConfigSheet().then((m) => ({
     default: m.BudgetDashboardConfigSheet
   }))
 );
 const BudgetToolsSheet = lazy(() =>
-  import('./BudgetToolsSheet').then((m) => ({ default: m.BudgetToolsSheet }))
+  loadBudgetToolsSheet().then((m) => ({ default: m.BudgetToolsSheet }))
 );
-
 const WhatIfSimulatorSheet = lazy(() =>
-  import('./WhatIfSimulatorSheet').then((m) => ({ default: m.WhatIfSimulatorSheet }))
+  loadWhatIfSimulatorSheet().then((m) => ({ default: m.WhatIfSimulatorSheet }))
 );
-const WrappedModal = lazy(() =>
-  import('./WrappedModal').then((m) => ({ default: m.WrappedModal }))
-);
+const WrappedModal = lazy(() => loadWrappedModal().then((m) => ({ default: m.WrappedModal })));
 const MonthComparatorSheet = lazy(() =>
-  import('../analytics/MonthComparatorSheet').then((m) => ({ default: m.MonthComparatorSheet }))
+  loadMonthComparatorSheet().then((m) => ({ default: m.MonthComparatorSheet }))
 );
 const ReconcileBalanceSheet = lazy(() =>
-  import('./ReconcileBalanceSheet').then((m) => ({ default: m.ReconcileBalanceSheet }))
+  loadReconcileBalanceSheet().then((m) => ({ default: m.ReconcileBalanceSheet }))
 );
 
 export interface BudgetOverlaysHostProps {
@@ -1402,6 +1415,8 @@ export function BudgetOverlaysHost({
   onExportJson,
   onSaveDashboardLayout
 }: BudgetOverlaysHostProps) {
+  useEffect(() => scheduleIdlePreload(OVERLAY_PRELOADERS, 2500), []);
+
   return (
     <>
       {activePeriod && (
@@ -1585,7 +1600,12 @@ export function BudgetPatrimoineView({
   const [newName, setNewName] = useState('');
   const [newCategory, setNewCategory] = useState<AssetCategory>('cash');
   const [sheetError, setSheetError] = useState<string | null>(null);
+  const [isConfirmingDelete, setIsConfirmingDelete] = useState(false);
   const isEn = language?.startsWith('en');
+
+  useEffect(() => {
+    setIsConfirmingDelete(false);
+  }, [editingAccount?.id, isAddOpen]);
 
   const lastAddTriggerRef = useRef(addAccountTrigger);
 
@@ -1684,6 +1704,7 @@ export function BudgetPatrimoineView({
     },
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: ['net-worth', budgetId] });
+      setIsConfirmingDelete(false);
       setEditingAccount(null);
       setNewName('');
       setAmountInput('0');
@@ -2015,17 +2036,52 @@ export function BudgetPatrimoineView({
             </button>
 
             {editingAccount && (
-              <button
-                type="button"
-                disabled={deleteMutation.isPending}
-                onClick={() => {
-                  triggerHaptic('warning');
-                  deleteMutation.mutate();
-                }}
-                className="w-full py-2.5 rounded-2xl bg-red-50 dark:bg-red-900/30 text-red-600 dark:text-red-400 font-semibold text-xs"
-              >
-                {deleteMutation.isPending ? t('patrimoineDeleting') : t('patrimoineDeleteAccount')}
-              </button>
+              !isConfirmingDelete ? (
+                <button
+                  type="button"
+                  disabled={deleteMutation.isPending}
+                  onClick={() => {
+                    triggerHaptic('warning');
+                    setIsConfirmingDelete(true);
+                  }}
+                  className="w-full py-2.5 rounded-2xl bg-red-50 dark:bg-red-900/30 text-red-600 dark:text-red-400 font-semibold text-xs"
+                >
+                  {t('patrimoineDeleteAccount')}
+                </button>
+              ) : (
+                <div className="space-y-1.5">
+                  <p className="text-center text-[11px] font-medium text-red-600 dark:text-red-400">
+                    {isEn
+                      ? `Delete “${editingAccount.name}” permanently?`
+                      : `Supprimer définitivement « ${editingAccount.name} » ?`}
+                  </p>
+                  <div className="flex gap-2">
+                    <button
+                      type="button"
+                      disabled={deleteMutation.isPending}
+                      onClick={() => setIsConfirmingDelete(false)}
+                      className="flex-1 py-2.5 rounded-2xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 font-semibold text-xs"
+                    >
+                      {isEn ? 'Cancel' : 'Annuler'}
+                    </button>
+                    <button
+                      type="button"
+                      disabled={deleteMutation.isPending}
+                      onClick={() => {
+                        triggerHaptic('warning');
+                        deleteMutation.mutate();
+                      }}
+                      className="flex-1 py-2.5 rounded-2xl bg-red-600 hover:bg-red-700 disabled:opacity-50 text-white font-semibold text-xs"
+                    >
+                      {deleteMutation.isPending
+                        ? t('patrimoineDeleting')
+                        : isEn
+                          ? 'Confirm'
+                          : 'Confirmer'}
+                    </button>
+                  </div>
+                </div>
+              )
             )}
           </div>
         }
@@ -2709,7 +2765,6 @@ export interface BudgetSubViewSwitcherProps {
   visibleSubViews: BudgetSubViewId[];
   activeSubView: BudgetSubViewId;
   onChangeSubView: (view: BudgetSubViewId) => void;
-  isCustomLayout?: boolean;
   hasRecommendedRitual?: boolean;
   onOpenTools: () => void;
 }
@@ -3896,7 +3951,85 @@ export function BudgetTodayView({
   return (
     <>
       <div className="space-y-3">
-        {/* Bandeau d'alerte unique prioritaire : Découvert > Charge fixe imminente > Échéance majeure <= 30j */}
+        {/* Bloc 1 — Reste du jour (Hero + CTA saisie rapide intégré) */}
+        <Card className="bg-gradient-to-br from-violet-600 via-indigo-600 to-blue-600 text-white border-0 shadow-md space-y-3">
+          <div className="flex items-start justify-between gap-2">
+            <div>
+              <p className="text-xs font-medium text-white/80">{t('today.dailyAvailable')}</p>
+              <p
+                className="mt-1 text-3xl font-extrabold tracking-tight tabular-nums"
+                data-sensitive-amount="true"
+              >
+                {formatCurrency(dailyBudget.dailyAmount)}
+                <span className="ml-1 text-sm font-semibold text-white/80">{t('today.perDay')}</span>
+              </p>
+              <p className="mt-1 text-xs text-white/80">
+                {dailyBudget.daysRemaining > 0
+                  ? t('today.daysRemaining', { days: dailyBudget.daysRemaining })
+                  : t('today.lastDay')}
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                triggerHaptic('light');
+                onGoToSynthese?.();
+              }}
+              data-perfect-zero-celebrating={isPerfectZeroCelebrating ? 'true' : undefined}
+              className={`relative min-h-[36px] shrink-0 rounded-full px-3 py-1.5 text-[11px] font-bold transition-colors ${
+                isBalanced
+                  ? `bg-emerald-400/25 text-emerald-100 hover:bg-emerald-400/35 ${
+                      isPerfectZeroCelebrating
+                        ? 'animate-eparnio-celebrate ring-2 ring-emerald-200/80'
+                        : ''
+                    }`
+                  : 'bg-amber-400/25 text-amber-100 hover:bg-amber-400/35'
+              }`}
+            >
+              {isPerfectZeroCelebrating ? (
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-0 overflow-hidden rounded-full"
+                >
+                  <span className="animate-eparnio-shimmer absolute inset-y-0 left-0 w-1/2 bg-gradient-to-r from-transparent via-white/45 to-transparent" />
+                </span>
+              ) : null}
+              {showPerfectZeroConfetti ? (
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute left-1/2 top-1/2"
+                >
+                  {PERFECT_ZERO_CONFETTI.map((dot, idx) => (
+                    <span
+                      key={idx}
+                      className="animate-eparnio-confetti absolute h-1.5 w-1.5 rounded-full"
+                      style={
+                        {
+                          backgroundColor: dot.color,
+                          animationDelay: dot.delay,
+                          '--confetti-x': dot.x,
+                          '--confetti-y': dot.y
+                        } as CSSProperties
+                      }
+                    />
+                  ))}
+                </span>
+              ) : null}
+              {isBalanced ? (
+                <span className="inline-flex items-center gap-1">
+                  <Sparkles className="h-3 w-3" aria-hidden="true" />
+                  {t('today.balanced')}
+                </span>
+              ) : (
+                <span data-sensitive-amount="true">
+                  {t('today.toAllocate', { amount: formatCurrency(Math.abs(remainingToAllocate)) })}
+                </span>
+              )}
+            </button>
+          </div>
+        </Card>
+
+        {/* Bandeau d'alerte unique prioritaire (placé sous la carte Hero pour éviter tout CLS) */}
         {topAlertKind === 'overdraft' && forecast3m ? (
           <div
             role="alert"
@@ -3988,84 +4121,6 @@ export function BudgetTodayView({
             )}
           </div>
         ) : null}
-
-        {/* Bloc 1 — Reste du jour (Hero + CTA saisie rapide intégré) */}
-        <Card className="bg-gradient-to-br from-violet-600 via-indigo-600 to-blue-600 text-white border-0 shadow-md space-y-3">
-          <div className="flex items-start justify-between gap-2">
-            <div>
-              <p className="text-xs font-medium text-white/80">{t('today.dailyAvailable')}</p>
-              <p
-                className="mt-1 text-3xl font-extrabold tracking-tight tabular-nums"
-                data-sensitive-amount="true"
-              >
-                {formatCurrency(dailyBudget.dailyAmount)}
-                <span className="ml-1 text-sm font-semibold text-white/80">{t('today.perDay')}</span>
-              </p>
-              <p className="mt-1 text-xs text-white/80">
-                {dailyBudget.daysRemaining > 0
-                  ? t('today.daysRemaining', { days: dailyBudget.daysRemaining })
-                  : t('today.lastDay')}
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={() => {
-                triggerHaptic('light');
-                onGoToSynthese?.();
-              }}
-              data-perfect-zero-celebrating={isPerfectZeroCelebrating ? 'true' : undefined}
-              className={`relative min-h-[36px] shrink-0 rounded-full px-3 py-1.5 text-[11px] font-bold transition-colors ${
-                isBalanced
-                  ? `bg-emerald-400/25 text-emerald-100 hover:bg-emerald-400/35 ${
-                      isPerfectZeroCelebrating
-                        ? 'animate-eparnio-celebrate ring-2 ring-emerald-200/80'
-                        : ''
-                    }`
-                  : 'bg-amber-400/25 text-amber-100 hover:bg-amber-400/35'
-              }`}
-            >
-              {isPerfectZeroCelebrating ? (
-                <span
-                  aria-hidden="true"
-                  className="pointer-events-none absolute inset-0 overflow-hidden rounded-full"
-                >
-                  <span className="animate-eparnio-shimmer absolute inset-y-0 left-0 w-1/2 bg-gradient-to-r from-transparent via-white/45 to-transparent" />
-                </span>
-              ) : null}
-              {showPerfectZeroConfetti ? (
-                <span
-                  aria-hidden="true"
-                  className="pointer-events-none absolute left-1/2 top-1/2"
-                >
-                  {PERFECT_ZERO_CONFETTI.map((dot, idx) => (
-                    <span
-                      key={idx}
-                      className="animate-eparnio-confetti absolute h-1.5 w-1.5 rounded-full"
-                      style={
-                        {
-                          backgroundColor: dot.color,
-                          animationDelay: dot.delay,
-                          '--confetti-x': dot.x,
-                          '--confetti-y': dot.y
-                        } as CSSProperties
-                      }
-                    />
-                  ))}
-                </span>
-              ) : null}
-              {isBalanced ? (
-                <span className="inline-flex items-center gap-1">
-                  <Sparkles className="h-3 w-3" aria-hidden="true" />
-                  {t('today.balanced')}
-                </span>
-              ) : (
-                <span data-sensitive-amount="true">
-                  {t('today.toAllocate', { amount: formatCurrency(Math.abs(remainingToAllocate)) })}
-                </span>
-              )}
-            </button>
-          </div>
-        </Card>
 
         {instantToast && (
           <div
@@ -12920,8 +12975,8 @@ export function SubscriptionsSummaryCard({
 
 ```tsx
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { Sparkles, X } from 'lucide-react';
 import { useMemo, useState } from 'react';
+import { BottomSheet } from '../../components/ui/BottomSheet';
 import { NumericKeypad } from '../../components/ui/NumericKeypad';
 import { PillSelect } from '../../components/ui/PillSelect';
 import { useTranslation } from '../../i18n';
@@ -13038,8 +13093,6 @@ export function WhatIfSimulatorSheet({
     },
   });
 
-  if (!isOpen) return null;
-
   const feasibilityBadge =
     result.feasibility === 'compatible'
       ? {
@@ -13058,30 +13111,23 @@ export function WhatIfSimulatorSheet({
           };
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-slate-900/50 backdrop-blur-[2px]"
-      onClick={onClose}
+    <BottomSheet
+      isOpen={isOpen}
+      onClose={onClose}
+      title={t('whatIfTitle')}
+      errorMessage={errorMsg}
+      footer={
+        <button
+          type="button"
+          disabled={numericAmount <= 0 || saveMutation.isPending}
+          onClick={() => saveMutation.mutate()}
+          className="w-full py-3.5 rounded-2xl bg-[#1D7DFA] disabled:opacity-50 text-white font-semibold text-sm shadow-sm"
+        >
+          {saveMutation.isPending ? t('whatIfSaving') : t('whatIfSaveRealButton')}
+        </button>
+      }
     >
-      <div
-        className="w-full max-w-md bg-[#F6F7FB] dark:bg-slate-900 rounded-t-3xl p-4 shadow-2xl max-h-[92dvh] overflow-y-auto space-y-3"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <Sparkles className="w-4 h-4 text-violet-600 dark:text-violet-400" />
-            <h3 className="text-base font-bold text-slate-900 dark:text-slate-100">
-              {t('whatIfTitle')}
-            </h3>
-          </div>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label={t('whatIfCloseAria')}
-            className="w-8 h-8 rounded-full bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 flex items-center justify-center shadow-sm"
-          >
-            <X className="w-4 h-4" />
-          </button>
-        </div>
+      <div className="space-y-3">
 
         {/* Montant Hero */}
         <div className="text-center py-1">
@@ -13210,19 +13256,8 @@ export function WhatIfSimulatorSheet({
         </div>
 
         <NumericKeypad value={amountInput} onChange={setAmountInput} />
-
-        {errorMsg && <p className="text-xs text-center text-red-500">{errorMsg}</p>}
-
-        <button
-          type="button"
-          disabled={numericAmount <= 0 || saveMutation.isPending}
-          onClick={() => saveMutation.mutate()}
-          className="w-full py-3.5 rounded-2xl bg-[#1D7DFA] disabled:opacity-50 text-white font-semibold text-sm shadow-sm"
-        >
-          {saveMutation.isPending ? t('whatIfSaving') : t('whatIfSaveRealButton')}
-        </button>
       </div>
-    </div>
+    </BottomSheet>
   );
 }
 ```
@@ -17040,6 +17075,7 @@ export function simulateWhatIf(input: WhatIfInput): WhatIfResult {
 ## `frontend/src/features/transactions/AddExpenseSheet.tsx`
 
 ```tsx
+import { useId } from 'react';
 import { BottomSheet } from '../../components/ui/BottomSheet';
 import { MicroCoachTip } from '../../components/ui/MicroCoachTip';
 import type { QuickAddCaptureMode } from '../../hooks/useAppModals';
@@ -17133,6 +17169,7 @@ export function AddExpenseSheet({
   onSubmit,
   onDelete
 }: AddExpenseSheetProps) {
+  const formId = useId();
   const { t } = useTranslation('transactionsDomain');
   const { t: tCoach } = useTranslation('microCoach');
   const form = useAddExpenseForm({
@@ -17187,8 +17224,22 @@ export function AddExpenseSheet({
       onClose={onClose}
       title={form.sheetTitle}
       errorMessage={form.errorMessage}
+      footer={
+        <ExpenseSheetFooter
+          formId={formId}
+          isEditing={form.isEditing}
+          isSubmitting={isSubmitting}
+          numericAmount={form.numericAmount}
+          canDelete={Boolean(onDelete)}
+          isConfirmingDelete={form.isConfirmingDelete}
+          onStartDelete={() => form.setIsConfirmingDelete(true)}
+          onCancelDelete={() => form.setIsConfirmingDelete(false)}
+          onConfirmDelete={form.handleConfirmDelete}
+        />
+      }
     >
       <form
+        id={formId}
         method="post"
         onSubmit={form.handleFormSubmit}
         className="space-y-4 rounded-3xl bg-gradient-to-b from-violet-50/75 via-blue-50/45 to-slate-50/60 p-3.5 dark:from-slate-800/80 dark:via-slate-900/90 dark:to-slate-900"
@@ -17302,16 +17353,6 @@ export function AddExpenseSheet({
           </div>
         </div>
 
-        <ExpenseSheetFooter
-          isEditing={form.isEditing}
-          isSubmitting={isSubmitting}
-          numericAmount={form.numericAmount}
-          canDelete={Boolean(onDelete)}
-          isConfirmingDelete={form.isConfirmingDelete}
-          onStartDelete={() => form.setIsConfirmingDelete(true)}
-          onCancelDelete={() => form.setIsConfirmingDelete(false)}
-          onConfirmDelete={form.handleConfirmDelete}
-        />
       </form>
     </BottomSheet>
   );
@@ -18433,19 +18474,6 @@ export function EnvelopeTrendCard({
 }
 ```
 
-## `frontend/src/features/transactions/QuickAddExpenseSheet.tsx`
-
-```tsx
-/**
- * Alias de compatibilité vers le tiroir unifié `AddExpenseSheet` (Étape 123).
- * Conservé uniquement pour la rétrocompatibilité des imports existants.
- */
-export {
-  AddExpenseSheet as QuickAddExpenseSheet,
-  type AddExpenseSheetProps as QuickAddExpenseSheetProps
-} from './AddExpenseSheet';
-```
-
 ## `frontend/src/features/transactions/QuickDateChips.tsx`
 
 ```tsx
@@ -19034,8 +19062,10 @@ export function TransactionHistory({
 ## `frontend/src/features/transactions/add-expense/EnvelopeChipsSelector.tsx`
 
 ```tsx
+import { useMemo } from 'react';
 import { useTranslation } from '../../../i18n';
 import type { EnvelopeItem } from '../../../types/budget.types';
+import { sortEnvelopesByUsage } from '../../../utils/envelopeUsage';
 import { triggerHaptic } from '../../../utils/haptics';
 
 export interface EnvelopeChipsSelectorProps {
@@ -19053,6 +19083,7 @@ export function EnvelopeChipsSelector({
   onSelect
 }: EnvelopeChipsSelectorProps) {
   const { t } = useTranslation('transactionsDomain');
+  const orderedEnvelopes = useMemo(() => sortEnvelopesByUsage(envelopes), [envelopes]);
 
   return (
     <div
@@ -19060,7 +19091,7 @@ export function EnvelopeChipsSelector({
       aria-label={t('envelopeSelectLabel')}
       className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1"
     >
-      {envelopes.map((env) => {
+      {orderedEnvelopes.map((env) => {
         const isSelected = env.id === activeEnvelopeId;
         return (
           <button
@@ -19792,6 +19823,7 @@ import { useTranslation } from '../../../i18n';
 import { formatCurrency } from '../../../utils/format';
 
 export interface ExpenseSheetFooterProps {
+  formId?: string;
   isEditing: boolean;
   isSubmitting: boolean;
   numericAmount: number;
@@ -19806,6 +19838,7 @@ export interface ExpenseSheetFooterProps {
  * Pied collant de validation et de suppression sécurisée du tiroir de dépense.
  */
 export function ExpenseSheetFooter({
+  formId,
   isEditing,
   isSubmitting,
   numericAmount,
@@ -19818,8 +19851,8 @@ export function ExpenseSheetFooter({
   const { t } = useTranslation('transactionsDomain');
 
   return (
-    <div className="sticky bottom-0 z-10 -mx-3.5 space-y-2 border-t border-slate-200/70 bg-white/95 px-3.5 py-3 backdrop-blur-md dark:border-slate-800 dark:bg-slate-900/95">
-      <Button type="submit" variant="primary" fullWidth disabled={isSubmitting}>
+    <div className="space-y-2">
+      <Button type="submit" form={formId} variant="primary" fullWidth disabled={isSubmitting}>
         {isSubmitting
           ? t('savingButton')
           : `${isEditing ? t('saveButton') : t('addButton')}${
@@ -20054,8 +20087,8 @@ export function SplitExpenseSection({
 ## `frontend/src/features/transactions/add-expense/useAddExpenseForm.ts`
 
 ```ts
-import { useQuery } from '@tanstack/react-query';
-import { type ChangeEvent, type FormEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { QueryClient, QueryClientContext, useQuery } from '@tanstack/react-query';
+import { type ChangeEvent, type FormEvent, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import {
   formatAmountToKeypadString,
   parseAmountString
@@ -20075,6 +20108,7 @@ import type {
   TransactionItem
 } from '../../../types/budget.types';
 import { applyPayeeRules } from '../../../utils/applyPayeeRules';
+import { recordEnvelopeUsage } from '../../../utils/envelopeUsage';
 import { formatCurrency, toDateInputValue } from '../../../utils/format';
 import { triggerHaptic } from '../../../utils/haptics';
 import { parseNaturalExpense } from '../../../utils/parseNaturalExpense';
@@ -20111,6 +20145,8 @@ export interface UseAddExpenseFormParams {
   onSubmit: (payload: AddExpensePayload) => Promise<void> | void;
   onDelete?: (transactionId: string) => Promise<void> | void;
 }
+
+const FALLBACK_QUERY_CLIENT = new QueryClient();
 
 export function useAddExpenseForm({
   isOpen,
@@ -20155,13 +20191,17 @@ export function useAddExpenseForm({
 
   const activeBudgetId = envelope?.budgetId ?? envelopes[0]?.budgetId ?? null;
   const lastAutoRuleKeyRef = useRef<string | null>(null);
+  const queryClient = useContext(QueryClientContext);
 
-  const payeeRulesQuery = useQuery({
-    queryKey: ['payee-rules', activeBudgetId],
-    queryFn: () => fetchPayeeRules(activeBudgetId!),
-    enabled: isOpen && Boolean(activeBudgetId) && !isEditing,
-    staleTime: 60_000
-  });
+  const payeeRulesQuery = useQuery(
+    {
+      queryKey: ['payee-rules', activeBudgetId],
+      queryFn: () => fetchPayeeRules(activeBudgetId!),
+      enabled: Boolean(queryClient) && isOpen && Boolean(activeBudgetId) && !isEditing,
+      staleTime: 60_000
+    },
+    queryClient ?? FALLBACK_QUERY_CLIENT
+  );
 
   useEffect(() => {
     if (!isOpen || isEditing || envelope) return;
@@ -20454,6 +20494,7 @@ export function useAddExpenseForm({
             ? { reimbursementStatus: 'none' as const }
             : {})
       });
+      recordEnvelopeUsage(activeEnvelope);
       triggerHaptic('success');
       onClose();
     } catch (error) {

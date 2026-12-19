@@ -1,3 +1,4 @@
+import { useId } from 'react';
 import { BottomSheet } from '../../components/ui/BottomSheet';
 import { MicroCoachTip } from '../../components/ui/MicroCoachTip';
 import type { QuickAddCaptureMode } from '../../hooks/useAppModals';
@@ -91,6 +92,7 @@ export function AddExpenseSheet({
   onSubmit,
   onDelete
 }: AddExpenseSheetProps) {
+  const formId = useId();
   const { t } = useTranslation('transactionsDomain');
   const { t: tCoach } = useTranslation('microCoach');
   const form = useAddExpenseForm({
@@ -145,8 +147,22 @@ export function AddExpenseSheet({
       onClose={onClose}
       title={form.sheetTitle}
       errorMessage={form.errorMessage}
+      footer={
+        <ExpenseSheetFooter
+          formId={formId}
+          isEditing={form.isEditing}
+          isSubmitting={isSubmitting}
+          numericAmount={form.numericAmount}
+          canDelete={Boolean(onDelete)}
+          isConfirmingDelete={form.isConfirmingDelete}
+          onStartDelete={() => form.setIsConfirmingDelete(true)}
+          onCancelDelete={() => form.setIsConfirmingDelete(false)}
+          onConfirmDelete={form.handleConfirmDelete}
+        />
+      }
     >
       <form
+        id={formId}
         method="post"
         onSubmit={form.handleFormSubmit}
         className="space-y-4 rounded-3xl bg-gradient-to-b from-violet-50/75 via-blue-50/45 to-slate-50/60 p-3.5 dark:from-slate-800/80 dark:via-slate-900/90 dark:to-slate-900"
@@ -260,16 +276,6 @@ export function AddExpenseSheet({
           </div>
         </div>
 
-        <ExpenseSheetFooter
-          isEditing={form.isEditing}
-          isSubmitting={isSubmitting}
-          numericAmount={form.numericAmount}
-          canDelete={Boolean(onDelete)}
-          isConfirmingDelete={form.isConfirmingDelete}
-          onStartDelete={() => form.setIsConfirmingDelete(true)}
-          onCancelDelete={() => form.setIsConfirmingDelete(false)}
-          onConfirmDelete={form.handleConfirmDelete}
-        />
       </form>
     </BottomSheet>
   );

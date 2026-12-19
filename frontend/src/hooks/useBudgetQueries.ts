@@ -5,8 +5,10 @@ import { resolveDashboardLayout } from '../features/analytics/dashboardWidgets';
 import { useAuthStore } from '../store/useAuthStore';
 import { fetchBudgetTrends, getPeriodAnalytics, getTagsSummary } from '../services/analytics.service';
 import { listBudgets } from '../services/budget.service';
+import { fetchCashFlowForecast } from '../services/calendar.service';
 import { listGoals } from '../services/goal.service';
 import { fetchBudgetNetWorth } from '../services/netWorth.service';
+import { fetchPayeeRules } from '../services/payeeRule.service';
 import { getPeriodByMonth } from '../services/period.service';
 import {
   getPeriodAnomalies,
@@ -70,6 +72,22 @@ export function useBudgetQueries({
     queryKey: ['transaction-suggestions', activeBudget?.id],
     queryFn: () => getTransactionSuggestions(activeBudget!.id),
     enabled: Boolean(canLoadApp && activeBudget?.id)
+  });
+
+  // Précharge les règles d'auto-catégorisation dès l'ouverture pour une suggestion instantanée dans AddExpenseSheet
+  useQuery({
+    queryKey: ['payee-rules', activeBudget?.id],
+    queryFn: () => fetchPayeeRules(activeBudget!.id),
+    enabled: Boolean(canLoadApp && activeBudget?.id),
+    staleTime: 60_000
+  });
+
+  // Précharge la projection trésorerie 3 mois pour éviter tout décalage visuel (CLS) sur l'onglet Aujourd'hui
+  useQuery({
+    queryKey: ['cashflow-forecast', activeBudget?.id, 3, 'all', undefined],
+    queryFn: () => fetchCashFlowForecast(activeBudget!.id, 3),
+    enabled: Boolean(canLoadApp && activeBudget?.id),
+    staleTime: 5 * 60_000
   });
 
   useEffect(() => {

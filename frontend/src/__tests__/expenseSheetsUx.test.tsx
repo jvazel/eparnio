@@ -2,7 +2,6 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { AddExpenseSheet } from '../features/transactions/AddExpenseSheet';
-import { QuickAddExpenseSheet } from '../features/transactions/QuickAddExpenseSheet';
 import type { EnvelopeItem } from '../types/budget.types';
 
 const sampleEnvelopes: EnvelopeItem[] = [
@@ -83,7 +82,7 @@ describe('Étape 108 — Refonte UI/UX QuickAddExpenseSheet & AddExpenseSheet', 
     const onSubmit = vi.fn().mockResolvedValue(undefined);
 
     render(
-      <QuickAddExpenseSheet
+      <AddExpenseSheet
         isOpen
         onClose={vi.fn()}
         envelopes={sampleEnvelopes}
@@ -97,7 +96,11 @@ describe('Étape 108 — Refonte UI/UX QuickAddExpenseSheet & AddExpenseSheet', 
     await user.click(moreBtn);
     expect(moreBtn).toHaveAttribute('aria-expanded', 'true');
 
-    // Saisie d'un montant via le pavé (25)
+    // Saisie d'un montant via le pavé (25) — rouvre le pavé si replié par Options avancées
+    const keypadToggle = screen.getByRole('button', { name: /Clavier/i });
+    if (keypadToggle.getAttribute('aria-expanded') === 'false') {
+      await user.click(keypadToggle);
+    }
     await user.click(screen.getByRole('button', { name: 'Chiffre 2' }));
     await user.click(screen.getByRole('button', { name: 'Chiffre 5' }));
 

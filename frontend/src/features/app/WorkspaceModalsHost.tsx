@@ -2,8 +2,6 @@ import { useQueryClient } from '@tanstack/react-query';
 import { lazy, type ComponentProps } from 'react';
 import type { TabId } from '../../components/layout/BottomNav';
 import type { BudgetSwitcherOverlay as BudgetSwitcherOverlayType } from '../../components/layout/BudgetSwitcher';
-import { BottomSheet } from '../../components/ui/BottomSheet';
-import { Button } from '../../components/ui/Button';
 import type { BudgetSettingsModalState } from '../../hooks/useAppModals';
 import { useDelayedUnmount } from '../../hooks/useDelayedUnmount';
 import { updateEnvelope } from '../../services/envelope.service';
@@ -65,10 +63,6 @@ export interface WorkspaceModalsHostProps {
   isPrivacyMode: boolean;
   onTogglePrivacyMode: () => void;
 
-  isPlaceholderAddOpen: boolean;
-  placeholderTitle: string;
-  onClosePlaceholderAdd: () => void;
-
   isProfileOpen: boolean;
   onCloseProfile: () => void;
 
@@ -128,9 +122,6 @@ export function WorkspaceModalsHost({
   budgetViewMode,
   isPrivacyMode,
   onTogglePrivacyMode,
-  isPlaceholderAddOpen,
-  placeholderTitle,
-  onClosePlaceholderAdd,
   isProfileOpen,
   onCloseProfile,
   isWeeklyDigestOpen,
@@ -182,22 +173,6 @@ export function WorkspaceModalsHost({
 
   return (
     <>
-      <BottomSheet
-        isOpen={isPlaceholderAddOpen}
-        onClose={onClosePlaceholderAdd}
-        title={placeholderTitle || 'Action rapide'}
-      >
-        <div className="space-y-4">
-          <p className="text-sm text-slate-600">
-            Ce module ({placeholderTitle.toLowerCase()}) sera disponible dès les prochaines étapes
-            de développement.
-          </p>
-          <Button fullWidth onClick={onClosePlaceholderAdd}>
-            Fermer l’aperçu
-          </Button>
-        </div>
-      </BottomSheet>
-
       {mountProfile ? (
         <ProfileSheet
           isOpen={isProfileOpen}

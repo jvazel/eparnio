@@ -60,7 +60,7 @@ export function DailyBudgetCard({ dailyBudget, onOpenDetail }: DailyBudgetCardPr
             {t('dailyBudget.suffix')}
           </p>
         ) : (
-          <p className="text-sm leading-snug text-slate-600">
+          <p className="text-sm leading-snug text-slate-600 dark:text-slate-300">
             {t('dailyBudget.endedPrefix')}
             <span
               className={`font-bold tabular-nums ${

@@ -4,12 +4,14 @@ import { useId, useRef, useState } from 'react';
 export interface PillarInfoPopoverProps {
   title: string;
   description: string;
+  compact?: boolean;
 }
 
 /**
  * Titre de vue centré avec icône `ⓘ` ouvrant une bulle d'aide pédagogique via l'API Popover native.
+ * En mode `compact`, affiche uniquement le bouton `ⓘ` (44×44 px) pour économiser de la hauteur sur mobile.
  */
-export function PillarInfoPopover({ title, description }: PillarInfoPopoverProps) {
+export function PillarInfoPopover({ title, description, compact = false }: PillarInfoPopoverProps) {
   const popoverId = useId();
   const popoverRef = useRef<HTMLDivElement>(null);
   const [fallbackOpen, setFallbackOpen] = useState(false);
@@ -43,7 +45,11 @@ export function PillarInfoPopover({ title, description }: PillarInfoPopoverProps
             <Info className="h-3 w-3" strokeWidth={2.5} />
           </span>
         </button>
-        <h1 className="-ml-2 text-sm font-semibold text-slate-800 dark:text-slate-100">{title}</h1>
+        {!compact ? (
+          <h1 className="-ml-2 text-sm font-semibold text-slate-800 dark:text-slate-100">
+            {title}
+          </h1>
+        ) : null}
       </div>
 
       <div

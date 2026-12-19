@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { QuickAddExpenseSheet } from '../features/transactions/QuickAddExpenseSheet';
+import { AddExpenseSheet } from '../features/transactions/AddExpenseSheet';
 import type { EnvelopeItem, QuickTemplateItem } from '../types/budget.types';
 
 const ENVELOPES = [
@@ -54,7 +54,7 @@ describe('Étape 32 — Auto-complétion & Favoris 1-Tap (Frontend)', () => {
     const onDelete = vi.fn().mockResolvedValue(undefined);
 
     render(
-      <QuickAddExpenseSheet
+      <AddExpenseSheet
         isOpen={true}
         onClose={vi.fn()}
         envelopes={ENVELOPES}
@@ -81,7 +81,7 @@ describe('Étape 32 — Auto-complétion & Favoris 1-Tap (Frontend)', () => {
     const onSave = vi.fn().mockResolvedValue(undefined);
 
     render(
-      <QuickAddExpenseSheet
+      <AddExpenseSheet
         isOpen={true}
         onClose={vi.fn()}
         envelopes={ENVELOPES}

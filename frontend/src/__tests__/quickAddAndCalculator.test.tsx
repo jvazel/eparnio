@@ -6,7 +6,7 @@ import {
   evaluateArithmeticExpression,
   NumericKeypad
 } from '../components/ui/NumericKeypad';
-import { QuickAddExpenseSheet } from '../features/transactions/QuickAddExpenseSheet';
+import { AddExpenseSheet } from '../features/transactions/AddExpenseSheet';
 import type { EnvelopeItem } from '../types/budget.types';
 
 const ENVELOPES = [
@@ -152,7 +152,7 @@ describe('Étape 31 — Calculatrice intégrée, FAB 2 actions & QuickAddExpense
     const onClose = vi.fn();
 
     render(
-      <QuickAddExpenseSheet
+      <AddExpenseSheet
         isOpen={true}
         onClose={onClose}
         envelopes={ENVELOPES}

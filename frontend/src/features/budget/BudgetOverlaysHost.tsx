@@ -1,32 +1,46 @@
-import { lazy, Suspense } from 'react';
+import { lazy, Suspense, useEffect } from 'react';
 import type {
   BudgetPeriod,
   BudgetPeriodSummary,
   DashboardLayout,
   EnvelopeItem
 } from '../../types/budget.types';
+import { scheduleIdlePreload } from '../../utils/idlePreload';
 import { DASHBOARD_PRESETS } from '../analytics/dashboardWidgets';
 
+const loadBudgetDashboardConfigSheet = () => import('../analytics/BudgetDashboardConfigSheet');
+const loadBudgetToolsSheet = () => import('./BudgetToolsSheet');
+const loadWhatIfSimulatorSheet = () => import('./WhatIfSimulatorSheet');
+const loadWrappedModal = () => import('./WrappedModal');
+const loadMonthComparatorSheet = () => import('../analytics/MonthComparatorSheet');
+const loadReconcileBalanceSheet = () => import('./ReconcileBalanceSheet');
+
+const OVERLAY_PRELOADERS = [
+  loadBudgetToolsSheet,
+  loadBudgetDashboardConfigSheet,
+  loadWhatIfSimulatorSheet,
+  loadMonthComparatorSheet,
+  loadReconcileBalanceSheet,
+  loadWrappedModal
+];
+
 const BudgetDashboardConfigSheet = lazy(() =>
-  import('../analytics/BudgetDashboardConfigSheet').then((m) => ({
+  loadBudgetDashboardConfigSheet().then((m) => ({
     default: m.BudgetDashboardConfigSheet
   }))
 );
 const BudgetToolsSheet = lazy(() =>
-  import('./BudgetToolsSheet').then((m) => ({ default: m.BudgetToolsSheet }))
+  loadBudgetToolsSheet().then((m) => ({ default: m.BudgetToolsSheet }))
 );
-
 const WhatIfSimulatorSheet = lazy(() =>
-  import('./WhatIfSimulatorSheet').then((m) => ({ default: m.WhatIfSimulatorSheet }))
+  loadWhatIfSimulatorSheet().then((m) => ({ default: m.WhatIfSimulatorSheet }))
 );
-const WrappedModal = lazy(() =>
-  import('./WrappedModal').then((m) => ({ default: m.WrappedModal }))
-);
+const WrappedModal = lazy(() => loadWrappedModal().then((m) => ({ default: m.WrappedModal })));
 const MonthComparatorSheet = lazy(() =>
-  import('../analytics/MonthComparatorSheet').then((m) => ({ default: m.MonthComparatorSheet }))
+  loadMonthComparatorSheet().then((m) => ({ default: m.MonthComparatorSheet }))
 );
 const ReconcileBalanceSheet = lazy(() =>
-  import('./ReconcileBalanceSheet').then((m) => ({ default: m.ReconcileBalanceSheet }))
+  loadReconcileBalanceSheet().then((m) => ({ default: m.ReconcileBalanceSheet }))
 );
 
 export interface BudgetOverlaysHostProps {
@@ -121,6 +135,8 @@ export function BudgetOverlaysHost({
   onExportJson,
   onSaveDashboardLayout
 }: BudgetOverlaysHostProps) {
+  useEffect(() => scheduleIdlePreload(OVERLAY_PRELOADERS, 2500), []);
+
   return (
     <>
       {activePeriod && (

@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { AnomalousExpensesCard } from '../features/analytics/AnomalousExpensesCard';
-import { QuickAddExpenseSheet } from '../features/transactions/QuickAddExpenseSheet';
+import { AddExpenseSheet } from '../features/transactions/AddExpenseSheet';
 import type { EnvelopeItem } from '../types/budget.types';
 
 const ENVELOPES = [
@@ -29,7 +29,7 @@ afterEach(() => {
 describe('Étape 34 — Détection des Dépenses Atypiques (Frontend)', () => {
   it('affiche le bandeau préventif en temps réel dans QuickAddExpenseSheet (mode clair)', () => {
     render(
-      <QuickAddExpenseSheet
+      <AddExpenseSheet
         isOpen={true}
         onClose={vi.fn()}
         envelopes={ENVELOPES}

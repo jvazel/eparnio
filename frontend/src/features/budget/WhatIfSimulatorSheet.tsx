@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { Sparkles, X } from 'lucide-react';
 import { useMemo, useState } from 'react';
+import { BottomSheet } from '../../components/ui/BottomSheet';
 import { NumericKeypad } from '../../components/ui/NumericKeypad';
 import { PillSelect } from '../../components/ui/PillSelect';
 import { useTranslation } from '../../i18n';
@@ -117,8 +117,6 @@ export function WhatIfSimulatorSheet({
     },
   });
 
-  if (!isOpen) return null;
-
   const feasibilityBadge =
     result.feasibility === 'compatible'
       ? {
@@ -137,30 +135,23 @@ export function WhatIfSimulatorSheet({
           };
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-slate-900/50 backdrop-blur-[2px]"
-      onClick={onClose}
+    <BottomSheet
+      isOpen={isOpen}
+      onClose={onClose}
+      title={t('whatIfTitle')}
+      errorMessage={errorMsg}
+      footer={
+        <button
+          type="button"
+          disabled={numericAmount <= 0 || saveMutation.isPending}
+          onClick={() => saveMutation.mutate()}
+          className="w-full py-3.5 rounded-2xl bg-[#1D7DFA] disabled:opacity-50 text-white font-semibold text-sm shadow-sm"
+        >
+          {saveMutation.isPending ? t('whatIfSaving') : t('whatIfSaveRealButton')}
+        </button>
+      }
     >
-      <div
-        className="w-full max-w-md bg-[#F6F7FB] dark:bg-slate-900 rounded-t-3xl p-4 shadow-2xl max-h-[92dvh] overflow-y-auto space-y-3"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <Sparkles className="w-4 h-4 text-violet-600 dark:text-violet-400" />
-            <h3 className="text-base font-bold text-slate-900 dark:text-slate-100">
-              {t('whatIfTitle')}
-            </h3>
-          </div>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label={t('whatIfCloseAria')}
-            className="w-8 h-8 rounded-full bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 flex items-center justify-center shadow-sm"
-          >
-            <X className="w-4 h-4" />
-          </button>
-        </div>
+      <div className="space-y-3">
 
         {/* Montant Hero */}
         <div className="text-center py-1">
@@ -289,18 +280,7 @@ export function WhatIfSimulatorSheet({
         </div>
 
         <NumericKeypad value={amountInput} onChange={setAmountInput} />
-
-        {errorMsg && <p className="text-xs text-center text-red-500">{errorMsg}</p>}
-
-        <button
-          type="button"
-          disabled={numericAmount <= 0 || saveMutation.isPending}
-          onClick={() => saveMutation.mutate()}
-          className="w-full py-3.5 rounded-2xl bg-[#1D7DFA] disabled:opacity-50 text-white font-semibold text-sm shadow-sm"
-        >
-          {saveMutation.isPending ? t('whatIfSaving') : t('whatIfSaveRealButton')}
-        </button>
       </div>
-    </div>
+    </BottomSheet>
   );
 }

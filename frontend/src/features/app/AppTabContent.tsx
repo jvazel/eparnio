@@ -1,5 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { lazy, Suspense } from 'react';
+import { lazy, Suspense, useEffect } from 'react';
 import type { TabId } from '../../components/layout/BottomNav';
 import { Button } from '../../components/ui/Button';
 import { Card } from '../../components/ui/Card';
@@ -23,24 +23,31 @@ import type {
 } from '../../types/budget.types';
 import { runViewTransition } from '../../utils/viewTransition';
 import { computeEmergencyFundAmount } from '../../utils/emergencyFund';
+import { scheduleIdlePreload } from '../../utils/idlePreload';
 import type { ZeroBasedQuickActions } from '../budget/ZeroBasedBanner';
 import type { SavingsSubViewId } from '../tabs/SavingsTab';
 
-const RevenuesTab = lazy(() =>
-  import('../tabs/RevenuesTab').then((m) => ({ default: m.RevenuesTab }))
-);
+const loadRevenuesTab = () => import('../tabs/RevenuesTab');
+const loadFixedChargesTab = () => import('../tabs/FixedChargesTab');
+const loadEnvelopesTab = () => import('../tabs/EnvelopesTab');
+const loadSavingsTab = () => import('../tabs/SavingsTab');
+const loadBudgetTab = () => import('../tabs/BudgetTab');
+
+const TAB_PRELOADERS = [
+  loadRevenuesTab,
+  loadFixedChargesTab,
+  loadEnvelopesTab,
+  loadSavingsTab,
+  loadBudgetTab
+];
+
+const RevenuesTab = lazy(() => loadRevenuesTab().then((m) => ({ default: m.RevenuesTab })));
 const FixedChargesTab = lazy(() =>
-  import('../tabs/FixedChargesTab').then((m) => ({ default: m.FixedChargesTab }))
+  loadFixedChargesTab().then((m) => ({ default: m.FixedChargesTab }))
 );
-const EnvelopesTab = lazy(() =>
-  import('../tabs/EnvelopesTab').then((m) => ({ default: m.EnvelopesTab }))
-);
-const SavingsTab = lazy(() =>
-  import('../tabs/SavingsTab').then((m) => ({ default: m.SavingsTab }))
-);
-const BudgetTab = lazy(() =>
-  import('../tabs/BudgetTab').then((m) => ({ default: m.BudgetTab }))
-);
+const EnvelopesTab = lazy(() => loadEnvelopesTab().then((m) => ({ default: m.EnvelopesTab })));
+const SavingsTab = lazy(() => loadSavingsTab().then((m) => ({ default: m.SavingsTab })));
+const BudgetTab = lazy(() => loadBudgetTab().then((m) => ({ default: m.BudgetTab })));
 
 export interface AppTabContentProps {
   activeTab: TabId;
@@ -86,6 +93,8 @@ export function AppTabContent({
   const { t: tCommon } = useTranslation('common');
   const queryClient = useQueryClient();
   const ctx = useOptionalBudgetActionsContext();
+
+  useEffect(() => scheduleIdlePreload(TAB_PRELOADERS, 1500), []);
 
   const modals = modalsProp ?? ctx?.modals;
   const actions = actionsProp ?? ctx?.actions;

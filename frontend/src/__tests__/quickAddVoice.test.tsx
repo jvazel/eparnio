@@ -1,7 +1,7 @@
 import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { QuickAddExpenseSheet } from '../features/transactions/QuickAddExpenseSheet';
+import { AddExpenseSheet } from '../features/transactions/AddExpenseSheet';
 import type { EnvelopeItem } from '../types/budget.types';
 
 const ENVELOPES: EnvelopeItem[] = [
@@ -60,7 +60,7 @@ describe('Étape 50 — QuickAddExpenseSheet (Saisie Vocale & Langage Naturel)',
 
   it('masque le bouton micro lorsque SpeechRecognition n’est pas supporté', () => {
     render(
-      <QuickAddExpenseSheet
+      <AddExpenseSheet
         isOpen={true}
         onClose={vi.fn()}
         envelopes={ENVELOPES}
@@ -102,7 +102,7 @@ describe('Étape 50 — QuickAddExpenseSheet (Saisie Vocale & Langage Naturel)',
     (window as unknown as { SpeechRecognition: unknown }).SpeechRecognition = MockSpeechRecognition;
 
     render(
-      <QuickAddExpenseSheet
+      <AddExpenseSheet
         isOpen={true}
         onClose={vi.fn()}
         envelopes={ENVELOPES}

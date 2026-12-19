@@ -67,7 +67,12 @@ export function BudgetPatrimoineView({
   const [newName, setNewName] = useState('');
   const [newCategory, setNewCategory] = useState<AssetCategory>('cash');
   const [sheetError, setSheetError] = useState<string | null>(null);
+  const [isConfirmingDelete, setIsConfirmingDelete] = useState(false);
   const isEn = language?.startsWith('en');
+
+  useEffect(() => {
+    setIsConfirmingDelete(false);
+  }, [editingAccount?.id, isAddOpen]);
 
   const lastAddTriggerRef = useRef(addAccountTrigger);
 
@@ -166,6 +171,7 @@ export function BudgetPatrimoineView({
     },
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: ['net-worth', budgetId] });
+      setIsConfirmingDelete(false);
       setEditingAccount(null);
       setNewName('');
       setAmountInput('0');
@@ -497,17 +503,52 @@ export function BudgetPatrimoineView({
             </button>
 
             {editingAccount && (
-              <button
-                type="button"
-                disabled={deleteMutation.isPending}
-                onClick={() => {
-                  triggerHaptic('warning');
-                  deleteMutation.mutate();
-                }}
-                className="w-full py-2.5 rounded-2xl bg-red-50 dark:bg-red-900/30 text-red-600 dark:text-red-400 font-semibold text-xs"
-              >
-                {deleteMutation.isPending ? t('patrimoineDeleting') : t('patrimoineDeleteAccount')}
-              </button>
+              !isConfirmingDelete ? (
+                <button
+                  type="button"
+                  disabled={deleteMutation.isPending}
+                  onClick={() => {
+                    triggerHaptic('warning');
+                    setIsConfirmingDelete(true);
+                  }}
+                  className="w-full py-2.5 rounded-2xl bg-red-50 dark:bg-red-900/30 text-red-600 dark:text-red-400 font-semibold text-xs"
+                >
+                  {t('patrimoineDeleteAccount')}
+                </button>
+              ) : (
+                <div className="space-y-1.5">
+                  <p className="text-center text-[11px] font-medium text-red-600 dark:text-red-400">
+                    {isEn
+                      ? `Delete “${editingAccount.name}” permanently?`
+                      : `Supprimer définitivement « ${editingAccount.name} » ?`}
+                  </p>
+                  <div className="flex gap-2">
+                    <button
+                      type="button"
+                      disabled={deleteMutation.isPending}
+                      onClick={() => setIsConfirmingDelete(false)}
+                      className="flex-1 py-2.5 rounded-2xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 font-semibold text-xs"
+                    >
+                      {isEn ? 'Cancel' : 'Annuler'}
+                    </button>
+                    <button
+                      type="button"
+                      disabled={deleteMutation.isPending}
+                      onClick={() => {
+                        triggerHaptic('warning');
+                        deleteMutation.mutate();
+                      }}
+                      className="flex-1 py-2.5 rounded-2xl bg-red-600 hover:bg-red-700 disabled:opacity-50 text-white font-semibold text-xs"
+                    >
+                      {deleteMutation.isPending
+                        ? t('patrimoineDeleting')
+                        : isEn
+                          ? 'Confirm'
+                          : 'Confirmer'}
+                    </button>
+                  </div>
+                </div>
+              )
             )}
           </div>
         }

@@ -1,6 +1,6 @@
 # Eparnio — Frontend : Services, Hooks & Utilitaires
 
-> Export généré automatiquement pour NotebookLM — **85 fichiers**.
+> Export généré automatiquement pour NotebookLM — **87 fichiers**.
 
 ## Table des matières
 
@@ -64,10 +64,12 @@
 - `frontend/src/utils/csvParser.ts`
 - `frontend/src/utils/currency.ts`
 - `frontend/src/utils/emergencyFund.ts`
+- `frontend/src/utils/envelopeUsage.ts`
 - `frontend/src/utils/exportReport.ts`
 - `frontend/src/utils/format.ts`
 - `frontend/src/utils/goalForecast.ts`
 - `frontend/src/utils/haptics.ts`
+- `frontend/src/utils/idlePreload.ts`
 - `frontend/src/utils/lightTheme.ts`
 - `frontend/src/utils/microCoachRegistry.ts`
 - `frontend/src/utils/navBadges.ts`
@@ -808,7 +810,6 @@ export interface BuildWorkspaceModalsPropsParams {
   setActiveBudgetId: (id: string | null) => void;
   setActiveTab: (tab: TabId) => void;
   periodLabel: string;
-  placeholderTitle: string;
   isPrivacyMode: boolean;
   togglePrivacyMode: () => void;
   queries: ReturnType<typeof useBudgetQueries>;
@@ -827,7 +828,6 @@ export function buildWorkspaceModalsProps({
   setActiveBudgetId,
   setActiveTab,
   periodLabel,
-  placeholderTitle,
   isPrivacyMode,
   togglePrivacyMode,
   queries,
@@ -888,9 +888,6 @@ export function buildWorkspaceModalsProps({
     budgetViewMode: user?.preferences?.budgetViewMode ?? 'essential',
     isPrivacyMode,
     onTogglePrivacyMode: togglePrivacyMode,
-    isPlaceholderAddOpen: modals.isPlaceholderAddOpen,
-    placeholderTitle,
-    onClosePlaceholderAdd: () => modals.setIsPlaceholderAddOpen(false),
     isProfileOpen: modals.isProfileOpen,
     onCloseProfile: () => modals.setIsProfileOpen(false),
     isWeeklyDigestOpen: modals.isWeeklyDigestOpen,
@@ -1480,7 +1477,6 @@ export function useAppModals() {
     goal: null,
     withdrawal: null
   });
-  const [isPlaceholderAddOpen, setIsPlaceholderAddOpen] = useState(false);
   const [isProfileOpen, setIsProfileOpen] = useState(false);
   const [isSwitcherOpen, setIsSwitcherOpen] = useState(false);
   const [settingsState, setSettingsState] = useState<BudgetSettingsModalState>({
@@ -1508,7 +1504,6 @@ export function useAppModals() {
     setGoalFormState({ isOpen: false, goal: null });
     setContributionState({ isOpen: false, goal: null, envelope: null });
     setWithdrawalState({ isOpen: false, goal: null, withdrawal: null });
-    setIsPlaceholderAddOpen(false);
     setIsProfileOpen(false);
     setIsSwitcherOpen(false);
     setSettingsState((prev) => ({ ...prev, isOpen: false }));
@@ -1546,8 +1541,6 @@ export function useAppModals() {
     setContributionState,
     withdrawalState,
     setWithdrawalState,
-    isPlaceholderAddOpen,
-    setIsPlaceholderAddOpen,
     isProfileOpen,
     setIsProfileOpen,
     isSwitcherOpen,
@@ -1603,7 +1596,6 @@ export interface UseAppModalsPropsParams {
   exportHandlers: ReturnType<typeof useAppExportHandlers>;
   periodLabel: string;
   defaultEntryDate: string;
-  placeholderTitle: string;
   isPrivacyMode: boolean;
   togglePrivacyMode: () => void;
   modals: ReturnType<typeof useAppModals>;
@@ -1640,7 +1632,6 @@ export function useAppModalsProps({
   exportHandlers,
   periodLabel,
   defaultEntryDate,
-  placeholderTitle,
   isPrivacyMode,
   togglePrivacyMode,
   modals,
@@ -1700,7 +1691,6 @@ export function useAppModalsProps({
       setActiveBudgetId,
       setActiveTab,
       periodLabel,
-      placeholderTitle,
       isPrivacyMode,
       togglePrivacyMode,
       queries,
@@ -2719,8 +2709,10 @@ import { resolveDashboardLayout } from '../features/analytics/dashboardWidgets';
 import { useAuthStore } from '../store/useAuthStore';
 import { fetchBudgetTrends, getPeriodAnalytics, getTagsSummary } from '../services/analytics.service';
 import { listBudgets } from '../services/budget.service';
+import { fetchCashFlowForecast } from '../services/calendar.service';
 import { listGoals } from '../services/goal.service';
 import { fetchBudgetNetWorth } from '../services/netWorth.service';
+import { fetchPayeeRules } from '../services/payeeRule.service';
 import { getPeriodByMonth } from '../services/period.service';
 import {
   getPeriodAnomalies,
@@ -2784,6 +2776,22 @@ export function useBudgetQueries({
     queryKey: ['transaction-suggestions', activeBudget?.id],
     queryFn: () => getTransactionSuggestions(activeBudget!.id),
     enabled: Boolean(canLoadApp && activeBudget?.id)
+  });
+
+  // Précharge les règles d'auto-catégorisation dès l'ouverture pour une suggestion instantanée dans AddExpenseSheet
+  useQuery({
+    queryKey: ['payee-rules', activeBudget?.id],
+    queryFn: () => fetchPayeeRules(activeBudget!.id),
+    enabled: Boolean(canLoadApp && activeBudget?.id),
+    staleTime: 60_000
+  });
+
+  // Précharge la projection trésorerie 3 mois pour éviter tout décalage visuel (CLS) sur l'onglet Aujourd'hui
+  useQuery({
+    queryKey: ['cashflow-forecast', activeBudget?.id, 3, 'all', undefined],
+    queryFn: () => fetchCashFlowForecast(activeBudget!.id, 3),
+    enabled: Boolean(canLoadApp && activeBudget?.id),
+    staleTime: 5 * 60_000
   });
 
   useEffect(() => {
@@ -8366,6 +8374,111 @@ export function computeEmergencyFundAmount(
 }
 ```
 
+## `frontend/src/utils/envelopeUsage.ts`
+
+```ts
+import type { EnvelopeItem } from '../types/budget.types';
+
+export const ENVELOPE_USAGE_STORAGE_KEY = 'eparnio:envelopeUsage:v1';
+
+interface EnvelopeUsageEntry {
+  count: number;
+  lastUsedAt: number;
+}
+
+type EnvelopeUsageStore = Record<string, Record<string, EnvelopeUsageEntry>>;
+
+function normalizeEnvelopeKey(name: string): string {
+  return name.trim().toLowerCase();
+}
+
+function readUsageStore(): EnvelopeUsageStore {
+  try {
+    const raw = window.localStorage.getItem(ENVELOPE_USAGE_STORAGE_KEY);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw) as unknown;
+    if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+      return parsed as EnvelopeUsageStore;
+    }
+  } catch {
+    // Ignorer les erreurs de stockage privé ou JSON invalide.
+  }
+  return {};
+}
+
+function writeUsageStore(store: EnvelopeUsageStore): void {
+  try {
+    window.localStorage.setItem(ENVELOPE_USAGE_STORAGE_KEY, JSON.stringify(store));
+  } catch {
+    // Ignorer les erreurs de quota / navigation privée.
+  }
+}
+
+/**
+ * Enregistre l'utilisation d'une enveloppe (clé par nom normalisé et budgetId
+ * pour rester persistant d'un mois à l'autre lors de la reconduction).
+ */
+export function recordEnvelopeUsage(
+  envelope: Pick<EnvelopeItem, 'budgetId' | 'name'>,
+  now: number = Date.now()
+): void {
+  const nameKey = normalizeEnvelopeKey(envelope.name);
+  if (!nameKey) return;
+
+  const budgetKey = envelope.budgetId || 'default';
+  const store = readUsageStore();
+  const budgetMap = store[budgetKey] ?? {};
+  const previous = budgetMap[nameKey];
+
+  budgetMap[nameKey] = {
+    count: (previous?.count ?? 0) + 1,
+    lastUsedAt: now
+  };
+  store[budgetKey] = budgetMap;
+  writeUsageStore(store);
+}
+
+/**
+ * Remonte automatiquement les `topCount` (par défaut 4) enveloppes les plus utilisées
+ * en tête de liste, tout en préservant l'ordre d'origine pour les autres.
+ */
+export function sortEnvelopesByUsage(envelopes: EnvelopeItem[], topCount = 4): EnvelopeItem[] {
+  if (envelopes.length <= 1 || topCount <= 0) return envelopes;
+
+  const budgetKey = envelopes[0]?.budgetId || 'default';
+  const budgetMap = readUsageStore()[budgetKey];
+  if (!budgetMap) return envelopes;
+
+  const usedEntries = envelopes
+    .map((env, index) => ({
+      env,
+      index,
+      usage: budgetMap[normalizeEnvelopeKey(env.name)]
+    }))
+    .filter((entry): entry is { env: EnvelopeItem; index: number; usage: EnvelopeUsageEntry } =>
+      Boolean(entry.usage && entry.usage.count > 0)
+    );
+
+  if (usedEntries.length === 0) return envelopes;
+
+  usedEntries.sort((a, b) => {
+    if (b.usage.count !== a.usage.count) {
+      return b.usage.count - a.usage.count;
+    }
+    if (b.usage.lastUsedAt !== a.usage.lastUsedAt) {
+      return b.usage.lastUsedAt - a.usage.lastUsedAt;
+    }
+    return a.index - b.index;
+  });
+
+  const topEnvelopes = usedEntries.slice(0, topCount).map((entry) => entry.env);
+  const topIds = new Set(topEnvelopes.map((env) => env.id));
+  const remaining = envelopes.filter((env) => !topIds.has(env.id));
+
+  return [...topEnvelopes, ...remaining];
+}
+```
+
 ## `frontend/src/utils/exportReport.ts`
 
 ```ts
@@ -8735,6 +8848,46 @@ export function triggerHaptic(pattern: HapticPattern = 'light'): void {
   } catch {
     // Ignore les environnements où navigator.vibrate est bloqué
   }
+}
+```
+
+## `frontend/src/utils/idlePreload.ts`
+
+```ts
+/**
+ * Précharge des chunks `lazy()` pendant les temps morts du navigateur (`requestIdleCallback`
+ * avec repli `setTimeout`) afin d'éliminer les micro-latences au changement d'onglet ou à
+ * l'ouverture des tiroirs d'outils, sans bloquer le premier rendu.
+ */
+export function scheduleIdlePreload(
+  loaders: Array<() => Promise<unknown>>,
+  timeoutMs = 1500
+): () => void {
+  if (typeof window === 'undefined' || import.meta.env.MODE === 'test') {
+    return () => {};
+  }
+
+  const run = () => {
+    for (const load of loaders) {
+      void load().catch(() => {
+        // Ignorer silencieusement en cas de mode hors-ligne ou chunk indisponible.
+      });
+    }
+  };
+
+  if (typeof window.requestIdleCallback === 'function') {
+    const idleId = window.requestIdleCallback(run, { timeout: timeoutMs });
+    return () => {
+      if (typeof window.cancelIdleCallback === 'function') {
+        window.cancelIdleCallback(idleId);
+      }
+    };
+  }
+
+  const timerId = window.setTimeout(run, timeoutMs);
+  return () => {
+    window.clearTimeout(timerId);
+  };
 }
 ```
 

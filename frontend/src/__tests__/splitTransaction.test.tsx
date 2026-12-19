@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { QuickAddExpenseSheet } from '../features/transactions/QuickAddExpenseSheet';
+import { AddExpenseSheet } from '../features/transactions/AddExpenseSheet';
 import { TransactionHistory } from '../features/transactions/TransactionHistory';
 import type { EnvelopeItem, TransactionItem } from '../types/budget.types';
 
@@ -46,7 +46,7 @@ describe('Étape 33 — Fractionnement de Ticket (Frontend)', () => {
     const onClose = vi.fn();
 
     render(
-      <QuickAddExpenseSheet
+      <AddExpenseSheet
         isOpen={true}
         onClose={onClose}
         envelopes={ENVELOPES}

@@ -15,7 +15,6 @@ export interface BuildWorkspaceModalsPropsParams {
   setActiveBudgetId: (id: string | null) => void;
   setActiveTab: (tab: TabId) => void;
   periodLabel: string;
-  placeholderTitle: string;
   isPrivacyMode: boolean;
   togglePrivacyMode: () => void;
   queries: ReturnType<typeof useBudgetQueries>;
@@ -34,7 +33,6 @@ export function buildWorkspaceModalsProps({
   setActiveBudgetId,
   setActiveTab,
   periodLabel,
-  placeholderTitle,
   isPrivacyMode,
   togglePrivacyMode,
   queries,
@@ -95,9 +93,6 @@ export function buildWorkspaceModalsProps({
     budgetViewMode: user?.preferences?.budgetViewMode ?? 'essential',
     isPrivacyMode,
     onTogglePrivacyMode: togglePrivacyMode,
-    isPlaceholderAddOpen: modals.isPlaceholderAddOpen,
-    placeholderTitle,
-    onClosePlaceholderAdd: () => modals.setIsPlaceholderAddOpen(false),
     isProfileOpen: modals.isProfileOpen,
     onCloseProfile: () => modals.setIsProfileOpen(false),
     isWeeklyDigestOpen: modals.isWeeklyDigestOpen,

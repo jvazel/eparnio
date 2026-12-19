@@ -569,22 +569,24 @@ export function MobileShell({
         onBudgetSwitcherClick={onBudgetSwitcherClick}
       />
 
-      <PeriodSelector
-        label={periodLabel}
-        selectedYear={periodYear}
-        selectedMonth={periodMonth}
-        isClosed={isPeriodClosed}
-        isLoading={isPeriodLoading}
-        onPrevious={onPreviousPeriod}
-        onNext={onNextPeriod}
-        onSelectPeriod={onSelectPeriod}
-      />
+      <div className="relative flex items-center justify-center">
+        <PeriodSelector
+          label={periodLabel}
+          selectedYear={periodYear}
+          selectedMonth={periodMonth}
+          isClosed={isPeriodClosed}
+          isLoading={isPeriodLoading}
+          onPrevious={onPreviousPeriod}
+          onNext={onNextPeriod}
+          onSelectPeriod={onSelectPeriod}
+        />
 
-      {activeTab !== 'budget' ? (
-        <div className="px-4 pb-1 pt-0.5">
-          <PillarInfoPopover title={sectionTitle} description={sectionDescription} />
-        </div>
-      ) : null}
+        {activeTab !== 'budget' ? (
+          <div className="absolute right-2">
+            <PillarInfoPopover title={sectionTitle} description={sectionDescription} compact />
+          </div>
+        ) : null}
+      </div>
 
       <main key={activeTab} className="animate-eparnio-fade-in px-4 py-2">
         {children}
@@ -4749,12 +4751,14 @@ import { useId, useRef, useState } from 'react';
 export interface PillarInfoPopoverProps {
   title: string;
   description: string;
+  compact?: boolean;
 }
 
 /**
  * Titre de vue centré avec icône `ⓘ` ouvrant une bulle d'aide pédagogique via l'API Popover native.
+ * En mode `compact`, affiche uniquement le bouton `ⓘ` (44×44 px) pour économiser de la hauteur sur mobile.
  */
-export function PillarInfoPopover({ title, description }: PillarInfoPopoverProps) {
+export function PillarInfoPopover({ title, description, compact = false }: PillarInfoPopoverProps) {
   const popoverId = useId();
   const popoverRef = useRef<HTMLDivElement>(null);
   const [fallbackOpen, setFallbackOpen] = useState(false);
@@ -4788,7 +4792,11 @@ export function PillarInfoPopover({ title, description }: PillarInfoPopoverProps
             <Info className="h-3 w-3" strokeWidth={2.5} />
           </span>
         </button>
-        <h1 className="-ml-2 text-sm font-semibold text-slate-800 dark:text-slate-100">{title}</h1>
+        {!compact ? (
+          <h1 className="-ml-2 text-sm font-semibold text-slate-800 dark:text-slate-100">
+            {title}
+          </h1>
+        ) : null}
       </div>
 
       <div

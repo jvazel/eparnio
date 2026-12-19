@@ -89,10 +89,10 @@ const SPLASH_TIPS_FR: SplashTip[] = [
     body: 'Attribuez chaque euro de vos revenus (charges, enveloppes ou épargne) jusqu’à 0 € restant : chaque euro a une mission.'
   },
   {
-    id: 'essential-detailed',
+    id: 'unified-dashboard',
     category: 'method',
-    title: 'Mode Essentiel / Détaillé',
-    body: 'Dans l’onglet Budget, passez du Mode Essentiel (3 cartes clés) au Mode Détaillé pour personnaliser vos indicateurs de santé et tendances.'
+    title: 'Tableau de bord Budget unifié',
+    body: 'Dans l’onglet Budget, touchez vos 3 cartes clés pour explorer en détail (50/30/20, Burn Rate, Tendances) ou dépliez les analyses.'
   },
   {
     id: 'month-closing',
@@ -116,7 +116,7 @@ const SPLASH_TIPS_FR: SplashTip[] = [
     id: 'bank-check',
     category: 'method',
     title: 'Pointage bancaire (✓)',
-    body: 'Pointez vos revenus et charges fixes déjà passés en banque pour connaître votre solde estimé réel en compte.'
+    body: 'Pointez vos opérations déjà passées en banque ou utilisez le rapprochement bancaire guidé pour vérifier votre solde réel en compte.'
   },
   {
     id: 'command-palette',
@@ -128,7 +128,7 @@ const SPLASH_TIPS_FR: SplashTip[] = [
     id: 'voice-ocr',
     category: 'productivity',
     title: 'Dictée vocale & Scan OCR',
-    body: 'Ajoutez une dépense à la voix ou en scannant un ticket : tout est traité localement sur votre appareil.'
+    body: 'Maintenez le bouton central « + » pour dicter une dépense, scanner un ticket (100 % local) ou transférer vers votre épargne.'
   },
   {
     id: 'split-receipt',
@@ -146,7 +146,7 @@ const SPLASH_TIPS_FR: SplashTip[] = [
     id: 'payee-rules',
     category: 'productivity',
     title: 'Règles d’auto-catégorisation',
-    body: 'Créez des règles par commerçant pour qu’Eparnio pré-sélectionne automatiquement la bonne enveloppe lors de vos saisies.'
+    body: 'Créez des règles par commerçant ou par montant pour qu’Eparnio pré-sélectionne automatiquement la bonne enveloppe lors de vos saisies.'
   },
   {
     id: 'cover-envelope',
@@ -176,7 +176,7 @@ const SPLASH_TIPS_FR: SplashTip[] = [
     id: 'net-worth',
     category: 'automation',
     title: 'Patrimoine Net',
-    body: 'Suivez vos actifs et passifs dans l’onglet Budget et liez-les à vos objectifs d’épargne sans jamais les compter en double.'
+    body: 'Suivez vos actifs et passifs dans l’onglet Épargne et liez-les à vos objectifs d’épargne sans jamais les compter en double.'
   },
   {
     id: 'shared-budget',
@@ -261,6 +261,66 @@ const SPLASH_TIPS_FR: SplashTip[] = [
     category: 'security',
     title: 'Biométrie & Clé de récupération',
     body: 'Activez la connexion biométrique (Face ID / empreinte) dans votre profil et gardez votre clé de récupération en lieu sûr.'
+  },
+  {
+    id: 'serenity-index',
+    category: 'method',
+    title: 'Indice de Sérénité',
+    body: 'Consultez votre pastille de Sérénité en haut de l’onglet Budget pour évaluer d’un coup d’œil l’équilibre global de votre mois.'
+  },
+  {
+    id: 'projection-impact',
+    category: 'method',
+    title: 'Projection de vos objectifs',
+    body: 'Dans l’onglet Épargne, simulez l’impact d’un versement mensuel supplémentaire pour voir combien de mois vous gagnez sur votre objectif.'
+  },
+  {
+    id: 'quick-favorites',
+    category: 'productivity',
+    title: 'Favoris 1-Tap',
+    body: 'Enregistrez vos dépenses habituelles (café, boulangerie, transport) en favoris pour les saisir en 1 seconde chrono.'
+  },
+  {
+    id: 'bulk-check',
+    category: 'productivity',
+    title: 'Pointage groupé',
+    body: 'Plusieurs charges fixes viennent de passer en banque ? Utilisez le pointage groupé pour les valider toutes d’un seul geste.'
+  },
+  {
+    id: 'income-reservoir',
+    category: 'comfort',
+    title: 'Réservoir Revenus en 1 tap',
+    body: 'Accédez à tous vos revenus du mois directement depuis la carte « Revenus du mois » en tête de l’onglet Budget.'
+  },
+  {
+    id: 'nav-alert-badges',
+    category: 'comfort',
+    title: 'Pastilles d’alerte discrètes',
+    body: 'Une pastille ambre ou rouge sur la barre du bas vous alerte dès qu’une enveloppe atteint 85 % ou qu’une charge fixe arrive sous 48 h.'
+  },
+  {
+    id: 'default-tab',
+    category: 'comfort',
+    title: 'Onglet d’ouverture sur mesure',
+    body: 'Vous préférez arriver directement sur vos Enveloppes ? Choisissez votre onglet par défaut dans les paramètres de votre profil.'
+  },
+  {
+    id: 'dark-mode-language',
+    category: 'comfort',
+    title: 'Thème sombre & FR / EN',
+    body: 'Basculez entre thème clair, sombre ou automatique, et changez la langue de l’application (Français / English) à tout moment.'
+  },
+  {
+    id: 'shared-activity-feed',
+    category: 'sharing',
+    title: 'Fil d’activité partagé',
+    body: 'Sur un budget commun, touchez la cloche 🔔 en haut à droite pour suivre en temps réel qui a ajouté ou modifié une opération.'
+  },
+  {
+    id: 'pwa-install-widgets',
+    category: 'sharing',
+    title: 'Écran d’accueil & Raccourcis',
+    body: 'Ajoutez Eparnio à votre écran d’accueil (PWA ou Android) et profitez des raccourcis Apple Pay / widgets pour saisir sans friction.'
   }
 ];
 
@@ -272,10 +332,10 @@ const SPLASH_TIPS_EN: SplashTip[] = [
     body: 'Assign every euro of your income (bills, envelopes or savings) down to €0 remaining: every euro has a job.'
   },
   {
-    id: 'essential-detailed',
+    id: 'unified-dashboard',
     category: 'method',
-    title: 'Essential / Detailed Mode',
-    body: 'In the Budget tab, switch between Essential Mode (3 key cards) and Detailed Mode to customize your health and trend widgets.'
+    title: 'Unified Budget Dashboard',
+    body: 'In the Budget tab, tap any of your 3 key cards to drill down (50/30/20, Burn Rate, Trends) or expand the analytics section.'
   },
   {
     id: 'month-closing',
@@ -299,7 +359,7 @@ const SPLASH_TIPS_EN: SplashTip[] = [
     id: 'bank-check',
     category: 'method',
     title: 'Bank Checkmark (✓)',
-    body: 'Check off incomes and fixed bills that have cleared your bank to track your real estimated account balance.'
+    body: 'Check off cleared transactions or use guided bank reconciliation to verify your real estimated account balance.'
   },
   {
     id: 'command-palette',
@@ -311,7 +371,7 @@ const SPLASH_TIPS_EN: SplashTip[] = [
     id: 'voice-ocr',
     category: 'productivity',
     title: 'Voice Input & Local OCR',
-    body: 'Add an expense by voice or by scanning a receipt: everything is processed locally on your device.'
+    body: 'Long-press the central “+” button to dictate an expense, scan a receipt (100% local), or transfer to savings.'
   },
   {
     id: 'split-receipt',
@@ -329,7 +389,7 @@ const SPLASH_TIPS_EN: SplashTip[] = [
     id: 'payee-rules',
     category: 'productivity',
     title: 'Auto-Categorization Rules',
-    body: 'Create payee rules so Eparnio automatically pre-selects the right envelope whenever you log a recurring merchant.'
+    body: 'Create payee or amount rules so Eparnio automatically pre-selects the right envelope whenever you log a transaction.'
   },
   {
     id: 'cover-envelope',
@@ -359,7 +419,7 @@ const SPLASH_TIPS_EN: SplashTip[] = [
     id: 'net-worth',
     category: 'automation',
     title: 'Net Worth Tracking',
-    body: 'Track your assets and liabilities in the Budget tab and link them to savings goals without ever double-counting.'
+    body: 'Track your assets and liabilities in the Savings tab and link them to savings goals without ever double-counting.'
   },
   {
     id: 'shared-budget',
@@ -444,6 +504,66 @@ const SPLASH_TIPS_EN: SplashTip[] = [
     category: 'security',
     title: 'Biometrics & Recovery Key',
     body: 'Enable biometric sign-in (Face ID / fingerprint) in your profile and keep your recovery key somewhere safe.'
+  },
+  {
+    id: 'serenity-index',
+    category: 'method',
+    title: 'Serenity Index',
+    body: 'Check your Serenity pill at the top of the Budget tab to gauge your overall monthly financial balance at a glance.'
+  },
+  {
+    id: 'projection-impact',
+    category: 'method',
+    title: 'Savings Goal Projection',
+    body: 'In the Savings tab, simulate adding a little extra each month to see how many months sooner you’ll reach your goal.'
+  },
+  {
+    id: 'quick-favorites',
+    category: 'productivity',
+    title: '1-Tap Favorites',
+    body: 'Save your most frequent purchases (coffee, bakery, transit) as favorites to log them in a single tap.'
+  },
+  {
+    id: 'bulk-check',
+    category: 'productivity',
+    title: 'Bulk Check-Off',
+    body: 'Several fixed bills just cleared your bank? Use bulk check-off to mark them all as paid in one go.'
+  },
+  {
+    id: 'income-reservoir',
+    category: 'comfort',
+    title: '1-Tap Income Reservoir',
+    body: 'Open all your monthly incomes directly from the “Monthly Income” card at the top of the Budget tab.'
+  },
+  {
+    id: 'nav-alert-badges',
+    category: 'comfort',
+    title: 'Smart Alert Badges',
+    body: 'A subtle amber or red dot on the bottom bar warns you when an envelope passes 85% or a fixed bill is due within 48h.'
+  },
+  {
+    id: 'default-tab',
+    category: 'comfort',
+    title: 'Custom Startup Tab',
+    body: 'Prefer landing straight on your Envelopes? Pick your default opening tab anytime in your profile settings.'
+  },
+  {
+    id: 'dark-mode-language',
+    category: 'comfort',
+    title: 'Dark Mode & FR / EN',
+    body: 'Switch between light, dark, or system theme and toggle the app language (French / English) whenever you like.'
+  },
+  {
+    id: 'shared-activity-feed',
+    category: 'sharing',
+    title: 'Live Shared Activity Feed',
+    body: 'In a shared budget, tap the bell 🔔 at the top right to see in real time who added or updated a transaction.'
+  },
+  {
+    id: 'pwa-install-widgets',
+    category: 'sharing',
+    title: 'Home Screen & Shortcuts',
+    body: 'Install Eparnio on your home screen (PWA or Android) and use Apple Pay shortcuts or widgets for frictionless entry.'
   }
 ];
 

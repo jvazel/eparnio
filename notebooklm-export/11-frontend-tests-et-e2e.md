@@ -1,6 +1,6 @@
 # Eparnio — Tests Frontend & E2E Playwright
 
-> Export généré automatiquement pour NotebookLM — **112 fichiers**.
+> Export généré automatiquement pour NotebookLM — **113 fichiers**.
 
 ## Table des matières
 
@@ -43,6 +43,7 @@
 - `frontend/src/__tests__/envelopeRecalibration.test.tsx`
 - `frontend/src/__tests__/envelopeSavingsTransfer.test.tsx`
 - `frontend/src/__tests__/envelopeTrendCard.test.tsx`
+- `frontend/src/__tests__/envelopeUsage.test.ts`
 - `frontend/src/__tests__/envelopes-transactions.test.tsx`
 - `frontend/src/__tests__/envelopesViewMode.test.tsx`
 - `frontend/src/__tests__/expenseSheetsUx.test.tsx`
@@ -2902,7 +2903,7 @@ describe('androidWidgetBridge & Deep-Link natif Android', () => {
 import { fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { AnomalousExpensesCard } from '../features/analytics/AnomalousExpensesCard';
-import { QuickAddExpenseSheet } from '../features/transactions/QuickAddExpenseSheet';
+import { AddExpenseSheet } from '../features/transactions/AddExpenseSheet';
 import type { EnvelopeItem } from '../types/budget.types';
 
 const ENVELOPES = [
@@ -2930,7 +2931,7 @@ afterEach(() => {
 describe('Étape 34 — Détection des Dépenses Atypiques (Frontend)', () => {
   it('affiche le bandeau préventif en temps réel dans QuickAddExpenseSheet (mode clair)', () => {
     render(
-      <QuickAddExpenseSheet
+      <AddExpenseSheet
         isOpen={true}
         onClose={vi.fn()}
         envelopes={ENVELOPES}
@@ -3631,7 +3632,7 @@ describe('AuthSplashFallback (Étape 166)', () => {
     ).toBeInTheDocument();
   });
 
-  it('passe à l’astuce suivante au tap, tourne automatiquement toutes les 5,5 s et mémorise dans localStorage', () => {
+  it('passe à l’astuce suivante au tap, tourne automatiquement toutes les 9 s et mémorise dans localStorage', () => {
     render(<AuthSplashFallback />);
 
     act(() => {
@@ -3639,18 +3640,18 @@ describe('AuthSplashFallback (Étape 166)', () => {
     });
 
     const card = screen.getByTestId('splash-tip-card');
-    expect(screen.getByText('1/30')).toBeInTheDocument();
+    expect(screen.getByText('1/40')).toBeInTheDocument();
 
     fireEvent.click(card);
-    expect(screen.getByText('2/30')).toBeInTheDocument();
-    expect(screen.getByText('Mode Essentiel / Détaillé')).toBeInTheDocument();
+    expect(screen.getByText('2/40')).toBeInTheDocument();
+    expect(screen.getByText('Tableau de bord Budget unifié')).toBeInTheDocument();
     expect(window.localStorage.getItem(LAST_SPLASH_TIP_STORAGE_KEY)).toBe('1');
 
     act(() => {
-      vi.advanceTimersByTime(5500);
+      vi.advanceTimersByTime(9000);
     });
 
-    expect(screen.getByText('3/30')).toBeInTheDocument();
+    expect(screen.getByText('3/40')).toBeInTheDocument();
     expect(screen.getByText('Clôture de fin de mois')).toBeInTheDocument();
   });
 
@@ -3663,15 +3664,15 @@ describe('AuthSplashFallback (Étape 166)', () => {
       vi.advanceTimersByTime(1500);
     });
 
-    expect(screen.getByText('6/30')).toBeInTheDocument();
+    expect(screen.getByText('6/40')).toBeInTheDocument();
     expect(screen.getByText('Pointage bancaire (✓)')).toBeInTheDocument();
   });
 
-  it('supporte la parité FR / EN avec 30 astuces dans chaque langue', () => {
+  it('supporte la parité FR / EN avec 40 astuces dans chaque langue', () => {
     const frTips = getSplashTips('fr');
     const enTips = getSplashTips('en');
-    expect(frTips).toHaveLength(30);
-    expect(enTips).toHaveLength(30);
+    expect(frTips).toHaveLength(40);
+    expect(enTips).toHaveLength(40);
     expect(frTips.map((t) => t.id)).toEqual(enTips.map((t) => t.id));
 
     changeLanguage('en');
@@ -4029,7 +4030,6 @@ describe('Étape 169 — Simplification sous-navigation Budget & Patrimoine dans
         visibleSubViews={['aujourdhui', 'synthese', 'calendrier']}
         activeSubView="aujourdhui"
         onChangeSubView={onChangeSubView}
-        isCustomLayout={true}
         hasRecommendedRitual={false}
         onOpenTools={onOpenTools}
       />
@@ -4043,7 +4043,6 @@ describe('Étape 169 — Simplification sous-navigation Budget & Patrimoine dans
         visibleSubViews={['aujourdhui', 'synthese', 'calendrier']}
         activeSubView="aujourdhui"
         onChangeSubView={onChangeSubView}
-        isCustomLayout={false}
         hasRecommendedRitual={true}
         onOpenTools={onOpenTools}
       />
@@ -6097,6 +6096,104 @@ describe('EnvelopeTrendCard (Étape 175)', () => {
 });
 ```
 
+## `frontend/src/__tests__/envelopeUsage.test.ts`
+
+```ts
+import { beforeEach, describe, expect, it } from 'vitest';
+import type { EnvelopeItem } from '../types/budget.types';
+import {
+  ENVELOPE_USAGE_STORAGE_KEY,
+  recordEnvelopeUsage,
+  sortEnvelopesByUsage
+} from '../utils/envelopeUsage';
+
+function makeEnvelope(id: string, name: string, budgetId = 'budget-1'): EnvelopeItem {
+  return {
+    id,
+    budgetId,
+    budgetPeriodId: 'period-1',
+    pillar: 'variable_envelope',
+    name,
+    icon: '🛒',
+    color: '#7C3AED',
+    allocatedAmount: 200,
+    spentOrPaidAmount: 0,
+    isRecurring: false,
+    isPaid: false,
+    date: '2026-04-01',
+    order: 0
+  };
+}
+
+describe('envelopeUsage — Tri des chips par fréquence d’usage', () => {
+  beforeEach(() => {
+    window.localStorage.removeItem(ENVELOPE_USAGE_STORAGE_KEY);
+  });
+
+  it('préserve l’ordre initial lorsqu’aucun usage n’est enregistré', () => {
+    const envelopes = [
+      makeEnvelope('e1', 'Courses'),
+      makeEnvelope('e2', 'Sorties'),
+      makeEnvelope('e3', 'Transport'),
+      makeEnvelope('e4', 'Santé'),
+      makeEnvelope('e5', 'Loisirs')
+    ];
+
+    expect(sortEnvelopesByUsage(envelopes).map((e) => e.id)).toEqual([
+      'e1',
+      'e2',
+      'e3',
+      'e4',
+      'e5'
+    ]);
+  });
+
+  it('remonte les 4 enveloppes les plus utilisées en tête (avec départage par récence) et conserve l’ordre du reste', () => {
+    const envelopes = [
+      makeEnvelope('e1', 'Courses'),
+      makeEnvelope('e2', 'Sorties'),
+      makeEnvelope('e3', 'Transport'),
+      makeEnvelope('e4', 'Santé'),
+      makeEnvelope('e5', 'Loisirs'),
+      makeEnvelope('e6', 'Restaurants')
+    ];
+
+    recordEnvelopeUsage(envelopes[5], 1000); // Restaurants: 1
+    recordEnvelopeUsage(envelopes[5], 2000); // Restaurants: 2
+    recordEnvelopeUsage(envelopes[5], 3000); // Restaurants: 3
+    recordEnvelopeUsage(envelopes[2], 1500); // Transport: 1
+    recordEnvelopeUsage(envelopes[2], 2500); // Transport: 2
+    recordEnvelopeUsage(envelopes[4], 4000); // Loisirs: 1 (plus récent que Santé)
+    recordEnvelopeUsage(envelopes[3], 1200); // Santé: 1
+    recordEnvelopeUsage(envelopes[1], 1100); // Sorties: 1 (5e utilisée -> reste après le top 4)
+
+    expect(sortEnvelopesByUsage(envelopes).map((e) => e.name)).toEqual([
+      'Restaurants',
+      'Transport',
+      'Loisirs',
+      'Santé',
+      'Courses',
+      'Sorties'
+    ]);
+  });
+
+  it('isole les statistiques par budgetId et persiste d’un mois à l’autre via le nom', () => {
+    recordEnvelopeUsage(makeEnvelope('old-id', 'Restaurants', 'budget-A'), 1000);
+    recordEnvelopeUsage(makeEnvelope('other-id', 'Sorties', 'budget-B'), 2000);
+
+    const nextMonthBudgetA = [
+      makeEnvelope('new-1', 'Courses', 'budget-A'),
+      makeEnvelope('new-2', 'Restaurants', 'budget-A')
+    ];
+
+    expect(sortEnvelopesByUsage(nextMonthBudgetA).map((e) => e.name)).toEqual([
+      'Restaurants',
+      'Courses'
+    ]);
+  });
+});
+```
+
 ## `frontend/src/__tests__/envelopes-transactions.test.tsx`
 
 ```tsx
@@ -7101,7 +7198,6 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { AddExpenseSheet } from '../features/transactions/AddExpenseSheet';
-import { QuickAddExpenseSheet } from '../features/transactions/QuickAddExpenseSheet';
 import type { EnvelopeItem } from '../types/budget.types';
 
 const sampleEnvelopes: EnvelopeItem[] = [
@@ -7182,7 +7278,7 @@ describe('Étape 108 — Refonte UI/UX QuickAddExpenseSheet & AddExpenseSheet', 
     const onSubmit = vi.fn().mockResolvedValue(undefined);
 
     render(
-      <QuickAddExpenseSheet
+      <AddExpenseSheet
         isOpen
         onClose={vi.fn()}
         envelopes={sampleEnvelopes}
@@ -7196,7 +7292,11 @@ describe('Étape 108 — Refonte UI/UX QuickAddExpenseSheet & AddExpenseSheet', 
     await user.click(moreBtn);
     expect(moreBtn).toHaveAttribute('aria-expanded', 'true');
 
-    // Saisie d'un montant via le pavé (25)
+    // Saisie d'un montant via le pavé (25) — rouvre le pavé si replié par Options avancées
+    const keypadToggle = screen.getByRole('button', { name: /Clavier/i });
+    if (keypadToggle.getAttribute('aria-expanded') === 'false') {
+      await user.click(keypadToggle);
+    }
     await user.click(screen.getByRole('button', { name: 'Chiffre 2' }));
     await user.click(screen.getByRole('button', { name: 'Chiffre 5' }));
 
@@ -11927,7 +12027,7 @@ import {
   evaluateArithmeticExpression,
   NumericKeypad
 } from '../components/ui/NumericKeypad';
-import { QuickAddExpenseSheet } from '../features/transactions/QuickAddExpenseSheet';
+import { AddExpenseSheet } from '../features/transactions/AddExpenseSheet';
 import type { EnvelopeItem } from '../types/budget.types';
 
 const ENVELOPES = [
@@ -12073,7 +12173,7 @@ describe('Étape 31 — Calculatrice intégrée, FAB 2 actions & QuickAddExpense
     const onClose = vi.fn();
 
     render(
-      <QuickAddExpenseSheet
+      <AddExpenseSheet
         isOpen={true}
         onClose={onClose}
         envelopes={ENVELOPES}
@@ -12293,7 +12393,7 @@ describe('Deep-Link Quick-Add & Apple Pay Guide (Étape 55)', () => {
 ```tsx
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import { QuickAddExpenseSheet } from '../features/transactions/QuickAddExpenseSheet';
+import { AddExpenseSheet } from '../features/transactions/AddExpenseSheet';
 import type { EnvelopeItem } from '../types/budget.types';
 
 const ENVELOPES: EnvelopeItem[] = [
@@ -12332,7 +12432,7 @@ const ENVELOPES: EnvelopeItem[] = [
 describe('AddExpenseSheet unifié — Vue minimaliste & Options avancées (Étape 123)', () => {
   it('affiche uniquement Montant, chips enveloppes, Libellé, Valider et Options avancées repliées par défaut', () => {
     render(
-      <QuickAddExpenseSheet
+      <AddExpenseSheet
         isOpen
         onClose={vi.fn()}
         envelopes={ENVELOPES}
@@ -12360,7 +12460,7 @@ describe('AddExpenseSheet unifié — Vue minimaliste & Options avancées (Étap
     const onClose = vi.fn();
 
     render(
-      <QuickAddExpenseSheet
+      <AddExpenseSheet
         isOpen
         onClose={onClose}
         envelopes={ENVELOPES}
@@ -12402,7 +12502,7 @@ describe('AddExpenseSheet unifié — Vue minimaliste & Options avancées (Étap
 import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { QuickAddExpenseSheet } from '../features/transactions/QuickAddExpenseSheet';
+import { AddExpenseSheet } from '../features/transactions/AddExpenseSheet';
 import type { EnvelopeItem } from '../types/budget.types';
 
 const ENVELOPES: EnvelopeItem[] = [
@@ -12461,7 +12561,7 @@ describe('Étape 50 — QuickAddExpenseSheet (Saisie Vocale & Langage Naturel)',
 
   it('masque le bouton micro lorsque SpeechRecognition n’est pas supporté', () => {
     render(
-      <QuickAddExpenseSheet
+      <AddExpenseSheet
         isOpen={true}
         onClose={vi.fn()}
         envelopes={ENVELOPES}
@@ -12503,7 +12603,7 @@ describe('Étape 50 — QuickAddExpenseSheet (Saisie Vocale & Langage Naturel)',
     (window as unknown as { SpeechRecognition: unknown }).SpeechRecognition = MockSpeechRecognition;
 
     render(
-      <QuickAddExpenseSheet
+      <AddExpenseSheet
         isOpen={true}
         onClose={vi.fn()}
         envelopes={ENVELOPES}
@@ -12550,7 +12650,7 @@ describe('Étape 50 — QuickAddExpenseSheet (Saisie Vocale & Langage Naturel)',
 ```tsx
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { QuickAddExpenseSheet } from '../features/transactions/QuickAddExpenseSheet';
+import { AddExpenseSheet } from '../features/transactions/AddExpenseSheet';
 import type { EnvelopeItem, QuickTemplateItem } from '../types/budget.types';
 
 const ENVELOPES = [
@@ -12604,7 +12704,7 @@ describe('Étape 32 — Auto-complétion & Favoris 1-Tap (Frontend)', () => {
     const onDelete = vi.fn().mockResolvedValue(undefined);
 
     render(
-      <QuickAddExpenseSheet
+      <AddExpenseSheet
         isOpen={true}
         onClose={vi.fn()}
         envelopes={ENVELOPES}
@@ -12631,7 +12731,7 @@ describe('Étape 32 — Auto-complétion & Favoris 1-Tap (Frontend)', () => {
     const onSave = vi.fn().mockResolvedValue(undefined);
 
     render(
-      <QuickAddExpenseSheet
+      <AddExpenseSheet
         isOpen={true}
         onClose={vi.fn()}
         envelopes={ENVELOPES}
@@ -12775,7 +12875,7 @@ describe('useBudgetRealtimeSync & RealtimeToast (Étape 53)', () => {
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ReceiptScanButton } from '../features/transactions/ReceiptScanButton';
-import { QuickAddExpenseSheet } from '../features/transactions/QuickAddExpenseSheet';
+import { AddExpenseSheet } from '../features/transactions/AddExpenseSheet';
 import * as receiptOcr from '../utils/receiptOcr';
 
 vi.mock('../utils/receiptOcr', () => ({
@@ -12801,7 +12901,7 @@ describe('ReceiptScanButton & QuickAddExpenseSheet — Scan de ticket OCR (Étap
 
     const onSubmit = vi.fn().mockResolvedValue(undefined);
     render(
-      <QuickAddExpenseSheet
+      <AddExpenseSheet
         isOpen
         onClose={vi.fn()}
         envelopes={[
@@ -15432,7 +15532,7 @@ describe('Étape 23 — Améliorations Budget Commun (Équilibrage & Activité)'
 ```tsx
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { QuickAddExpenseSheet } from '../features/transactions/QuickAddExpenseSheet';
+import { AddExpenseSheet } from '../features/transactions/AddExpenseSheet';
 import { TransactionHistory } from '../features/transactions/TransactionHistory';
 import type { EnvelopeItem, TransactionItem } from '../types/budget.types';
 
@@ -15478,7 +15578,7 @@ describe('Étape 33 — Fractionnement de Ticket (Frontend)', () => {
     const onClose = vi.fn();
 
     render(
-      <QuickAddExpenseSheet
+      <AddExpenseSheet
         isOpen={true}
         onClose={onClose}
         envelopes={ENVELOPES}

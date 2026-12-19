@@ -1,5 +1,7 @@
+import { useMemo } from 'react';
 import { useTranslation } from '../../../i18n';
 import type { EnvelopeItem } from '../../../types/budget.types';
+import { sortEnvelopesByUsage } from '../../../utils/envelopeUsage';
 import { triggerHaptic } from '../../../utils/haptics';
 
 export interface EnvelopeChipsSelectorProps {
@@ -17,6 +19,7 @@ export function EnvelopeChipsSelector({
   onSelect
 }: EnvelopeChipsSelectorProps) {
   const { t } = useTranslation('transactionsDomain');
+  const orderedEnvelopes = useMemo(() => sortEnvelopesByUsage(envelopes), [envelopes]);
 
   return (
     <div
@@ -24,7 +27,7 @@ export function EnvelopeChipsSelector({
       aria-label={t('envelopeSelectLabel')}
       className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1"
     >
-      {envelopes.map((env) => {
+      {orderedEnvelopes.map((env) => {
         const isSelected = env.id === activeEnvelopeId;
         return (
           <button

@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import { QuickAddExpenseSheet } from '../features/transactions/QuickAddExpenseSheet';
+import { AddExpenseSheet } from '../features/transactions/AddExpenseSheet';
 import type { EnvelopeItem } from '../types/budget.types';
 
 const ENVELOPES: EnvelopeItem[] = [
@@ -39,7 +39,7 @@ const ENVELOPES: EnvelopeItem[] = [
 describe('AddExpenseSheet unifié — Vue minimaliste & Options avancées (Étape 123)', () => {
   it('affiche uniquement Montant, chips enveloppes, Libellé, Valider et Options avancées repliées par défaut', () => {
     render(
-      <QuickAddExpenseSheet
+      <AddExpenseSheet
         isOpen
         onClose={vi.fn()}
         envelopes={ENVELOPES}
@@ -67,7 +67,7 @@ describe('AddExpenseSheet unifié — Vue minimaliste & Options avancées (Étap
     const onClose = vi.fn();
 
     render(
-      <QuickAddExpenseSheet
+      <AddExpenseSheet
         isOpen
         onClose={onClose}
         envelopes={ENVELOPES}

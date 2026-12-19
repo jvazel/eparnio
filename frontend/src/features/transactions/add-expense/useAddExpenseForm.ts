@@ -1,5 +1,5 @@
-import { useQuery } from '@tanstack/react-query';
-import { type ChangeEvent, type FormEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { QueryClient, QueryClientContext, useQuery } from '@tanstack/react-query';
+import { type ChangeEvent, type FormEvent, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import {
   formatAmountToKeypadString,
   parseAmountString
@@ -19,6 +19,7 @@ import type {
   TransactionItem
 } from '../../../types/budget.types';
 import { applyPayeeRules } from '../../../utils/applyPayeeRules';
+import { recordEnvelopeUsage } from '../../../utils/envelopeUsage';
 import { formatCurrency, toDateInputValue } from '../../../utils/format';
 import { triggerHaptic } from '../../../utils/haptics';
 import { parseNaturalExpense } from '../../../utils/parseNaturalExpense';
@@ -55,6 +56,8 @@ export interface UseAddExpenseFormParams {
   onSubmit: (payload: AddExpensePayload) => Promise<void> | void;
   onDelete?: (transactionId: string) => Promise<void> | void;
 }
+
+const FALLBACK_QUERY_CLIENT = new QueryClient();
 
 export function useAddExpenseForm({
   isOpen,
@@ -99,13 +102,17 @@ export function useAddExpenseForm({
 
   const activeBudgetId = envelope?.budgetId ?? envelopes[0]?.budgetId ?? null;
   const lastAutoRuleKeyRef = useRef<string | null>(null);
+  const queryClient = useContext(QueryClientContext);
 
-  const payeeRulesQuery = useQuery({
-    queryKey: ['payee-rules', activeBudgetId],
-    queryFn: () => fetchPayeeRules(activeBudgetId!),
-    enabled: isOpen && Boolean(activeBudgetId) && !isEditing,
-    staleTime: 60_000
-  });
+  const payeeRulesQuery = useQuery(
+    {
+      queryKey: ['payee-rules', activeBudgetId],
+      queryFn: () => fetchPayeeRules(activeBudgetId!),
+      enabled: Boolean(queryClient) && isOpen && Boolean(activeBudgetId) && !isEditing,
+      staleTime: 60_000
+    },
+    queryClient ?? FALLBACK_QUERY_CLIENT
+  );
 
   useEffect(() => {
     if (!isOpen || isEditing || envelope) return;
@@ -398,6 +405,7 @@ export function useAddExpenseForm({
             ? { reimbursementStatus: 'none' as const }
             : {})
       });
+      recordEnvelopeUsage(activeEnvelope);
       triggerHaptic('success');
       onClose();
     } catch (error) {

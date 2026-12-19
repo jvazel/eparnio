@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ReceiptScanButton } from '../features/transactions/ReceiptScanButton';
-import { QuickAddExpenseSheet } from '../features/transactions/QuickAddExpenseSheet';
+import { AddExpenseSheet } from '../features/transactions/AddExpenseSheet';
 import * as receiptOcr from '../utils/receiptOcr';
 
 vi.mock('../utils/receiptOcr', () => ({
@@ -27,7 +27,7 @@ describe('ReceiptScanButton & QuickAddExpenseSheet — Scan de ticket OCR (Étap
 
     const onSubmit = vi.fn().mockResolvedValue(undefined);
     render(
-      <QuickAddExpenseSheet
+      <AddExpenseSheet
         isOpen
         onClose={vi.fn()}
         envelopes={[

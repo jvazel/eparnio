@@ -5189,6 +5189,21 @@ Toutes les commandes s'exécutent depuis la racine `Eparnio/` :
   * Confirmation en 2 étapes + cibles `44 px` + retrait des verbes HTTP bruts dans `OfflineQueueSheet` ; saisie numérique sans `0` parasite dans `OnboardingStep4Form` ; restauration du thème non sauvegardé et synchro langue dans `ProfileSheet` ; retour confirmé (`✓ Ajusté à…`) et réinitialisation d'état dans `MonthClosingWizard` ; mode sombre complet sur `AuthScreen`, `InvitePartnerSheet` et `ContributionCalculatorSheet` (avec `type="text" inputMode="decimal"`) ; prise en compte de `rolloverAmount` dans `EnvelopesTab`, suppression du micro-coach obsolète `detailedModeCoach`, et chaînes FR/EN + raccourci *Vérifier les revenus* dans `ZeroBasedBanner`.
 - [x] **4. Tests de non-régression & Validation (`uxFrictionRegressions.test.tsx`, `typecheck`) :**
   * Ajout de **20 tests de non-régression** couvrant l'ensemble des correctifs UX ci-dessus (`20/20` verts, `0` erreur TypeScript).
+
+---
+
+## Étape 183 : Passe Performance, Ergonomie Mobile & Nettoyage (`v0.22.3`) *(100 % Frontend)*
+* [x] **Astuces de chargement (`AuthSplashFallback` & `splashTips.ts`) :** passage à **40 astuces** FR/EN (mise à jour des références au Dashboard Budget unifié, au Patrimoine dans Épargne, au rapprochement guidé, au menu radial `+` et aux règles par montant) et rotation portée à **9 s**.
+* [x] **Uniformisation `BottomSheet` & espace utile mobile :**
+  * `AddExpenseSheet` utilise désormais la prop `footer` native de `BottomSheet` (avec `form={formId}` et suivi `visualViewport` au-dessus du clavier virtuel).
+  * `WhatIfSimulatorSheet` migré sur `BottomSheet` avec `footer` et `errorMessage` natifs.
+  * `PillarInfoPopover` en mode `compact` intégré à droite sur la même ligne que `PeriodSelector` dans `MobileShell` (~48 px gagnés au-dessus de la ligne de flottaison).
+* [x] **Fluidité & Zéro CLS :**
+  * Tri automatique des **4 premières chips d'enveloppes** par fréquence d'usage et récence (`envelopeUsage.ts`, persistant par budget et nom normalisé).
+  * Préchargement en cache TanStack Query des règles d'auto-catégorisation (`payee-rules`) et de la projection trésorerie 3 mois (`cashflow-forecast`) dans `useBudgetQueries.ts`.
+  * Bandeau d'alerte prioritaire placé sous la carte Hero dans `BudgetTodayView` (zéro décalage visuel au chargement à froid).
+  * Préchargement en temps mort (`scheduleIdlePreload`) des onglets `lazy()` (`AppTabContent`) et des tiroirs d'outils (`BudgetOverlaysHost`).
+* [x] **Qualité & nettoyage :** confirmation en 2 temps avant suppression d'un compte patrimoine (`BudgetPatrimoineView`), correctif contraste dark mode sur `DailyBudgetCard` (`daysRemaining <= 0`), suppression du tiroir mort `isPlaceholderAddOpen`, de la prop inutilisée `isCustomLayout` sur `BudgetSubViewSwitcher`, et de l'alias `QuickAddExpenseSheet.tsx`.
 ```
 
 ## `SPECIFICATIONS_EPARNIO.md`
@@ -5196,7 +5211,7 @@ Toutes les commandes s'exécutent depuis la racine `Eparnio/` :
 ````markdown
 # 📋 Cahier des Charges & Spécifications Produit (PRD) — Eparnio
 
-> **Version :** `0.22.2` (Étapes 1 à 182 réalisées)  
+> **Version :** `0.22.3` (Étapes 1 à 183 réalisées)  
 > **Type :** Application Web Mobile-First (PWA Offline-First) & Android (Capacitor)  
 > **Domaine :** Gestion budgétaire personnelle et partagée — Méthode **Budget Base Zéro**
 
@@ -5830,7 +5845,7 @@ volumes:
 ```json
 {
   "name": "eparnio",
-  "version": "0.22.2",
+  "version": "0.22.3",
   "private": true,
   "description": "Orchestrateur racine pour l'application Eparnio (Frontend React + Backend Express/MongoDB)",
   "scripts": {

@@ -27,7 +27,6 @@ export interface UseAppModalsPropsParams {
   exportHandlers: ReturnType<typeof useAppExportHandlers>;
   periodLabel: string;
   defaultEntryDate: string;
-  placeholderTitle: string;
   isPrivacyMode: boolean;
   togglePrivacyMode: () => void;
   modals: ReturnType<typeof useAppModals>;
@@ -64,7 +63,6 @@ export function useAppModalsProps({
   exportHandlers,
   periodLabel,
   defaultEntryDate,
-  placeholderTitle,
   isPrivacyMode,
   togglePrivacyMode,
   modals,
@@ -124,7 +122,6 @@ export function useAppModalsProps({
       setActiveBudgetId,
       setActiveTab,
       periodLabel,
-      placeholderTitle,
       isPrivacyMode,
       togglePrivacyMode,
       queries,

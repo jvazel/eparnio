@@ -209,7 +209,6 @@ export function BudgetTab({ view, context, insights, modals, actions }: BudgetTa
           visibleSubViews={ctrl.visibleSubViews}
           activeSubView={ctrl.effectiveBudgetSubView}
           onChangeSubView={onChangeSubView}
-          isCustomLayout={ctrl.resolvedLayout.isCustom}
           hasRecommendedRitual={ctrl.hasRecommendedRitual}
           onOpenTools={() => ctrl.setIsToolsSheetOpen(true)}
         />

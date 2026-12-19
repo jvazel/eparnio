@@ -79,7 +79,6 @@ export function useAppModals() {
     goal: null,
     withdrawal: null
   });
-  const [isPlaceholderAddOpen, setIsPlaceholderAddOpen] = useState(false);
   const [isProfileOpen, setIsProfileOpen] = useState(false);
   const [isSwitcherOpen, setIsSwitcherOpen] = useState(false);
   const [settingsState, setSettingsState] = useState<BudgetSettingsModalState>({
@@ -107,7 +106,6 @@ export function useAppModals() {
     setGoalFormState({ isOpen: false, goal: null });
     setContributionState({ isOpen: false, goal: null, envelope: null });
     setWithdrawalState({ isOpen: false, goal: null, withdrawal: null });
-    setIsPlaceholderAddOpen(false);
     setIsProfileOpen(false);
     setIsSwitcherOpen(false);
     setSettingsState((prev) => ({ ...prev, isOpen: false }));
@@ -145,8 +143,6 @@ export function useAppModals() {
     setContributionState,
     withdrawalState,
     setWithdrawalState,
-    isPlaceholderAddOpen,
-    setIsPlaceholderAddOpen,
     isProfileOpen,
     setIsProfileOpen,
     isSwitcherOpen,

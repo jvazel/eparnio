@@ -49,7 +49,7 @@ describe('AuthSplashFallback (Étape 166)', () => {
     ).toBeInTheDocument();
   });
 
-  it('passe à l’astuce suivante au tap, tourne automatiquement toutes les 5,5 s et mémorise dans localStorage', () => {
+  it('passe à l’astuce suivante au tap, tourne automatiquement toutes les 9 s et mémorise dans localStorage', () => {
     render(<AuthSplashFallback />);
 
     act(() => {
@@ -57,18 +57,18 @@ describe('AuthSplashFallback (Étape 166)', () => {
     });
 
     const card = screen.getByTestId('splash-tip-card');
-    expect(screen.getByText('1/30')).toBeInTheDocument();
+    expect(screen.getByText('1/40')).toBeInTheDocument();
 
     fireEvent.click(card);
-    expect(screen.getByText('2/30')).toBeInTheDocument();
-    expect(screen.getByText('Mode Essentiel / Détaillé')).toBeInTheDocument();
+    expect(screen.getByText('2/40')).toBeInTheDocument();
+    expect(screen.getByText('Tableau de bord Budget unifié')).toBeInTheDocument();
     expect(window.localStorage.getItem(LAST_SPLASH_TIP_STORAGE_KEY)).toBe('1');
 
     act(() => {
-      vi.advanceTimersByTime(5500);
+      vi.advanceTimersByTime(9000);
     });
 
-    expect(screen.getByText('3/30')).toBeInTheDocument();
+    expect(screen.getByText('3/40')).toBeInTheDocument();
     expect(screen.getByText('Clôture de fin de mois')).toBeInTheDocument();
   });
 
@@ -81,15 +81,15 @@ describe('AuthSplashFallback (Étape 166)', () => {
       vi.advanceTimersByTime(1500);
     });
 
-    expect(screen.getByText('6/30')).toBeInTheDocument();
+    expect(screen.getByText('6/40')).toBeInTheDocument();
     expect(screen.getByText('Pointage bancaire (✓)')).toBeInTheDocument();
   });
 
-  it('supporte la parité FR / EN avec 30 astuces dans chaque langue', () => {
+  it('supporte la parité FR / EN avec 40 astuces dans chaque langue', () => {
     const frTips = getSplashTips('fr');
     const enTips = getSplashTips('en');
-    expect(frTips).toHaveLength(30);
-    expect(enTips).toHaveLength(30);
+    expect(frTips).toHaveLength(40);
+    expect(enTips).toHaveLength(40);
     expect(frTips.map((t) => t.id)).toEqual(enTips.map((t) => t.id));
 
     changeLanguage('en');

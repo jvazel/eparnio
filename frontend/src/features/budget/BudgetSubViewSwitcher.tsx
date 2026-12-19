@@ -7,7 +7,6 @@ export interface BudgetSubViewSwitcherProps {
   visibleSubViews: BudgetSubViewId[];
   activeSubView: BudgetSubViewId;
   onChangeSubView: (view: BudgetSubViewId) => void;
-  isCustomLayout?: boolean;
   hasRecommendedRitual?: boolean;
   onOpenTools: () => void;
 }

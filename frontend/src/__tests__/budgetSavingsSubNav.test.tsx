@@ -21,7 +21,6 @@ describe('Étape 169 — Simplification sous-navigation Budget & Patrimoine dans
         visibleSubViews={['aujourdhui', 'synthese', 'calendrier']}
         activeSubView="aujourdhui"
         onChangeSubView={onChangeSubView}
-        isCustomLayout={true}
         hasRecommendedRitual={false}
         onOpenTools={onOpenTools}
       />
@@ -35,7 +34,6 @@ describe('Étape 169 — Simplification sous-navigation Budget & Patrimoine dans
         visibleSubViews={['aujourdhui', 'synthese', 'calendrier']}
         activeSubView="aujourdhui"
         onChangeSubView={onChangeSubView}
-        isCustomLayout={false}
         hasRecommendedRitual={true}
         onOpenTools={onOpenTools}
       />

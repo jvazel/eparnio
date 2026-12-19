@@ -210,7 +210,85 @@ export function BudgetTodayView({
   return (
     <>
       <div className="space-y-3">
-        {/* Bandeau d'alerte unique prioritaire : Découvert > Charge fixe imminente > Échéance majeure <= 30j */}
+        {/* Bloc 1 — Reste du jour (Hero + CTA saisie rapide intégré) */}
+        <Card className="bg-gradient-to-br from-violet-600 via-indigo-600 to-blue-600 text-white border-0 shadow-md space-y-3">
+          <div className="flex items-start justify-between gap-2">
+            <div>
+              <p className="text-xs font-medium text-white/80">{t('today.dailyAvailable')}</p>
+              <p
+                className="mt-1 text-3xl font-extrabold tracking-tight tabular-nums"
+                data-sensitive-amount="true"
+              >
+                {formatCurrency(dailyBudget.dailyAmount)}
+                <span className="ml-1 text-sm font-semibold text-white/80">{t('today.perDay')}</span>
+              </p>
+              <p className="mt-1 text-xs text-white/80">
+                {dailyBudget.daysRemaining > 0
+                  ? t('today.daysRemaining', { days: dailyBudget.daysRemaining })
+                  : t('today.lastDay')}
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                triggerHaptic('light');
+                onGoToSynthese?.();
+              }}
+              data-perfect-zero-celebrating={isPerfectZeroCelebrating ? 'true' : undefined}
+              className={`relative min-h-[36px] shrink-0 rounded-full px-3 py-1.5 text-[11px] font-bold transition-colors ${
+                isBalanced
+                  ? `bg-emerald-400/25 text-emerald-100 hover:bg-emerald-400/35 ${
+                      isPerfectZeroCelebrating
+                        ? 'animate-eparnio-celebrate ring-2 ring-emerald-200/80'
+                        : ''
+                    }`
+                  : 'bg-amber-400/25 text-amber-100 hover:bg-amber-400/35'
+              }`}
+            >
+              {isPerfectZeroCelebrating ? (
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-0 overflow-hidden rounded-full"
+                >
+                  <span className="animate-eparnio-shimmer absolute inset-y-0 left-0 w-1/2 bg-gradient-to-r from-transparent via-white/45 to-transparent" />
+                </span>
+              ) : null}
+              {showPerfectZeroConfetti ? (
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute left-1/2 top-1/2"
+                >
+                  {PERFECT_ZERO_CONFETTI.map((dot, idx) => (
+                    <span
+                      key={idx}
+                      className="animate-eparnio-confetti absolute h-1.5 w-1.5 rounded-full"
+                      style={
+                        {
+                          backgroundColor: dot.color,
+                          animationDelay: dot.delay,
+                          '--confetti-x': dot.x,
+                          '--confetti-y': dot.y
+                        } as CSSProperties
+                      }
+                    />
+                  ))}
+                </span>
+              ) : null}
+              {isBalanced ? (
+                <span className="inline-flex items-center gap-1">
+                  <Sparkles className="h-3 w-3" aria-hidden="true" />
+                  {t('today.balanced')}
+                </span>
+              ) : (
+                <span data-sensitive-amount="true">
+                  {t('today.toAllocate', { amount: formatCurrency(Math.abs(remainingToAllocate)) })}
+                </span>
+              )}
+            </button>
+          </div>
+        </Card>
+
+        {/* Bandeau d'alerte unique prioritaire (placé sous la carte Hero pour éviter tout CLS) */}
         {topAlertKind === 'overdraft' && forecast3m ? (
           <div
             role="alert"
@@ -302,84 +380,6 @@ export function BudgetTodayView({
             )}
           </div>
         ) : null}
-
-        {/* Bloc 1 — Reste du jour (Hero + CTA saisie rapide intégré) */}
-        <Card className="bg-gradient-to-br from-violet-600 via-indigo-600 to-blue-600 text-white border-0 shadow-md space-y-3">
-          <div className="flex items-start justify-between gap-2">
-            <div>
-              <p className="text-xs font-medium text-white/80">{t('today.dailyAvailable')}</p>
-              <p
-                className="mt-1 text-3xl font-extrabold tracking-tight tabular-nums"
-                data-sensitive-amount="true"
-              >
-                {formatCurrency(dailyBudget.dailyAmount)}
-                <span className="ml-1 text-sm font-semibold text-white/80">{t('today.perDay')}</span>
-              </p>
-              <p className="mt-1 text-xs text-white/80">
-                {dailyBudget.daysRemaining > 0
-                  ? t('today.daysRemaining', { days: dailyBudget.daysRemaining })
-                  : t('today.lastDay')}
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={() => {
-                triggerHaptic('light');
-                onGoToSynthese?.();
-              }}
-              data-perfect-zero-celebrating={isPerfectZeroCelebrating ? 'true' : undefined}
-              className={`relative min-h-[36px] shrink-0 rounded-full px-3 py-1.5 text-[11px] font-bold transition-colors ${
-                isBalanced
-                  ? `bg-emerald-400/25 text-emerald-100 hover:bg-emerald-400/35 ${
-                      isPerfectZeroCelebrating
-                        ? 'animate-eparnio-celebrate ring-2 ring-emerald-200/80'
-                        : ''
-                    }`
-                  : 'bg-amber-400/25 text-amber-100 hover:bg-amber-400/35'
-              }`}
-            >
-              {isPerfectZeroCelebrating ? (
-                <span
-                  aria-hidden="true"
-                  className="pointer-events-none absolute inset-0 overflow-hidden rounded-full"
-                >
-                  <span className="animate-eparnio-shimmer absolute inset-y-0 left-0 w-1/2 bg-gradient-to-r from-transparent via-white/45 to-transparent" />
-                </span>
-              ) : null}
-              {showPerfectZeroConfetti ? (
-                <span
-                  aria-hidden="true"
-                  className="pointer-events-none absolute left-1/2 top-1/2"
-                >
-                  {PERFECT_ZERO_CONFETTI.map((dot, idx) => (
-                    <span
-                      key={idx}
-                      className="animate-eparnio-confetti absolute h-1.5 w-1.5 rounded-full"
-                      style={
-                        {
-                          backgroundColor: dot.color,
-                          animationDelay: dot.delay,
-                          '--confetti-x': dot.x,
-                          '--confetti-y': dot.y
-                        } as CSSProperties
-                      }
-                    />
-                  ))}
-                </span>
-              ) : null}
-              {isBalanced ? (
-                <span className="inline-flex items-center gap-1">
-                  <Sparkles className="h-3 w-3" aria-hidden="true" />
-                  {t('today.balanced')}
-                </span>
-              ) : (
-                <span data-sensitive-amount="true">
-                  {t('today.toAllocate', { amount: formatCurrency(Math.abs(remainingToAllocate)) })}
-                </span>
-              )}
-            </button>
-          </div>
-        </Card>
 
         {instantToast && (
           <div
