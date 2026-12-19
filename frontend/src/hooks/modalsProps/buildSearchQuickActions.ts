@@ -98,6 +98,29 @@ export function buildSearchQuickActions({
       }
     },
     {
+      id: 'predictions',
+      title: tBudgetTools('palettePredictionsTitle'),
+      description: tBudgetTools('palettePredictionsDesc'),
+      keywords: [
+        'prediction',
+        'predictions',
+        'calibrage',
+        'calibration',
+        'atterrissage',
+        'landing',
+        'forecast',
+        'prevision',
+        'recurrence'
+      ],
+      category: 'tool',
+      icon: 'sparkles',
+      isAvailable: Boolean(activeBudget && activePeriod),
+      onRun: () => {
+        setActiveTab('budget');
+        modals.setIsPredictionsOpen(true);
+      }
+    },
+    {
       id: 'export-pdf',
       title: tBudgetTools('paletteExportPdfTitle'),
       description: tBudgetTools('paletteExportPdfDesc'),

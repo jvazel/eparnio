@@ -40,7 +40,7 @@
 
 ## `backend/.env.example`
 
-```dotenv
+```
 # --- Serveur & Base de données ---
 PORT=4000
 NODE_ENV=development
@@ -128,7 +128,7 @@ Respecter impérativement la séparation suivante dans `src/` :
 ```json
 {
   "name": "eparnio-backend",
-  "version": "0.22.0",
+  "version": "0.23.0",
   "private": true,
   "description": "API REST Node.js + Express + TypeScript + Mongoose pour Eparnio",
   "main": "dist/server.js",
@@ -3446,4 +3446,3 @@ export default defineConfig({
   }
 });
 ```
-

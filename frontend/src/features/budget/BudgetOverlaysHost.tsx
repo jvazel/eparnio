@@ -14,6 +14,7 @@ const loadWhatIfSimulatorSheet = () => import('./WhatIfSimulatorSheet');
 const loadWrappedModal = () => import('./WrappedModal');
 const loadMonthComparatorSheet = () => import('../analytics/MonthComparatorSheet');
 const loadReconcileBalanceSheet = () => import('./ReconcileBalanceSheet');
+const loadPredictionsSheet = () => import('./PredictionsSheet');
 
 const OVERLAY_PRELOADERS = [
   loadBudgetToolsSheet,
@@ -21,6 +22,7 @@ const OVERLAY_PRELOADERS = [
   loadWhatIfSimulatorSheet,
   loadMonthComparatorSheet,
   loadReconcileBalanceSheet,
+  loadPredictionsSheet,
   loadWrappedModal
 ];
 
@@ -42,6 +44,9 @@ const MonthComparatorSheet = lazy(() =>
 const ReconcileBalanceSheet = lazy(() =>
   loadReconcileBalanceSheet().then((m) => ({ default: m.ReconcileBalanceSheet }))
 );
+const PredictionsSheet = lazy(() =>
+  loadPredictionsSheet().then((m) => ({ default: m.PredictionsSheet }))
+);
 
 export interface BudgetOverlaysHostProps {
   activeBudgetId: string | null;
@@ -61,6 +66,7 @@ export interface BudgetOverlaysHostProps {
   isWrappedOpen: boolean;
   isMonthComparatorOpen: boolean;
   isReconcileBalanceOpen?: boolean;
+  isPredictionsOpen?: boolean;
   isToolsSheetOpen: boolean;
   isDashboardConfigOpen: boolean;
   onOpenWhatIf: () => void;
@@ -71,6 +77,11 @@ export interface BudgetOverlaysHostProps {
   onCloseMonthComparator: () => void;
   onOpenReconcileBalance?: () => void;
   onCloseReconcileBalance?: () => void;
+  onOpenPredictions?: () => void;
+  onClosePredictions?: () => void;
+  onApplyCalibration?: (items: Array<{ envelopeId: string; suggestedAllocated: number }>) => Promise<void> | void;
+  onMarkRecurring?: (candidate: { envelopeId: string | null; key: string; label: string; averageAmount: number }) => Promise<void> | void;
+  onCoverOverspend?: (envelopeId: string) => void;
   onToggleEnvelopePaid?: (envelope: EnvelopeItem) => Promise<void> | void;
   onQuickAddExpenseFromReconcile?: (amount: number) => void;
   onCloseToolsSheet: () => void;
@@ -111,6 +122,7 @@ export function BudgetOverlaysHost({
   isWrappedOpen,
   isMonthComparatorOpen,
   isReconcileBalanceOpen = false,
+  isPredictionsOpen = false,
   isToolsSheetOpen,
   isDashboardConfigOpen,
   onOpenWhatIf,
@@ -121,6 +133,11 @@ export function BudgetOverlaysHost({
   onCloseMonthComparator,
   onOpenReconcileBalance,
   onCloseReconcileBalance,
+  onOpenPredictions,
+  onClosePredictions,
+  onApplyCalibration,
+  onMarkRecurring,
+  onCoverOverspend,
   onToggleEnvelopePaid,
   onQuickAddExpenseFromReconcile,
   onCloseToolsSheet,
@@ -197,6 +214,7 @@ export function BudgetOverlaysHost({
             onOpenWhatIf={activePeriod ? onOpenWhatIf : undefined}
             onOpenMonthComparator={activeBudgetId && activePeriod ? onOpenMonthComparator : undefined}
             onOpenReconcileBalance={activePeriod ? onOpenReconcileBalance : undefined}
+            onOpenPredictions={activeBudgetId && activePeriod ? onOpenPredictions : undefined}
             onOpenWeeklyDigest={onOpenWeeklyDigest}
             onOpenWrapped={activeBudgetId ? onOpenWrapped : undefined}
             onOpenMonthClosing={onOpenMonthClosing}
@@ -221,6 +239,21 @@ export function BudgetOverlaysHost({
             isPeriodClosed={Boolean(activePeriod.closedAt)}
             onToggleEnvelopePaid={onToggleEnvelopePaid}
             onQuickAddExpense={onQuickAddExpenseFromReconcile}
+          />
+        </Suspense>
+      )}
+
+      {activeBudgetId && activePeriod && isPredictionsOpen && onClosePredictions && (
+        <Suspense fallback={null}>
+          <PredictionsSheet
+            isOpen={isPredictionsOpen}
+            onClose={onClosePredictions}
+            budgetId={activeBudgetId}
+            periodId={activePeriod.id}
+            isPeriodClosed={Boolean(activePeriod.closedAt)}
+            onApplyCalibration={onApplyCalibration}
+            onMarkRecurring={onMarkRecurring}
+            onCoverOverspend={onCoverOverspend}
           />
         </Suspense>
       )}

@@ -31,6 +31,7 @@ export interface BudgetToolsSheetProps {
   onOpenWhatIf?: () => void;
   onOpenMonthComparator?: () => void;
   onOpenReconcileBalance?: () => void;
+  onOpenPredictions?: () => void;
   onOpenWeeklyDigest?: () => void;
   onOpenWrapped?: () => void;
   onOpenMonthClosing?: () => void;
@@ -108,6 +109,7 @@ export function BudgetToolsSheet({
   onOpenWhatIf,
   onOpenMonthComparator,
   onOpenReconcileBalance,
+  onOpenPredictions,
   onOpenWeeklyDigest,
   onOpenWrapped,
   onOpenMonthClosing,
@@ -131,7 +133,7 @@ export function BudgetToolsSheet({
 
   const hasDisplaySection = Boolean(onOpenCustomize);
   const hasSimulateSection = Boolean(
-    onOpenWhatIf || onOpenMonthComparator || onOpenReconcileBalance
+    onOpenWhatIf || onOpenMonthComparator || onOpenReconcileBalance || onOpenPredictions
   );
   const hasReportsSection = Boolean(
     (hasWeeklyDigest && onOpenWeeklyDigest) || onOpenWrapped || onOpenMonthClosing
@@ -217,6 +219,23 @@ export function BudgetToolsSheet({
                   title={t('budgetToolsReconcileTitle')}
                   description={t('budgetToolsReconcileDesc')}
                   onClick={() => triggerAndClose(onOpenReconcileBalance)}
+                />
+              )}
+              {onOpenPredictions && (
+                <ToolRow
+                  icon={<TrendingUp className="h-4 w-4" />}
+                  iconClassName="bg-emerald-100 text-emerald-600 dark:bg-emerald-950/70 dark:text-emerald-300"
+                  title={language === 'en' ? 'Predictions & Calibration' : 'Prédictions & Calibrage'}
+                  description={
+                    language === 'en'
+                      ? 'Landing, Base Zero & income range'
+                      : 'Atterrissage, Base Zéro & revenus'
+                  }
+                  badge={{
+                    label: language === 'en' ? 'New' : 'Nouveau',
+                    className: 'bg-violet-100 text-violet-700 dark:bg-violet-950/70 dark:text-violet-300'
+                  }}
+                  onClick={() => triggerAndClose(onOpenPredictions)}
                 />
               )}
             </div>

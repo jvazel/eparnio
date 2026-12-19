@@ -113,6 +113,12 @@ const SPLASH_TIPS_FR: SplashTip[] = [
     body: 'Testez l’impact d’un nouvel achat, d’une hausse de salaire ou d’une nouvelle charge avant de modifier votre vrai budget.'
   },
   {
+    id: 'predictions-calibration',
+    category: 'method',
+    title: 'Prédictions & Calibrage',
+    body: 'Dans Outils & Bilans, anticipez votre atterrissage de fin de mois, calibrez vos plafonds Base Zéro et repérez vos récurrences cachées.'
+  },
+  {
     id: 'bank-check',
     category: 'method',
     title: 'Pointage bancaire (✓)',
@@ -354,6 +360,12 @@ const SPLASH_TIPS_EN: SplashTip[] = [
     category: 'method',
     title: '“What If…?” Simulator',
     body: 'Test the impact of a new purchase, raise, or recurring bill before touching your real budget.'
+  },
+  {
+    id: 'predictions-calibration',
+    category: 'method',
+    title: 'Predictions & Calibration',
+    body: 'In Tools & Reviews, forecast your end-of-month landing, calibrate your Base Zero ceilings, and spot hidden recurring expenses.'
   },
   {
     id: 'bank-check',

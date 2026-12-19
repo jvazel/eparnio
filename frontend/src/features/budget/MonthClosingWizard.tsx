@@ -4,12 +4,14 @@ import { Button } from '../../components/ui/Button';
 import { StoryDeck, type StorySlide } from '../../components/ui/StoryDeck';
 import { formatAmountToKeypadString, parseAmountString } from '../../components/ui/NumericKeypad';
 import { translate, useTranslation } from '../../i18n';
-import type {
-  CloseEnvelopeAction,
-  CloseEnvelopeDecisionPayload,
-  CloseNextMonthAdjustmentPayload,
-  ClosePeriodPayload
+import {
+  getPeriodPredictions,
+  type CloseEnvelopeAction,
+  type CloseEnvelopeDecisionPayload,
+  type CloseNextMonthAdjustmentPayload,
+  type ClosePeriodPayload
 } from '../../services/period.service';
+import type { NextMonthCalibrationItem } from '../../types/prediction.types';
 import type { BudgetPeriod, EnvelopeItem, SavingsGoalItem } from '../../types/budget.types';
 import { formatCurrency, formatMonthLabel } from '../../utils/format';
 import {
@@ -57,6 +59,37 @@ export function MonthClosingWizard({
   const [decisions, setDecisions] = useState<Record<string, EnvelopeDecisionState>>({});
   const [nextRows, setNextRows] = useState<Record<string, NextMonthRowState>>({});
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [suggestedCalibration, setSuggestedCalibration] = useState<NextMonthCalibrationItem[]>([]);
+  const [calibrationApplied, setCalibrationApplied] = useState(false);
+
+  useEffect(() => {
+    if (!isOpen || !period?.budgetId || !period?.id) {
+      setSuggestedCalibration([]);
+      setCalibrationApplied(false);
+      return;
+    }
+    let cancelled = false;
+    getPeriodPredictions(period.budgetId, period.id)
+      .then((res) => {
+        if (cancelled) return;
+        const preds = res?.predictions;
+        if (!preds?.hasEnoughHistory) {
+          setSuggestedCalibration([]);
+          return;
+        }
+        setSuggestedCalibration(
+          preds.nextMonthCalibration.filter(
+            (item) => item.reasonCode !== 'insufficient_history' && Math.abs(item.delta) >= 5
+          )
+        );
+      })
+      .catch(() => {
+        if (!cancelled) setSuggestedCalibration([]);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [isOpen, period?.budgetId, period?.id]);
   const formId = useId();
 
   const nextCycle = useMemo(() => {
@@ -598,6 +631,23 @@ export function MonthClosingWizard({
             onPrev={() => {
               setErrorMessage(null);
               setStep(2);
+            }}
+            suggestedCalibrationCount={suggestedCalibration.length}
+            calibrationApplied={calibrationApplied}
+            onApplySuggestedCalibration={() => {
+              setNextRows((prev) => {
+                const updated = { ...prev };
+                for (const item of suggestedCalibration) {
+                  if (updated[item.envelopeId]) {
+                    updated[item.envelopeId] = {
+                      ...updated[item.envelopeId],
+                      amountInput: formatAmountToKeypadString(item.suggestedAllocated)
+                    };
+                  }
+                }
+                return updated;
+              });
+              setCalibrationApplied(true);
             }}
           />
         )}

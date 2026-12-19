@@ -29,6 +29,9 @@ export interface MonthClosingNextMonthStepProps {
   errorMessage: string | null;
   onUpdateRow: (envelopeId: string, nextRow: NextMonthRowState) => void;
   onPrev: () => void;
+  suggestedCalibrationCount?: number;
+  calibrationApplied?: boolean;
+  onApplySuggestedCalibration?: () => void;
 }
 
 export function MonthClosingNextMonthStep({
@@ -42,12 +45,40 @@ export function MonthClosingNextMonthStep({
   isSubmitting,
   errorMessage,
   onUpdateRow,
-  onPrev
+  onPrev,
+  suggestedCalibrationCount = 0,
+  calibrationApplied = false,
+  onApplySuggestedCalibration
 }: MonthClosingNextMonthStepProps) {
-  const { t } = useTranslation('budgetToolsDomain');
+  const { t, language } = useTranslation('budgetToolsDomain');
 
   return (
     <div className="space-y-3">
+      {suggestedCalibrationCount > 0 && onApplySuggestedCalibration && (
+        <div className="flex items-center justify-between gap-2 rounded-2xl border border-emerald-200/80 bg-emerald-50/70 px-3 py-2.5 dark:border-emerald-900/60 dark:bg-emerald-950/30">
+          <div className="flex min-w-0 items-center gap-2 text-xs">
+            <Sparkles className="h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
+            <span className="truncate font-semibold text-emerald-900 dark:text-emerald-200">
+              {calibrationApplied
+                ? language === 'en'
+                  ? 'Suggested calibration applied'
+                  : 'Calibrage suggéré appliqué'
+                : language === 'en'
+                  ? `${suggestedCalibrationCount} ceiling(s) suggested from history`
+                  : `${suggestedCalibrationCount} plafond(s) suggéré(s) selon l’historique`}
+            </span>
+          </div>
+          {!calibrationApplied && (
+            <button
+              type="button"
+              onClick={onApplySuggestedCalibration}
+              className="min-h-9 shrink-0 rounded-xl bg-emerald-600 px-3 py-1 text-[11px] font-semibold text-white transition-colors hover:bg-emerald-700"
+            >
+              {language === 'en' ? 'Apply' : 'Appliquer'}
+            </button>
+          )}
+        </div>
+      )}
       <div className="rounded-2xl border border-violet-100 bg-gradient-to-r from-violet-50/90 to-blue-50/80 p-3 dark:border-violet-900/60 dark:from-violet-950/50 dark:to-blue-950/40">
         <div className="flex items-center justify-between gap-2 text-xs">
           <span className="font-bold text-slate-800 dark:text-slate-100">

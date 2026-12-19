@@ -323,8 +323,12 @@ export function AppTabContent({
         modals={{
           isWhatIfOpen: modals.isWhatIfOpen,
           isWrappedOpen: modals.isWrappedOpen,
+          isPredictionsOpen: modals.isPredictionsOpen,
           onOpenWhatIf: () => modals.setIsWhatIfOpen(true),
           onCloseWhatIf: () => modals.setIsWhatIfOpen(false),
+          onOpenPredictions: () => modals.setIsPredictionsOpen(true),
+          onClosePredictions: () => modals.setIsPredictionsOpen(false),
+          onCoverOverspend,
           onOpenWrapped: () => modals.setIsWrappedOpen(true),
           onCloseWrapped: () => modals.setIsWrappedOpen(false),
           onOpenWeeklyDigest: () => modals.setIsWeeklyDigestOpen(true),

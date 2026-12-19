@@ -49,6 +49,7 @@ export interface BudgetSettingsModalState {
  */
 export function useAppModals() {
   const [isWhatIfOpen, setIsWhatIfOpen] = useState(false);
+  const [isPredictionsOpen, setIsPredictionsOpen] = useState(false);
   const [isWrappedOpen, setIsWrappedOpen] = useState(false);
   const [isQuickAddExpenseOpen, setIsQuickAddExpenseOpen] = useState(false);
   const [quickAddPrefill, setQuickAddPrefill] = useState<QuickAddPrefill | null>(null);
@@ -119,6 +120,8 @@ export function useAppModals() {
   return {
     isWhatIfOpen,
     setIsWhatIfOpen,
+    isPredictionsOpen,
+    setIsPredictionsOpen,
     isWrappedOpen,
     setIsWrappedOpen,
     isQuickAddExpenseOpen,

@@ -7,6 +7,7 @@ import { Card } from '../../components/ui/Card';
 import { usePerfectZeroCelebration } from '../../hooks/usePerfectZeroCelebration';
 import { getLanguage, useTranslation } from '../../i18n';
 import { fetchCashFlowForecast, formatDateKeyDDMMYYYY } from '../../services/calendar.service';
+import { getPeriodPredictions } from '../../services/period.service';
 import type { EnvelopeItem, PeriodAnalytics, QuickTemplateItem } from '../../types/budget.types';
 import { formatCurrency } from '../../utils/format';
 import { triggerHaptic } from '../../utils/haptics';
@@ -34,6 +35,7 @@ export interface BudgetTodayViewProps {
   plannedIncome?: number;
   isPeriodClosed?: boolean;
   onGoToCalendar?: () => void;
+  onOpenPredictions?: () => void;
 }
 
 const PERFECT_ZERO_CONFETTI = [
@@ -62,7 +64,8 @@ export function BudgetTodayView({
   periodId,
   plannedIncome = 0,
   isPeriodClosed = false,
-  onGoToCalendar
+  onGoToCalendar,
+  onOpenPredictions
 }: BudgetTodayViewProps) {
   const { t } = useTranslation('budget');
   const { t: tCommon } = useTranslation('common');
@@ -167,6 +170,18 @@ export function BudgetTodayView({
     () => getNextUpcomingFixedCharge(fixedCharges),
     [fixedCharges]
   );
+
+  const { data: predictionsData } = useQuery({
+    queryKey: ['period-predictions', budgetId, periodId],
+    queryFn: () => getPeriodPredictions(budgetId!, periodId!),
+    enabled: Boolean(budgetId && periodId && !isPeriodClosed && onOpenPredictions),
+    staleTime: 60_000
+  });
+  const topAtRiskEnvelope = useMemo(() => {
+    const preds = predictionsData?.predictions;
+    if (!preds || !preds.hasEnoughHistory || preds.landing.atRiskEnvelopesCount === 0) return null;
+    return preds.landing.envelopes.find((e) => e.willOverrun) ?? null;
+  }, [predictionsData]);
 
   const isBalanced = Math.abs(remainingToAllocate) < 0.01;
 
@@ -289,6 +304,28 @@ export function BudgetTodayView({
         </Card>
 
         {/* Bandeau d'alerte unique prioritaire (placé sous la carte Hero pour éviter tout CLS) */}
+        {!topAlertKind && topAtRiskEnvelope && onOpenPredictions ? (
+          <button
+            type="button"
+            onClick={() => {
+              triggerHaptic('light');
+              onOpenPredictions();
+            }}
+            className="flex w-full items-center justify-between gap-2.5 rounded-2xl border border-amber-200/80 bg-amber-50/90 px-3.5 py-2.5 text-left text-xs text-amber-900 transition-colors hover:bg-amber-100/80 dark:border-amber-800/60 dark:bg-amber-950/30 dark:text-amber-200"
+          >
+            <div className="flex min-w-0 items-center gap-2">
+              <CalendarClock className="h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" aria-hidden="true" />
+              <p className="truncate font-semibold leading-snug">
+                {getLanguage() === 'en'
+                  ? `At this pace, ${topAtRiskEnvelope.name} may exceed by ${formatCurrency(Math.abs(topAtRiskEnvelope.projectedDelta))}`
+                  : `À ce rythme, ${topAtRiskEnvelope.name} risque de dépasser de ${formatCurrency(Math.abs(topAtRiskEnvelope.projectedDelta))}`}
+              </p>
+            </div>
+            <span className="shrink-0 font-bold text-amber-700 dark:text-amber-300">
+              {getLanguage() === 'en' ? 'View' : 'Voir'}
+            </span>
+          </button>
+        ) : null}
         {topAlertKind === 'overdraft' && forecast3m ? (
           <div
             role="alert"

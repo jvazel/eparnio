@@ -1070,6 +1070,9 @@ En local, les 3 briques restent strictement découplées tout en offrant un pilo
     * **WebAuthn :** validation stricte de `Origin` / `rpID` contre la liste blanche serveur `env.CORS_ORIGIN` (`403` si non autorisé) et réponses factices indiscernables (`200`) sur `POST /api/auth/webauthn/login/options` contre l'énumération d'utilisateurs.
     * **Sessions & Anti-CSRF :** séparation stricte `type: 'access'` vs `type: 'refresh'` dans les JWT, harmonisation des cookies `HttpOnly` (`setAuthCookies`) sur `register`, `login` et `verifyWebAuthnLogin`, retrait du JWT de `localStorage` (`useAuthStore.ts`), et middleware `csrfOriginProtection` sur `/api`.
     * **Anti-SSRF & En-têtes HTTP :** liste blanche HTTPS des fournisseurs Web Push officiels (FCM/Google, Apple, Mozilla, Windows) dans `subscribeSchema`, et ajout de `Strict-Transport-Security` (HSTS) + `Content-Security-Policy` (CSP) dans `frontend/vercel.json`.
+  * **Module de Prédictions de Dépenses & Revenus (Étape 184 — `prediction.service.ts`, `period.controller.ts`, `period.routes.ts`, `PredictionsSheet.tsx`, `prediction.types.ts`) :**
+    * Moteur statistique 100 % déterministe et explicable exposant `GET /api/budgets/:budgetId/periods/:periodId/predictions` : **Cold Start** (`hasEnoughHistory` dès 2 mois complets), **atterrissage de fin de mois** par enveloppe (vélocité pondérée + historique + date de dépassement estimée), **calibrage Base Zéro** (médiane pondérée 3–6 mois filtrée par IQR + ajustement saisonnier dès 12 mois), **fourchette de revenus variables** (*Prudent / Médian / Optimiste* vs charges fixes) et **détection de récurrences cachées** (montants nets après remboursement).
+    * Intégration lazy-load dans `BudgetOverlaysHost.tsx`, `BudgetToolsSheet.tsx` et `BudgetTab.tsx` avec application sélective des plafonds suggérés, marquage récurrent en 1 tap, raccourci `Combler` (`CoverOverspendSheet`), alerte *Just-in-Time* dans `BudgetTodayView.tsx`, action rapide `⌘K` (`buildSearchQuickActions.ts`), pré-remplissage 1-tap dans `MonthClosingWizard.tsx` (`MonthClosingNextMonthStep.tsx`) et astuce FR/EN dans `splashTips.ts`.
 ````
 
 ## `README.md`
@@ -1082,7 +1085,7 @@ En local, les 3 briques restent strictement découplées tout en offrant un pilo
   <p>Application Mobile-First (PWA) de gestion budgétaire personnelle et partagée, basée sur le <strong>Budget Base Zéro</strong> et la saisie proactive.</p>
 
   <p>
-    <img src="https://img.shields.io/badge/version-0.22.0-7C3AED?style=flat-square" alt="Version 0.22.0" />
+    <img src="https://img.shields.io/badge/version-0.23.0-7C3AED?style=flat-square" alt="Version 0.23.0" />
     <img src="https://img.shields.io/badge/React-18-61DAFB?style=flat-square&logo=react&logoColor=000" alt="React 18" />
     <img src="https://img.shields.io/badge/TypeScript-5-3178C6?style=flat-square&logo=typescript&logoColor=fff" alt="TypeScript" />
     <img src="https://img.shields.io/badge/Node.js-20+-339933?style=flat-square&logo=nodedotjs&logoColor=fff" alt="Node.js" />
@@ -5204,6 +5207,26 @@ Toutes les commandes s'exécutent depuis la racine `Eparnio/` :
   * Bandeau d'alerte prioritaire placé sous la carte Hero dans `BudgetTodayView` (zéro décalage visuel au chargement à froid).
   * Préchargement en temps mort (`scheduleIdlePreload`) des onglets `lazy()` (`AppTabContent`) et des tiroirs d'outils (`BudgetOverlaysHost`).
 * [x] **Qualité & nettoyage :** confirmation en 2 temps avant suppression d'un compte patrimoine (`BudgetPatrimoineView`), correctif contraste dark mode sur `DailyBudgetCard` (`daysRemaining <= 0`), suppression du tiroir mort `isPlaceholderAddOpen`, de la prop inutilisée `isCustomLayout` sur `BudgetSubViewSwitcher`, et de l'alias `QuickAddExpenseSheet.tsx`.
+
+---
+
+## Étape 184 : Module de Prédictions de Dépenses & Revenus (Atterrissage, Calibrage Base Zéro & Revenus Variables) *(Backend + Frontend)*
+
+> **Objectif :** Ajouter un moteur de prédictions **100 % déterministe, local et explicable** (sans API externe ni boîte noire IA) qui exploite l'historique réel de l'utilisateur pour anticiper l'atterrissage de fin de mois, assister le calibrage du Budget Base Zéro du mois suivant et sécuriser les revenus variables — tout en respectant le *Cold Start* (affichage *Just-in-Time* dès 2 mois d'historique complet).
+
+- [x] **1. Moteur statistique & API de prédictions (`prediction.service.ts`, `period.controller.ts`, `period.routes.ts`, OpenAPI) :**
+  * **Agrégation & Cold Start :** analyser les 3 à 12 dernières périodes du budget (montants nets après remboursement, hors transferts internes) et retourner `hasEnoughHistory` (`true` dès `≥ 2` périodes complètes) ainsi que le niveau de confiance (`low` / `medium` / `high`).
+  * **Atterrissage de fin de mois par enveloppe :** croiser les charges fixes restantes (`isPaid: false`), les dépenses variables nettes déjà engagées et la vélocité journalière pondérée pour estimer `projectedSpent`, `projectedDelta`, `estimatedOverrunDate` et le *Reste à vivre* projeté en fin de cycle.
+  * **Calibrage Base Zéro du mois suivant :** calculer un plafond suggéré par enveloppe via **médiane pondérée** (3–6 derniers mois, filtrage des valeurs aberrantes) + ajustement saisonnier si `≥ 12` mois d'historique, accompagné d'une explication lisible (`reason`, ex. *« Médiane sur 5 mois »* ou *« Saisonnalité décembre »*).
+  * **Revenus variables & récurrences cachées :** estimer une fourchette de revenus (`conservative` / `median` / `optimistic`) comparée au socle des charges fixes, et détecter les dépenses périodiques non marquées `isRecurring` (libellé normalisé + montant proche sur `≥ 2` cycles).
+  * **Endpoint REST :** exposer `GET /api/budgets/:budgetId/periods/:periodId/predictions` (validé par Zod, documenté dans OpenAPI `/api/docs`).
+- [x] **2. Tiroir `PredictionsSheet.tsx` & intégration *Just-in-Time* (`BudgetToolsSheet`, `BudgetTodayView`, `GlobalSearchModal`) :**
+  * **Section *Atterrissage* :** projection du reste à vivre fin de mois et liste des enveloppes à risque de dépassement (date estimée, écart projeté) avec raccourci direct vers le rééquilibrage (`Combler`).
+  * **Section *Calibrage mois suivant* :** comparatif *Plafond actuel vs Suggéré* par enveloppe avec justification, sélection individuelle et action **« Appliquer au mois suivant »** (l'utilisateur reste maître de son Base Zéro).
+  * **Section *Revenus & Récurrences* :** jauge 3 scénarios (*Prudent / Médian / Optimiste*) face aux charges fixes, et cartes de récurrences détectées avec conversion en 1 tap (*« Marquer récurrent »*).
+  * **Points d'entrée & ergonomie :** entrée dans `BudgetToolsSheet` (*Prédictions & Calibrage*) et la palette `⌘K` (`buildSearchQuickActions`), carte *Just-in-Time* dans `BudgetTodayView` uniquement en cas de risque de dépassement significatif, raccourci direct `Combler` (`CoverOverspendSheet`), pré-remplissage en 1 tap du calibrage suggéré dans `MonthClosingWizard`, astuce FR/EN dans `splashTips.ts`, `tabular-nums`, Mode Discret (`.privacy-amount`), modes clair/sombre, i18n FR/EN et `SectionErrorBoundary`.
+- [x] **3. Tests & Validation (`prediction.service.test.ts`, `predictions.test.ts`, `PredictionsSheet.test.tsx`, `typecheck`, `test:coverage`, `build`) :**
+  * Couvrir le *Cold Start* (`< 2` mois), le filtrage des valeurs aberrantes, la saisonnalité, les montants nets après remboursement, la détection de récurrences cachées et l'application du calibrage suggéré.
 ```
 
 ## `SPECIFICATIONS_EPARNIO.md`
@@ -5211,7 +5234,7 @@ Toutes les commandes s'exécutent depuis la racine `Eparnio/` :
 ````markdown
 # 📋 Cahier des Charges & Spécifications Produit (PRD) — Eparnio
 
-> **Version :** `0.22.3` (Étapes 1 à 183 réalisées)  
+> **Version :** `0.23.0` (Étapes 1 à 184 réalisées)  
 > **Type :** Application Web Mobile-First (PWA Offline-First) & Android (Capacitor)  
 > **Domaine :** Gestion budgétaire personnelle et partagée — Méthode **Budget Base Zéro**
 
@@ -5283,7 +5306,7 @@ La majorité des applications de budget sont **passives** : elles agrègent les 
 | **Must Have** | **Multi-Budgets & Partage** | Budgets illimités (`personal` / `shared`), invitation par lien & QR Code SVG local (24 h), rôles (`owner`/`editor`/`viewer`), pastilles membre, calculateur 50/50 & Prorata, temps réel SSE. |
 | **Must Have** | **Sécurité & PWA** | Auth JWT `HttpOnly` + `tokenVersion`, clé de récupération + reset SMTP Gmail, WebAuthn, Mode Hors-Ligne (IndexedDB + file résiliente `OfflineQueueSheet`), Mode Discret (`Alt+H`), i18n FR/EN, thème clair/sombre. |
 | **Should Have** | **Productivité** | Palette unifiée `⌘K` (recherche multi-mois + 21 actions rapides), dictée vocale & OCR 100 % locaux, tickets fractionnés (`Split`), **remboursements attendus**, règles d'auto-catégorisation (`Payee Rules`), scénarios de budget, import CSV/OFX, exports PDF/CSV/JSON v2. |
-| **Should Have** | **Pilotage & Patrimoine** | Dashboard Budget unifié (Surface calme + Drill-down + Just-in-Time) & configurable, Indice de Sérénité, Burn Rate, Calendrier prévisionnel, Patrimoine Net (`Actifs − Passifs`) lié aux objectifs sans double comptage, vue Abonnements + simulateur de résiliation, Clôture de mois en Stories. |
+| **Should Have** | **Pilotage & Patrimoine** | Dashboard Budget unifié (Surface calme + Drill-down + Just-in-Time) & configurable, Indice de Sérénité, Burn Rate, **Prédictions & Calibrage** (atterrissage fin de mois, calibrage Base Zéro, fourchette de revenus variables et détection de récurrences cachées), Calendrier prévisionnel, Patrimoine Net (`Actifs − Passifs`) lié aux objectifs sans double comptage, vue Abonnements + simulateur de résiliation, Clôture de mois en Stories. |
 | **Could Have** | **Engagement & Mobile** | Simulateur *« Et si… ? »*, Eparnio Wrapped annuel, micro-célébration « Zéro Parfait » (`0,00 €`) et paliers d'épargne (`25 % / 50 % / 75 % / 100 %`), Pull-to-Refresh tactile avec haptique, pastilles d'alerte `BottomNav`, Web Push VAPID, raccourcis Apple Pay / Android Widgets. |
 
 ---
@@ -5569,6 +5592,7 @@ Idéale pour un coup d'œil de 10 secondes chaque matin :
 * **Ruban KPI horizontal & 3 piliers :** un bandeau horizontal en tête affiche vos indicateurs clés en 2 secondes (*Reste à vivre*, *Budget/jour*, *Base Zéro*, + *Sérénité* et *Solde estimé* en Mode détaillé). En Mode détaillé, les cartes sont organisées en **3 piliers** (*Essentiel*, *Santé* avec badge d'alerte, *Tendances*) pour passer d'un thème à l'autre en 1 tap sans scroller.
 * **Comparateur libre de 2 mois (`⇄ Comparer 2 mois`) :** accessible depuis le tiroir **Outils & Bilans** (icône **`🎛️`** en haut à droite de l'onglet **Budget**), il compare librement n'importe quels 2 mois (*Mois A* vs *Mois B*, avec bouton d'inversion `⇄` et raccourcis *Mois dernier*, *Il y a 3 mois*, *An dernier*) poste par poste et enveloppe par enveloppe avec les écarts en `€` et `%` et filtres `Toutes | Hausses | Baisses`.
 * **Vérifier mon solde (Rapprochement bancaire guidé) :** accessible depuis le tiroir **Outils & Bilans** (`🎛️`), il compare le solde réel affiché par votre banque au *Solde estimé Eparnio*, met en avant les pistes exactes (charges fixes ou revenus non pointés, doublons récents), permet de pointer `✓` en 1 tap, de saisir une dépense oubliée avec le montant de l'écart pré-rempli, ou de mettre à jour directement le solde du compte courant.
+* **Prédictions & Calibrage :** accessible depuis le tiroir **Outils & Bilans** (`🎛️`) ou la palette **`⌘K`**, ce module statistique 100 % local (activé dès 2 mois complets d'historique) propose trois vues : **Atterrissage** (projection du reste à vivre fin de mois, enveloppes à risque de dépassement avec date estimée, raccourci **Combler** en 1 tap et alerte discrète *Just-in-Time* dans `Aujourd'hui`), **Calibrage** (plafonds Base Zéro suggérés sur la médiane pondérée et la saisonnalité, applicables en 1 tap directement ou lors de la **Clôture du mois**) et **Revenus & Récurrences** (fourchette *Prudent / Médian / Optimiste* face aux charges fixes + détection des dépenses récurrentes non déclarées).
 * **Entrées et sorties d'argent & Budget quotidien :** résumé complet du mois + phrase dynamique *« Il reste X jours avant la fin du mois & Y € à dépenser par jour ! »*.
 * **Indice de Sérénité (sur 100) :** score transparent basé sur 5 piliers, avec évolution sur 6 mois et conseils chiffrés pour progresser.
 * **Ma Répartition Cible (Fixes / Variables / Épargne) :** comparez votre répartition réelle à votre objectif. Appuyez sur **`Cible`** pour choisir un profil (`Classique 50/30/20`, `Loyer élevé 65/25/10`, `Épargne forte 50/20/30`) ou régler vos propres pourcentages à `100 %`.
@@ -5698,7 +5722,7 @@ Touchez votre **avatar** en haut à gauche et activez le switch **Mode discret**
 ### Dashboard Budget unifié & Premier Lancement
 * **Démarrage en 1 tap :** à la fin de l'assistant de bienvenue, vous pouvez **créer directement votre premier mois avec les montants simulés** (revenu, charges fixes, enveloppes et épargne déjà équilibrés à `0 €`) ou partir d'un budget vide avec des suggestions 1-tap (`Courses`, `Loyer`, etc.).
 * **Surface calme + Drill-down au tap :** `Budget → Synthèse` affiche par défaut les 3 cartes clés (*Entrées et sorties*, *Budget quotidien*, *Équilibre Base Zéro*) ainsi que la pastille **Sérénité** dans le ruban KPI. Touchez **Répartition ›** sur *Entrées et sorties* (50/30/20 + tendances), **Projection ›** sur *Budget quotidien* (Burn Rate) ou la pastille **Sérénité** pour ouvrir le détail en 1 tap. Les cartes d'action (*Remboursements en attente*, *Enveloppes sous tension*, *Recalibrage*) apparaissent automatiquement uniquement lorsqu'il y a matière à agir, et les analyses de fond vivent dans la section repliable **Analyses & Tendances ⌄**.
-* **Personnaliser & Outils & Bilans :** en haut à droite de l'onglet `Budget` (à droite des sous-vues), appuyez sur le bouton unique **`🎛️`** pour ouvrir le tiroir **Outils & Bilans** : il regroupe **Personnaliser le tableau de bord**, le *Simulateur « Et si… ? »*, le *Comparateur de mois*, le *Rapprochement bancaire*, les *Bilans (hebdomadaire avec badge `Nouveau`, Wrapped avec badge `Annuel` en déc./janv.)*, la *Clôture du mois* (avec badge `Recommandé` à J-5 et pastille discrète sur le bouton **`🎛️`**) ainsi que la section dédiée **Exporter & Rapports** (*Bilan PDF du mois*, *Bilan PDF annuel*, *Export CSV*) — la sauvegarde complète JSON et les imports CSV/OFX restent dans *Paramètres de l'espace → Données*.
+* **Personnaliser & Outils & Bilans :** en haut à droite de l'onglet `Budget` (à droite des sous-vues), appuyez sur le bouton unique **`🎛️`** pour ouvrir le tiroir **Outils & Bilans** : il regroupe **Personnaliser le tableau de bord**, le *Simulateur « Et si… ? »*, le *Comparateur de mois*, le *Rapprochement bancaire*, les *Prédictions & Calibrage*, les *Bilans (hebdomadaire avec badge `Nouveau`, Wrapped avec badge `Annuel` en déc./janv.)*, la *Clôture du mois* (avec badge `Recommandé` à J-5 et pastille discrète sur le bouton **`🎛️`**) ainsi que la section dédiée **Exporter & Rapports** (*Bilan PDF du mois*, *Bilan PDF annuel*, *Export CSV*) — la sauvegarde complète JSON et les imports CSV/OFX restent dans *Paramètres de l'espace → Données*.
 * **Résilience par module :** si un graphique ou un widget rencontre une erreur ponctuelle, un encart local avec bouton **« Réessayer »** l'isole sans bloquer le reste de votre budget ni la saisie d'une dépense.
 * **Cockpit « Aujourd'hui » ultra-épuré :** affiche uniquement l'essentiel du quotidien en 3 blocs — *Reste du jour* (avec bouton `+ Ajouter une dépense` intégré), *Favoris 1-tap & Top 3 enveloppes* et *Prochaine échéance fixe* (plus une alerte préventive uniquement en cas de risque de découvert ou de grosse échéance à moins de 30 jours).
 * **Saisie rapide allégée (`+`) & Revenus 1-tap :**
@@ -5845,7 +5869,7 @@ volumes:
 ```json
 {
   "name": "eparnio",
-  "version": "0.22.3",
+  "version": "0.23.0",
   "private": true,
   "description": "Orchestrateur racine pour l'application Eparnio (Frontend React + Backend Express/MongoDB)",
   "scripts": {
@@ -5910,4 +5934,3 @@ export default defineConfig({
   ],
 });
 ```
-

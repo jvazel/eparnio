@@ -46,7 +46,7 @@
 
 ## `frontend/.env.example`
 
-```dotenv
+```
 # URL de base de l'API REST backend utilisée par Axios (/api passe par le proxy Vite en dev)
 VITE_API_URL=/api
 # Port du serveur de développement Frontend Vite
@@ -178,7 +178,7 @@ export default config;
 ```json
 {
   "name": "eparnio-frontend",
-  "version": "0.22.3",
+  "version": "0.23.0",
   "private": true,
   "type": "module",
   "description": "Interface Mobile-First / PWA React + TypeScript + Tailwind CSS pour Eparnio",
@@ -242,7 +242,7 @@ export default {
 
 ## `frontend/public/icon.svg`
 
-```xml
+```
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none">
   <defs>
     <linearGradient id="bg" x1="0" y1="0" x2="512" y2="512" gradientUnits="userSpaceOnUse">
@@ -401,7 +401,7 @@ self.addEventListener('notificationclick', (event) => {
 
 ## `frontend/scripts/setup-android-widgets.sh`
 
-```bash
+```
 #!/usr/bin/env bash
 set -euo pipefail
 
@@ -3018,6 +3018,8 @@ export const budgetToolsDomainFr = {
   paletteOpenProfileDesc: 'Thème, langue, jour de paie et sécurité',
   paletteWhatIfTitle: 'Simulateur What-If',
   paletteWhatIfDesc: 'Simuler une dépense ou un changement',
+  palettePredictionsTitle: 'Prédictions & Calibrage',
+  palettePredictionsDesc: 'Atterrissage fin de mois, calibrage Base Zéro et revenus variables',
   paletteExportPdfTitle: 'Exporter le bilan PDF',
   paletteExportPdfDesc: 'Télécharger le rapport de la période',
   paletteExportCsvTitle: 'Exporter en CSV',
@@ -3644,6 +3646,8 @@ export const budgetToolsDomainEn: Record<keyof typeof budgetToolsDomainFr, strin
   paletteOpenProfileDesc: 'Theme, language, payday and security',
   paletteWhatIfTitle: 'What-If Simulator',
   paletteWhatIfDesc: 'Simulate an expense or change',
+  palettePredictionsTitle: 'Predictions & Calibration',
+  palettePredictionsDesc: 'End-of-month landing, Base Zero calibration & variable income',
   paletteExportPdfTitle: 'Export PDF report',
   paletteExportPdfDesc: 'Download the period report',
   paletteExportCsvTitle: 'Export to CSV',
@@ -6529,4 +6533,3 @@ export default defineConfig({
   }
 });
 ```
-

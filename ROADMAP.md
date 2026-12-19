@@ -3965,3 +3965,23 @@
   * Bandeau d'alerte prioritaire placé sous la carte Hero dans `BudgetTodayView` (zéro décalage visuel au chargement à froid).
   * Préchargement en temps mort (`scheduleIdlePreload`) des onglets `lazy()` (`AppTabContent`) et des tiroirs d'outils (`BudgetOverlaysHost`).
 * [x] **Qualité & nettoyage :** confirmation en 2 temps avant suppression d'un compte patrimoine (`BudgetPatrimoineView`), correctif contraste dark mode sur `DailyBudgetCard` (`daysRemaining <= 0`), suppression du tiroir mort `isPlaceholderAddOpen`, de la prop inutilisée `isCustomLayout` sur `BudgetSubViewSwitcher`, et de l'alias `QuickAddExpenseSheet.tsx`.
+
+---
+
+## Étape 184 : Module de Prédictions de Dépenses & Revenus (Atterrissage, Calibrage Base Zéro & Revenus Variables) *(Backend + Frontend)*
+
+> **Objectif :** Ajouter un moteur de prédictions **100 % déterministe, local et explicable** (sans API externe ni boîte noire IA) qui exploite l'historique réel de l'utilisateur pour anticiper l'atterrissage de fin de mois, assister le calibrage du Budget Base Zéro du mois suivant et sécuriser les revenus variables — tout en respectant le *Cold Start* (affichage *Just-in-Time* dès 2 mois d'historique complet).
+
+- [x] **1. Moteur statistique & API de prédictions (`prediction.service.ts`, `period.controller.ts`, `period.routes.ts`, OpenAPI) :**
+  * **Agrégation & Cold Start :** analyser les 3 à 12 dernières périodes du budget (montants nets après remboursement, hors transferts internes) et retourner `hasEnoughHistory` (`true` dès `≥ 2` périodes complètes) ainsi que le niveau de confiance (`low` / `medium` / `high`).
+  * **Atterrissage de fin de mois par enveloppe :** croiser les charges fixes restantes (`isPaid: false`), les dépenses variables nettes déjà engagées et la vélocité journalière pondérée pour estimer `projectedSpent`, `projectedDelta`, `estimatedOverrunDate` et le *Reste à vivre* projeté en fin de cycle.
+  * **Calibrage Base Zéro du mois suivant :** calculer un plafond suggéré par enveloppe via **médiane pondérée** (3–6 derniers mois, filtrage des valeurs aberrantes) + ajustement saisonnier si `≥ 12` mois d'historique, accompagné d'une explication lisible (`reason`, ex. *« Médiane sur 5 mois »* ou *« Saisonnalité décembre »*).
+  * **Revenus variables & récurrences cachées :** estimer une fourchette de revenus (`conservative` / `median` / `optimistic`) comparée au socle des charges fixes, et détecter les dépenses périodiques non marquées `isRecurring` (libellé normalisé + montant proche sur `≥ 2` cycles).
+  * **Endpoint REST :** exposer `GET /api/budgets/:budgetId/periods/:periodId/predictions` (validé par Zod, documenté dans OpenAPI `/api/docs`).
+- [x] **2. Tiroir `PredictionsSheet.tsx` & intégration *Just-in-Time* (`BudgetToolsSheet`, `BudgetTodayView`, `GlobalSearchModal`) :**
+  * **Section *Atterrissage* :** projection du reste à vivre fin de mois et liste des enveloppes à risque de dépassement (date estimée, écart projeté) avec raccourci direct vers le rééquilibrage (`Combler`).
+  * **Section *Calibrage mois suivant* :** comparatif *Plafond actuel vs Suggéré* par enveloppe avec justification, sélection individuelle et action **« Appliquer au mois suivant »** (l'utilisateur reste maître de son Base Zéro).
+  * **Section *Revenus & Récurrences* :** jauge 3 scénarios (*Prudent / Médian / Optimiste*) face aux charges fixes, et cartes de récurrences détectées avec conversion en 1 tap (*« Marquer récurrent »*).
+  * **Points d'entrée & ergonomie :** entrée dans `BudgetToolsSheet` (*Prédictions & Calibrage*) et la palette `⌘K` (`buildSearchQuickActions`), carte *Just-in-Time* dans `BudgetTodayView` uniquement en cas de risque de dépassement significatif, raccourci direct `Combler` (`CoverOverspendSheet`), pré-remplissage en 1 tap du calibrage suggéré dans `MonthClosingWizard`, astuce FR/EN dans `splashTips.ts`, `tabular-nums`, Mode Discret (`.privacy-amount`), modes clair/sombre, i18n FR/EN et `SectionErrorBoundary`.
+- [x] **3. Tests & Validation (`prediction.service.test.ts`, `predictions.test.ts`, `PredictionsSheet.test.tsx`, `typecheck`, `test:coverage`, `build`) :**
+  * Couvrir le *Cold Start* (`< 2` mois), le filtrage des valeurs aberrantes, la saisonnalité, les montants nets après remboursement, la détection de récurrences cachées et l'application du calibrage suggéré.

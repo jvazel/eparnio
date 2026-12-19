@@ -1,5 +1,7 @@
+import { useQueryClient } from '@tanstack/react-query';
 import { ChevronRight, Wallet } from 'lucide-react';
 import { lazy, Suspense, useState, type ComponentProps } from 'react';
+import { updateEnvelope } from '../../services/envelope.service';
 import type { TabId } from '../../components/layout/BottomNav';
 import { MicroCoachTip } from '../../components/ui/MicroCoachTip';
 import { SectionErrorBoundary } from '../../components/ui/SectionErrorBoundary';
@@ -67,8 +69,12 @@ export interface BudgetTabInsightsProps {
 export interface BudgetTabModalsProps {
   isWhatIfOpen: boolean;
   isWrappedOpen: boolean;
+  isPredictionsOpen?: boolean;
   onOpenWhatIf: () => void;
   onCloseWhatIf: () => void;
+  onOpenPredictions?: () => void;
+  onClosePredictions?: () => void;
+  onCoverOverspend?: (envelope: EnvelopeItem) => void;
   onOpenWrapped: () => void;
   onCloseWrapped: () => void;
   onOpenWeeklyDigest: () => void;
@@ -131,7 +137,12 @@ export function BudgetTab({ view, context, insights, modals, actions }: BudgetTa
   } = insights;
   const { t } = useTranslation('budget');
   const { t: tCoach } = useTranslation('microCoach');
+  const queryClient = useQueryClient();
   const [isReconcileBalanceOpen, setIsReconcileBalanceOpen] = useState(false);
+  const [localPredictionsOpen, setLocalPredictionsOpen] = useState(false);
+  const isPredictionsOpen = modals.isPredictionsOpen ?? localPredictionsOpen;
+  const openPredictions = modals.onOpenPredictions ?? (() => setLocalPredictionsOpen(true));
+  const closePredictions = modals.onClosePredictions ?? (() => setLocalPredictionsOpen(false));
 
   const ctrl = useBudgetTabController({
     budgetSubView,
@@ -256,6 +267,7 @@ export function BudgetTab({ view, context, insights, modals, actions }: BudgetTa
                   plannedIncome={summary.plannedIncome}
                   isPeriodClosed={Boolean(activePeriod?.closedAt)}
                   onGoToCalendar={() => onChangeSubView('calendrier')}
+                  onOpenPredictions={openPredictions}
                   dailyBudget={resolvedAnalytics.dailyBudget}
                   remainingToAllocate={resolvedAnalytics.zeroBased.remainingToAllocate}
                   variableEnvelopes={variableEnvelopes}
@@ -346,6 +358,7 @@ export function BudgetTab({ view, context, insights, modals, actions }: BudgetTa
         isWrappedOpen={modals.isWrappedOpen}
         isMonthComparatorOpen={ctrl.isMonthComparatorOpen}
         isReconcileBalanceOpen={isReconcileBalanceOpen}
+        isPredictionsOpen={isPredictionsOpen}
         isToolsSheetOpen={ctrl.isToolsSheetOpen}
         isDashboardConfigOpen={ctrl.isDashboardConfigOpen}
         onOpenWhatIf={modals.onOpenWhatIf}
@@ -356,6 +369,41 @@ export function BudgetTab({ view, context, insights, modals, actions }: BudgetTa
         onCloseMonthComparator={() => ctrl.setIsMonthComparatorOpen(false)}
         onOpenReconcileBalance={() => setIsReconcileBalanceOpen(true)}
         onCloseReconcileBalance={() => setIsReconcileBalanceOpen(false)}
+        onOpenPredictions={openPredictions}
+        onClosePredictions={closePredictions}
+        onApplyCalibration={async (items) => {
+          if (!activePeriod) return;
+          for (const item of items) {
+            await updateEnvelope(activePeriod.id, item.envelopeId, {
+              allocatedAmount: item.suggestedAllocated
+            });
+          }
+          await Promise.all([
+            queryClient.invalidateQueries({ queryKey: ['period'] }),
+            queryClient.invalidateQueries({ queryKey: ['envelopes'] }),
+            queryClient.invalidateQueries({ queryKey: ['analytics'] }),
+            queryClient.invalidateQueries({ queryKey: ['period-predictions'] })
+          ]);
+        }}
+        onMarkRecurring={async (candidate) => {
+          if (!activePeriod || !candidate.envelopeId) return;
+          await updateEnvelope(activePeriod.id, candidate.envelopeId, {
+            isRecurring: true
+          });
+          await Promise.all([
+            queryClient.invalidateQueries({ queryKey: ['period'] }),
+            queryClient.invalidateQueries({ queryKey: ['envelopes'] }),
+            queryClient.invalidateQueries({ queryKey: ['period-predictions'] })
+          ]);
+        }}
+        onCoverOverspend={
+          modals.onCoverOverspend
+            ? (envelopeId) => {
+                const target = variableEnvelopes.find((e) => e.id === envelopeId);
+                if (target) modals.onCoverOverspend?.(target);
+              }
+            : undefined
+        }
         onToggleEnvelopePaid={actions.onToggleFixedChargePaid}
         onQuickAddExpenseFromReconcile={
           modals.onOpenQuickAddWithAmount ??

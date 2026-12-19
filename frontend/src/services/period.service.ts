@@ -1,4 +1,5 @@
 import type { ClosePeriodResponse, PeriodWithEnvelopesResponse } from '../types/api.types';
+import type { PeriodPredictionsResponse } from '../types/prediction.types';
 import { apiClient } from './api';
 
 export type CloseEnvelopeAction = 'rollover_next_month' | 'transfer_to_goal' | 'reset_zero';
@@ -71,6 +72,16 @@ export async function reopenPeriod(
     status: string;
     period: PeriodWithEnvelopesResponse['period'];
   }>(`/budgets/${budgetId}/periods/${periodId}/reopen`);
+  return data;
+}
+
+export async function getPeriodPredictions(
+  budgetId: string,
+  periodId: string
+): Promise<PeriodPredictionsResponse> {
+  const { data } = await apiClient.get<PeriodPredictionsResponse>(
+    `/budgets/${budgetId}/periods/${periodId}/predictions`
+  );
   return data;
 }
 

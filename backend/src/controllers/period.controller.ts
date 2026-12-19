@@ -17,6 +17,7 @@ import {
   syncRecurringEnvelopesFromPrevious
 } from '../services/period.service';
 import { closePeriodAndRollover } from '../services/periodRollover.service';
+import { getPeriodPredictions } from '../services/prediction.service';
 import {
   applyAutoBalance,
   getAutoBalanceSuggestion
@@ -342,6 +343,25 @@ export async function bootstrapCurrentPeriod(
 
     const result = await bootstrapBudgetCurrentPeriod(budget, payload);
     res.status(result.bootstrapped ? 201 : 200).json({ status: 'ok', ...result });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function getPeriodPredictionsHandler(
+  req: Request,
+  res: Response,
+  next: NextFunction
+): Promise<void> {
+  try {
+    const { budgetId, periodId } = req.params as z.infer<typeof periodRolloverParamsSchema>;
+    const userId = req.user?.id;
+    if (!userId) {
+      res.status(401).json({ message: 'Authentification requise.' });
+      return;
+    }
+    const predictions = await getPeriodPredictions(budgetId, periodId, userId);
+    res.status(200).json({ status: 'ok', predictions });
   } catch (err) {
     next(err);
   }

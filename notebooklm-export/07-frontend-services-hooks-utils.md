@@ -1,6 +1,6 @@
 # Eparnio — Frontend : Services, Hooks & Utilitaires
 
-> Export généré automatiquement pour NotebookLM — **87 fichiers**.
+> Export généré automatiquement pour NotebookLM — **88 fichiers**.
 
 ## Table des matières
 
@@ -58,6 +58,7 @@
 - `frontend/src/services/transaction.service.ts`
 - `frontend/src/services/weeklyHabit.service.ts`
 - `frontend/src/services/wrapped.service.ts`
+- `frontend/src/types/prediction.types.ts`
 - `frontend/src/utils/activeBalance.ts`
 - `frontend/src/utils/androidWidgetBridge.ts`
 - `frontend/src/utils/applyPayeeRules.ts`
@@ -463,6 +464,29 @@ export function buildSearchQuickActions({
       onRun: () => {
         setActiveTab('budget');
         modals.setIsWhatIfOpen(true);
+      }
+    },
+    {
+      id: 'predictions',
+      title: tBudgetTools('palettePredictionsTitle'),
+      description: tBudgetTools('palettePredictionsDesc'),
+      keywords: [
+        'prediction',
+        'predictions',
+        'calibrage',
+        'calibration',
+        'atterrissage',
+        'landing',
+        'forecast',
+        'prevision',
+        'recurrence'
+      ],
+      category: 'tool',
+      icon: 'sparkles',
+      isAvailable: Boolean(activeBudget && activePeriod),
+      onRun: () => {
+        setActiveTab('budget');
+        modals.setIsPredictionsOpen(true);
       }
     },
     {
@@ -1447,6 +1471,7 @@ export interface BudgetSettingsModalState {
  */
 export function useAppModals() {
   const [isWhatIfOpen, setIsWhatIfOpen] = useState(false);
+  const [isPredictionsOpen, setIsPredictionsOpen] = useState(false);
   const [isWrappedOpen, setIsWrappedOpen] = useState(false);
   const [isQuickAddExpenseOpen, setIsQuickAddExpenseOpen] = useState(false);
   const [quickAddPrefill, setQuickAddPrefill] = useState<QuickAddPrefill | null>(null);
@@ -1517,6 +1542,8 @@ export function useAppModals() {
   return {
     isWhatIfOpen,
     setIsWhatIfOpen,
+    isPredictionsOpen,
+    setIsPredictionsOpen,
     isWrappedOpen,
     setIsWrappedOpen,
     isQuickAddExpenseOpen,
@@ -7053,6 +7080,7 @@ export async function reorderPayeeRules(
 
 ```ts
 import type { ClosePeriodResponse, PeriodWithEnvelopesResponse } from '../types/api.types';
+import type { PeriodPredictionsResponse } from '../types/prediction.types';
 import { apiClient } from './api';
 
 export type CloseEnvelopeAction = 'rollover_next_month' | 'transfer_to_goal' | 'reset_zero';
@@ -7125,6 +7153,16 @@ export async function reopenPeriod(
     status: string;
     period: PeriodWithEnvelopesResponse['period'];
   }>(`/budgets/${budgetId}/periods/${periodId}/reopen`);
+  return data;
+}
+
+export async function getPeriodPredictions(
+  budgetId: string,
+  periodId: string
+): Promise<PeriodPredictionsResponse> {
+  const { data } = await apiClient.get<PeriodPredictionsResponse>(
+    `/budgets/${budgetId}/periods/${periodId}/predictions`
+  );
   return data;
 }
 
@@ -7652,6 +7690,94 @@ export async function fetchAnnualWrapped(
     `/budgets/${budgetId}/wrapped${query}`
   );
   return data.wrapped;
+}
+```
+
+## `frontend/src/types/prediction.types.ts`
+
+```ts
+export type PredictionConfidence = 'low' | 'medium' | 'high';
+
+export interface EnvelopeLandingPrediction {
+  envelopeId: string;
+  name: string;
+  icon: string;
+  color: string;
+  allocatedAmount: number;
+  rolloverAmount: number;
+  effectiveBudget: number;
+  currentSpent: number;
+  projectedSpent: number;
+  projectedDelta: number;
+  willOverrun: boolean;
+  estimatedOverrunDate: string | null;
+  confidence: PredictionConfidence;
+}
+
+export interface EndOfMonthLanding {
+  daysElapsed: number;
+  daysTotal: number;
+  daysRemaining: number;
+  unpaidFixedChargesRemaining: number;
+  currentRemainingToLive: number;
+  projectedRemainingToLive: number;
+  atRiskEnvelopesCount: number;
+  envelopes: EnvelopeLandingPrediction[];
+}
+
+export interface NextMonthCalibrationItem {
+  envelopeId: string;
+  name: string;
+  icon: string;
+  color: string;
+  currentAllocated: number;
+  suggestedAllocated: number;
+  delta: number;
+  monthsUsed: number;
+  seasonalAdjusted: boolean;
+  reasonCode: 'weighted_median' | 'seasonal_match' | 'insufficient_history';
+  confidence: PredictionConfidence;
+}
+
+export interface IncomeRangePrediction {
+  hasVariableIncome: boolean;
+  monthsUsed: number;
+  conservative: number;
+  median: number;
+  optimistic: number;
+  plannedFixedCharges: number;
+  coversFixedCharges: boolean;
+  safetyMargin: number;
+}
+
+export interface HiddenRecurringCandidate {
+  key: string;
+  label: string;
+  envelopeId: string | null;
+  envelopeName: string | null;
+  averageAmount: number;
+  occurrences: number;
+  monthsSpan: number;
+  estimatedDayOfMonth: number;
+  lastDate: string;
+  pillar: 'fixed_charge' | 'variable_envelope';
+}
+
+export interface PeriodPredictionsResult {
+  periodId: string;
+  budgetId: string;
+  hasEnoughHistory: boolean;
+  completedMonthsCount: number;
+  confidence: PredictionConfidence;
+  landing: EndOfMonthLanding;
+  nextMonthCalibration: NextMonthCalibrationItem[];
+  incomeRange: IncomeRangePrediction;
+  hiddenRecurring: HiddenRecurringCandidate[];
+}
+
+export interface PeriodPredictionsResponse {
+  status: string;
+  predictions: PeriodPredictionsResult;
 }
 ```
 
@@ -13884,4 +14010,3 @@ export function runViewTransition(update: () => void): void {
   update();
 }
 ```
-

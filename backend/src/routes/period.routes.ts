@@ -10,6 +10,7 @@ import {
   createPeriodBodySchema,
   getCurrentPeriod,
   getPeriodByMonth,
+  getPeriodPredictionsHandler,
   periodRolloverParamsSchema,
   reopenPeriod,
   syncRecurringFromPrevious,
@@ -58,6 +59,12 @@ periodRouter.post(
   '/:periodId/sync-recurring',
   validate({ params: periodRolloverParamsSchema }),
   syncRecurringFromPrevious
+);
+
+periodRouter.get(
+  '/:periodId/predictions',
+  validate({ params: periodRolloverParamsSchema }),
+  getPeriodPredictionsHandler
 );
 
 export { periodRouter };
