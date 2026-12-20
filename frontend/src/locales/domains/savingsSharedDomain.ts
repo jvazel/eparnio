@@ -28,6 +28,7 @@ export const savingsSharedDomainFr = {
   goalLinkedAccountLabel: 'Placé sur le compte (optionnel)',
   goalNoLinkedAccount: 'Aucun compte lié',
   goalSuggestedMonthly: 'Mensualité conseillée : {{amount}} / mois',
+  goalNextMilestonePrefix: 'Prochain palier : {{percent}} % · encore ',
 
   // GoalContributionSheet
   contributionDefaultName: 'Versement {{name}}',
@@ -203,6 +204,7 @@ export const savingsSharedDomainEn: Record<keyof typeof savingsSharedDomainFr, s
   goalLinkedAccountLabel: 'Held in account (optional)',
   goalNoLinkedAccount: 'No linked account',
   goalSuggestedMonthly: 'Suggested monthly: {{amount}} / month',
+  goalNextMilestonePrefix: 'Next milestone: {{percent}}% · ',
 
   // GoalContributionSheet
   contributionDefaultName: 'Contribution {{name}}',

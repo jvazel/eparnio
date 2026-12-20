@@ -9,6 +9,7 @@ import {
   parseBankStatement,
   type ParsedBankOperation
 } from '../../utils/csvParser';
+import { suggestEnvelope } from '../../utils/smartCategorizer';
 import {
   importTransactions,
   type ImportTransactionsResponse
@@ -69,12 +70,27 @@ export function CsvImportSheet({
       }
 
       const defaultEnvelopeId = envelopes[0]?.id ?? '';
+      const historySamples = existingTransactions.map((tx) => ({
+        label: tx.label,
+        envelopeId: tx.envelopeId,
+        type: tx.type === 'income' ? ('income' as const) : ('expense' as const)
+      }));
       setOperations(
         parsed.map((op) => {
           const isDuplicate = existingKeys.has(op.dedupKey);
+          const smartMatch = !op.suggestedEnvelopeId
+            ? suggestEnvelope({
+                rawLabel: op.label,
+                amount: op.amount,
+                transactionType: 'expense',
+                envelopes,
+                history: historySamples
+              })
+            : null;
           return {
             ...op,
-            selectedEnvelopeId: op.suggestedEnvelopeId ?? defaultEnvelopeId,
+            selectedEnvelopeId:
+              op.suggestedEnvelopeId ?? smartMatch?.envelopeId ?? defaultEnvelopeId,
             excluded: isDuplicate,
             isDuplicate
           };

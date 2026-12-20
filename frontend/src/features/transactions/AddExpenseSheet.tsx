@@ -206,7 +206,12 @@ export function AddExpenseSheet({
           <EnvelopeChipsSelector
             envelopes={envelopes}
             activeEnvelopeId={form.activeEnvelope.id}
-            onSelect={form.setSelectedEnvelopeId}
+            suggestedEnvelopeId={form.suggestedEnvelopeId}
+            onSelect={(envelopeId) => {
+              form.lockManualEnvelope();
+              form.setSuggestedEnvelopeId(null);
+              form.setSelectedEnvelopeId(envelopeId);
+            }}
           />
         )}
 

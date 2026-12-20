@@ -5934,3 +5934,21 @@ export default defineConfig({
   ],
 });
 ```
+
+
+---
+
+## Mise à jour — Étapes 185 à 187 (Décembre 2026)
+
+* **Étape 185 — Barre segmentée en 4 paliers (`MilestoneProgressBar.tsx`, `SavingsGoalCard.tsx`) :**
+  * Remplacement de la barre linéaire continue par 4 segments égaux (`25 % · 50 % · 75 % · 100 %`) avec repère concret *« Prochain palier : X % · encore Y € »* (`tabular-nums`, `.privacy-amount`, accessibilité `progressbar`, `motion-reduce`).
+  * Tests : `frontend/src/__tests__/savingsMilestoneBar.test.tsx`.
+* **Étape 186 — Catégorisation intelligente locale (`smartCategorizer.ts`, `useAddExpenseForm.ts`, `CsvImportSheet.tsx`, `EnvelopeChipsSelector.tsx`) :**
+  * Cascade déterministe 100 % locale : `Payee Rules` → historique personnel (vote pondéré par fréquence) → correspondance directe sur le nom d'enveloppe (`\b...\b`) → dictionnaire FR/EN.
+  * Normalisation des libellés bancaires (`*`, `'`, accents, dates, chiffres) et protection contre les faux positifs courts.
+  * Badge `Sparkles` sur la chip suggérée dans `AddExpenseSheet`, verrouillage du choix manuel et du choix issu de l'autocomplétion (`handleSelectSuggestion`), et correctif du reset intempestif lors du refresh de `envelopes` (`initializedKeyRef`).
+  * Tests : `frontend/src/__tests__/smartCategorizer.test.ts`.
+* **Étape 187 & Polish UI (`whatIfScenarios.ts`, `WhatIfSimulatorSheet.tsx`, `MonthComparatorSheet.tsx`) :**
+  * Générateur de scénarios annuels 1-tap basé sur `PeriodPredictionsResult` (`−15 %` revenus, mois saisonnier, épargne renforcée), tests dans `frontend/src/__tests__/whatIfScenarios.test.ts`.
+  * Refonte UI/UX de `WhatIfSimulatorSheet` (accroche rassurante, carte Hero + raccourcis `+50/+100/+300 €`, stepper `Nx` `2x–60x`, barre d'absorption du reste à vivre, badges `% revenus` et `Soit X €/an`, impact sur l'enveloppe ciblée, validation obligatoire du libellé).
+  * Refonte UI/UX de `MonthComparatorSheet` (pastilles d'écart colorées, mini-barres comparatives proportionnelles, micro-légende `Mois A / Mois B`, Mode Discret `.privacy-amount`).

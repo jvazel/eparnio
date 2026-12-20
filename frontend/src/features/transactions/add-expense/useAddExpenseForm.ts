@@ -19,6 +19,7 @@ import type {
   TransactionItem
 } from '../../../types/budget.types';
 import { applyPayeeRules } from '../../../utils/applyPayeeRules';
+import { suggestEnvelope } from '../../../utils/smartCategorizer';
 import { recordEnvelopeUsage } from '../../../utils/envelopeUsage';
 import { formatCurrency, toDateInputValue } from '../../../utils/format';
 import { triggerHaptic } from '../../../utils/haptics';
@@ -115,27 +116,57 @@ export function useAddExpenseForm({
   );
 
   useEffect(() => {
-    if (!isOpen || isEditing || envelope) return;
-    const rules = payeeRulesQuery.data;
-    if (!rules || rules.length === 0) return;
+    if (!isOpen) {
+      lastAutoRuleKeyRef.current = null;
+      manualEnvelopeLockRef.current = false;
+      setSuggestedEnvelopeId(null);
+    }
+  }, [isOpen]);
+
+  useEffect(() => {
+    if (!isOpen || isEditing || envelope || manualEnvelopeLockRef.current) return;
+    const rules = payeeRulesQuery.data ?? [];
 
     const numericAmount = parseAmountString(amountInput);
     const amountForRule =
       Number.isFinite(numericAmount) && numericAmount > 0 ? numericAmount : undefined;
     if (!label.trim() && amountForRule === undefined) return;
 
-    const match = applyPayeeRules(label, transactionType, rules, envelopes, amountForRule);
-    if (!match) return;
+    const match =
+      rules.length > 0
+        ? applyPayeeRules(label, transactionType, rules, envelopes, amountForRule)
+        : null;
 
-    const ruleKey = `${match.matchedRule.id}:${match.resolvedEnvelopeId ?? ''}`;
-    if (lastAutoRuleKeyRef.current === ruleKey) return;
-    lastAutoRuleKeyRef.current = ruleKey;
+    if (match) {
+      const ruleKey = `${match.matchedRule.id}:${match.resolvedEnvelopeId ?? ''}`;
+      if (lastAutoRuleKeyRef.current === ruleKey) return;
+      lastAutoRuleKeyRef.current = ruleKey;
 
-    if (match.resolvedEnvelopeId) {
-      setSelectedEnvelopeId(match.resolvedEnvelopeId);
+      if (match.resolvedEnvelopeId) {
+        setSelectedEnvelopeId(match.resolvedEnvelopeId);
+        setSuggestedEnvelopeId(match.resolvedEnvelopeId);
+      }
+      if (match.addTags.length > 0) {
+        setTags((prev) => Array.from(new Set([...prev, ...match.addTags])).slice(0, 5));
+      }
+      return;
     }
-    if (match.addTags.length > 0) {
-      setTags((prev) => Array.from(new Set([...prev, ...match.addTags])).slice(0, 5));
+
+    if (label.trim().length >= 3) {
+      const smartMatch = suggestEnvelope({
+        rawLabel: label,
+        amount: amountForRule,
+        transactionType,
+        envelopes
+      });
+      if (!smartMatch) return;
+
+      const smartKey = `smart:${smartMatch.source}:${smartMatch.envelopeId}`;
+      if (lastAutoRuleKeyRef.current === smartKey) return;
+      lastAutoRuleKeyRef.current = smartKey;
+
+      setSelectedEnvelopeId(smartMatch.envelopeId);
+      setSuggestedEnvelopeId(smartMatch.envelopeId);
     }
   }, [
     isOpen,
@@ -148,6 +179,8 @@ export function useAddExpenseForm({
     envelopes
   ]);
   const [showAdvancedOptions, setShowAdvancedOptions] = useState(false);
+  const [suggestedEnvelopeId, setSuggestedEnvelopeId] = useState<string | null>(null);
+  const manualEnvelopeLockRef = useRef(false);
   const [isKeypadOpen, setIsKeypadOpen] = useState(true);
   const [savingTemplate, setSavingTemplate] = useState(false);
 
@@ -202,8 +235,19 @@ export function useAddExpenseForm({
     }
   });
 
+  const initializedKeyRef = useRef<string | null>(null);
+
   useEffect(() => {
-    if (!isOpen) return;
+    if (!isOpen) {
+      initializedKeyRef.current = null;
+      return;
+    }
+
+    const sessionKey = `${initialTransaction?.id ?? 'new'}:${envelope?.id ?? ''}:${initialPrefill?.envelopeId ?? ''}:${initialPrefill?.label ?? ''}:${initialPrefill?.amount ?? ''}:${initialPrefill?.date ?? ''}`;
+    if (initializedKeyRef.current === sessionKey) {
+      return;
+    }
+    initializedKeyRef.current = sessionKey;
 
     const alwaysAdvanced = loadProgressiveDisclosureState().alwaysShowAdvancedFormOptions;
 
@@ -228,10 +272,10 @@ export function useAddExpenseForm({
       setReimbursementFrom(initialTransaction.reimbursementFrom ?? '');
       setShowAdvancedOptions(
         alwaysAdvanced ||
-          initialTransaction.type === 'income' ||
-          hasReimbursement ||
-          Boolean(initialTransaction.notes?.trim()) ||
-          (initialTransaction.tags?.length ?? 0) > 0
+        initialTransaction.type === 'income' ||
+        hasReimbursement ||
+        Boolean(initialTransaction.notes?.trim()) ||
+        (initialTransaction.tags?.length ?? 0) > 0
       );
     } else {
       let nextEnvelopeId = envelope?.id ?? envelopes[0]?.id ?? '';
@@ -311,9 +355,9 @@ export function useAddExpenseForm({
     !isSplitMode &&
     Boolean(
       anomalyThreshold &&
-        anomalyThreshold.warningThreshold !== null &&
-        numericAmount > 0 &&
-        numericAmount >= anomalyThreshold.warningThreshold
+      anomalyThreshold.warningThreshold !== null &&
+      numericAmount > 0 &&
+      numericAmount >= anomalyThreshold.warningThreshold
     );
 
   const handleFormSubmit = async (event: FormEvent<HTMLFormElement>) => {
@@ -387,21 +431,21 @@ export function useAddExpenseForm({
           : {}),
         ...(isReimbursementExpected && transactionType === 'expense'
           ? {
-              reimbursementStatus:
-                isEditing &&
+            reimbursementStatus:
+              isEditing &&
                 initialTransaction?.reimbursementStatus &&
                 initialTransaction.reimbursementStatus !== 'none'
-                  ? initialTransaction.reimbursementStatus
-                  : ('expected' as const),
-              reimbursementExpectedAmount:
-                parseAmountString(reimbursementExpectedInput) > 0
-                  ? parseAmountString(reimbursementExpectedInput)
-                  : numericAmount,
-              ...(reimbursementFrom.trim() ? { reimbursementFrom: reimbursementFrom.trim() } : {})
-            }
+                ? initialTransaction.reimbursementStatus
+                : ('expected' as const),
+            reimbursementExpectedAmount:
+              parseAmountString(reimbursementExpectedInput) > 0
+                ? parseAmountString(reimbursementExpectedInput)
+                : numericAmount,
+            ...(reimbursementFrom.trim() ? { reimbursementFrom: reimbursementFrom.trim() } : {})
+          }
           : isEditing &&
-              initialTransaction?.reimbursementStatus &&
-              initialTransaction.reimbursementStatus !== 'none'
+            initialTransaction?.reimbursementStatus &&
+            initialTransaction.reimbursementStatus !== 'none'
             ? { reimbursementStatus: 'none' as const }
             : {})
       });
@@ -434,6 +478,8 @@ export function useAddExpenseForm({
       (env) => normalizeEnvelopeName(env.name) === normalizeEnvelopeName(s.envelopeName)
     );
     if (matched) {
+      manualEnvelopeLockRef.current = true;
+      setSuggestedEnvelopeId(null);
       setSelectedEnvelopeId(matched.id);
     }
   };
@@ -453,17 +499,17 @@ export function useAddExpenseForm({
   const handleSaveTemplate =
     onSaveQuickTemplate && activeEnvelope
       ? async () => {
-          setSavingTemplate(true);
-          try {
-            await onSaveQuickTemplate({
-              label: label.trim(),
-              envelopeName: activeEnvelope.name,
-              ...(numericAmount > 0 ? { defaultAmount: numericAmount } : {})
-            });
-          } finally {
-            setSavingTemplate(false);
-          }
+        setSavingTemplate(true);
+        try {
+          await onSaveQuickTemplate({
+            label: label.trim(),
+            envelopeName: activeEnvelope.name,
+            ...(numericAmount > 0 ? { defaultAmount: numericAmount } : {})
+          });
+        } finally {
+          setSavingTemplate(false);
         }
+      }
       : undefined;
 
   const handleToggleSplitMode = () => {
@@ -494,11 +540,11 @@ export function useAddExpenseForm({
   const subtitleText =
     projectedRemainingInEnvelope < 0
       ? t('remainingInEnvelopeOverspent', {
-          amount: formatCurrency(projectedRemainingInEnvelope)
-        })
+        amount: formatCurrency(projectedRemainingInEnvelope)
+      })
       : t('remainingInEnvelope', {
-          amount: formatCurrency(projectedRemainingInEnvelope)
-        });
+        amount: formatCurrency(projectedRemainingInEnvelope)
+      });
 
   const envelopeAvailable = activeEnvelope
     ? activeEnvelope.allocatedAmount + (activeEnvelope.rolloverAmount ?? 0)
@@ -509,6 +555,11 @@ export function useAddExpenseForm({
     activeEnvelope,
     selectedEnvelopeId,
     setSelectedEnvelopeId,
+    suggestedEnvelopeId,
+    setSuggestedEnvelopeId,
+    lockManualEnvelope: () => {
+      manualEnvelopeLockRef.current = true;
+    },
     transactionType,
     setTransactionType,
     amountInput,

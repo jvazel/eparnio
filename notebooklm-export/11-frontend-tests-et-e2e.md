@@ -1,6 +1,6 @@
-# Eparnio — Tests Frontend & E2E Playwright
+# Eparnio — Frontend : Tests & E2E
 
-> Export généré automatiquement pour NotebookLM — **114 fichiers**.
+> Export généré automatiquement pour NotebookLM — **117 fichiers**.
 
 ## Table des matières
 
@@ -91,12 +91,14 @@
 - `frontend/src/__tests__/reminders.test.tsx`
 - `frontend/src/__tests__/resilienceUi.test.tsx`
 - `frontend/src/__tests__/savings.test.tsx`
+- `frontend/src/__tests__/savingsMilestoneBar.test.tsx`
 - `frontend/src/__tests__/sectionErrorBoundary.test.tsx`
 - `frontend/src/__tests__/serenityAndAllocationTarget.test.tsx`
 - `frontend/src/__tests__/services.test.ts`
 - `frontend/src/__tests__/setup.ts`
 - `frontend/src/__tests__/sharedBudget.test.tsx`
 - `frontend/src/__tests__/sharedSettlementAndActivity.test.tsx`
+- `frontend/src/__tests__/smartCategorizer.test.ts`
 - `frontend/src/__tests__/splitTransaction.test.tsx`
 - `frontend/src/__tests__/step156.test.tsx`
 - `frontend/src/__tests__/subscriptions.test.tsx`
@@ -118,6 +120,7 @@
 - `frontend/src/__tests__/webauthn.test.tsx`
 - `frontend/src/__tests__/weeklyHabit.test.tsx`
 - `frontend/src/__tests__/whatIfForecast.test.tsx`
+- `frontend/src/__tests__/whatIfScenarios.test.ts`
 
 ---
 
@@ -395,6 +398,8 @@ test.describe('Eparnio — Parcours Critiques E2E', () => {
 });
 ```
 
+---
+
 ## `frontend/src/__tests__/AutoBalanceSheet.test.tsx`
 
 ```tsx
@@ -473,6 +478,8 @@ describe('AutoBalanceSheet', () => {
   });
 });
 ```
+
+---
 
 ## `frontend/src/__tests__/BudgetCalendarView.test.tsx`
 
@@ -650,6 +657,8 @@ describe('BudgetCalendarView & CalendarDaySheet', () => {
 });
 ```
 
+---
+
 ## `frontend/src/__tests__/BudgetPatrimoineView.test.tsx`
 
 ```tsx
@@ -731,6 +740,8 @@ describe('BudgetPatrimoineView', () => {
 });
 ```
 
+---
+
 ## `frontend/src/__tests__/FixedChargesVarianceCard.test.tsx`
 
 ```tsx
@@ -782,6 +793,8 @@ describe('FixedChargesVarianceCard & VariancePill', () => {
   });
 });
 ```
+
+---
 
 ## `frontend/src/__tests__/NotificationsSettingsSection.test.tsx`
 
@@ -839,6 +852,8 @@ describe('NotificationsSettingsSection', () => {
   });
 });
 ```
+
+---
 
 ## `frontend/src/__tests__/PredictionsSheet.test.tsx`
 
@@ -1007,6 +1022,8 @@ describe('PredictionsSheet', () => {
 });
 ```
 
+---
+
 ## `frontend/src/__tests__/WhatIfSimulator.test.tsx`
 
 ```tsx
@@ -1131,6 +1148,8 @@ describe('Simulateur Et si... ?', () => {
 });
 ```
 
+---
+
 ## `frontend/src/__tests__/WrappedModal.test.tsx`
 
 ```tsx
@@ -1208,6 +1227,8 @@ describe('WrappedModal (Eparnio Wrapped)', () => {
   });
 });
 ```
+
+---
 
 ## `frontend/src/__tests__/accountDeletion.test.tsx`
 
@@ -1301,6 +1322,8 @@ describe('Suppression de compte RGPD dans ProfileSheet (Étape 56)', () => {
 });
 ```
 
+---
+
 ## `frontend/src/__tests__/activityFeed.test.tsx`
 
 ```tsx
@@ -1378,6 +1401,8 @@ describe('Fil d’activité récente en Budget Commun — Étape 80', () => {
 });
 ```
 
+---
+
 ## `frontend/src/__tests__/activityFeedSheet.test.tsx`
 
 ```tsx
@@ -1435,6 +1460,8 @@ describe('Étape 110 — ActivityFeedSheet (filtres & anti-surcharge)', () => {
   });
 });
 ```
+
+---
 
 ## `frontend/src/__tests__/advancedIndicators.test.tsx`
 
@@ -1545,6 +1572,8 @@ describe('Étape 22 — Indicateurs Avancés de Pilotage (Onglet Budget)', () =>
   });
 });
 ```
+
+---
 
 ## `frontend/src/__tests__/ageOfMoney.test.tsx`
 
@@ -1684,6 +1713,8 @@ describe('SavingsHealthCard — Indicateur Âge de l’Argent (Étape 60)', () =
   });
 });
 ```
+
+---
 
 ## `frontend/src/__tests__/analytics.test.tsx`
 
@@ -2962,6 +2993,8 @@ describe('Intégration App — Onglet Budget (sans FAB +, analyses API & Bilan M
 });
 ```
 
+---
+
 ## `frontend/src/__tests__/androidWidgetBridge.test.tsx`
 
 ```tsx
@@ -3065,6 +3098,8 @@ describe('androidWidgetBridge & Deep-Link natif Android', () => {
 });
 ```
 
+---
+
 ## `frontend/src/__tests__/anomalyDetection.test.tsx`
 
 ```tsx
@@ -3146,6 +3181,8 @@ describe('Étape 34 — Détection des Dépenses Atypiques (Frontend)', () => {
   });
 });
 ```
+
+---
 
 ## `frontend/src/__tests__/assetHistoryView.test.tsx`
 
@@ -3289,6 +3326,8 @@ describe('AssetHistoryView', () => {
   });
 });
 ```
+
+---
 
 ## `frontend/src/__tests__/auth-budget.test.tsx`
 
@@ -3746,6 +3785,8 @@ describe('Étape 2 — Auth, Création de compte, Mot de passe, Onboarding & Mul
 });
 ```
 
+---
+
 ## `frontend/src/__tests__/authSplashFallback.test.tsx`
 
 ```tsx
@@ -3857,6 +3898,8 @@ describe('AuthSplashFallback (Étape 166)', () => {
 });
 ```
 
+---
+
 ## `frontend/src/__tests__/bottomNavAndRevenuesReservoir.test.tsx`
 
 ```tsx
@@ -3954,6 +3997,8 @@ describe('Étape 172 — BottomNav 4 onglets symétriques, + centré & Retour Bu
   });
 });
 ```
+
+---
 
 ## `frontend/src/__tests__/budgetCollapsibleSections.test.tsx`
 
@@ -4172,6 +4217,8 @@ describe('Étape 103 — BudgetKpiStrip & CollapsibleSection', () => {
 });
 ```
 
+---
+
 ## `frontend/src/__tests__/budgetSavingsSubNav.test.tsx`
 
 ```tsx
@@ -4256,6 +4303,8 @@ describe('Étape 169 — Simplification sous-navigation Budget & Patrimoine dans
   });
 });
 ```
+
+---
 
 ## `frontend/src/__tests__/budgetSettingsSheet.test.tsx`
 
@@ -4364,6 +4413,8 @@ describe('BudgetSettingsSheet — Refonte UI/UX (Étape 131)', () => {
   });
 });
 ```
+
+---
 
 ## `frontend/src/__tests__/budgetTemplates.test.tsx`
 
@@ -4570,6 +4621,8 @@ describe('BudgetTemplatesSheet (Étape 52)', () => {
 });
 ```
 
+---
+
 ## `frontend/src/__tests__/budgetToolsSheet.test.tsx`
 
 ```tsx
@@ -4722,6 +4775,8 @@ describe('BudgetToolsSheet & ViewModePillBar (Étape 119)', () => {
   });
 });
 ```
+
+---
 
 ## `frontend/src/__tests__/cashFlowForecast.test.tsx`
 
@@ -4918,6 +4973,8 @@ describe('CashFlowProjectionChart (Multi-mois 3 / 6 / 12 mois)', () => {
 });
 ```
 
+---
+
 ## `frontend/src/__tests__/checkingBalance.test.tsx`
 
 ```tsx
@@ -4973,6 +5030,8 @@ describe('CheckingAccountCard (Étape 59)', () => {
   });
 });
 ```
+
+---
 
 ## `frontend/src/__tests__/commandPalette.test.tsx`
 
@@ -5129,6 +5188,8 @@ describe('Étape 158 — Palette de Recherche & Actions Rapides Unifiée', () =>
 });
 ```
 
+---
+
 ## `frontend/src/__tests__/coverOverspend.test.tsx`
 
 ```tsx
@@ -5213,6 +5274,8 @@ describe('Rééquilibrage d’enveloppe en 1 tap — Étape 79', () => {
   });
 });
 ```
+
+---
 
 ## `frontend/src/__tests__/csvImport.test.tsx`
 
@@ -5374,6 +5437,8 @@ describe('Étape 30 — Parseur CSV/OFX, Boîte de tri & Réconciliation (Fronte
 });
 ```
 
+---
+
 ## `frontend/src/__tests__/dashboardLayout.test.tsx`
 
 ```tsx
@@ -5478,6 +5543,8 @@ describe('Étape 90 — Dashboard modulable (dashboardWidgets & BudgetDashboardC
   });
 });
 ```
+
+---
 
 ## `frontend/src/__tests__/displayMode.test.tsx`
 
@@ -5714,6 +5781,8 @@ describe('Mode essentiel / Mode détaillé (Étape 63)', () => {
 });
 ```
 
+---
+
 ## `frontend/src/__tests__/emptyStateIllustrations.test.tsx`
 
 ```tsx
@@ -5821,6 +5890,8 @@ describe('Étape 104 — États vides illustrés (EmptyStateIllustration)', () =
 });
 ```
 
+---
+
 ## `frontend/src/__tests__/envelopeFormUx.test.tsx`
 
 ```tsx
@@ -5876,6 +5947,8 @@ describe('Étape 109 — Refonte UI/UX de la création d’une enveloppe variabl
   });
 });
 ```
+
+---
 
 ## `frontend/src/__tests__/envelopePaceBadge.test.tsx`
 
@@ -5972,6 +6045,8 @@ describe('EnvelopeDetailPage — repère discret vs mois dernier', () => {
 });
 ```
 
+---
+
 ## `frontend/src/__tests__/envelopeQuickAdd.test.tsx`
 
 ```tsx
@@ -6056,6 +6131,8 @@ describe('PastelEnvelopeCard — Saisie directe 1-tap & appui long (Étape 122)'
 });
 ```
 
+---
+
 ## `frontend/src/__tests__/envelopeRecalibration.test.tsx`
 
 ```tsx
@@ -6100,6 +6177,8 @@ describe('Étape 88 — EnvelopeRecalibrationCard', () => {
   });
 });
 ```
+
+---
 
 ## `frontend/src/__tests__/envelopeSavingsTransfer.test.tsx`
 
@@ -6204,6 +6283,8 @@ describe('Étape 162 — EnvelopeSavingsTransferSheet', () => {
 });
 ```
 
+---
+
 ## `frontend/src/__tests__/envelopeTrendCard.test.tsx`
 
 ```tsx
@@ -6263,6 +6344,8 @@ describe('EnvelopeTrendCard (Étape 175)', () => {
   });
 });
 ```
+
+---
 
 ## `frontend/src/__tests__/envelopeUsage.test.ts`
 
@@ -6361,6 +6444,8 @@ describe('envelopeUsage — Tri des chips par fréquence d’usage', () => {
   });
 });
 ```
+
+---
 
 ## `frontend/src/__tests__/envelopes-transactions.test.tsx`
 
@@ -7160,6 +7245,8 @@ describe('Intégration App — Onglet Enveloppes & Saisie complète', () => {
 });
 ```
 
+---
+
 ## `frontend/src/__tests__/envelopesViewMode.test.tsx`
 
 ```tsx
@@ -7359,6 +7446,8 @@ describe('Étapes 111 & 126 — EnvelopesList : Grille | Liste compacte & Tri à
 });
 ```
 
+---
+
 ## `frontend/src/__tests__/expenseSheetsUx.test.tsx`
 
 ```tsx
@@ -7481,6 +7570,8 @@ describe('Étape 108 — Refonte UI/UX QuickAddExpenseSheet & AddExpenseSheet', 
   });
 });
 ```
+
+---
 
 ## `frontend/src/__tests__/exportReport.test.tsx`
 
@@ -7937,6 +8028,8 @@ describe('Étape 29 — Exports CSV / Bilan PDF & Sauvegarde JSON', () => {
 });
 ```
 
+---
+
 ## `frontend/src/__tests__/fixedChargeFormUx.test.tsx`
 
 ```tsx
@@ -8032,6 +8125,8 @@ describe('Étape 106 — Refonte UI/UX de l’ajout d’une dépense fixe', () =
   });
 });
 ```
+
+---
 
 ## `frontend/src/__tests__/gestureHints.test.tsx`
 
@@ -8144,6 +8239,8 @@ describe('BottomNav — retour en haut de page sur tap de l’onglet actif', () 
   });
 });
 ```
+
+---
 
 ## `frontend/src/__tests__/global-search.test.tsx`
 
@@ -8302,6 +8399,8 @@ describe('GlobalSearchModal', () => {
 });
 ```
 
+---
+
 ## `frontend/src/__tests__/goalForecast.test.tsx`
 
 ```tsx
@@ -8392,6 +8491,8 @@ describe('Étape 89 — computeGoalForecast & GoalForecastSheet', () => {
   });
 });
 ```
+
+---
 
 ## `frontend/src/__tests__/guidedRitualStories.test.tsx`
 
@@ -8586,6 +8687,8 @@ describe('Étape 107 — Rituels guidés en format Stories', () => {
 });
 ```
 
+---
+
 ## `frontend/src/__tests__/haptics.test.ts`
 
 ```ts
@@ -8629,6 +8732,8 @@ describe('triggerHaptic', () => {
   });
 });
 ```
+
+---
 
 ## `frontend/src/__tests__/hapticsButtons.test.tsx`
 
@@ -8727,6 +8832,8 @@ describe('Retour haptique généralisé sur les boutons (Étape 123)', () => {
   });
 });
 ```
+
+---
 
 ## `frontend/src/__tests__/headerAndBannerSimplification.test.tsx`
 
@@ -8870,6 +8977,8 @@ describe('Étape 127 — Allègement de TopHeader & Mode discret dans ProfileShe
 });
 ```
 
+---
+
 ## `frontend/src/__tests__/i18n.test.tsx`
 
 ```tsx
@@ -8950,6 +9059,8 @@ describe('Étape 92 & 99.4 — Internationalisation (i18n FR/EN & Lazy-Loading E
   });
 });
 ```
+
+---
 
 ## `frontend/src/__tests__/income-fixed.test.tsx`
 
@@ -9574,6 +9685,8 @@ describe('Intégration App — Nouveau compte à 0,00 € et ajout réel Base Z�
 });
 ```
 
+---
+
 ## `frontend/src/__tests__/incomeFormMinimal.test.tsx`
 
 ```tsx
@@ -9634,6 +9747,8 @@ describe('CreationFormModal — Popin Revenu minimaliste (Étape 121)', () => {
   });
 });
 ```
+
+---
 
 ## `frontend/src/__tests__/jsonImport.test.tsx`
 
@@ -9790,6 +9905,8 @@ describe('JsonImportSheet (Étape 51)', () => {
 });
 ```
 
+---
+
 ## `frontend/src/__tests__/microCoach.test.tsx`
 
 ```tsx
@@ -9916,6 +10033,8 @@ describe('Micro-coachs contextuels Just-in-Time', () => {
 });
 ```
 
+---
+
 ## `frontend/src/__tests__/microInteractions.test.tsx`
 
 ```tsx
@@ -10008,6 +10127,8 @@ describe('Étape 133 — Micro-interactions & Célébrations Base Zéro', () => 
   });
 });
 ```
+
+---
 
 ## `frontend/src/__tests__/mobileMicroInteractions.test.tsx`
 
@@ -10161,6 +10282,8 @@ describe('Étape 159 — Micro-Interactions Mobile-First (Pull-to-Refresh & Badg
   });
 });
 ```
+
+---
 
 ## `frontend/src/__tests__/monthClosing.test.tsx`
 
@@ -10498,6 +10621,8 @@ describe('Étape 28 — MonthClosingWizard & Clôture guidée (modes clair & som
 });
 ```
 
+---
+
 ## `frontend/src/__tests__/monthComparator.test.tsx`
 
 ```tsx
@@ -10639,6 +10764,8 @@ describe('Étape 113 — MonthComparatorSheet (Comparateur libre de 2 mois)', ()
 });
 ```
 
+---
+
 ## `frontend/src/__tests__/nativeFeelUx.test.tsx`
 
 ```tsx
@@ -10701,6 +10828,8 @@ describe('Finitions UX « App Native » — Étape 86', () => {
   });
 });
 ```
+
+---
 
 ## `frontend/src/__tests__/offlineSync.test.tsx`
 
@@ -10969,6 +11098,8 @@ describe('Étape 15 & 157 — Mode Hors-Ligne, File résiliente & Conflits (PWA)
 });
 ```
 
+---
+
 ## `frontend/src/__tests__/onboardingActionable.test.tsx`
 
 ```tsx
@@ -11211,6 +11342,8 @@ describe('Étape 100 — Premier Lancement & Onboarding Actionnable', () => {
 });
 ```
 
+---
+
 ## `frontend/src/__tests__/paceProjection.test.tsx`
 
 ```tsx
@@ -11291,6 +11424,8 @@ describe('Étape 21 — Projection de Fin de Mois & Rythme de Dépense (Burn Rat
   });
 });
 ```
+
+---
 
 ## `frontend/src/__tests__/parseNaturalExpense.test.ts`
 
@@ -11402,6 +11537,8 @@ describe('Étape 50 — parseNaturalExpense (parsing 100 % local)', () => {
 });
 ```
 
+---
+
 ## `frontend/src/__tests__/parseReceiptText.test.ts`
 
 ```ts
@@ -11475,6 +11612,8 @@ describe('parseReceiptText — Parseur de tickets de caisse français (Étape 61
   });
 });
 ```
+
+---
 
 ## `frontend/src/__tests__/payeeRules.test.tsx`
 
@@ -11664,6 +11803,8 @@ describe('Payee Rules — Moteur pur & UI (Étape 54)', () => {
 });
 ```
 
+---
+
 ## `frontend/src/__tests__/privacyMode.test.tsx`
 
 ```tsx
@@ -11715,6 +11856,8 @@ describe('Mode Discret / Confidentialité — Étape 81', () => {
   });
 });
 ```
+
+---
 
 ## `frontend/src/__tests__/progressiveDisclosure.test.tsx`
 
@@ -11988,6 +12131,8 @@ describe('Étape 98 — Dévoilement progressif (Progressive Disclosure)', () =>
 });
 ```
 
+---
+
 ## `frontend/src/__tests__/pwaDiagnostics.test.tsx`
 
 ```tsx
@@ -12105,6 +12250,8 @@ describe('Diagnostics & Stockage PWA (pwaDiagnostics)', () => {
 });
 ```
 
+---
+
 ## `frontend/src/__tests__/pwaInstall.test.tsx`
 
 ```tsx
@@ -12183,6 +12330,8 @@ describe('Étape 11 — Installation PWA sur Mobile (PwaInstallBanner & usePwaIn
   });
 });
 ```
+
+---
 
 ## `frontend/src/__tests__/quickAddAndCalculator.test.tsx`
 
@@ -12376,6 +12525,8 @@ describe('Étape 31 — Calculatrice intégrée, FAB 2 actions & QuickAddExpense
 });
 ```
 
+---
+
 ## `frontend/src/__tests__/quickAddCaptureMode.test.tsx`
 
 ```tsx
@@ -12478,6 +12629,8 @@ describe('ExpenseLabelSection — initialCaptureMode (Étape 174)', () => {
 });
 ```
 
+---
+
 ## `frontend/src/__tests__/quickAddDeepLink.test.tsx`
 
 ```tsx
@@ -12555,6 +12708,8 @@ describe('Deep-Link Quick-Add & Apple Pay Guide (Étape 55)', () => {
   });
 });
 ```
+
+---
 
 ## `frontend/src/__tests__/quickAddMinimal.test.tsx`
 
@@ -12663,6 +12818,8 @@ describe('AddExpenseSheet unifié — Vue minimaliste & Options avancées (Étap
   });
 });
 ```
+
+---
 
 ## `frontend/src/__tests__/quickAddVoice.test.tsx`
 
@@ -12813,6 +12970,8 @@ describe('Étape 50 — QuickAddExpenseSheet (Saisie Vocale & Langage Naturel)',
 });
 ```
 
+---
+
 ## `frontend/src/__tests__/quickTemplatesAndSuggestions.test.tsx`
 
 ```tsx
@@ -12933,6 +13092,8 @@ describe('Étape 32 — Auto-complétion & Favoris 1-Tap (Frontend)', () => {
 });
 ```
 
+---
+
 ## `frontend/src/__tests__/realtimeSync.test.tsx`
 
 ```tsx
@@ -13036,6 +13197,8 @@ describe('useBudgetRealtimeSync & RealtimeToast (Étape 53)', () => {
   });
 });
 ```
+
+---
 
 ## `frontend/src/__tests__/receiptScanner.test.tsx`
 
@@ -13162,6 +13325,8 @@ describe('ReceiptScanButton & QuickAddExpenseSheet — Scan de ticket OCR (Étap
 });
 ```
 
+---
+
 ## `frontend/src/__tests__/reconcileBalance.test.ts`
 
 ```ts
@@ -13263,6 +13428,8 @@ describe('reconcileBalance (Étape 180)', () => {
   });
 });
 ```
+
+---
 
 ## `frontend/src/__tests__/reconcileBalanceSheet.test.tsx`
 
@@ -13400,6 +13567,8 @@ describe('ReconcileBalanceSheet (Étape 180)', () => {
   });
 });
 ```
+
+---
 
 ## `frontend/src/__tests__/reimbursements.test.tsx`
 
@@ -13568,6 +13737,8 @@ describe('Étape 160 — Remboursements & Dépenses avancées (UI, Dashboard & M
 });
 ```
 
+---
+
 ## `frontend/src/__tests__/reminders.test.tsx`
 
 ```tsx
@@ -13634,6 +13805,8 @@ describe('Étape 14 — Rappels & Notifications PWA', () => {
   });
 });
 ```
+
+---
 
 ## `frontend/src/__tests__/resilienceUi.test.tsx`
 
@@ -13748,6 +13921,8 @@ describe('Résilience UI : ErrorBoundary & ActionToast Undo (Étape 78)', () => 
   });
 });
 ```
+
+---
 
 ## `frontend/src/__tests__/savings.test.tsx`
 
@@ -14714,6 +14889,128 @@ describe('Étape 25 — Retraits sur cagnottes d’épargne (GoalWithdrawalSheet
 });
 ```
 
+---
+
+## `frontend/src/__tests__/savingsMilestoneBar.test.tsx`
+
+```tsx
+import { render, screen } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
+import {
+  getNextMilestone,
+  MilestoneProgressBar
+} from '../components/ui/MilestoneProgressBar';
+import { SavingsGoalCard } from '../features/savings/SavingsGoalCard';
+import type { SavingsGoalItem } from '../types/budget.types';
+
+function createGoal(overrides: Partial<SavingsGoalItem> = {}): SavingsGoalItem {
+  return {
+    id: 'goal-1',
+    budgetId: 'budget-1',
+    name: 'Vacances été',
+    icon: '🏖️',
+    color: '#7C3AED',
+    targetAmount: 1000,
+    initialAmount: 0,
+    currentAmount: 400,
+    order: 0,
+    ...overrides
+  };
+}
+
+describe('MilestoneProgressBar', () => {
+  it('exposes accessible progressbar attributes', () => {
+    render(<MilestoneProgressBar value={350} max={1000} label="Vacances été" />);
+    const bar = screen.getByRole('progressbar', { name: 'Vacances été' });
+    expect(bar).toHaveAttribute('aria-valuenow', '35');
+    expect(bar).toHaveAttribute('aria-valuemin', '0');
+    expect(bar).toHaveAttribute('aria-valuemax', '100');
+  });
+
+  it('fills 4 segments proportionally at 0%, 12.5%, 25%, 60%, and 100%', () => {
+    const { rerender } = render(<MilestoneProgressBar value={0} max={1000} label="Test" />);
+    expect(screen.getByTestId('milestone-segment-25')).toHaveAttribute('data-reached', 'false');
+    expect(screen.getByTestId('milestone-segment-25').firstChild).toHaveStyle({ width: '0%' });
+
+    rerender(<MilestoneProgressBar value={125} max={1000} label="Test" />);
+    expect(screen.getByTestId('milestone-segment-25')).toHaveAttribute('data-reached', 'false');
+    expect(screen.getByTestId('milestone-segment-25').firstChild).toHaveStyle({ width: '50%' });
+    expect(screen.getByTestId('milestone-segment-50').firstChild).toHaveStyle({ width: '0%' });
+
+    rerender(<MilestoneProgressBar value={250} max={1000} label="Test" />);
+    expect(screen.getByTestId('milestone-segment-25')).toHaveAttribute('data-reached', 'true');
+    expect(screen.getByTestId('milestone-segment-25').firstChild).toHaveStyle({ width: '100%' });
+    expect(screen.getByTestId('milestone-segment-50')).toHaveAttribute('data-reached', 'false');
+
+    rerender(<MilestoneProgressBar value={600} max={1000} label="Test" />);
+    expect(screen.getByTestId('milestone-segment-50')).toHaveAttribute('data-reached', 'true');
+    expect(screen.getByTestId('milestone-segment-75')).toHaveAttribute('data-reached', 'false');
+    expect(screen.getByTestId('milestone-segment-75').firstChild).toHaveStyle({ width: '40%' });
+
+    rerender(<MilestoneProgressBar value={1000} max={1000} label="Test" />);
+    expect(screen.getByTestId('milestone-segment-100')).toHaveAttribute('data-reached', 'true');
+    expect(screen.getByTestId('milestone-segment-100').firstChild).toHaveStyle({ width: '100%' });
+  });
+});
+
+describe('getNextMilestone', () => {
+  it('computes the next milestone percentage and remaining amount', () => {
+    expect(getNextMilestone(0, 1000)).toEqual({ percent: 25, remainingAmount: 250 });
+    expect(getNextMilestone(250, 1000)).toEqual({ percent: 50, remainingAmount: 250 });
+    expect(getNextMilestone(380, 1000)).toEqual({ percent: 50, remainingAmount: 120 });
+    expect(getNextMilestone(750, 1000)).toEqual({ percent: 100, remainingAmount: 250 });
+  });
+
+  it('returns null when goal is completed or target is invalid', () => {
+    expect(getNextMilestone(1000, 1000)).toBeNull();
+    expect(getNextMilestone(1200, 1000)).toBeNull();
+    expect(getNextMilestone(0, 0)).toBeNull();
+  });
+});
+
+describe('SavingsGoalCard segmented milestone bar', () => {
+  it('displays the segmented bar and next milestone amount with privacy-amount', () => {
+    render(
+      <SavingsGoalCard
+        goal={createGoal({ currentAmount: 380, targetAmount: 1000 })}
+        contributions={[]}
+        onEditGoal={vi.fn()}
+        onDeleteGoal={vi.fn()}
+        onAddContribution={vi.fn()}
+        onEditContribution={vi.fn()}
+        onDeleteContribution={vi.fn()}
+      />
+    );
+
+    expect(screen.getByTestId('milestone-segment-25')).toHaveAttribute('data-reached', 'true');
+    expect(screen.getByTestId('milestone-segment-50')).toHaveAttribute('data-reached', 'false');
+
+    const hint = screen.getByTestId('savings-next-milestone');
+    expect(hint).toHaveTextContent('50 %');
+    expect(hint.querySelector('.privacy-amount')).not.toBeNull();
+  });
+
+  it('hides the next milestone line when goal is already completed', () => {
+    render(
+      <SavingsGoalCard
+        goal={createGoal({ currentAmount: 1000, targetAmount: 1000 })}
+        contributions={[]}
+        onEditGoal={vi.fn()}
+        onDeleteGoal={vi.fn()}
+        onAddContribution={vi.fn()}
+        onEditContribution={vi.fn()}
+        onDeleteContribution={vi.fn()}
+      />
+    );
+
+    expect(screen.getByTestId('milestone-segment-100')).toHaveAttribute('data-reached', 'true');
+    expect(screen.queryByTestId('savings-next-milestone')).not.toBeInTheDocument();
+  });
+});
+```
+
+---
+
 ## `frontend/src/__tests__/sectionErrorBoundary.test.tsx`
 
 ```tsx
@@ -14788,6 +15085,8 @@ describe('SectionErrorBoundary (Error Boundaries granulaires)', () => {
   });
 });
 ```
+
+---
 
 ## `frontend/src/__tests__/serenityAndAllocationTarget.test.tsx`
 
@@ -14989,6 +15288,8 @@ describe('Étape 87 — Indice de Sérénité & Répartition Cible Personnalisab
   });
 });
 ```
+
+---
 
 ## `frontend/src/__tests__/services.test.ts`
 
@@ -15231,6 +15532,8 @@ describe('Services API (envelopes, goals, periods, transactions)', () => {
 });
 ```
 
+---
+
 ## `frontend/src/__tests__/setup.ts`
 
 ```ts
@@ -15260,6 +15563,8 @@ afterEach(() => {
   cleanup();
 });
 ```
+
+---
 
 ## `frontend/src/__tests__/sharedBudget.test.tsx`
 
@@ -15609,6 +15914,8 @@ describe('Étape 7 — Partage Complet (QR Code, Lien, Membres, Calculateur 50/5
 });
 ```
 
+---
+
 ## `frontend/src/__tests__/sharedSettlementAndActivity.test.tsx`
 
 ```tsx
@@ -15694,6 +16001,165 @@ describe('Étape 23 — Améliorations Budget Commun (Équilibrage & Activité)'
   });
 });
 ```
+
+---
+
+## `frontend/src/__tests__/smartCategorizer.test.ts`
+
+```ts
+import { describe, expect, it } from 'vitest';
+import type { EnvelopeItem } from '../types/budget.types';
+import type { PayeeRule } from '../utils/applyPayeeRules';
+import {
+  normalizeMerchantLabel,
+  suggestEnvelope
+} from '../utils/smartCategorizer';
+
+function makeEnvelope(id: string, name: string): EnvelopeItem {
+  return {
+    id,
+    budgetId: 'budget-1',
+    budgetPeriodId: 'period-1',
+    name,
+    icon: '🛒',
+    color: '#7C3AED',
+    pillar: 'variable_envelope',
+    allocatedAmount: 300,
+    spentOrPaidAmount: 0,
+    date: '2026-12-01',
+    isRecurring: false,
+    isPaid: false,
+    order: 0
+  };
+}
+
+const ENVELOPES: EnvelopeItem[] = [
+  makeEnvelope('env-courses', 'Courses'),
+  makeEnvelope('env-resto', 'Restaurants'),
+  makeEnvelope('env-transport', 'Transport'),
+  makeEnvelope('env-sante', 'Santé'),
+  makeEnvelope('env-custom', 'Miam Perso')
+];
+
+describe('normalizeMerchantLabel', () => {
+  it('strips accents, dates, numbers, apostrophes, asterisks, and punctuation', () => {
+    expect(normalizeMerchantLabel('CB CARREFOUR MARKET 12/05/2026 #42')).toBe(
+      'cb carrefour market'
+    );
+    expect(normalizeMerchantLabel('Boulangerie Été - 75011')).toBe('boulangerie ete');
+    expect(normalizeMerchantLabel("UBER*EATS L'ATELIER")).toBe('uber eats l atelier');
+  });
+});
+
+describe('suggestEnvelope', () => {
+  it('prioritizes explicit Payee Rules over history and dictionary', () => {
+    const rules: PayeeRule[] = [
+      {
+        id: 'rule-1',
+        budgetId: 'budget-1',
+        pattern: 'carrefour',
+        matchType: 'contains',
+        transactionType: 'expense',
+        targetEnvelopeName: 'Restaurants',
+        isActive: true,
+        addTags: [],
+        autoExcludeFromImport: false,
+        order: 0
+      }
+    ];
+
+    const result = suggestEnvelope({
+      rawLabel: 'CB CARREFOUR MARKET 12/05',
+      envelopes: ENVELOPES,
+      rules,
+      history: [{ label: 'Carrefour', envelopeId: 'env-transport' }]
+    });
+
+    expect(result).toEqual({
+      envelopeId: 'env-resto',
+      confidence: 1,
+      source: 'rule'
+    });
+  });
+
+  it('uses personal history before dictionary when no rule matches', () => {
+    const result = suggestEnvelope({
+      rawLabel: 'Chez Luigi 42',
+      envelopes: ENVELOPES,
+      history: [
+        { label: 'Chez Luigi', envelopeId: 'env-custom', type: 'expense' }
+      ]
+    });
+
+    expect(result).not.toBeNull();
+    expect(result?.envelopeId).toBe('env-custom');
+    expect(result?.source).toBe('history');
+    expect(result?.confidence).toBeGreaterThanOrEqual(0.9);
+  });
+
+  it('handles OCR-truncated labels via fuzzy prefix matching', () => {
+    const result = suggestEnvelope({
+      rawLabel: 'CB CARR 12/05 PARIS',
+      envelopes: ENVELOPES
+    });
+
+    expect(result).not.toBeNull();
+    expect(result?.envelopeId).toBe('env-courses');
+    expect(result?.source).toBe('dictionary');
+  });
+
+  it('works on cold start with dictionary fallback', () => {
+    expect(
+      suggestEnvelope({ rawLabel: 'SNCF Voyageurs', envelopes: ENVELOPES })?.envelopeId
+    ).toBe('env-transport');
+    expect(
+      suggestEnvelope({ rawLabel: 'Pharmacie du Parc', envelopes: ENVELOPES })?.envelopeId
+    ).toBe('env-sante');
+    expect(
+      suggestEnvelope({ rawLabel: 'Uber Eats', envelopes: ENVELOPES })?.envelopeId
+    ).toBe('env-resto');
+  });
+
+  it('returns null for unknown labels and avoids short 3-letter prefix false positives', () => {
+    expect(
+      suggestEnvelope({ rawLabel: 'ZZZ XYWZ 99', envelopes: ENVELOPES })
+    ).toBeNull();
+    expect(
+      suggestEnvelope({ rawLabel: 'Barbier Central', envelopes: ENVELOPES })
+    ).toBeNull();
+    expect(
+      suggestEnvelope({ rawLabel: '   ', envelopes: ENVELOPES })
+    ).toBeNull();
+  });
+
+  it('uses frequency-weighted majority voting in personal history', () => {
+    const result = suggestEnvelope({
+      rawLabel: 'Amazon',
+      envelopes: ENVELOPES,
+      history: [
+        { label: 'Amazon', envelopeId: 'env-custom', type: 'expense' },
+        { label: 'Amazon', envelopeId: 'env-courses', type: 'expense' },
+        { label: 'Amazon', envelopeId: 'env-courses', type: 'expense' }
+      ]
+    });
+
+    expect(result?.envelopeId).toBe('env-courses');
+    expect(result?.source).toBe('history');
+  });
+
+  it('prefers direct envelope name match inside label over generic store dictionary match', () => {
+    const envsWithFuel = [...ENVELOPES, makeEnvelope('env-carburant', 'Carburant')];
+    const result = suggestEnvelope({
+      rawLabel: 'Carrefour - Carburant',
+      envelopes: envsWithFuel
+    });
+
+    expect(result?.envelopeId).toBe('env-carburant');
+  });
+});
+```
+
+---
 
 ## `frontend/src/__tests__/splitTransaction.test.tsx`
 
@@ -15822,6 +16288,8 @@ describe('Étape 33 — Fractionnement de Ticket (Frontend)', () => {
 });
 ```
 
+---
+
 ## `frontend/src/__tests__/step156.test.tsx`
 
 ```tsx
@@ -15897,6 +16365,8 @@ describe('Étape 156 — Tests unitaires Frontend (queryCachePersister & BudgetA
   });
 });
 ```
+
+---
 
 ## `frontend/src/__tests__/subscriptions.test.tsx`
 
@@ -16031,6 +16501,8 @@ describe('Étape 95 — Vue Dédiée Abonnements (coût annuel & simulateur)', (
 });
 ```
 
+---
+
 ## `frontend/src/__tests__/swipeGestures.test.tsx`
 
 ```tsx
@@ -16129,6 +16601,8 @@ describe('Gestes tactiles natifs (Swipe — Étape 116)', () => {
   });
 });
 ```
+
+---
 
 ## `frontend/src/__tests__/swipeToAction.test.tsx`
 
@@ -16244,6 +16718,8 @@ describe('Étape 163 — Gestes tactiles Swipe-to-Action', () => {
 });
 ```
 
+---
+
 ## `frontend/src/__tests__/tags.test.tsx`
 
 ```tsx
@@ -16336,6 +16812,8 @@ describe('Étape 36 — Tags Transversaux & Suivi Visuel (Frontend)', () => {
 });
 ```
 
+---
+
 ## `frontend/src/__tests__/technicalReliability.test.tsx`
 
 ```tsx
@@ -16375,6 +16853,8 @@ describe('Fiabilité technique : arrondi monétaire & invalidation centralisée 
   });
 });
 ```
+
+---
 
 ## `frontend/src/__tests__/todayCashFlowAlert.test.tsx`
 
@@ -16494,6 +16974,8 @@ describe('BudgetTodayView — Alerte Préventive de Trésorerie (Étape 118)', (
   });
 });
 ```
+
+---
 
 ## `frontend/src/__tests__/todayView.test.tsx`
 
@@ -16669,6 +17151,8 @@ describe("Étape 91 — Vue Aujourd'hui (todayView & BudgetTodayView)", () => {
   });
 });
 ```
+
+---
 
 ## `frontend/src/__tests__/touchDragReorder.test.tsx`
 
@@ -16893,6 +17377,8 @@ describe('Étape 161 — Drag & Drop tactile pour réorganiser', () => {
 });
 ```
 
+---
+
 ## `frontend/src/__tests__/transactionDuplicate.test.tsx`
 
 ```tsx
@@ -16981,6 +17467,8 @@ describe('TransactionHistory — action rapide Dupliquer aujourd’hui', () => {
   });
 });
 ```
+
+---
 
 ## `frontend/src/__tests__/ui-layout.test.tsx`
 
@@ -17621,6 +18109,8 @@ describe('Mode Sombre (Dark Mode)', () => {
 });
 ```
 
+---
+
 ## `frontend/src/__tests__/uiUxPolish.test.tsx`
 
 ```tsx
@@ -17703,6 +18193,8 @@ describe('Polish UI/UX Mobile-First — Étape 82', () => {
 });
 ```
 
+---
+
 ## `frontend/src/__tests__/useAppModals.test.tsx`
 
 ```tsx
@@ -17745,6 +18237,8 @@ describe('useAppModals — Isolation des états de modales (Étape 73)', () => {
   });
 });
 ```
+
+---
 
 ## `frontend/src/__tests__/useBudgetMutations.test.tsx`
 
@@ -18048,6 +18542,8 @@ describe('useBudgetMutations — Optimistic UI & Rollback (Étape 73)', () => {
   });
 });
 ```
+
+---
 
 ## `frontend/src/__tests__/uxFrictionRegressions.test.tsx`
 
@@ -18714,6 +19210,8 @@ describe('UX Friction Regressions', () => {
 });
 ```
 
+---
+
 ## `frontend/src/__tests__/viewModeSwitch.test.tsx`
 
 ```tsx
@@ -18784,6 +19282,8 @@ describe('Étape 101 — Unification & Bascule Mode Essentiel ↔ Mode Détaill�
   });
 });
 ```
+
+---
 
 ## `frontend/src/__tests__/viewTransitions.test.tsx`
 
@@ -18880,6 +19380,8 @@ describe('Étape 105 — Transitions fluides (runViewTransition & classes spring
 });
 ```
 
+---
+
 ## `frontend/src/__tests__/webauthn.test.tsx`
 
 ```tsx
@@ -18963,6 +19465,8 @@ describe('Étape 12 — Connexion Biométrique Mobile (WebAuthn)', () => {
   });
 });
 ```
+
+---
 
 ## `frontend/src/__tests__/weeklyHabit.test.tsx`
 
@@ -19089,6 +19593,8 @@ describe('Point du dimanche & Jalons de régularité (Étape 64)', () => {
   });
 });
 ```
+
+---
 
 ## `frontend/src/__tests__/whatIfForecast.test.tsx`
 
@@ -19219,6 +19725,95 @@ describe('CashFlowProjectionChart — Couplage « Et si… ? » (Étape 117)', (
     expect(screen.getByRole('status')).toHaveTextContent(
       'Cette simulation fait passer votre solde à'
     );
+  });
+});
+```
+
+---
+
+## `frontend/src/__tests__/whatIfScenarios.test.ts`
+
+```ts
+import { describe, expect, it } from 'vitest';
+import { buildAnnualTrendScenarios } from '../features/budget/whatIfScenarios';
+import type { PeriodPredictionsResult } from '../types/prediction.types';
+
+function makePredictions(
+  overrides: Partial<PeriodPredictionsResult> = {}
+): PeriodPredictionsResult {
+  return {
+    periodId: 'p1',
+    budgetId: 'b1',
+    hasEnoughHistory: true,
+    completedMonthsCount: 12,
+    confidence: 'high',
+    landing: {
+      daysElapsed: 15,
+      daysTotal: 30,
+      daysRemaining: 15,
+      unpaidFixedChargesRemaining: 200,
+      currentRemainingToLive: 900,
+      projectedRemainingToLive: 600,
+      atRiskEnvelopesCount: 0,
+      envelopes: []
+    },
+    nextMonthCalibration: [
+      {
+        envelopeId: 'e1',
+        name: 'Courses',
+        icon: '🛒',
+        color: '#22C55E',
+        currentAllocated: 400,
+        suggestedAllocated: 480,
+        delta: 80,
+        monthsUsed: 12,
+        seasonalAdjusted: true,
+        reasonCode: 'seasonal_match',
+        confidence: 'high'
+      }
+    ],
+    incomeRange: {
+      hasVariableIncome: false,
+      monthsUsed: 12,
+      conservative: 2400,
+      median: 2500,
+      optimistic: 2600,
+      plannedFixedCharges: 1100,
+      coversFixedCharges: true,
+      safetyMargin: 1300
+    },
+    hiddenRecurring: [],
+    ...overrides
+  };
+}
+
+describe('buildAnnualTrendScenarios', () => {
+  it('returns an empty list on cold start (< 2 completed months)', () => {
+    expect(buildAnnualTrendScenarios(null, 2500)).toEqual([]);
+    expect(
+      buildAnnualTrendScenarios(makePredictions({ hasEnoughHistory: false }), 2500)
+    ).toEqual([]);
+  });
+
+  it('builds income drop, seasonal peak, and savings boost scenarios when history is sufficient', () => {
+    const scenarios = buildAnnualTrendScenarios(makePredictions(), 2000);
+    expect(scenarios.map((s) => s.id)).toEqual([
+      'income-drop-15',
+      'seasonal-peak',
+      'savings-boost'
+    ]);
+
+    expect(scenarios[0].incomeDelta).toBe(-300);
+    expect(scenarios[1].expenseDelta).toBe(80);
+    expect(scenarios[2].savingsDelta).toBeGreaterThanOrEqual(50);
+  });
+
+  it('omits seasonal scenario when no seasonal positive delta is detected', () => {
+    const scenarios = buildAnnualTrendScenarios(
+      makePredictions({ nextMonthCalibration: [] }),
+      2000
+    );
+    expect(scenarios.map((s) => s.id)).toEqual(['income-drop-15', 'savings-boost']);
   });
 });
 ```

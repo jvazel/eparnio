@@ -1,6 +1,6 @@
-# Eparnio — Frontend : Autres Features (Auth, Épargne, Fixes, Profil, etc.)
+# Eparnio — Frontend : Autres Features (Épargne, Analytics, Transactions)
 
-> Export généré automatiquement pour NotebookLM — **82 fichiers**.
+> Export généré automatiquement pour NotebookLM — **86 fichiers**.
 
 ## Table des matières
 
@@ -86,6 +86,10 @@
 - `frontend/src/features/tabs/SavingsTab.tsx`
 - `frontend/src/features/tabs/index.ts`
 - `frontend/src/features/tabs/useBudgetTabController.ts`
+- `frontend/src/features/transactions/AddExpenseSheet.tsx`
+- `frontend/src/features/transactions/CsvImportSheet.tsx`
+- `frontend/src/features/transactions/add-expense/EnvelopeChipsSelector.tsx`
+- `frontend/src/features/transactions/add-expense/useAddExpenseForm.ts`
 
 ---
 
@@ -319,6 +323,8 @@ export function ActivationChecklistCard({
 }
 ```
 
+---
+
 ## `frontend/src/features/analytics/AllocationDonut.tsx`
 
 ```tsx
@@ -460,6 +466,8 @@ export function AllocationDonutCard({
 
 export { AllocationDonutCard as AllocationDonut };
 ```
+
+---
 
 ## `frontend/src/features/analytics/AllocationTargetSheet.tsx`
 
@@ -844,6 +852,8 @@ export function AllocationTargetSheet({
 }
 ```
 
+---
+
 ## `frontend/src/features/analytics/AnomalousExpensesCard.tsx`
 
 ```tsx
@@ -900,6 +910,8 @@ export function AnomalousExpensesCard({ anomalies, onDismiss }: AnomalousExpense
   );
 }
 ```
+
+---
 
 ## `frontend/src/features/analytics/BudgetDashboardConfigSheet.tsx`
 
@@ -1308,6 +1320,8 @@ export function BudgetDashboardConfigSheet({
 }
 ```
 
+---
+
 ## `frontend/src/features/analytics/BudgetKpiStrip.tsx`
 
 ```tsx
@@ -1396,6 +1410,8 @@ export function BudgetKpiStrip({
   );
 }
 ```
+
+---
 
 ## `frontend/src/features/analytics/CashFlowSummaryCard.tsx`
 
@@ -1581,6 +1597,8 @@ export function CashFlowSummaryCard({
 }
 ```
 
+---
+
 ## `frontend/src/features/analytics/CollapsibleSection.tsx`
 
 ```tsx
@@ -1712,6 +1730,8 @@ export function CollapsibleSection({
 }
 ```
 
+---
+
 ## `frontend/src/features/analytics/ContextualNudgeBanner.tsx`
 
 ```tsx
@@ -1800,6 +1820,8 @@ export function ContextualNudgeBanner({
 }
 ```
 
+---
+
 ## `frontend/src/features/analytics/DailyBudgetCard.tsx`
 
 ```tsx
@@ -1882,6 +1904,8 @@ export function DailyBudgetCard({ dailyBudget, onOpenDetail }: DailyBudgetCardPr
   );
 }
 ```
+
+---
 
 ## `frontend/src/features/analytics/EnvelopeBreakdownCard.tsx`
 
@@ -2027,6 +2051,8 @@ export function EnvelopeBreakdownCard({ envelopes }: EnvelopeBreakdownCardProps)
 }
 ```
 
+---
+
 ## `frontend/src/features/analytics/EnvelopeComparisonCard.tsx`
 
 ```tsx
@@ -2157,6 +2183,8 @@ export function EnvelopeComparisonCard({
   );
 }
 ```
+
+---
 
 ## `frontend/src/features/analytics/EnvelopeRecalibrationCard.tsx`
 
@@ -2291,6 +2319,8 @@ export function EnvelopeRecalibrationCard({
 }
 ```
 
+---
+
 ## `frontend/src/features/analytics/EnvelopesAtRiskCard.tsx`
 
 ```tsx
@@ -2378,6 +2408,8 @@ export function EnvelopesAtRiskCard({
   );
 }
 ```
+
+---
 
 ## `frontend/src/features/analytics/GettingStartedCard.tsx`
 
@@ -2506,6 +2538,8 @@ export function GettingStartedCard({
 }
 ```
 
+---
+
 ## `frontend/src/features/analytics/GettingStartedMiniBar.tsx`
 
 ```tsx
@@ -2595,6 +2629,8 @@ export function GettingStartedMiniBar({
 }
 ```
 
+---
+
 ## `frontend/src/features/analytics/HabitMilestonesCard.tsx`
 
 ```tsx
@@ -2681,6 +2717,8 @@ export function HabitMilestonesCard({ milestones }: HabitMilestonesCardProps) {
   );
 }
 ```
+
+---
 
 ## `frontend/src/features/analytics/MemberBreakdownCard.tsx`
 
@@ -2865,6 +2903,8 @@ export function MemberBreakdownCard({ members, currentUserId }: MemberBreakdownC
   );
 }
 ```
+
+---
 
 ## `frontend/src/features/analytics/MonthComparatorSheet.tsx`
 
@@ -3111,6 +3151,16 @@ export function MonthComparatorSheet({
   const labelA = formatYearMonthLabel(monthA, isEn);
   const labelB = formatYearMonthLabel(monthB, isEn);
 
+  const getDeltaBadgeTone = (delta: number, higherIsBetter: boolean): string => {
+    if (Math.abs(delta) < 0.01) {
+      return 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300';
+    }
+    const isGood = higherIsBetter ? delta > 0 : delta < 0;
+    return isGood
+      ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300'
+      : 'bg-rose-50 text-rose-700 dark:bg-rose-950/50 dark:text-rose-300';
+  };
+
   return (
     <BottomSheet
       isOpen={isOpen}
@@ -3120,7 +3170,7 @@ export function MonthComparatorSheet({
     >
       <div className="space-y-4 pb-2">
         {/* Sélecteurs Mois A vs Mois B + Inversion */}
-        <div className="space-y-2 rounded-2xl bg-slate-50 p-3 dark:bg-slate-800/70">
+        <div className="space-y-2.5 rounded-2xl border border-slate-200/80 bg-slate-50/90 p-3 dark:border-slate-700/80 dark:bg-slate-800/70">
           <div className="flex items-center justify-between gap-1.5">
             <div className="flex flex-1 items-center justify-between rounded-xl bg-white px-1.5 py-1 shadow-sm dark:bg-slate-900">
               <button
@@ -3230,23 +3280,28 @@ export function MonthComparatorSheet({
                 {summaryRows.map((row) => (
                   <div
                     key={row.id}
-                    className="flex items-center justify-between gap-2 px-3 py-2.5 text-xs"
+                    className="flex items-center justify-between gap-2 px-3.5 py-3 text-xs"
                   >
                     <div className="min-w-0">
                       <p className="font-semibold text-slate-800 dark:text-slate-100">
                         {row.label}
                       </p>
-                      <p className="text-[11px] tabular-nums text-slate-400">
+                      <p className="privacy-amount mt-0.5 text-[11px] tabular-nums text-slate-400">
                         {formatCurrency(row.a)} vs {formatCurrency(row.b)}
                       </p>
                     </div>
-                    <div className="text-right tabular-nums">
-                      <p className={`font-bold ${getDeltaTone(row.delta, row.higherIsBetter)}`}>
+                    <div className="shrink-0 text-right tabular-nums">
+                      <span
+                        className={`privacy-amount inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-bold ${getDeltaBadgeTone(
+                          row.delta,
+                          row.higherIsBetter
+                        )}`}
+                      >
                         {row.delta > 0 ? '+' : ''}
                         {formatCurrency(row.delta)}
-                      </p>
+                      </span>
                       {row.pct ? (
-                        <p className={`text-[10px] font-semibold ${getDeltaTone(row.delta, row.higherIsBetter)}`}>
+                        <p className={`mt-0.5 text-[10px] font-semibold ${getDeltaTone(row.delta, row.higherIsBetter)}`}>
                           {row.pct}
                         </p>
                       ) : null}
@@ -3297,41 +3352,77 @@ export function MonthComparatorSheet({
                 </p>
               ) : (
                 <div className="divide-y divide-slate-100 rounded-2xl border border-slate-100 bg-white dark:divide-slate-800 dark:border-slate-800 dark:bg-slate-900">
-                  {envelopeRows.map((row) => (
-                    <div
-                      key={row.key}
-                      className="flex items-center justify-between gap-2 px-3 py-2.5 text-xs"
-                    >
-                      <div className="flex min-w-0 items-center gap-2">
-                        <span
-                          className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-sm"
-                          style={{ backgroundColor: `${row.color}1A` }}
-                          aria-hidden="true"
-                        >
-                          {row.icon}
-                        </span>
-                        <div className="min-w-0">
-                          <p className="truncate font-semibold text-slate-800 dark:text-slate-100">
-                            {row.name}
-                          </p>
-                          <p className="text-[11px] tabular-nums text-slate-400">
-                            {formatCurrency(row.amountA)} vs {formatCurrency(row.amountB)}
-                          </p>
+                  <div className="flex items-center justify-end gap-3 px-3.5 py-2 text-[10px] font-semibold text-slate-400">
+                    <span className="inline-flex items-center gap-1">
+                      <span className="h-1.5 w-1.5 rounded-full bg-[#7C3AED]" aria-hidden="true" />
+                      {labelA}
+                    </span>
+                    <span className="inline-flex items-center gap-1">
+                      <span className="h-1.5 w-1.5 rounded-full bg-slate-300 dark:bg-slate-600" aria-hidden="true" />
+                      {labelB}
+                    </span>
+                  </div>
+                  {envelopeRows.map((row) => {
+                    const maxVal = Math.max(row.amountA, row.amountB, 1);
+                    const pctA = Math.round((row.amountA / maxVal) * 100);
+                    const pctB = Math.round((row.amountB / maxVal) * 100);
+                    return (
+                      <div
+                        key={row.key}
+                        className="space-y-1.5 px-3.5 py-3 text-xs"
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <div className="flex min-w-0 items-center gap-2.5">
+                            <span
+                              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-sm"
+                              style={{ backgroundColor: `${row.color}1F` }}
+                              aria-hidden="true"
+                            >
+                              {row.icon}
+                            </span>
+                            <div className="min-w-0">
+                              <p className="truncate font-semibold text-slate-800 dark:text-slate-100">
+                                {row.name}
+                              </p>
+                              <p className="privacy-amount text-[11px] tabular-nums text-slate-400">
+                                {formatCurrency(row.amountA)} vs {formatCurrency(row.amountB)}
+                              </p>
+                            </div>
+                          </div>
+                          <div className="shrink-0 text-right tabular-nums">
+                            <span
+                              className={`privacy-amount inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-bold ${getDeltaBadgeTone(
+                                row.delta,
+                                false
+                              )}`}
+                            >
+                              {row.delta > 0 ? '+' : ''}
+                              {formatCurrency(row.delta)}
+                            </span>
+                            {row.pct ? (
+                              <p className={`mt-0.5 text-[10px] font-semibold ${getDeltaTone(row.delta, false)}`}>
+                                {row.pct}
+                              </p>
+                            ) : null}
+                          </div>
+                        </div>
+                        <div className="space-y-1 pl-10" aria-hidden="true">
+                          <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
+                            <div
+                              className="h-full rounded-full transition-[width] duration-300 motion-reduce:transition-none"
+                              style={{ width: `${pctA}%`, backgroundColor: row.color }}
+                            />
+                          </div>
+                          <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
+                            <div
+                              className="h-full rounded-full bg-slate-300 transition-[width] duration-300 motion-reduce:transition-none dark:bg-slate-600"
+                              style={{ width: `${pctB}%` }}
+                            />
+                          </div>
                         </div>
                       </div>
-                      <div className="shrink-0 text-right tabular-nums">
-                        <p className={`font-bold ${getDeltaTone(row.delta, false)}`}>
-                          {row.delta > 0 ? '+' : ''}
-                          {formatCurrency(row.delta)}
-                        </p>
-                        {row.pct ? (
-                          <p className={`text-[10px] font-semibold ${getDeltaTone(row.delta, false)}`}>
-                            {row.pct}
-                          </p>
-                        ) : null}
-                      </div>
-                    </div>
-                  ))}
+                    );
+                  })}
                 </div>
               )}
             </div>
@@ -3342,6 +3433,8 @@ export function MonthComparatorSheet({
   );
 }
 ```
+
+---
 
 ## `frontend/src/features/analytics/MonthlyInsights.tsx`
 
@@ -3945,6 +4038,8 @@ export function MonthlyInsights({
 }
 ```
 
+---
+
 ## `frontend/src/features/analytics/PaceProjectionCard.tsx`
 
 ```tsx
@@ -4149,6 +4244,8 @@ export function PaceProjectionCard({
 }
 ```
 
+---
+
 ## `frontend/src/features/analytics/PendingReimbursementsCard.tsx`
 
 ```tsx
@@ -4263,6 +4360,8 @@ export function PendingReimbursementsCard({ budgetId }: PendingReimbursementsCar
   );
 }
 ```
+
+---
 
 ## `frontend/src/features/analytics/SavingsHealthCard.tsx`
 
@@ -4479,6 +4578,8 @@ export function SavingsHealthCard({
 }
 ```
 
+---
+
 ## `frontend/src/features/analytics/SerenityDetailSheet.tsx`
 
 ```tsx
@@ -4694,6 +4795,8 @@ export function SerenityDetailSheet({
 }
 ```
 
+---
+
 ## `frontend/src/features/analytics/SerenityScoreCard.tsx`
 
 ```tsx
@@ -4856,6 +4959,8 @@ export function SerenityScoreCard({
 }
 ```
 
+---
+
 ## `frontend/src/features/analytics/SharedActivityCard.tsx`
 
 ```tsx
@@ -4917,6 +5022,8 @@ export function SharedActivityCard({ envelopes }: SharedActivityCardProps) {
   );
 }
 ```
+
+---
 
 ## `frontend/src/features/analytics/TagAnalyticsCard.tsx`
 
@@ -4993,6 +5100,8 @@ export function TagAnalyticsCard({ tags, onSelectTag }: TagAnalyticsCardProps) {
   );
 }
 ```
+
+---
 
 ## `frontend/src/features/analytics/TagDetailModal.tsx`
 
@@ -5233,6 +5342,8 @@ export function TagDetailModal({
 }
 ```
 
+---
+
 ## `frontend/src/features/analytics/TrendsCard.tsx`
 
 ```tsx
@@ -5381,6 +5492,8 @@ export function TrendsCard({ items }: TrendsCardProps) {
 }
 ```
 
+---
+
 ## `frontend/src/features/analytics/ViewModePillBar.tsx`
 
 ```tsx
@@ -5492,6 +5605,8 @@ export function ViewModePillBar({
 }
 ```
 
+---
+
 ## `frontend/src/features/analytics/WeeklyDigestCard.tsx`
 
 ```tsx
@@ -5575,6 +5690,8 @@ export function WeeklyDigestCard({ digest, onOpenDigest }: WeeklyDigestCardProps
   );
 }
 ```
+
+---
 
 ## `frontend/src/features/analytics/WeeklyDigestSheet.tsx`
 
@@ -5811,6 +5928,8 @@ export function WeeklyDigestSheet({
   );
 }
 ```
+
+---
 
 ## `frontend/src/features/analytics/dashboardWidgets.ts`
 
@@ -6147,6 +6266,8 @@ export function isDashboardWidgetVisible(
 }
 ```
 
+---
+
 ## `frontend/src/features/app/AppModalsHost.tsx`
 
 ```tsx
@@ -6204,6 +6325,8 @@ export function AppModalsHost({
   );
 }
 ```
+
+---
 
 ## `frontend/src/features/app/AppStatusBanner.tsx`
 
@@ -6322,6 +6445,8 @@ export function AppStatusBanner({
   );
 }
 ```
+
+---
 
 ## `frontend/src/features/app/AppTabContent.tsx`
 
@@ -6736,6 +6861,8 @@ export function AppTabContent({
 }
 ```
 
+---
+
 ## `frontend/src/features/app/AuthSplashFallback.tsx`
 
 ```tsx
@@ -6918,6 +7045,8 @@ export function AuthSplashFallback() {
   );
 }
 ```
+
+---
 
 ## `frontend/src/features/app/EnvelopeDetailContainer.tsx`
 
@@ -7119,6 +7248,8 @@ export function EnvelopeDetailContainer({
 }
 ```
 
+---
+
 ## `frontend/src/features/app/EnvelopeSavingsTransferHost.tsx`
 
 ```tsx
@@ -7202,6 +7333,8 @@ export function EnvelopeSavingsTransferHost({
   );
 }
 ```
+
+---
 
 ## `frontend/src/features/app/SavingsModalsHost.tsx`
 
@@ -7336,6 +7469,8 @@ export function SavingsModalsHost({
   );
 }
 ```
+
+---
 
 ## `frontend/src/features/app/TransactionModalsHost.tsx`
 
@@ -7649,6 +7784,8 @@ export function TransactionModalsHost({
 }
 ```
 
+---
+
 ## `frontend/src/features/app/WorkspaceModalsHost.tsx`
 
 ```tsx
@@ -7932,6 +8069,8 @@ export function WorkspaceModalsHost({
   );
 }
 ```
+
+---
 
 ## `frontend/src/features/app/splashTips.ts`
 
@@ -8544,6 +8683,8 @@ export function saveLastSplashTipIndex(index: number): void {
 }
 ```
 
+---
+
 ## `frontend/src/features/app/useAppShellController.ts`
 
 ```ts
@@ -8900,6 +9041,8 @@ export function useAppShellController() {
   };
 }
 ```
+
+---
 
 ## `frontend/src/features/auth/AuthScreen.tsx`
 
@@ -9352,6 +9495,8 @@ export function AuthScreen() {
 }
 ```
 
+---
+
 ## `frontend/src/features/auth/NotificationsSettingsSection.tsx`
 
 ```tsx
@@ -9650,6 +9795,8 @@ export function NotificationsSettingsSection({
   );
 }
 ```
+
+---
 
 ## `frontend/src/features/auth/OnboardingWizard.tsx`
 
@@ -10222,6 +10369,8 @@ export function OnboardingWizard() {
 }
 ```
 
+---
+
 ## `frontend/src/features/auth/ProfileSheet.tsx`
 
 ```tsx
@@ -10489,6 +10638,8 @@ export function ProfileSheet({
   );
 }
 ```
+
+---
 
 ## `frontend/src/features/auth/onboarding/OnboardingStep4Form.tsx`
 
@@ -10941,6 +11092,8 @@ export function OnboardingStep4Form({
 }
 ```
 
+---
+
 ## `frontend/src/features/auth/onboarding/onboardingPresets.ts`
 
 ```ts
@@ -11052,6 +11205,8 @@ export const STARTER_PROFILES: readonly StarterProfilePreset[] = [
   }
 ];
 ```
+
+---
 
 ## `frontend/src/features/auth/profile/ProfileDangerZone.tsx`
 
@@ -11203,6 +11358,8 @@ export function ProfileDangerZone({ onClose }: ProfileDangerZoneProps) {
   );
 }
 ```
+
+---
 
 ## `frontend/src/features/auth/profile/ProfileIdentitySection.tsx`
 
@@ -11370,6 +11527,8 @@ export function ProfileIdentitySection({
   );
 }
 ```
+
+---
 
 ## `frontend/src/features/auth/profile/ProfilePreferencesSection.tsx`
 
@@ -11646,6 +11805,8 @@ export function ProfilePreferencesSection({
 }
 ```
 
+---
+
 ## `frontend/src/features/auth/profile/ProfileSecurityExtras.tsx`
 
 ```tsx
@@ -11790,6 +11951,8 @@ export function ProfileSecurityExtras({
   );
 }
 ```
+
+---
 
 ## `frontend/src/features/auth/profile/ProfileSecuritySection.tsx`
 
@@ -12057,6 +12220,8 @@ export function ProfileSecuritySection({
 }
 ```
 
+---
+
 ## `frontend/src/features/auth/screen/AuthLoginExtras.tsx`
 
 ```tsx
@@ -12127,6 +12292,8 @@ export function AuthBiometricsButton({ disabled, onClick }: AuthBiometricsButton
 }
 ```
 
+---
+
 ## `frontend/src/features/auth/screen/AuthModeHeader.tsx`
 
 ```tsx
@@ -12196,6 +12363,8 @@ export function AuthModeHeader({ mode, onSwitchMode }: AuthModeHeaderProps) {
   );
 }
 ```
+
+---
 
 ## `frontend/src/features/auth/screen/AuthPasswordField.tsx`
 
@@ -12291,6 +12460,8 @@ export function AuthPasswordField({
 }
 ```
 
+---
+
 ## `frontend/src/features/auth/screen/AuthRegisterIdentityFields.tsx`
 
 ```tsx
@@ -12381,6 +12552,8 @@ export function AuthRegisterIdentityFields({
 }
 ```
 
+---
+
 ## `frontend/src/features/auth/screen/AuthResetRecoveryField.tsx`
 
 ```tsx
@@ -12460,6 +12633,8 @@ export function AuthResetRecoveryField({
 }
 ```
 
+---
+
 ## `frontend/src/features/auth/screen/authScreen.utils.ts`
 
 ```ts
@@ -12502,6 +12677,8 @@ export function persistRememberedEmail(shouldRemember: boolean, value: string): 
   }
 }
 ```
+
+---
 
 ## `frontend/src/features/savings/GoalContributionSheet.tsx`
 
@@ -12806,6 +12983,8 @@ export function GoalContributionSheet({
 }
 ```
 
+---
+
 ## `frontend/src/features/savings/GoalDetailSheet.tsx`
 
 ```tsx
@@ -12813,6 +12992,8 @@ export { GoalFormSheet, type GoalFormSheetProps } from "./GoalFormSheet";
 export { GoalContributionSheet, type GoalContributionSheetProps } from "./GoalContributionSheet";
 export { GoalWithdrawalSheet, type GoalWithdrawalSheetProps } from "./GoalWithdrawalSheet";
 ```
+
+---
 
 ## `frontend/src/features/savings/GoalForecastSheet.tsx`
 
@@ -13008,6 +13189,8 @@ export function GoalForecastSheet({
   );
 }
 ```
+
+---
 
 ## `frontend/src/features/savings/GoalFormSheet.tsx`
 
@@ -13430,6 +13613,8 @@ export function GoalFormSheet({
 }
 ```
 
+---
+
 ## `frontend/src/features/savings/GoalWithdrawalSheet.tsx`
 
 ```tsx
@@ -13752,6 +13937,8 @@ export function GoalWithdrawalSheet({
 }
 ```
 
+---
+
 ## `frontend/src/features/savings/SavingsGoalCard.tsx`
 
 ```tsx
@@ -13760,7 +13947,10 @@ import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { Button } from '../../components/ui/Button';
 import { Card } from '../../components/ui/Card';
 import { resolvePastelTheme } from '../../components/ui/PastelEnvelopeCard';
-import { ProgressBar } from '../../components/ui/ProgressBar';
+import {
+  getNextMilestone,
+  MilestoneProgressBar
+} from '../../components/ui/MilestoneProgressBar';
 import { useSavingsMilestone, type SavingsMilestone } from '../../hooks/useSavingsMilestone';
 import { getLanguage, translate } from '../../i18n';
 import type {
@@ -13823,6 +14013,10 @@ export function SavingsGoalCard({
   const accordionId = useId();
   const withdrawals = goal.withdrawals ?? [];
   const isGoalCompleted = goal.targetAmount > 0 && goal.currentAmount >= goal.targetAmount;
+  const nextMilestone = useMemo(
+    () => getNextMilestone(goal.currentAmount, goal.targetAmount),
+    [goal.currentAmount, goal.targetAmount]
+  );
   const prevGoalCompletedRef = useRef(isGoalCompleted);
   const activeMilestone = useSavingsMilestone({
     goalId: goal.id,
@@ -14063,13 +14257,30 @@ export function SavingsGoalCard({
         </p>
       </div>
 
-      <ProgressBar
-        value={goal.currentAmount}
-        max={goal.targetAmount}
-        color={goal.color}
-        label={goal.name}
-        className="h-2"
-      />
+      {goal.targetAmount > 0 ? (
+        <div className="space-y-1.5">
+          <MilestoneProgressBar
+            value={goal.currentAmount}
+            max={goal.targetAmount}
+            color={goal.color}
+            label={goal.name}
+          />
+          {nextMilestone ? (
+            <p
+              data-testid="savings-next-milestone"
+              className="text-right text-[11px] font-medium text-slate-500 dark:text-slate-400"
+            >
+              {translate('savingsSharedDomain.goalNextMilestonePrefix', {
+                percent: nextMilestone.percent
+              })}
+              <span className="privacy-amount font-semibold tabular-nums text-slate-700 dark:text-slate-200">
+                {formatCurrency(nextMilestone.remainingAmount)}
+              </span>
+              {isEn ? ' left' : ''}
+            </p>
+          ) : null}
+        </div>
+      ) : null}
 
       {activeMilestone ? (
         <div
@@ -14206,6 +14417,8 @@ export function SavingsGoalCard({
   );
 }
 ```
+
+---
 
 ## `frontend/src/features/savings/SavingsGoalMovementsList.tsx`
 
@@ -14471,6 +14684,8 @@ export function SavingsGoalMovementsList({
 }
 ```
 
+---
+
 ## `frontend/src/features/savings/SavingsGoalsList.tsx`
 
 ```tsx
@@ -14704,6 +14919,8 @@ export function SavingsGoalsList({
 }
 ```
 
+---
+
 ## `frontend/src/features/savings/sinkingFund.ts`
 
 ```ts
@@ -14779,6 +14996,8 @@ export function computeSinkingFundInfo(
   };
 }
 ```
+
+---
 
 ## `frontend/src/features/shared-budget/ActivityFeedSheet.tsx`
 
@@ -15035,6 +15254,8 @@ export function ActivityFeedSheet({
   );
 }
 ```
+
+---
 
 ## `frontend/src/features/shared-budget/ContributionCalculatorSheet.tsx`
 
@@ -15393,6 +15614,8 @@ export function ContributionCalculatorSheet({
 }
 ```
 
+---
+
 ## `frontend/src/features/shared-budget/InvitePartnerSheet.tsx`
 
 ```tsx
@@ -15513,6 +15736,8 @@ export function InvitePartnerSheet({
   );
 }
 ```
+
+---
 
 ## `frontend/src/features/shared-budget/MembersList.tsx`
 
@@ -15696,6 +15921,8 @@ export function MembersList({
 }
 ```
 
+---
+
 ## `frontend/src/features/shared-budget/QrCodeModal.tsx`
 
 ```tsx
@@ -15850,6 +16077,8 @@ export function QrCodeModal({
   );
 }
 ```
+
+---
 
 ## `frontend/src/features/tabs/BudgetTab.tsx`
 
@@ -16282,6 +16511,8 @@ export function BudgetTab({ view, context, insights, modals, actions }: BudgetTa
 }
 ```
 
+---
+
 ## `frontend/src/features/tabs/EnvelopesTab.tsx`
 
 ```tsx
@@ -16328,6 +16559,8 @@ export function EnvelopesTab(props: EnvelopesTabProps) {
   );
 }
 ```
+
+---
 
 ## `frontend/src/features/tabs/FixedChargesTab.tsx`
 
@@ -16389,6 +16622,8 @@ export function FixedChargesTab({ isPeriodClosed = false, ...props }: FixedCharg
 }
 ```
 
+---
+
 ## `frontend/src/features/tabs/RevenuesTab.tsx`
 
 ```tsx
@@ -16442,6 +16677,8 @@ export function RevenuesTab({
   );
 }
 ```
+
+---
 
 ## `frontend/src/features/tabs/SavingsTab.tsx`
 
@@ -16610,6 +16847,8 @@ export function SavingsTab({
 }
 ```
 
+---
+
 ## `frontend/src/features/tabs/index.ts`
 
 ```ts
@@ -16619,6 +16858,8 @@ export { FixedChargesTab } from './FixedChargesTab';
 export { RevenuesTab } from './RevenuesTab';
 export { SavingsTab } from './SavingsTab';
 ```
+
+---
 
 ## `frontend/src/features/tabs/useBudgetTabController.ts`
 
@@ -16879,6 +17120,1270 @@ export function useBudgetTabController({
       updateAllocationTargetMutation.mutateAsync(target),
     applyRecalibration: (envelopeId: string, suggestedAllocated: number) =>
       applyRecalibrationMutation.mutateAsync({ envelopeId, suggestedAllocated })
+  };
+}
+```
+
+---
+
+## `frontend/src/features/transactions/AddExpenseSheet.tsx`
+
+```tsx
+import { useId } from 'react';
+import { BottomSheet } from '../../components/ui/BottomSheet';
+import { MicroCoachTip } from '../../components/ui/MicroCoachTip';
+import type { QuickAddCaptureMode } from '../../hooks/useAppModals';
+import { useMicroCoach } from '../../hooks/useMicroCoach';
+import { useTranslation } from '../../i18n';
+import type {
+  EnvelopeAnomalyThreshold,
+  SplitTransactionPayload,
+  TransactionSuggestion
+} from '../../services/transaction.service';
+import type {
+  BudgetMember,
+  EnvelopeItem,
+  QuickTemplateItem,
+  TransactionItem
+} from '../../types/budget.types';
+import type { QuickAddPrefill } from '../../utils/quickAddDeepLink';
+import { MemberPayerSelector } from '../budget/SharedFormFields';
+import { EnvelopeChipsSelector } from './add-expense/EnvelopeChipsSelector';
+import { ExpenseAdvancedOptions } from './add-expense/ExpenseAdvancedOptions';
+import { ExpenseAmountHeader } from './add-expense/ExpenseAmountHeader';
+import { ExpenseLabelSection } from './add-expense/ExpenseLabelSection';
+import { ExpenseSheetFooter } from './add-expense/ExpenseSheetFooter';
+import { useAddExpenseForm } from './add-expense/useAddExpenseForm';
+
+export interface AddExpensePayload {
+  envelopeId: string;
+  type: 'expense' | 'income';
+  amount: number;
+  label: string;
+  date: string;
+  paidByUserId?: string;
+  notes?: string;
+  tags?: string[];
+  reimbursementStatus?: 'none' | 'expected' | 'partial' | 'reimbursed';
+  reimbursementExpectedAmount?: number;
+  reimbursementFrom?: string;
+}
+
+export interface AddExpenseSheetProps {
+  isOpen: boolean;
+  onClose: () => void;
+  envelope?: EnvelopeItem | null;
+  initialPrefill?: QuickAddPrefill | null;
+  initialCaptureMode?: QuickAddCaptureMode | null;
+  defaultDate?: string;
+  initialTransaction?: TransactionItem | null;
+  members?: BudgetMember[];
+  currentUserId?: string;
+  isSharedBudget?: boolean;
+  isSubmitting?: boolean;
+  suggestions?: TransactionSuggestion[];
+  envelopes?: EnvelopeItem[];
+  quickTemplates?: QuickTemplateItem[];
+  anomalyThresholds?: Record<string, EnvelopeAnomalyThreshold>;
+  onSplitSubmit?: (payload: SplitTransactionPayload) => Promise<void>;
+  onSaveQuickTemplate?: (payload: {
+    label: string;
+    envelopeName: string;
+    defaultAmount?: number;
+  }) => Promise<void>;
+  onDeleteQuickTemplate?: (templateId: string) => Promise<void>;
+  onSubmit: (payload: AddExpensePayload) => Promise<void> | void;
+  onDelete?: (transactionId: string) => Promise<void> | void;
+}
+
+/**
+ * Tiroir unifié de saisie ou d'édition rapide d'une dépense variable au pouce.
+ * Niveau 1 (par défaut) : Montant Hero + pavé numérique, Enveloppe, Libellé, Payeur (si partagé), Valider.
+ * Niveau 2 (`Plus d'options`) : Date, Remboursement, Split, OCR, Dictée vocale, Favoris, Notes & Tags.
+ */
+export function AddExpenseSheet({
+  isOpen,
+  onClose,
+  envelope = null,
+  initialPrefill = null,
+  initialCaptureMode = null,
+  defaultDate,
+  initialTransaction = null,
+  members = [],
+  currentUserId,
+  isSharedBudget = false,
+  isSubmitting = false,
+  suggestions = [],
+  envelopes = [],
+  quickTemplates = [],
+  anomalyThresholds = {},
+  onSplitSubmit,
+  onSaveQuickTemplate,
+  onDeleteQuickTemplate,
+  onSubmit,
+  onDelete
+}: AddExpenseSheetProps) {
+  const formId = useId();
+  const { t } = useTranslation('transactionsDomain');
+  const { t: tCoach } = useTranslation('microCoach');
+  const form = useAddExpenseForm({
+    isOpen,
+    onClose,
+    envelope,
+    initialPrefill,
+    defaultDate,
+    initialTransaction,
+    currentUserId,
+    isSharedBudget,
+    envelopes,
+    anomalyThresholds,
+    onSplitSubmit,
+    onSaveQuickTemplate,
+    onSubmit,
+    onDelete
+  });
+
+  const hasActiveEnvelope = Boolean(form.activeEnvelope);
+  const keypadCoach = useMicroCoach(
+    'keypad_calculator',
+    hasActiveEnvelope && isOpen && form.isKeypadOpen && !form.isEditing && form.numericAmount === 0
+  );
+  const reimbursementCoach = useMicroCoach(
+    'reimbursement_hint',
+    hasActiveEnvelope &&
+      isOpen &&
+      !form.isRefund &&
+      !form.isEditing &&
+      form.numericAmount >= 50 &&
+      form.numericAmount < 60
+  );
+  const splitCoach = useMicroCoach(
+    'split_expense_hint',
+    hasActiveEnvelope &&
+      isOpen &&
+      !form.isRefund &&
+      !form.isEditing &&
+      !form.isSplitMode &&
+      envelopes.length > 1 &&
+      form.numericAmount >= 60
+  );
+
+  if (!form.activeEnvelope) {
+    return null;
+  }
+
+  return (
+    <BottomSheet
+      isOpen={isOpen}
+      onClose={onClose}
+      title={form.sheetTitle}
+      errorMessage={form.errorMessage}
+      footer={
+        <ExpenseSheetFooter
+          formId={formId}
+          isEditing={form.isEditing}
+          isSubmitting={isSubmitting}
+          numericAmount={form.numericAmount}
+          canDelete={Boolean(onDelete)}
+          isConfirmingDelete={form.isConfirmingDelete}
+          onStartDelete={() => form.setIsConfirmingDelete(true)}
+          onCancelDelete={() => form.setIsConfirmingDelete(false)}
+          onConfirmDelete={form.handleConfirmDelete}
+        />
+      }
+    >
+      <form
+        id={formId}
+        method="post"
+        onSubmit={form.handleFormSubmit}
+        className="space-y-4 rounded-3xl bg-gradient-to-b from-violet-50/75 via-blue-50/45 to-slate-50/60 p-3.5 dark:from-slate-800/80 dark:via-slate-900/90 dark:to-slate-900"
+      >
+        {keypadCoach.isVisible ? (
+          <MicroCoachTip
+            testId="micro-coach-keypad"
+            message={tCoach('tips.keypad_calculator')}
+            onDismiss={keypadCoach.dismiss}
+          />
+        ) : reimbursementCoach.isVisible ? (
+          <MicroCoachTip
+            testId="micro-coach-reimbursement"
+            message={tCoach('tips.reimbursement_hint')}
+            onDismiss={reimbursementCoach.dismiss}
+          />
+        ) : splitCoach.isVisible ? (
+          <MicroCoachTip
+            testId="micro-coach-split"
+            message={tCoach('tips.split_expense_hint')}
+            onDismiss={splitCoach.dismiss}
+          />
+        ) : null}
+        <ExpenseAmountHeader
+          amountInput={form.amountInput}
+          onChangeAmount={form.setAmountInput}
+          numericAmount={form.numericAmount}
+          isRefund={form.isRefund}
+          isKeypadOpen={form.isKeypadOpen}
+          onOpenKeypad={() => form.setIsKeypadOpen(true)}
+          onToggleKeypad={() => form.setIsKeypadOpen((prev) => !prev)}
+          projectedRemainingInEnvelope={form.projectedRemainingInEnvelope}
+          envelopeAvailable={form.envelopeAvailable}
+          envelopeName={form.activeEnvelope.name}
+          subtitleText={form.subtitleText}
+          isAnomalyWarning={form.isAnomalyWarning}
+          anomalyThreshold={form.anomalyThreshold}
+        />
+
+        {!form.isSplitMode && envelopes.length > 1 && (
+          <EnvelopeChipsSelector
+            envelopes={envelopes}
+            activeEnvelopeId={form.activeEnvelope.id}
+            suggestedEnvelopeId={form.suggestedEnvelopeId}
+            onSelect={(envelopeId) => {
+              form.lockManualEnvelope();
+              form.setSuggestedEnvelopeId(null);
+              form.setSelectedEnvelopeId(envelopeId);
+            }}
+          />
+        )}
+
+        <div className="space-y-3">
+          <ExpenseLabelSection
+            isSheetOpen={isOpen}
+            initialCaptureMode={initialCaptureMode}
+            label={form.label}
+            onChangeLabel={form.setLabel}
+            onFocusLabel={() => form.setIsKeypadOpen(false)}
+            isEditing={form.isEditing}
+            isRefund={form.isRefund}
+            isSubmitting={isSubmitting}
+            receiptScanner={form.receiptScanner}
+            onReceiptFileChange={form.handleReceiptFileChange}
+            onSelectCandidateAmount={form.setAmountInput}
+            speech={form.speech}
+            suggestions={suggestions}
+            onSelectSuggestion={form.handleSelectSuggestion}
+          />
+
+          {isSharedBudget && (
+            <MemberPayerSelector
+              label={form.isRefund ? t('receivedByLabel') : t('paidByLabel')}
+              members={members}
+              selectedMemberId={form.paidByUserId}
+              currentUserId={currentUserId}
+              onSelect={form.setPaidByUserId}
+            />
+          )}
+
+          <div onFocusCapture={() => form.setIsKeypadOpen(false)}>
+            <ExpenseAdvancedOptions
+              isOpen={form.showAdvancedOptions}
+              onToggleOpen={() => form.setShowAdvancedOptions((prev) => !prev)}
+              dateValue={form.dateValue}
+              onChangeDate={form.setDateValue}
+              transactionType={form.transactionType}
+              onChangeTransactionType={form.setTransactionType}
+              isEditing={form.isEditing}
+              label={form.label}
+              numericAmount={form.numericAmount}
+              activeEnvelopeName={form.activeEnvelope.name}
+              quickTemplates={quickTemplates}
+              onApplyQuickTemplate={form.handleApplyQuickTemplate}
+              onDeleteQuickTemplate={onDeleteQuickTemplate}
+              onSaveQuickTemplate={form.handleSaveTemplate}
+              savingTemplate={form.savingTemplate}
+              envelopes={envelopes}
+              canSplit={envelopes.length >= 2 && Boolean(onSplitSubmit)}
+              isSplitMode={form.isSplitMode}
+              splitParts={form.splitParts}
+              splitRemainingToAllocate={form.splitRemainingToAllocate}
+              onToggleSplitMode={form.handleToggleSplitMode}
+              onChangeSplitParts={form.setSplitParts}
+              notes={form.notes}
+              onChangeNotes={form.setNotes}
+              tags={form.tags}
+              onChangeTags={form.setTags}
+              isReimbursementExpected={form.isReimbursementExpected}
+              onChangeReimbursementExpected={form.setIsReimbursementExpected}
+              reimbursementExpectedInput={form.reimbursementExpectedInput}
+              onChangeReimbursementExpectedInput={form.setReimbursementExpectedInput}
+              reimbursementFrom={form.reimbursementFrom}
+              onChangeReimbursementFrom={form.setReimbursementFrom}
+            />
+          </div>
+        </div>
+
+      </form>
+    </BottomSheet>
+  );
+}
+```
+
+---
+
+## `frontend/src/features/transactions/CsvImportSheet.tsx`
+
+```tsx
+import { CheckCircle2, FileSpreadsheet, Trash2, Upload } from 'lucide-react';
+import { useMemo, useState } from 'react';
+import type { ChangeEvent } from 'react';
+import { BottomSheet } from '../../components/ui/BottomSheet';
+import { useTranslation } from '../../i18n';
+import { formatCurrency } from '../../utils/format';
+import {
+  buildClientDedupKey,
+  parseBankStatement,
+  type ParsedBankOperation
+} from '../../utils/csvParser';
+import { suggestEnvelope } from '../../utils/smartCategorizer';
+import {
+  importTransactions,
+  type ImportTransactionsResponse
+} from '../../services/transaction.service';
+import type { EnvelopeItem as Envelope, TransactionItem as Transaction } from '../../types/budget.types';
+
+export interface CsvImportSheetProps {
+  isOpen: boolean;
+  onClose: () => void;
+  periodId: string;
+  envelopes: Envelope[];
+  existingTransactions: Transaction[];
+  onImported: (result: ImportTransactionsResponse) => void;
+}
+
+interface SortableOperation extends ParsedBankOperation {
+  selectedEnvelopeId: string;
+  excluded: boolean;
+  isDuplicate: boolean;
+}
+
+export function CsvImportSheet({
+  isOpen,
+  onClose,
+  periodId,
+  envelopes,
+  existingTransactions,
+  onImported
+}: CsvImportSheetProps) {
+  const { t } = useTranslation('transactionsDomain');
+  const [operations, setOperations] = useState<SortableOperation[]>([]);
+  const [fileName, setFileName] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
+
+  const existingKeys = useMemo(() => {
+    return new Set(
+      existingTransactions.map((tx) => buildClientDedupKey(tx.date, tx.amount, tx.label))
+    );
+  }, [existingTransactions]);
+
+  const handleFileChange = async (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) {
+      return;
+    }
+
+    setError(null);
+    setFileName(file.name);
+
+    try {
+      const text = await file.text();
+      const parsed = parseBankStatement(text, envelopes, existingTransactions);
+      if (parsed.length === 0) {
+        setOperations([]);
+        setError(t('csvNoOperationsError'));
+        return;
+      }
+
+      const defaultEnvelopeId = envelopes[0]?.id ?? '';
+      const historySamples = existingTransactions.map((tx) => ({
+        label: tx.label,
+        envelopeId: tx.envelopeId,
+        type: tx.type === 'income' ? ('income' as const) : ('expense' as const)
+      }));
+      setOperations(
+        parsed.map((op) => {
+          const isDuplicate = existingKeys.has(op.dedupKey);
+          const smartMatch = !op.suggestedEnvelopeId
+            ? suggestEnvelope({
+                rawLabel: op.label,
+                amount: op.amount,
+                transactionType: 'expense',
+                envelopes,
+                history: historySamples
+              })
+            : null;
+          return {
+            ...op,
+            selectedEnvelopeId:
+              op.suggestedEnvelopeId ?? smartMatch?.envelopeId ?? defaultEnvelopeId,
+            excluded: isDuplicate,
+            isDuplicate
+          };
+        })
+      );
+    } catch {
+      setError(t('csvReadError'));
+    }
+  };
+
+  const activeOperations = useMemo(
+    () => operations.filter((op) => !op.excluded && op.selectedEnvelopeId),
+    [operations]
+  );
+
+  const handleToggleExclude = (id: string) => {
+    setOperations((prev) =>
+      prev.map((op) => (op.id === id ? { ...op, excluded: !op.excluded } : op))
+    );
+  };
+
+  const handleEnvelopeChange = (id: string, envelopeId: string) => {
+    setOperations((prev) =>
+      prev.map((op) => (op.id === id ? { ...op, selectedEnvelopeId: envelopeId } : op))
+    );
+  };
+
+  const handleSubmit = async () => {
+    if (activeOperations.length === 0 || submitting) {
+      return;
+    }
+
+    setSubmitting(true);
+    setError(null);
+    try {
+      const response = await importTransactions(
+        periodId,
+        activeOperations.map((op) => ({
+          envelopeId: op.selectedEnvelopeId,
+          amount: op.amount,
+          label: op.label,
+          date: op.date
+        }))
+      );
+      onImported(response);
+      setOperations([]);
+      setFileName(null);
+      onClose();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : t('csvImportError'));
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  return (
+    <BottomSheet isOpen={isOpen} onClose={onClose} title={t('csvSheetTitle')}>
+      <div className="space-y-4">
+        <p className="text-xs text-slate-500 dark:text-slate-400">
+          {t('csvDescription')}
+        </p>
+
+        <label className="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-slate-300 bg-slate-50/70 p-4 text-center transition hover:border-blue-400 dark:border-slate-700 dark:bg-slate-800/50 dark:hover:border-blue-500">
+          <Upload className="h-5 w-5 text-blue-600 dark:text-blue-400" />
+          <span className="text-sm font-medium text-slate-700 dark:text-slate-200">
+            {fileName ? fileName : t('csvChooseFile')}
+          </span>
+          <input
+            type="file"
+            accept=".csv,.ofx,text/csv"
+            onChange={handleFileChange}
+            className="sr-only"
+            aria-label={t('csvFileInputAria')}
+          />
+        </label>
+
+        {error && (
+          <p className="rounded-xl bg-rose-50 px-3 py-2 text-xs font-medium text-rose-600 dark:bg-rose-950/50 dark:text-rose-300">
+            {error}
+          </p>
+        )}
+
+        {operations.length > 0 && (
+          <div className="space-y-2">
+            <div className="flex items-center justify-between text-xs font-semibold text-slate-500 dark:text-slate-400">
+              <span className="inline-flex items-center gap-1">
+                <FileSpreadsheet className="h-3.5 w-3.5" />
+                {t('csvSortBoxHeader', { count: activeOperations.length })}
+              </span>
+            </div>
+
+            <div className="max-h-72 space-y-2 overflow-y-auto pr-1">
+              {operations.map((op) => (
+                <div
+                  key={op.id}
+                  className={`rounded-2xl border p-3 transition ${
+                    op.excluded
+                      ? 'border-slate-200 bg-slate-50/50 opacity-60 dark:border-slate-800 dark:bg-slate-900/40'
+                      : 'border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-800/80'
+                  }`}
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-sm font-semibold text-slate-900 dark:text-slate-100">
+                        {op.label}
+                      </p>
+                      <p className="text-xs text-slate-500 dark:text-slate-400">
+                        {op.date} · {formatCurrency(op.amount)}
+                        {op.isDuplicate && (
+                          <span className="ml-2 rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-semibold text-amber-700 dark:bg-amber-900/40 dark:text-amber-300">
+                            {t('csvDuplicateBadge')}
+                          </span>
+                        )}
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => handleToggleExclude(op.id)}
+                      aria-label={
+                        op.excluded
+                          ? t('csvIncludeAria', { label: op.label })
+                          : t('csvExcludeAria', { label: op.label })
+                      }
+                      className={`rounded-xl p-1.5 text-xs font-medium transition ${
+                        op.excluded
+                          ? 'bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-200'
+                          : 'bg-rose-50 text-rose-600 hover:bg-rose-100 dark:bg-rose-950/40 dark:text-rose-300'
+                      }`}
+                    >
+                      {op.excluded ? (
+                        <CheckCircle2 className="h-4 w-4" />
+                      ) : (
+                        <Trash2 className="h-4 w-4" />
+                      )}
+                    </button>
+                  </div>
+
+                  {!op.excluded && (
+                    <div className="mt-2">
+                      <select
+                        value={op.selectedEnvelopeId}
+                        onChange={(e) => handleEnvelopeChange(op.id, e.target.value)}
+                        aria-label={t('csvEnvelopeForAria', { label: op.label })}
+                        className="w-full rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-medium text-slate-800 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+                      >
+                        {envelopes.map((env) => (
+                          <option key={env.id} value={env.id}>
+                            {env.icon} {env.name}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  )}
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        <button
+          type="button"
+          onClick={handleSubmit}
+          disabled={activeOperations.length === 0 || submitting}
+          className="w-full rounded-2xl bg-blue-600 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
+        >
+          {submitting
+            ? t('csvImportingButton')
+            : activeOperations.length > 1
+              ? t('csvImportPlural', { count: activeOperations.length })
+              : t('csvImportSingular', { count: activeOperations.length })}
+        </button>
+      </div>
+    </BottomSheet>
+  );
+}
+```
+
+---
+
+## `frontend/src/features/transactions/add-expense/EnvelopeChipsSelector.tsx`
+
+```tsx
+import { Sparkles } from 'lucide-react';
+import { useMemo } from 'react';
+import { useTranslation } from '../../../i18n';
+import type { EnvelopeItem } from '../../../types/budget.types';
+import { sortEnvelopesByUsage } from '../../../utils/envelopeUsage';
+import { triggerHaptic } from '../../../utils/haptics';
+
+export interface EnvelopeChipsSelectorProps {
+  envelopes: EnvelopeItem[];
+  activeEnvelopeId: string;
+  suggestedEnvelopeId?: string | null;
+  onSelect: (envelopeId: string) => void;
+}
+
+/**
+ * Sélecteur horizontal de puces d'enveloppes dans le tiroir de saisie de dépense.
+ */
+export function EnvelopeChipsSelector({
+  envelopes,
+  activeEnvelopeId,
+  suggestedEnvelopeId,
+  onSelect
+}: EnvelopeChipsSelectorProps) {
+  const { t } = useTranslation('transactionsDomain');
+  const orderedEnvelopes = useMemo(() => sortEnvelopesByUsage(envelopes), [envelopes]);
+
+  return (
+    <div
+      role="radiogroup"
+      aria-label={t('envelopeSelectLabel')}
+      className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1"
+    >
+      {orderedEnvelopes.map((env) => {
+        const isSelected = env.id === activeEnvelopeId;
+        const isSuggested = isSelected && suggestedEnvelopeId === env.id;
+        return (
+          <button
+            key={env.id}
+            type="button"
+            role="radio"
+            aria-checked={isSelected}
+            onClick={() => {
+              onSelect(env.id);
+              triggerHaptic('light');
+            }}
+            className={`inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-2xl border px-3 py-1.5 text-xs font-semibold transition-all ${
+              isSelected
+                ? 'border-violet-500 bg-violet-600 text-white shadow-sm'
+                : 'border-slate-200 bg-white text-slate-700 hover:border-violet-300 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200'
+            }`}
+          >
+            <span aria-hidden="true">{env.icon}</span>
+            <span>{env.name}</span>
+            {isSuggested ? (
+              <span title="Enveloppe suggérée automatiquement" className="inline-flex">
+                <Sparkles
+                  data-testid="envelope-suggested-badge"
+                  className="h-3 w-3 shrink-0 text-violet-100"
+                  aria-hidden="true"
+                />
+              </span>
+            ) : null}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+```
+
+---
+
+## `frontend/src/features/transactions/add-expense/useAddExpenseForm.ts`
+
+```ts
+import { QueryClient, QueryClientContext, useQuery } from '@tanstack/react-query';
+import { type ChangeEvent, type FormEvent, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  formatAmountToKeypadString,
+  parseAmountString
+} from '../../../components/ui/NumericKeypad';
+import { useReceiptScanner } from '../../../hooks/useReceiptScanner';
+import { useSpeechRecognition } from '../../../hooks/useSpeechRecognition';
+import { useTranslation } from '../../../i18n';
+import { fetchPayeeRules } from '../../../services/payeeRule.service';
+import type {
+  EnvelopeAnomalyThreshold,
+  SplitTransactionPayload,
+  TransactionSuggestion
+} from '../../../services/transaction.service';
+import type {
+  EnvelopeItem,
+  QuickTemplateItem,
+  TransactionItem
+} from '../../../types/budget.types';
+import { applyPayeeRules } from '../../../utils/applyPayeeRules';
+import { suggestEnvelope } from '../../../utils/smartCategorizer';
+import { recordEnvelopeUsage } from '../../../utils/envelopeUsage';
+import { formatCurrency, toDateInputValue } from '../../../utils/format';
+import { triggerHaptic } from '../../../utils/haptics';
+import { parseNaturalExpense } from '../../../utils/parseNaturalExpense';
+import type { ParsedReceipt } from '../../../utils/parseReceiptText';
+import { loadProgressiveDisclosureState } from '../../../utils/progressiveDisclosure';
+import type { QuickAddPrefill } from '../../../utils/quickAddDeepLink';
+import type { AddExpensePayload } from '../AddExpenseSheet';
+
+function normalizeEnvelopeName(name: string): string {
+  return name
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .trim();
+}
+
+export interface UseAddExpenseFormParams {
+  isOpen: boolean;
+  onClose: () => void;
+  envelope?: EnvelopeItem | null;
+  initialPrefill?: QuickAddPrefill | null;
+  defaultDate?: string;
+  initialTransaction?: TransactionItem | null;
+  currentUserId?: string;
+  isSharedBudget: boolean;
+  envelopes: EnvelopeItem[];
+  anomalyThresholds: Record<string, EnvelopeAnomalyThreshold>;
+  onSplitSubmit?: (payload: SplitTransactionPayload) => Promise<void>;
+  onSaveQuickTemplate?: (payload: {
+    label: string;
+    envelopeName: string;
+    defaultAmount?: number;
+  }) => Promise<void>;
+  onSubmit: (payload: AddExpensePayload) => Promise<void> | void;
+  onDelete?: (transactionId: string) => Promise<void> | void;
+}
+
+const FALLBACK_QUERY_CLIENT = new QueryClient();
+
+export function useAddExpenseForm({
+  isOpen,
+  onClose,
+  envelope = null,
+  initialPrefill = null,
+  defaultDate,
+  initialTransaction = null,
+  currentUserId,
+  isSharedBudget,
+  envelopes,
+  anomalyThresholds,
+  onSplitSubmit,
+  onSaveQuickTemplate,
+  onSubmit,
+  onDelete
+}: UseAddExpenseFormParams) {
+  const { t } = useTranslation('transactionsDomain');
+  const isEditing = Boolean(initialTransaction);
+  const resolvedDefaultDate = useMemo(
+    () => defaultDate ?? toDateInputValue(new Date()),
+    [defaultDate]
+  );
+
+  const [selectedEnvelopeId, setSelectedEnvelopeId] = useState<string>(
+    envelope?.id ?? envelopes[0]?.id ?? ''
+  );
+  const [transactionType, setTransactionType] = useState<'expense' | 'income'>('expense');
+  const [amountInput, setAmountInput] = useState('');
+  const [label, setLabel] = useState('');
+  const [notes, setNotes] = useState('');
+  const [tags, setTags] = useState<string[]>([]);
+  const [isReimbursementExpected, setIsReimbursementExpected] = useState(false);
+  const [reimbursementExpectedInput, setReimbursementExpectedInput] = useState('');
+  const [reimbursementFrom, setReimbursementFrom] = useState('');
+  const [dateValue, setDateValue] = useState(resolvedDefaultDate);
+  const [paidByUserId, setPaidByUserId] = useState<string | undefined>(currentUserId);
+  const [isConfirmingDelete, setIsConfirmingDelete] = useState(false);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [isSplitMode, setIsSplitMode] = useState(false);
+  const [splitParts, setSplitParts] = useState<Array<{ envelopeId: string; amount: string }>>([]);
+
+  const activeBudgetId = envelope?.budgetId ?? envelopes[0]?.budgetId ?? null;
+  const lastAutoRuleKeyRef = useRef<string | null>(null);
+  const queryClient = useContext(QueryClientContext);
+
+  const payeeRulesQuery = useQuery(
+    {
+      queryKey: ['payee-rules', activeBudgetId],
+      queryFn: () => fetchPayeeRules(activeBudgetId!),
+      enabled: Boolean(queryClient) && isOpen && Boolean(activeBudgetId) && !isEditing,
+      staleTime: 60_000
+    },
+    queryClient ?? FALLBACK_QUERY_CLIENT
+  );
+
+  useEffect(() => {
+    if (!isOpen) {
+      lastAutoRuleKeyRef.current = null;
+      manualEnvelopeLockRef.current = false;
+      setSuggestedEnvelopeId(null);
+    }
+  }, [isOpen]);
+
+  useEffect(() => {
+    if (!isOpen || isEditing || envelope || manualEnvelopeLockRef.current) return;
+    const rules = payeeRulesQuery.data ?? [];
+
+    const numericAmount = parseAmountString(amountInput);
+    const amountForRule =
+      Number.isFinite(numericAmount) && numericAmount > 0 ? numericAmount : undefined;
+    if (!label.trim() && amountForRule === undefined) return;
+
+    const match =
+      rules.length > 0
+        ? applyPayeeRules(label, transactionType, rules, envelopes, amountForRule)
+        : null;
+
+    if (match) {
+      const ruleKey = `${match.matchedRule.id}:${match.resolvedEnvelopeId ?? ''}`;
+      if (lastAutoRuleKeyRef.current === ruleKey) return;
+      lastAutoRuleKeyRef.current = ruleKey;
+
+      if (match.resolvedEnvelopeId) {
+        setSelectedEnvelopeId(match.resolvedEnvelopeId);
+        setSuggestedEnvelopeId(match.resolvedEnvelopeId);
+      }
+      if (match.addTags.length > 0) {
+        setTags((prev) => Array.from(new Set([...prev, ...match.addTags])).slice(0, 5));
+      }
+      return;
+    }
+
+    if (label.trim().length >= 3) {
+      const smartMatch = suggestEnvelope({
+        rawLabel: label,
+        amount: amountForRule,
+        transactionType,
+        envelopes
+      });
+      if (!smartMatch) return;
+
+      const smartKey = `smart:${smartMatch.source}:${smartMatch.envelopeId}`;
+      if (lastAutoRuleKeyRef.current === smartKey) return;
+      lastAutoRuleKeyRef.current = smartKey;
+
+      setSelectedEnvelopeId(smartMatch.envelopeId);
+      setSuggestedEnvelopeId(smartMatch.envelopeId);
+    }
+  }, [
+    isOpen,
+    isEditing,
+    envelope,
+    payeeRulesQuery.data,
+    label,
+    amountInput,
+    transactionType,
+    envelopes
+  ]);
+  const [showAdvancedOptions, setShowAdvancedOptions] = useState(false);
+  const [suggestedEnvelopeId, setSuggestedEnvelopeId] = useState<string | null>(null);
+  const manualEnvelopeLockRef = useRef(false);
+  const [isKeypadOpen, setIsKeypadOpen] = useState(true);
+  const [savingTemplate, setSavingTemplate] = useState(false);
+
+  const receiptScanner = useReceiptScanner();
+
+  const handleReceiptFileChange = async (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (!file) return;
+
+    const parsed: ParsedReceipt | null = await receiptScanner.scanFile(file);
+    if (parsed && (parsed.amount !== null || parsed.merchant || parsed.date)) {
+      if (parsed.amount !== null) {
+        setAmountInput(formatAmountToKeypadString(parsed.amount));
+      }
+      if (parsed.merchant) {
+        setLabel(parsed.merchant);
+      }
+      if (parsed.date) {
+        setDateValue(parsed.date);
+      }
+      setErrorMessage(null);
+      triggerHaptic('light');
+    }
+  };
+
+  const applyNaturalText = useCallback(
+    (raw: string) => {
+      if (!raw.trim()) return;
+      const parsed = parseNaturalExpense(raw, { envelopes });
+      if (parsed.amount !== undefined && parsed.amount !== null) {
+        setAmountInput(formatAmountToKeypadString(parsed.amount));
+      }
+      if (parsed.label) {
+        setLabel(parsed.label);
+      }
+      if (parsed.envelopeId) {
+        setSelectedEnvelopeId(parsed.envelopeId);
+      }
+      if (parsed.date) {
+        setDateValue(parsed.date);
+      }
+    },
+    [envelopes]
+  );
+
+  const speech = useSpeechRecognition({
+    lang: 'fr-FR',
+    onFinalTranscript: (transcript) => {
+      applyNaturalText(transcript);
+      triggerHaptic('light');
+    }
+  });
+
+  const initializedKeyRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    if (!isOpen) {
+      initializedKeyRef.current = null;
+      return;
+    }
+
+    const sessionKey = `${initialTransaction?.id ?? 'new'}:${envelope?.id ?? ''}:${initialPrefill?.envelopeId ?? ''}:${initialPrefill?.label ?? ''}:${initialPrefill?.amount ?? ''}:${initialPrefill?.date ?? ''}`;
+    if (initializedKeyRef.current === sessionKey) {
+      return;
+    }
+    initializedKeyRef.current = sessionKey;
+
+    const alwaysAdvanced = loadProgressiveDisclosureState().alwaysShowAdvancedFormOptions;
+
+    if (initialTransaction) {
+      const hasReimbursement = Boolean(
+        initialTransaction.reimbursementStatus && initialTransaction.reimbursementStatus !== 'none'
+      );
+      setSelectedEnvelopeId(initialTransaction.envelopeId ?? envelope?.id ?? envelopes[0]?.id ?? '');
+      setTransactionType(initialTransaction.type === 'income' ? 'income' : 'expense');
+      setAmountInput(formatAmountToKeypadString(initialTransaction.amount));
+      setLabel(initialTransaction.label);
+      setNotes(initialTransaction.notes ?? '');
+      setTags(initialTransaction.tags ?? []);
+      setDateValue(toDateInputValue(initialTransaction.date));
+      setPaidByUserId(initialTransaction.paidByUserId ?? currentUserId);
+      setIsReimbursementExpected(hasReimbursement);
+      setReimbursementExpectedInput(
+        hasReimbursement && (initialTransaction.reimbursementExpectedAmount ?? 0) > 0
+          ? formatAmountToKeypadString(initialTransaction.reimbursementExpectedAmount!)
+          : ''
+      );
+      setReimbursementFrom(initialTransaction.reimbursementFrom ?? '');
+      setShowAdvancedOptions(
+        alwaysAdvanced ||
+        initialTransaction.type === 'income' ||
+        hasReimbursement ||
+        Boolean(initialTransaction.notes?.trim()) ||
+        (initialTransaction.tags?.length ?? 0) > 0
+      );
+    } else {
+      let nextEnvelopeId = envelope?.id ?? envelopes[0]?.id ?? '';
+      if (initialPrefill?.envelopeId) {
+        const byId = envelopes.find((env) => env.id === initialPrefill.envelopeId);
+        if (byId) nextEnvelopeId = byId.id;
+      } else if (initialPrefill?.envelopeName) {
+        const target = normalizeEnvelopeName(initialPrefill.envelopeName);
+        const byName = envelopes.find((env) => normalizeEnvelopeName(env.name) === target);
+        if (byName) nextEnvelopeId = byName.id;
+      }
+      setSelectedEnvelopeId(nextEnvelopeId);
+      setTransactionType('expense');
+      setAmountInput(
+        initialPrefill?.amount !== undefined
+          ? formatAmountToKeypadString(initialPrefill.amount)
+          : ''
+      );
+      setLabel(initialPrefill?.label ?? '');
+      setNotes('');
+      setTags(initialPrefill?.tags ?? []);
+      setDateValue(initialPrefill?.date ?? resolvedDefaultDate);
+      setPaidByUserId(currentUserId);
+      setIsReimbursementExpected(false);
+      setReimbursementExpectedInput('');
+      setReimbursementFrom('');
+      setShowAdvancedOptions(alwaysAdvanced);
+    }
+
+    setIsSplitMode(false);
+    setSplitParts([]);
+    setIsKeypadOpen(true);
+    setIsConfirmingDelete(false);
+    setErrorMessage(null);
+  }, [isOpen, initialTransaction, initialPrefill, envelope, envelopes, resolvedDefaultDate, currentUserId]);
+
+  const activeEnvelope = useMemo(
+    () =>
+      envelopes.find((env) => env.id === selectedEnvelopeId) ??
+      envelope ??
+      envelopes[0] ??
+      null,
+    [envelopes, selectedEnvelopeId, envelope]
+  );
+
+  const numericAmount = parseAmountString(amountInput);
+  const isRefund = transactionType === 'income';
+
+  const splitAllocatedSum = useMemo(
+    () =>
+      Math.round(
+        splitParts.reduce((sum, part) => sum + parseAmountString(part.amount), 0) * 100
+      ) / 100,
+    [splitParts]
+  );
+  const splitRemainingToAllocate =
+    Math.round((numericAmount - splitAllocatedSum) * 100) / 100;
+
+  const projectedRemainingInEnvelope = useMemo(() => {
+    if (!activeEnvelope) return 0;
+    const available = activeEnvelope.allocatedAmount + (activeEnvelope.rolloverAmount ?? 0);
+    const previousSignedSpent =
+      initialTransaction && initialTransaction.envelopeId === activeEnvelope.id
+        ? initialTransaction.type === 'income'
+          ? -initialTransaction.amount
+          : initialTransaction.amount
+        : 0;
+    const nextSignedSpent = transactionType === 'income' ? -numericAmount : numericAmount;
+    const projectedSpent = activeEnvelope.spentOrPaidAmount - previousSignedSpent + nextSignedSpent;
+    const raw = available - projectedSpent;
+    return Math.round((raw + Number.EPSILON) * 100) / 100;
+  }, [activeEnvelope, initialTransaction, numericAmount, transactionType]);
+
+  const anomalyThreshold = activeEnvelope ? anomalyThresholds[activeEnvelope.id] : undefined;
+  const isAnomalyWarning =
+    !isRefund &&
+    !isSplitMode &&
+    Boolean(
+      anomalyThreshold &&
+      anomalyThreshold.warningThreshold !== null &&
+      numericAmount > 0 &&
+      numericAmount >= anomalyThreshold.warningThreshold
+    );
+
+  const handleFormSubmit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!activeEnvelope) return;
+    setErrorMessage(null);
+
+    if (numericAmount <= 0) {
+      setErrorMessage(t('errorAmountPositive'));
+      return;
+    }
+
+    const trimmedLabel = label.trim();
+    if (!trimmedLabel) {
+      setErrorMessage(
+        isRefund ? t('errorRefundLabelRequired') : t('errorExpenseLabelRequired')
+      );
+      return;
+    }
+
+    const isoDate = new Date(`${dateValue}T12:00:00.000Z`).toISOString();
+
+    if (isSplitMode && onSplitSubmit) {
+      const validParts = splitParts
+        .map((part) => ({
+          envelopeId: part.envelopeId,
+          amount: parseAmountString(part.amount)
+        }))
+        .filter((part) => part.envelopeId && part.amount > 0);
+
+      if (validParts.length < 2) {
+        setErrorMessage(t('splitMinPartsError'));
+        return;
+      }
+      if (Math.abs(splitRemainingToAllocate) >= 0.01) {
+        setErrorMessage(t('splitSumMismatchError'));
+        return;
+      }
+
+      try {
+        await onSplitSubmit({
+          label: trimmedLabel,
+          date: isoDate,
+          parts: validParts,
+          ...(isSharedBudget && paidByUserId ? { paidByUserId } : {}),
+          ...(tags.length > 0 ? { tags } : {})
+        });
+        triggerHaptic('success');
+        onClose();
+      } catch (error) {
+        setErrorMessage(error instanceof Error ? error.message : t('errorSaveOperation'));
+      }
+      return;
+    }
+
+    const trimmedNotes = notes.trim();
+    const shouldSendNotes =
+      trimmedNotes.length > 0 || (isEditing && Boolean(initialTransaction?.notes));
+
+    try {
+      await onSubmit({
+        envelopeId: activeEnvelope.id,
+        type: transactionType,
+        amount: numericAmount,
+        label: trimmedLabel,
+        date: isoDate,
+        ...(isSharedBudget && paidByUserId ? { paidByUserId } : {}),
+        ...(shouldSendNotes ? { notes: trimmedNotes } : {}),
+        ...(tags.length > 0 || (isEditing && (initialTransaction?.tags?.length ?? 0) > 0)
+          ? { tags }
+          : {}),
+        ...(isReimbursementExpected && transactionType === 'expense'
+          ? {
+            reimbursementStatus:
+              isEditing &&
+                initialTransaction?.reimbursementStatus &&
+                initialTransaction.reimbursementStatus !== 'none'
+                ? initialTransaction.reimbursementStatus
+                : ('expected' as const),
+            reimbursementExpectedAmount:
+              parseAmountString(reimbursementExpectedInput) > 0
+                ? parseAmountString(reimbursementExpectedInput)
+                : numericAmount,
+            ...(reimbursementFrom.trim() ? { reimbursementFrom: reimbursementFrom.trim() } : {})
+          }
+          : isEditing &&
+            initialTransaction?.reimbursementStatus &&
+            initialTransaction.reimbursementStatus !== 'none'
+            ? { reimbursementStatus: 'none' as const }
+            : {})
+      });
+      recordEnvelopeUsage(activeEnvelope);
+      triggerHaptic('success');
+      onClose();
+    } catch (error) {
+      setErrorMessage(error instanceof Error ? error.message : t('errorSaveOperation'));
+    }
+  };
+
+  const handleConfirmDelete = async () => {
+    if (!initialTransaction || !onDelete) return;
+    setErrorMessage(null);
+    try {
+      await onDelete(initialTransaction.id);
+      triggerHaptic('success');
+      onClose();
+    } catch (error) {
+      setErrorMessage(error instanceof Error ? error.message : t('errorDeleteExpense'));
+    }
+  };
+
+  const handleSelectSuggestion = (s: TransactionSuggestion) => {
+    setLabel(s.label);
+    if (!amountInput && s.lastAmount > 0) {
+      setAmountInput(formatAmountToKeypadString(s.lastAmount));
+    }
+    const matched = envelopes.find(
+      (env) => normalizeEnvelopeName(env.name) === normalizeEnvelopeName(s.envelopeName)
+    );
+    if (matched) {
+      manualEnvelopeLockRef.current = true;
+      setSuggestedEnvelopeId(null);
+      setSelectedEnvelopeId(matched.id);
+    }
+  };
+
+  const handleApplyQuickTemplate = (tpl: QuickTemplateItem) => {
+    setLabel(tpl.label);
+    if (tpl.defaultAmount && tpl.defaultAmount > 0) {
+      setAmountInput(formatAmountToKeypadString(tpl.defaultAmount));
+    }
+    const matched = envelopes.find(
+      (env) => normalizeEnvelopeName(env.name) === normalizeEnvelopeName(tpl.envelopeName)
+    );
+    if (matched) setSelectedEnvelopeId(matched.id);
+    triggerHaptic('light');
+  };
+
+  const handleSaveTemplate =
+    onSaveQuickTemplate && activeEnvelope
+      ? async () => {
+        setSavingTemplate(true);
+        try {
+          await onSaveQuickTemplate({
+            label: label.trim(),
+            envelopeName: activeEnvelope.name,
+            ...(numericAmount > 0 ? { defaultAmount: numericAmount } : {})
+          });
+        } finally {
+          setSavingTemplate(false);
+        }
+      }
+      : undefined;
+
+  const handleToggleSplitMode = () => {
+    if (!activeEnvelope) return;
+    setIsSplitMode((prev) => {
+      const next = !prev;
+      if (next && splitParts.length === 0) {
+        const other = envelopes.find((e) => e.id !== activeEnvelope.id) ?? envelopes[0];
+        setSplitParts([
+          { envelopeId: activeEnvelope.id, amount: '' },
+          { envelopeId: other.id, amount: '' }
+        ]);
+      }
+      return next;
+    });
+  };
+
+  const sheetTitle = activeEnvelope
+    ? isEditing
+      ? isRefund
+        ? t('editRefundTitle')
+        : t('editExpenseTitle')
+      : isRefund
+        ? t('addRefundTitle', { name: activeEnvelope.name })
+        : t('addExpenseTitle', { name: activeEnvelope.name })
+    : '';
+
+  const subtitleText =
+    projectedRemainingInEnvelope < 0
+      ? t('remainingInEnvelopeOverspent', {
+        amount: formatCurrency(projectedRemainingInEnvelope)
+      })
+      : t('remainingInEnvelope', {
+        amount: formatCurrency(projectedRemainingInEnvelope)
+      });
+
+  const envelopeAvailable = activeEnvelope
+    ? activeEnvelope.allocatedAmount + (activeEnvelope.rolloverAmount ?? 0)
+    : 0;
+
+  return {
+    isEditing,
+    activeEnvelope,
+    selectedEnvelopeId,
+    setSelectedEnvelopeId,
+    suggestedEnvelopeId,
+    setSuggestedEnvelopeId,
+    lockManualEnvelope: () => {
+      manualEnvelopeLockRef.current = true;
+    },
+    transactionType,
+    setTransactionType,
+    amountInput,
+    setAmountInput,
+    numericAmount,
+    isRefund,
+    label,
+    setLabel,
+    notes,
+    setNotes,
+    tags,
+    setTags,
+    isReimbursementExpected,
+    setIsReimbursementExpected,
+    reimbursementExpectedInput,
+    setReimbursementExpectedInput,
+    reimbursementFrom,
+    setReimbursementFrom,
+    dateValue,
+    setDateValue,
+    paidByUserId,
+    setPaidByUserId,
+    isConfirmingDelete,
+    setIsConfirmingDelete,
+    errorMessage,
+    isSplitMode,
+    splitParts,
+    setSplitParts,
+    splitRemainingToAllocate,
+    showAdvancedOptions,
+    setShowAdvancedOptions,
+    isKeypadOpen,
+    setIsKeypadOpen,
+    savingTemplate,
+    receiptScanner,
+    speech,
+    projectedRemainingInEnvelope,
+    anomalyThreshold,
+    isAnomalyWarning,
+    sheetTitle,
+    subtitleText,
+    envelopeAvailable,
+    handleReceiptFileChange,
+    handleFormSubmit,
+    handleConfirmDelete,
+    handleSelectSuggestion,
+    handleApplyQuickTemplate,
+    handleSaveTemplate,
+    handleToggleSplitMode
   };
 }
 ```

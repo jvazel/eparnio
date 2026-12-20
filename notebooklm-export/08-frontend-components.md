@@ -1,6 +1,6 @@
 # Eparnio — Frontend : Composants UI Réutilisables
 
-> Export généré automatiquement pour NotebookLM — **36 fichiers**.
+> Export généré automatiquement pour NotebookLM — **37 fichiers**.
 
 ## Table des matières
 
@@ -28,6 +28,7 @@
 - `frontend/src/components/ui/ErrorBoundary.tsx`
 - `frontend/src/components/ui/ListFilterBar.tsx`
 - `frontend/src/components/ui/MicroCoachTip.tsx`
+- `frontend/src/components/ui/MilestoneProgressBar.tsx`
 - `frontend/src/components/ui/NumericKeypad.tsx`
 - `frontend/src/components/ui/PastelEnvelopeCard.tsx`
 - `frontend/src/components/ui/PillSelect.tsx`
@@ -167,6 +168,8 @@ export function BottomNav({ activeTab, onChange, badges, actionSlot }: BottomNav
   );
 }
 ```
+
+---
 
 ## `frontend/src/components/layout/BudgetSwitcher.tsx`
 
@@ -434,6 +437,8 @@ export function BudgetSwitcherOverlay({
 }
 ```
 
+---
+
 ## `frontend/src/components/layout/MobileShell.tsx`
 
 ```tsx
@@ -613,6 +618,8 @@ export function MobileShell({
   );
 }
 ```
+
+---
 
 ## `frontend/src/components/layout/PeriodSelector.tsx`
 
@@ -917,6 +924,8 @@ export function PeriodSelector({
   );
 }
 ```
+
+---
 
 ## `frontend/src/components/layout/QuickAddButton.tsx`
 
@@ -1245,6 +1254,8 @@ export function QuickAddButton({
 }
 ```
 
+---
+
 ## `frontend/src/components/layout/ShareBudgetModal.tsx`
 
 ```tsx
@@ -1443,6 +1454,8 @@ export function ShareBudgetModal({
 }
 ```
 
+---
+
 ## `frontend/src/components/layout/TopHeader.tsx`
 
 ```tsx
@@ -1565,6 +1578,8 @@ export function TopHeader({
 }
 ```
 
+---
+
 ## `frontend/src/components/pwa/OfflineBanner.tsx`
 
 ```tsx
@@ -1677,6 +1692,8 @@ export function OfflineBanner() {
   );
 }
 ```
+
+---
 
 ## `frontend/src/components/pwa/OfflineQueueSheet.tsx`
 
@@ -1893,6 +1910,8 @@ export function OfflineQueueSheet({
   );
 }
 ```
+
+---
 
 ## `frontend/src/components/pwa/PwaDiagnosticsSheet.tsx`
 
@@ -2267,6 +2286,8 @@ export function PwaDiagnosticsSheet({ isOpen, onClose }: PwaDiagnosticsSheetProp
 }
 ```
 
+---
+
 ## `frontend/src/components/pwa/PwaInstallBanner.tsx`
 
 ```tsx
@@ -2344,6 +2365,8 @@ export function PwaInstallBanner() {
   );
 }
 ```
+
+---
 
 ## `frontend/src/components/ui/ActionToast.tsx`
 
@@ -2436,6 +2459,8 @@ export function ActionToast({
 }
 ```
 
+---
+
 ## `frontend/src/components/ui/AnimatedAmount.tsx`
 
 ```tsx
@@ -2523,6 +2548,8 @@ export function AnimatedAmount({
 }
 ```
 
+---
+
 ## `frontend/src/components/ui/Badge.tsx`
 
 ```tsx
@@ -2556,6 +2583,8 @@ export function Badge({ children, className = '', tone = 'neutral', ...props }: 
   );
 }
 ```
+
+---
 
 ## `frontend/src/components/ui/BottomSheet.tsx`
 
@@ -2853,6 +2882,8 @@ export function BottomSheet({
 }
 ```
 
+---
+
 ## `frontend/src/components/ui/Button.tsx`
 
 ```tsx
@@ -2920,6 +2951,8 @@ export function Button({
 }
 ```
 
+---
+
 ## `frontend/src/components/ui/Card.tsx`
 
 ```tsx
@@ -2956,6 +2989,8 @@ export function Card({
   );
 }
 ```
+
+---
 
 ## `frontend/src/components/ui/CheckableListCard.tsx`
 
@@ -3235,6 +3270,8 @@ export function CheckableListCard({
 }
 ```
 
+---
+
 ## `frontend/src/components/ui/DonutChart.tsx`
 
 ```tsx
@@ -3404,6 +3441,8 @@ export function DonutSummaryCard({
 }
 ```
 
+---
+
 ## `frontend/src/components/ui/DropdownSelect.tsx`
 
 ```tsx
@@ -3500,6 +3539,8 @@ export function DropdownSelect({
   );
 }
 ```
+
+---
 
 ## `frontend/src/components/ui/EmptyStateIllustration.tsx`
 
@@ -3771,6 +3812,8 @@ export function EmptyStateIllustration({
 }
 ```
 
+---
+
 ## `frontend/src/components/ui/ErrorBoundary.tsx`
 
 ```tsx
@@ -3846,6 +3889,8 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
   }
 }
 ```
+
+---
 
 ## `frontend/src/components/ui/ListFilterBar.tsx`
 
@@ -3982,6 +4027,8 @@ export function ListFilterBar({
 }
 ```
 
+---
+
 ## `frontend/src/components/ui/MicroCoachTip.tsx`
 
 ```tsx
@@ -4055,6 +4102,110 @@ export function MicroCoachTip({
   );
 }
 ```
+
+---
+
+## `frontend/src/components/ui/MilestoneProgressBar.tsx`
+
+```tsx
+export interface MilestoneProgressBarProps {
+  value: number;
+  max: number;
+  color?: string;
+  label?: string;
+  className?: string;
+  segments?: readonly number[];
+}
+
+const DEFAULT_SEGMENTS = [25, 50, 75, 100] as const;
+
+export interface NextMilestoneInfo {
+  percent: number;
+  remainingAmount: number;
+}
+
+/**
+ * Calcule le prochain palier à franchir (25 / 50 / 75 / 100 %) et le montant restant.
+ * Retourne null si l'objectif est invalide (max <= 0) ou déjà atteint (>= 100 %).
+ */
+export function getNextMilestone(
+  value: number,
+  max: number,
+  segments: readonly number[] = DEFAULT_SEGMENTS
+): NextMilestoneInfo | null {
+  if (max <= 0 || value >= max) {
+    return null;
+  }
+
+  const safeValue = Math.max(0, value);
+  const currentPercent = (safeValue / max) * 100;
+
+  for (const milestone of segments) {
+    if (currentPercent < milestone) {
+      const targetAtMilestone = (max * milestone) / 100;
+      const remainingAmount = Math.max(0, Math.round((targetAtMilestone - safeValue) * 100) / 100);
+      if (remainingAmount > 0) {
+        return { percent: milestone, remainingAmount };
+      }
+    }
+  }
+
+  return null;
+}
+
+/**
+ * Barre de progression segmentée en 4 paliers (25 %, 50 %, 75 %, 100 %)
+ * pour matérialiser l'avancement d'un sinking fund / objectif d'épargne étape par étape.
+ */
+export function MilestoneProgressBar({
+  value,
+  max,
+  color = '#7C3AED',
+  label,
+  className = '',
+  segments = DEFAULT_SEGMENTS
+}: MilestoneProgressBarProps) {
+  const safeMax = max > 0 ? max : 1;
+  const percentage = Math.min(100, Math.max(0, (value / safeMax) * 100));
+
+  return (
+    <div
+      className={`flex h-2 w-full items-center gap-1.5 ${className}`.trim()}
+      role="progressbar"
+      aria-label={label}
+      aria-valuenow={Math.round(percentage)}
+      aria-valuemin={0}
+      aria-valuemax={100}
+    >
+      {segments.map((endPercent, index) => {
+        const startPercent = index === 0 ? 0 : segments[index - 1];
+        const span = Math.max(1, endPercent - startPercent);
+        const segmentFill = Math.min(100, Math.max(0, ((percentage - startPercent) / span) * 100));
+        const isReached = percentage >= endPercent;
+
+        return (
+          <div
+            key={endPercent}
+            data-testid={`milestone-segment-${endPercent}`}
+            data-reached={isReached ? 'true' : 'false'}
+            className="h-full flex-1 overflow-hidden rounded-full bg-[#E5E7EB] dark:bg-slate-700"
+          >
+            <div
+              className="h-full rounded-full transition-[width,background-color] duration-500 ease-out motion-reduce:transition-none"
+              style={{
+                width: `${segmentFill}%`,
+                backgroundColor: color
+              }}
+            />
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+```
+
+---
 
 ## `frontend/src/components/ui/NumericKeypad.tsx`
 
@@ -4296,6 +4447,8 @@ export function NumericKeypad({ value, onChange }: NumericKeypadProps) {
   );
 }
 ```
+
+---
 
 ## `frontend/src/components/ui/PastelEnvelopeCard.tsx`
 
@@ -4663,6 +4816,8 @@ export function PastelEnvelopeCard({
 }
 ```
 
+---
+
 ## `frontend/src/components/ui/PillSelect.tsx`
 
 ```tsx
@@ -4742,6 +4897,8 @@ export function PillSelect({
 }
 ```
 
+---
+
 ## `frontend/src/components/ui/PillarInfoPopover.tsx`
 
 ```tsx
@@ -4816,6 +4973,8 @@ export function PillarInfoPopover({ title, description, compact = false }: Pilla
 }
 ```
 
+---
+
 ## `frontend/src/components/ui/ProgressBar.tsx`
 
 ```tsx
@@ -4860,6 +5019,8 @@ export function ProgressBar({
   );
 }
 ```
+
+---
 
 ## `frontend/src/components/ui/RealtimeToast.tsx`
 
@@ -4914,6 +5075,8 @@ export function RealtimeToast({
   );
 }
 ```
+
+---
 
 ## `frontend/src/components/ui/RingGauge.tsx`
 
@@ -5001,6 +5164,8 @@ export function RingGauge({
   );
 }
 ```
+
+---
 
 ## `frontend/src/components/ui/SectionErrorBoundary.tsx`
 
@@ -5111,6 +5276,8 @@ export class SectionErrorBoundary extends Component<
 }
 ```
 
+---
+
 ## `frontend/src/components/ui/Skeleton.tsx`
 
 ```tsx
@@ -5130,6 +5297,8 @@ export function Skeleton({ className = 'h-4 w-full' }: SkeletonProps) {
   );
 }
 ```
+
+---
 
 ## `frontend/src/components/ui/StoryDeck.tsx`
 
@@ -5312,6 +5481,8 @@ export function StoryDeck({
 }
 ```
 
+---
+
 ## `frontend/src/components/ui/TabSkeleton.tsx`
 
 ```tsx
@@ -5342,6 +5513,8 @@ export function TabSkeleton() {
   );
 }
 ```
+
+---
 
 ## `frontend/src/components/ui/TagInput.tsx`
 

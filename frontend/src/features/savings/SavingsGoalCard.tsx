@@ -3,7 +3,10 @@ import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { Button } from '../../components/ui/Button';
 import { Card } from '../../components/ui/Card';
 import { resolvePastelTheme } from '../../components/ui/PastelEnvelopeCard';
-import { ProgressBar } from '../../components/ui/ProgressBar';
+import {
+  getNextMilestone,
+  MilestoneProgressBar
+} from '../../components/ui/MilestoneProgressBar';
 import { useSavingsMilestone, type SavingsMilestone } from '../../hooks/useSavingsMilestone';
 import { getLanguage, translate } from '../../i18n';
 import type {
@@ -66,6 +69,10 @@ export function SavingsGoalCard({
   const accordionId = useId();
   const withdrawals = goal.withdrawals ?? [];
   const isGoalCompleted = goal.targetAmount > 0 && goal.currentAmount >= goal.targetAmount;
+  const nextMilestone = useMemo(
+    () => getNextMilestone(goal.currentAmount, goal.targetAmount),
+    [goal.currentAmount, goal.targetAmount]
+  );
   const prevGoalCompletedRef = useRef(isGoalCompleted);
   const activeMilestone = useSavingsMilestone({
     goalId: goal.id,
@@ -306,13 +313,30 @@ export function SavingsGoalCard({
         </p>
       </div>
 
-      <ProgressBar
-        value={goal.currentAmount}
-        max={goal.targetAmount}
-        color={goal.color}
-        label={goal.name}
-        className="h-2"
-      />
+      {goal.targetAmount > 0 ? (
+        <div className="space-y-1.5">
+          <MilestoneProgressBar
+            value={goal.currentAmount}
+            max={goal.targetAmount}
+            color={goal.color}
+            label={goal.name}
+          />
+          {nextMilestone ? (
+            <p
+              data-testid="savings-next-milestone"
+              className="text-right text-[11px] font-medium text-slate-500 dark:text-slate-400"
+            >
+              {translate('savingsSharedDomain.goalNextMilestonePrefix', {
+                percent: nextMilestone.percent
+              })}
+              <span className="privacy-amount font-semibold tabular-nums text-slate-700 dark:text-slate-200">
+                {formatCurrency(nextMilestone.remainingAmount)}
+              </span>
+              {isEn ? ' left' : ''}
+            </p>
+          ) : null}
+        </div>
+      ) : null}
 
       {activeMilestone ? (
         <div

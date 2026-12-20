@@ -1,4 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { AlertTriangle, CheckCircle2, ShieldAlert } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { BottomSheet } from '../../components/ui/BottomSheet';
 import { NumericKeypad } from '../../components/ui/NumericKeypad';
@@ -121,18 +122,24 @@ export function WhatIfSimulatorSheet({
     result.feasibility === 'compatible'
       ? {
           text: t('whatIfFeasibleCompatible'),
+          Icon: CheckCircle2,
           classes:
-            'bg-emerald-50 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300',
+            'border-emerald-200/70 bg-emerald-50 text-emerald-700 dark:border-emerald-800/60 dark:bg-emerald-950/40 dark:text-emerald-300',
         }
       : result.feasibility === 'tight'
         ? {
             text: t('whatIfFeasibleTight'),
-            classes: 'bg-amber-50 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300',
+            Icon: AlertTriangle,
+            classes:
+              'border-amber-200/70 bg-amber-50 text-amber-700 dark:border-amber-800/60 dark:bg-amber-950/40 dark:text-amber-300',
           }
         : {
             text: t('whatIfFeasibleRisk'),
-            classes: 'bg-red-50 text-red-700 dark:bg-red-900/40 dark:text-red-300',
+            Icon: ShieldAlert,
+            classes:
+              'border-red-200/70 bg-red-50 text-red-700 dark:border-red-800/60 dark:bg-red-950/40 dark:text-red-300',
           };
+  const FeasibilityIcon = feasibilityBadge.Icon;
 
   return (
     <BottomSheet
@@ -144,18 +151,31 @@ export function WhatIfSimulatorSheet({
         <button
           type="button"
           disabled={numericAmount <= 0 || saveMutation.isPending}
-          onClick={() => saveMutation.mutate()}
-          className="w-full py-3.5 rounded-2xl bg-[#1D7DFA] disabled:opacity-50 text-white font-semibold text-sm shadow-sm"
+          onClick={() => {
+            if (!label.trim()) {
+              setErrorMsg('Veuillez saisir un libellé avant d’enregistrer.');
+              return;
+            }
+            setErrorMsg(null);
+            saveMutation.mutate();
+          }}
+          className="min-h-12 w-full rounded-2xl bg-gradient-to-r from-[#1D7DFA] to-[#7C3AED] px-4 py-3.5 text-sm font-semibold text-white shadow-sm transition-opacity hover:opacity-95 disabled:opacity-45"
         >
           {saveMutation.isPending ? t('whatIfSaving') : t('whatIfSaveRealButton')}
         </button>
       }
     >
-      <div className="space-y-3">
+      <div className="space-y-3.5">
+        <p className="px-1 text-center text-xs leading-relaxed text-slate-500 dark:text-slate-400">
+          Testez l’impact d’un achat ou d’un abonnement sur votre reste à vivre.{' '}
+          <span className="font-medium text-slate-700 dark:text-slate-200">
+            Rien n’est enregistré tant que vous ne validez pas.
+          </span>
+        </p>
 
         {/* Montant Hero */}
-        <div className="text-center py-1">
-          <p className="text-4xl font-bold tabular-nums text-slate-900 dark:text-slate-100">
+        <div className="rounded-2xl border border-violet-100/80 bg-gradient-to-br from-violet-50/90 to-blue-50/70 px-4 py-3.5 text-center dark:border-slate-700/80 dark:from-slate-800/90 dark:to-slate-900/90">
+          <p className="privacy-amount font-display text-4xl font-extrabold tracking-tight tabular-nums text-slate-900 dark:text-slate-50">
             {numericAmount.toLocaleString('fr-FR', {
               minimumFractionDigits: 2,
               maximumFractionDigits: 2,
@@ -163,17 +183,38 @@ export function WhatIfSimulatorSheet({
             €
           </p>
           {simType === 'installments' && (
-            <p className="text-xs text-slate-500 dark:text-slate-400 tabular-nums">
+            <p className="mt-1 text-xs font-medium text-slate-600 dark:text-slate-400 tabular-nums">
               {t('whatIfInstallmentsSummary', {
                 monthly: result.monthlyImpact.toFixed(2),
                 count: installmentsCount,
               })}
             </p>
           )}
+          <div className="mt-3 flex flex-wrap items-center justify-center gap-1.5">
+            {[50, 100, 300].map((quick) => (
+              <button
+                key={quick}
+                type="button"
+                onClick={() => setAmountInput(String(Math.round((numericAmount + quick) * 100) / 100))}
+                className="min-h-8 rounded-full border border-white/80 bg-white/80 px-3 text-xs font-semibold text-slate-700 shadow-sm transition-colors hover:border-violet-300 hover:text-violet-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:border-violet-500"
+              >
+                +{quick} €
+              </button>
+            ))}
+            {numericAmount > 0 && (
+              <button
+                type="button"
+                onClick={() => setAmountInput('0')}
+                className="min-h-8 rounded-full px-2.5 text-xs font-semibold text-slate-500 transition-colors hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-100"
+              >
+                Effacer
+              </button>
+            )}
+          </div>
         </div>
 
         {/* Sélecteur de type */}
-        <div className="grid grid-cols-3 gap-1.5 bg-slate-200/70 dark:bg-slate-800 p-1 rounded-2xl">
+        <div className="grid grid-cols-3 gap-1 rounded-2xl bg-slate-200/70 p-1 dark:bg-slate-800">
           {(
             [
               { key: 'one_time', label: t('whatIfTypeOneTime') },
@@ -185,10 +226,10 @@ export function WhatIfSimulatorSheet({
               key={opt.key}
               type="button"
               onClick={() => setSimType(opt.key)}
-              className={`py-1.5 rounded-xl text-xs font-semibold transition-all ${
+              className={`min-h-10 rounded-xl px-2 py-1.5 text-xs font-semibold transition-all ${
                 simType === opt.key
-                  ? 'bg-white dark:bg-slate-700 text-slate-900 dark:text-slate-100 shadow-sm'
-                  : 'text-slate-500 dark:text-slate-400'
+                  ? 'bg-white text-slate-900 shadow-sm dark:bg-slate-900 dark:text-slate-50'
+                  : 'text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200'
               }`}
             >
               {opt.label}
@@ -197,40 +238,66 @@ export function WhatIfSimulatorSheet({
         </div>
 
         {simType === 'installments' && (
-          <div className="flex items-center justify-center gap-2">
+          <div className="flex flex-wrap items-center justify-center gap-2">
             {[3, 4, 12].map((n) => (
               <button
                 key={n}
                 type="button"
                 onClick={() => setInstallmentsCount(n)}
-                className={`px-3 py-1 rounded-full text-xs font-semibold ${
+                className={`min-h-9 rounded-full px-3.5 text-xs font-semibold transition-colors ${
                   installmentsCount === n
-                    ? 'bg-violet-600 text-white'
-                    : 'bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300'
+                    ? 'bg-[#7C3AED] text-white shadow-sm'
+                    : 'border border-slate-200 bg-white text-slate-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300'
                 }`}
               >
                 {n}x
               </button>
             ))}
+            <div className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-white px-1 py-0.5 dark:border-slate-700 dark:bg-slate-800">
+              <button
+                type="button"
+                aria-label="Diminuer le nombre de mensualités"
+                onClick={() => setInstallmentsCount((prev) => Math.max(2, prev - 1))}
+                className="flex h-8 w-8 items-center justify-center rounded-full text-sm font-bold text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-700"
+              >
+                −
+              </button>
+              <span className="min-w-[2.5rem] text-center text-xs font-bold tabular-nums text-slate-900 dark:text-slate-100">
+                {installmentsCount}x
+              </span>
+              <button
+                type="button"
+                aria-label="Augmenter le nombre de mensualités"
+                onClick={() => setInstallmentsCount((prev) => Math.min(60, prev + 1))}
+                className="flex h-8 w-8 items-center justify-center rounded-full text-sm font-bold text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-700"
+              >
+                +
+              </button>
+            </div>
           </div>
         )}
 
         {/* Badge faisabilité + Avant / Après */}
-        <div className="bg-white dark:bg-slate-800 rounded-2xl p-3.5 shadow-sm space-y-2.5">
+        <div className="space-y-3 rounded-2xl border border-slate-200/80 bg-white p-3.5 shadow-sm dark:border-slate-700/80 dark:bg-slate-900/95">
           <div
-            className={`px-3 py-1.5 rounded-xl text-xs font-bold text-center ${feasibilityBadge.classes}`}
+            className={`flex items-center justify-center gap-2 rounded-xl border px-3 py-2 text-xs font-bold ${feasibilityBadge.classes}`}
           >
-            {feasibilityBadge.text}
+            <FeasibilityIcon className="h-4 w-4 shrink-0" aria-hidden="true" />
+            <span>{feasibilityBadge.text}</span>
           </div>
 
-          <div className="grid grid-cols-2 gap-2 text-xs">
-            <div className="p-2 rounded-xl bg-slate-50 dark:bg-slate-700/50">
-              <p className="text-slate-500 dark:text-slate-400">{t('whatIfRemainingToLive')}</p>
-              <p className="font-bold tabular-nums text-slate-900 dark:text-slate-100">
+          <div className="grid grid-cols-2 gap-2.5 text-xs">
+            <div className="rounded-xl bg-slate-50 p-2.5 dark:bg-slate-800/80">
+              <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
+                {t('whatIfRemainingToLive')}
+              </p>
+              <p className="privacy-amount mt-0.5 font-bold tabular-nums text-slate-900 dark:text-slate-100">
                 {result.remainingToLiveBefore.toFixed(0)} € →{' '}
                 <span
                   className={
-                    result.remainingToLiveAfter < 0 ? 'text-red-500' : 'text-emerald-600'
+                    result.remainingToLiveAfter < 0
+                      ? 'text-red-500'
+                      : 'text-emerald-600 dark:text-emerald-400'
                   }
                 >
                   {result.remainingToLiveAfter.toFixed(0)} €
@@ -238,13 +305,94 @@ export function WhatIfSimulatorSheet({
               </p>
             </div>
 
-            <div className="p-2 rounded-xl bg-slate-50 dark:bg-slate-700/50">
-              <p className="text-slate-500 dark:text-slate-400">{t('whatIfDailyBudget')}</p>
-              <p className="font-bold tabular-nums text-slate-900 dark:text-slate-100">
+            <div className="rounded-xl bg-slate-50 p-2.5 dark:bg-slate-800/80">
+              <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
+                {t('whatIfDailyBudget')}
+              </p>
+              <p className="privacy-amount mt-0.5 font-bold tabular-nums text-slate-900 dark:text-slate-100">
                 {result.dailyBudgetBefore.toFixed(1)} € → {result.dailyBudgetAfter.toFixed(1)} €
               </p>
             </div>
           </div>
+
+          {result.remainingToLiveBefore > 0 && numericAmount > 0 && (
+            <div className="space-y-1">
+              {(() => {
+                const absorbedPercent = Math.min(
+                  100,
+                  Math.max(0, Math.round((result.monthlyImpact / result.remainingToLiveBefore) * 100))
+                );
+                const remainingPercent = Math.max(0, 100 - absorbedPercent);
+                const isOver = result.remainingToLiveAfter < 0;
+                return (
+                  <>
+                    <div
+                      className="flex h-2 w-full overflow-hidden rounded-full bg-slate-200 dark:bg-slate-700"
+                      aria-hidden="true"
+                    >
+                      <div
+                        className={`h-full transition-[width] duration-300 motion-reduce:transition-none ${
+                          isOver ? 'bg-red-500' : 'bg-emerald-500'
+                        }`}
+                        style={{ width: `${remainingPercent}%` }}
+                      />
+                      <div
+                        className="h-full bg-violet-500/80 transition-[width] duration-300 motion-reduce:transition-none"
+                        style={{ width: `${absorbedPercent}%` }}
+                      />
+                    </div>
+                    <p className="text-center text-[11px] font-medium tabular-nums text-slate-500 dark:text-slate-400">
+                      {isOver
+                        ? 'Dépasse votre reste à vivre actuel'
+                        : `Absorbe ${absorbedPercent} % de votre reste à vivre`}
+                    </p>
+                  </>
+                );
+              })()}
+            </div>
+          )}
+
+          {numericAmount > 0 && (totalIncome > 0 || simType !== 'one_time') && (
+            <div className="flex flex-wrap items-center justify-center gap-1.5">
+              {totalIncome > 0 && (
+                <span className="rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-semibold tabular-nums text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+                  {Math.round((result.monthlyImpact / totalIncome) * 100)} % des revenus
+                </span>
+              )}
+              {simType !== 'one_time' && (
+                <span className="privacy-amount rounded-full bg-violet-50 px-2.5 py-1 text-[11px] font-semibold tabular-nums text-violet-700 dark:bg-violet-950/50 dark:text-violet-300">
+                  Soit {Math.round(result.monthlyImpact * 12)} €/an
+                </span>
+              )}
+            </div>
+          )}
+
+          {numericAmount > 0 && simType === 'one_time' && (() => {
+            const targetEnv =
+              variableEnvelopes.find((env) => env.id === selectedEnvelopeId) ??
+              variableEnvelopes[0];
+            if (!targetEnv) return null;
+            const envBudget = targetEnv.allocatedAmount + (targetEnv.rolloverAmount ?? 0);
+            const envRemainingBefore = Math.round((envBudget - targetEnv.spentOrPaidAmount) * 100) / 100;
+            const envRemainingAfter = Math.round((envRemainingBefore - numericAmount) * 100) / 100;
+            const envOver = envRemainingAfter < 0;
+            return (
+              <div
+                className={`flex items-center justify-between rounded-xl px-2.5 py-2 text-xs ${
+                  envOver
+                    ? 'bg-red-50 text-red-700 dark:bg-red-950/40 dark:text-red-300'
+                    : 'bg-emerald-50/80 text-emerald-700 dark:bg-emerald-950/30 dark:text-emerald-300'
+                }`}
+              >
+                <span className="truncate font-semibold">
+                  <span aria-hidden="true">{targetEnv.icon}</span> {targetEnv.name}
+                </span>
+                <span className="privacy-amount shrink-0 font-bold tabular-nums">
+                  {envRemainingBefore.toFixed(0)} € → {envRemainingAfter.toFixed(0)} €
+                </span>
+              </div>
+            );
+          })()}
 
           {result.projectedEndBalanceAfter !== null && (
             <p className="text-[11px] text-center text-slate-500 dark:text-slate-400 tabular-nums">

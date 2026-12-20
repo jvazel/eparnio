@@ -240,6 +240,16 @@ export function MonthComparatorSheet({
   const labelA = formatYearMonthLabel(monthA, isEn);
   const labelB = formatYearMonthLabel(monthB, isEn);
 
+  const getDeltaBadgeTone = (delta: number, higherIsBetter: boolean): string => {
+    if (Math.abs(delta) < 0.01) {
+      return 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300';
+    }
+    const isGood = higherIsBetter ? delta > 0 : delta < 0;
+    return isGood
+      ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300'
+      : 'bg-rose-50 text-rose-700 dark:bg-rose-950/50 dark:text-rose-300';
+  };
+
   return (
     <BottomSheet
       isOpen={isOpen}
@@ -249,7 +259,7 @@ export function MonthComparatorSheet({
     >
       <div className="space-y-4 pb-2">
         {/* Sélecteurs Mois A vs Mois B + Inversion */}
-        <div className="space-y-2 rounded-2xl bg-slate-50 p-3 dark:bg-slate-800/70">
+        <div className="space-y-2.5 rounded-2xl border border-slate-200/80 bg-slate-50/90 p-3 dark:border-slate-700/80 dark:bg-slate-800/70">
           <div className="flex items-center justify-between gap-1.5">
             <div className="flex flex-1 items-center justify-between rounded-xl bg-white px-1.5 py-1 shadow-sm dark:bg-slate-900">
               <button
@@ -359,23 +369,28 @@ export function MonthComparatorSheet({
                 {summaryRows.map((row) => (
                   <div
                     key={row.id}
-                    className="flex items-center justify-between gap-2 px-3 py-2.5 text-xs"
+                    className="flex items-center justify-between gap-2 px-3.5 py-3 text-xs"
                   >
                     <div className="min-w-0">
                       <p className="font-semibold text-slate-800 dark:text-slate-100">
                         {row.label}
                       </p>
-                      <p className="text-[11px] tabular-nums text-slate-400">
+                      <p className="privacy-amount mt-0.5 text-[11px] tabular-nums text-slate-400">
                         {formatCurrency(row.a)} vs {formatCurrency(row.b)}
                       </p>
                     </div>
-                    <div className="text-right tabular-nums">
-                      <p className={`font-bold ${getDeltaTone(row.delta, row.higherIsBetter)}`}>
+                    <div className="shrink-0 text-right tabular-nums">
+                      <span
+                        className={`privacy-amount inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-bold ${getDeltaBadgeTone(
+                          row.delta,
+                          row.higherIsBetter
+                        )}`}
+                      >
                         {row.delta > 0 ? '+' : ''}
                         {formatCurrency(row.delta)}
-                      </p>
+                      </span>
                       {row.pct ? (
-                        <p className={`text-[10px] font-semibold ${getDeltaTone(row.delta, row.higherIsBetter)}`}>
+                        <p className={`mt-0.5 text-[10px] font-semibold ${getDeltaTone(row.delta, row.higherIsBetter)}`}>
                           {row.pct}
                         </p>
                       ) : null}
@@ -426,41 +441,77 @@ export function MonthComparatorSheet({
                 </p>
               ) : (
                 <div className="divide-y divide-slate-100 rounded-2xl border border-slate-100 bg-white dark:divide-slate-800 dark:border-slate-800 dark:bg-slate-900">
-                  {envelopeRows.map((row) => (
-                    <div
-                      key={row.key}
-                      className="flex items-center justify-between gap-2 px-3 py-2.5 text-xs"
-                    >
-                      <div className="flex min-w-0 items-center gap-2">
-                        <span
-                          className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-sm"
-                          style={{ backgroundColor: `${row.color}1A` }}
-                          aria-hidden="true"
-                        >
-                          {row.icon}
-                        </span>
-                        <div className="min-w-0">
-                          <p className="truncate font-semibold text-slate-800 dark:text-slate-100">
-                            {row.name}
-                          </p>
-                          <p className="text-[11px] tabular-nums text-slate-400">
-                            {formatCurrency(row.amountA)} vs {formatCurrency(row.amountB)}
-                          </p>
+                  <div className="flex items-center justify-end gap-3 px-3.5 py-2 text-[10px] font-semibold text-slate-400">
+                    <span className="inline-flex items-center gap-1">
+                      <span className="h-1.5 w-1.5 rounded-full bg-[#7C3AED]" aria-hidden="true" />
+                      {labelA}
+                    </span>
+                    <span className="inline-flex items-center gap-1">
+                      <span className="h-1.5 w-1.5 rounded-full bg-slate-300 dark:bg-slate-600" aria-hidden="true" />
+                      {labelB}
+                    </span>
+                  </div>
+                  {envelopeRows.map((row) => {
+                    const maxVal = Math.max(row.amountA, row.amountB, 1);
+                    const pctA = Math.round((row.amountA / maxVal) * 100);
+                    const pctB = Math.round((row.amountB / maxVal) * 100);
+                    return (
+                      <div
+                        key={row.key}
+                        className="space-y-1.5 px-3.5 py-3 text-xs"
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <div className="flex min-w-0 items-center gap-2.5">
+                            <span
+                              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-sm"
+                              style={{ backgroundColor: `${row.color}1F` }}
+                              aria-hidden="true"
+                            >
+                              {row.icon}
+                            </span>
+                            <div className="min-w-0">
+                              <p className="truncate font-semibold text-slate-800 dark:text-slate-100">
+                                {row.name}
+                              </p>
+                              <p className="privacy-amount text-[11px] tabular-nums text-slate-400">
+                                {formatCurrency(row.amountA)} vs {formatCurrency(row.amountB)}
+                              </p>
+                            </div>
+                          </div>
+                          <div className="shrink-0 text-right tabular-nums">
+                            <span
+                              className={`privacy-amount inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-bold ${getDeltaBadgeTone(
+                                row.delta,
+                                false
+                              )}`}
+                            >
+                              {row.delta > 0 ? '+' : ''}
+                              {formatCurrency(row.delta)}
+                            </span>
+                            {row.pct ? (
+                              <p className={`mt-0.5 text-[10px] font-semibold ${getDeltaTone(row.delta, false)}`}>
+                                {row.pct}
+                              </p>
+                            ) : null}
+                          </div>
+                        </div>
+                        <div className="space-y-1 pl-10" aria-hidden="true">
+                          <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
+                            <div
+                              className="h-full rounded-full transition-[width] duration-300 motion-reduce:transition-none"
+                              style={{ width: `${pctA}%`, backgroundColor: row.color }}
+                            />
+                          </div>
+                          <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
+                            <div
+                              className="h-full rounded-full bg-slate-300 transition-[width] duration-300 motion-reduce:transition-none dark:bg-slate-600"
+                              style={{ width: `${pctB}%` }}
+                            />
+                          </div>
                         </div>
                       </div>
-                      <div className="shrink-0 text-right tabular-nums">
-                        <p className={`font-bold ${getDeltaTone(row.delta, false)}`}>
-                          {row.delta > 0 ? '+' : ''}
-                          {formatCurrency(row.delta)}
-                        </p>
-                        {row.pct ? (
-                          <p className={`text-[10px] font-semibold ${getDeltaTone(row.delta, false)}`}>
-                            {row.pct}
-                          </p>
-                        ) : null}
-                      </div>
-                    </div>
-                  ))}
+                    );
+                  })}
                 </div>
               )}
             </div>

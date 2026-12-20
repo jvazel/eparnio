@@ -412,3 +412,14 @@ Tous les montants sont arrondis au centime près (`2` décimales) afin d'éviter
   * **File d'écriture résiliente :** chaque mutation hors-ligne est isolée par `userId`, envoyée avec un verrou anti-doublon et un en-tête `X-Idempotency-Key` sur les créations (`POST`).
   * **Gestion des conflits :** une erreur réseau ou `5xx` met en pause la file pour reprise ultérieure ; une erreur métier définitive (`400`, `403`, `404`, `409`, `423` période clôturée) passe l'action en statut `conflict`/`failed` **sans bloquer les actions suivantes**, et peut être réessayée ou supprimée depuis le tiroir **File de synchronisation**.
 * **Mode Discret (`privacy-mode`) :** floute instantanément tous les montants (listes, jauges, graphiques, remboursements attendus) sans décalage de mise en page (`CLS = 0`), tout en laissant les champs de saisie lisibles pendant l'édition.
+
+---
+
+## 10. Nouveautés récentes (Étapes 185 à 187)
+
+* **Paliers d’épargne visuels (Étape 185) :** chaque objectif d’épargne / *sinking fund* affiche une **barre segmentée en 4 paliers (`25 % · 50 % · 75 % · 100 %`)** accompagnée d’un repère *« Prochain palier : X % · encore Y € »* (`tabular-nums`, compatible Mode Discret).
+* **Catégorisation intelligente locale (Étape 186) :** en complément des *Payee Rules*, Eparnio normalise les libellés (accents, dates, chiffres, `*`, `'`) et propose automatiquement une enveloppe (`Sparkles`) selon la cascade **`Payee Rules` → Historique personnel (vote pondéré par fréquence) → Nom d’enveloppe exact → Dictionnaire FR/EN** (utilisée dans la saisie rapide et en fallback lors de l’import CSV/OFX). Un choix manuel verrouille toujours l’enveloppe sélectionnée.
+* **Simulateur « Et si… ? » & Comparateur de 2 mois :**
+  * Le simulateur **« Et si… ? »** intègre des raccourcis (`+50 € / +100 € / +300 €`), un stepper personnalisé `Nx` (`2x` à `60x`), une **barre d’absorption** du *Reste à vivre*, les badges `% des revenus` / `Soit X €/an`, l’aperçu d’impact sur l’enveloppe ciblée et la validation obligatoire du libellé.
+  * Le générateur **`whatIfScenarios.ts`** (Étape 187) prépare des scénarios annuels en 1 tap à partir des prédictions (`−15 %` de revenus, hausse saisonnière, épargne renforcée).
+  * Le **Comparateur de 2 mois** affiche désormais des pastilles d’écart colorées, des **mini-barres proportionnelles** comparant Mois A et Mois B pour chaque enveloppe et une micro-légende dédiée.
