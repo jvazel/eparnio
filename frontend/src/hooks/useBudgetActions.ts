@@ -319,8 +319,11 @@ export function useBudgetActions({
   };
 
   const handleAutoBalanceToEnvelope = async (envelope: EnvelopeItem, amount: number) => {
-    if (!activePeriod || amount <= 0) return;
-    const nextAllocatedAmount = Math.round((envelope.allocatedAmount + amount) * 100) / 100;
+    if (!activePeriod || Math.abs(amount) < 0.01) return;
+    const nextAllocatedAmount = Math.max(
+      0,
+      Math.round((envelope.allocatedAmount + amount) * 100) / 100
+    );
     await updateEnvelopeMutation.mutateAsync({
       periodId: activePeriod.id,
       envelopeId: envelope.id,

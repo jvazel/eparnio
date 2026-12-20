@@ -340,6 +340,7 @@ export const fr = {
     rolloverAmount: '{{sign}}{{amount}} reportés',
     overBudgetBadge: 'Dépassée',
     almostEmptyBadge: 'Presque vide',
+    emptyBadge: 'Vide',
     coverOverspendCta: 'Combler',
     emptyTitle: 'Aucune enveloppe budgétaire sur cette période.',
     emptySubtitle:

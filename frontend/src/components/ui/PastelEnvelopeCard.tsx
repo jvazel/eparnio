@@ -298,15 +298,32 @@ export function PastelEnvelopeCard({
           <p className="line-clamp-2 text-sm font-bold leading-tight text-slate-900 dark:text-slate-100">
             {envelope.name}
           </p>
-          {isOverBudget ? (
-            <span className="mt-0.5 inline-block rounded-full bg-red-500/15 px-1.5 py-0.5 text-[10px] font-bold text-red-700 dark:bg-red-500/25 dark:text-red-300">
-              {t('overBudgetBadge')}
+          <div className="mt-0.5 flex flex-wrap items-center gap-1">
+            <span
+              className={`inline-block rounded-full px-1.5 py-0.5 text-[10px] font-bold tabular-nums ${
+                isOverBudget
+                  ? 'bg-red-500/15 text-red-700 dark:bg-red-500/25 dark:text-red-300'
+                  : usageRatio >= 0.85
+                    ? 'bg-amber-500/20 text-amber-800 dark:bg-amber-500/25 dark:text-amber-300'
+                    : 'bg-white/65 text-slate-700 dark:bg-slate-900/45 dark:text-slate-200'
+              }`}
+            >
+              {Math.round(usageRatio * 100)} %
             </span>
-          ) : usageRatio >= 0.95 && available > 0 ? (
-            <span className="mt-0.5 inline-block rounded-full bg-amber-500/20 px-1.5 py-0.5 text-[10px] font-bold text-amber-800 dark:bg-amber-500/25 dark:text-amber-300">
-              {t('almostEmptyBadge')}
-            </span>
-          ) : null}
+            {isOverBudget ? (
+              <span className="inline-block rounded-full bg-red-500/15 px-1.5 py-0.5 text-[10px] font-bold text-red-700 dark:bg-red-500/25 dark:text-red-300">
+                {t('overBudgetBadge')}
+              </span>
+            ) : available > 0 && Math.round(usageRatio * 100) >= 100 ? (
+              <span className="inline-block rounded-full bg-slate-500/20 px-1.5 py-0.5 text-[10px] font-bold text-slate-700 dark:bg-slate-500/30 dark:text-slate-200">
+                {t('emptyBadge')}
+              </span>
+            ) : usageRatio >= 0.95 && available > 0 ? (
+              <span className="inline-block rounded-full bg-amber-500/20 px-1.5 py-0.5 text-[10px] font-bold text-amber-800 dark:bg-amber-500/25 dark:text-amber-300">
+                {t('almostEmptyBadge')}
+              </span>
+            ) : null}
+          </div>
           {rollover !== 0 ? (
             <span
               className={`mt-0.5 inline-block rounded-full px-1.5 py-0.5 text-[10px] font-semibold ${

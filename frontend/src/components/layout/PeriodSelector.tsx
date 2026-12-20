@@ -211,7 +211,7 @@ export function PeriodSelector({
           title={t('period.choosePeriod')}
         >
           <div className="space-y-4 pb-2">
-            <div className="flex items-center justify-between rounded-2xl bg-slate-100/80 px-2 py-1.5 dark:bg-slate-800/80">
+            <div className="flex items-center justify-between rounded-2xl border border-slate-200/80 bg-slate-50/70 p-1.5 shadow-inner dark:border-slate-700/80 dark:bg-slate-800/60">
               <button
                 type="button"
                 onClick={() => {
@@ -219,14 +219,21 @@ export function PeriodSelector({
                   setPickerYear((y) => y - 1);
                 }}
                 aria-label={t('period.previousYear')}
-                className="inline-flex h-11 w-11 items-center justify-center rounded-xl bg-white text-slate-600 shadow-sm transition-colors hover:bg-slate-50 active:scale-95 dark:bg-slate-700 dark:text-slate-200"
+                className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200/70 bg-white text-slate-600 shadow-sm transition-all hover:border-slate-300 hover:bg-slate-50 active:scale-95 dark:border-slate-600 dark:bg-slate-700/90 dark:text-slate-200 dark:hover:bg-slate-700"
               >
-                <ChevronLeft className="h-5 w-5" />
+                <ChevronLeft className="h-4 w-4" />
               </button>
 
-              <span className="text-base font-bold text-slate-900 dark:text-slate-50">
-                {pickerYear}
-              </span>
+              <div className="flex flex-col items-center leading-none">
+                <span className="font-display text-lg font-extrabold tracking-tight tabular-nums text-slate-900 dark:text-slate-50">
+                  {pickerYear}
+                </span>
+                {pickerYear === currentYear ? (
+                  <span className="mt-1 text-[10px] font-semibold uppercase tracking-wider text-violet-600 dark:text-violet-400">
+                    {isEn ? 'Current year' : 'Année en cours'}
+                  </span>
+                ) : null}
+              </div>
 
               <button
                 type="button"
@@ -235,13 +242,13 @@ export function PeriodSelector({
                   setPickerYear((y) => y + 1);
                 }}
                 aria-label={t('period.nextYear')}
-                className="inline-flex h-11 w-11 items-center justify-center rounded-xl bg-white text-slate-600 shadow-sm transition-colors hover:bg-slate-50 active:scale-95 dark:bg-slate-700 dark:text-slate-200"
+                className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200/70 bg-white text-slate-600 shadow-sm transition-all hover:border-slate-300 hover:bg-slate-50 active:scale-95 dark:border-slate-600 dark:bg-slate-700/90 dark:text-slate-200 dark:hover:bg-slate-700"
               >
-                <ChevronRight className="h-5 w-5" />
+                <ChevronRight className="h-4 w-4" />
               </button>
             </div>
 
-            <div className="grid grid-cols-3 gap-2">
+            <div className="grid grid-cols-3 gap-2.5">
               {(isEn ? SHORT_MONTHS_EN : SHORT_MONTHS_FR).map((monthName, idx) => {
                 const monthNumber = idx + 1;
                 const isSelected = pickerYear === activeYear && monthNumber === activeMonth;
@@ -257,19 +264,19 @@ export function PeriodSelector({
                       onSelectPeriod(pickerYear, monthNumber);
                       setIsPickerOpen(false);
                     }}
-                    className={`relative inline-flex min-h-11 items-center justify-center rounded-2xl px-2 py-2.5 text-sm font-semibold transition-all active:scale-95 ${
+                    className={`relative inline-flex min-h-12 flex-col items-center justify-center rounded-2xl px-2 py-2.5 text-sm font-semibold transition-all active:scale-95 ${
                       isSelected
-                        ? 'bg-eparnio-violet text-white shadow-sm'
+                        ? 'bg-gradient-to-tr from-eparnio-blue via-indigo-500 to-eparnio-violet text-white shadow-md shadow-indigo-500/25 ring-2 ring-indigo-500/20'
                         : isCurrent
-                          ? 'border border-violet-300 bg-violet-50/70 text-violet-700 hover:bg-violet-100/70 dark:border-violet-600 dark:bg-violet-950/40 dark:text-violet-300'
-                          : 'bg-slate-50 text-slate-700 hover:bg-slate-100 dark:bg-slate-800/70 dark:text-slate-200 dark:hover:bg-slate-800'
+                          ? 'border border-violet-300 bg-violet-50/80 text-violet-700 shadow-sm hover:bg-violet-100/80 dark:border-violet-600/80 dark:bg-violet-950/40 dark:text-violet-300'
+                          : 'border border-slate-200/70 bg-white text-slate-700 shadow-sm hover:border-slate-300 hover:bg-slate-50 dark:border-slate-700/70 dark:bg-slate-800/70 dark:text-slate-200 dark:hover:border-slate-600 dark:hover:bg-slate-800'
                     }`}
                   >
-                    <span>{monthName}</span>
+                    <span className="tabular-nums">{monthName}</span>
                     {isCurrent && !isSelected ? (
                       <span
                         aria-hidden="true"
-                        className="absolute right-2 top-2 h-1.5 w-1.5 rounded-full bg-eparnio-violet dark:bg-violet-400"
+                        className="absolute right-2.5 top-2.5 h-1.5 w-1.5 rounded-full bg-eparnio-violet dark:bg-violet-400"
                       />
                     ) : null}
                   </button>
@@ -285,7 +292,7 @@ export function PeriodSelector({
                   onSelectPeriod(currentYear, currentMonth);
                   setIsPickerOpen(false);
                 }}
-                className="flex min-h-11 w-full items-center justify-center gap-2 rounded-2xl border border-violet-200 bg-violet-50/70 px-4 py-2.5 text-sm font-semibold text-violet-700 transition-colors hover:bg-violet-100/70 active:scale-[0.99] dark:border-violet-800 dark:bg-violet-950/40 dark:text-violet-300"
+                className="flex min-h-11 w-full items-center justify-center gap-2 rounded-2xl border border-violet-200/90 bg-gradient-to-r from-violet-50 to-blue-50 px-4 py-2.5 text-sm font-semibold text-violet-700 shadow-sm transition-all hover:from-violet-100 hover:to-blue-100 active:scale-[0.99] dark:border-violet-800/80 dark:from-violet-950/50 dark:to-blue-950/40 dark:text-violet-200"
               >
                 <Calendar className="h-4 w-4" aria-hidden="true" />
                 <span>{t('period.backToCurrentMonth')}</span>

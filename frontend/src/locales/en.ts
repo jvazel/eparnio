@@ -344,6 +344,7 @@ export const en: DeepString<TranslationSchema> = {
     rolloverAmount: '{{sign}}{{amount}} rolled over',
     overBudgetBadge: 'Over budget',
     almostEmptyBadge: 'Almost empty',
+    emptyBadge: 'Empty',
     coverOverspendCta: 'Cover',
     emptyTitle: 'No budget envelopes for this period.',
     emptySubtitle:
