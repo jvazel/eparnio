@@ -8,10 +8,10 @@ import {
   Trash2
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { BottomSheet } from '../../components/ui/BottomSheet';
-import { Button } from '../../components/ui/Button';
-import { useTranslation } from '../../i18n';
-import { getApiErrorMessage } from '../../services/api';
+import { BottomSheet } from '../../../components/ui/BottomSheet';
+import { Button } from '../../../components/ui/Button';
+import { useTranslation } from '../../../i18n';
+import { getApiErrorMessage } from '../../../services/api';
 import {
   applyBudgetTemplate,
   createBudgetTemplate,
@@ -21,7 +21,7 @@ import {
   type ApplyTemplateResult,
   type BudgetTemplate,
   type BudgetTemplateItem
-} from '../../services/budgetTemplate.service';
+} from '../../../services/budgetTemplate.service';
 
 const euroFormatter = new Intl.NumberFormat('fr-FR', {
   style: 'currency',
@@ -35,9 +35,9 @@ function formatEuro(amount: number): string {
 import {
   TemplateEnvelopeCombobox,
   type AvailableTemplateEnvelope
-} from './templates/TemplateEnvelopeCombobox';
-import { TemplatePreviewSection } from './templates/TemplatePreviewSection';
-import { TemplateSnapshotForm } from './templates/TemplateSnapshotForm';
+} from './TemplateEnvelopeCombobox';
+import { TemplatePreviewSection } from './TemplatePreviewSection';
+import { TemplateSnapshotForm } from './TemplateSnapshotForm';
 
 export type { AvailableTemplateEnvelope };
 

@@ -153,5 +153,5 @@ Toutes les commandes s'exécutent depuis la racine `Eparnio/` :
 * [📖 Manuel Utilisateur & Règles de Gestion](./USER_GUIDE.md)
 * [📋 Cahier des charges & Design System](./SPECIFICATIONS_EPARNIO.md)
 * [🏗️ Architecture technique & Contrat API](./ARCHITECTURE.md)
-* [🗺️ Roadmap de développement (Étapes 1 à 181)](./ROADMAP.md)
+* [🗺️ Roadmap de développement (Étapes 165 à 184)](./ROADMAP.md) · [Archive (Étapes 1 à 164)](./docs/roadmap-archive/ROADMAP_ETAPES_1_164.md)
 * [📱 Guide APK Android & Widgets](./ANDROID_APK_GUIDE.md)

@@ -1,7 +1,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { BudgetTemplatesSheet } from '../features/budget/BudgetTemplatesSheet';
+import { BudgetTemplatesSheet } from '../features/budget/templates/BudgetTemplatesSheet';
 import { apiClient } from '../services/api';
 
 function renderWithQueryClient(ui: React.ReactElement) {

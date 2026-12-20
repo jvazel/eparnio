@@ -30,7 +30,7 @@ import { BudgetTodayView, type BudgetTodayViewProps } from '../budget/BudgetToda
 import { useBudgetTabController } from './useBudgetTabController';
 
 const BudgetCalendarView = lazy(() =>
-  import('../budget/BudgetCalendarView').then((m) => ({ default: m.BudgetCalendarView }))
+  import('../budget/calendar/BudgetCalendarView').then((m) => ({ default: m.BudgetCalendarView }))
 );
 
 type MonthlyInsightsProps = ComponentProps<typeof MonthlyInsightsComponent>;

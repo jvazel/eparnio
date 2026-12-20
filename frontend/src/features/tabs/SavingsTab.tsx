@@ -18,7 +18,7 @@ import type { ZeroBasedQuickActions } from '../budget/ZeroBasedBanner';
 import { SavingsGoalsList } from '../savings/SavingsGoalsList';
 
 const BudgetPatrimoineView = lazy(() =>
-  import('../budget/BudgetPatrimoineView').then((m) => ({ default: m.BudgetPatrimoineView }))
+  import('../budget/patrimoine/BudgetPatrimoineView').then((m) => ({ default: m.BudgetPatrimoineView }))
 );
 
 export type SavingsSubViewId = 'objectifs' | 'patrimoine';

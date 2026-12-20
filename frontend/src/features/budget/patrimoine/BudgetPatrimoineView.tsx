@@ -1,21 +1,12 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { History, Landmark, Pencil, Plus, Settings } from 'lucide-react';
 import { AssetHistoryView } from './AssetHistoryView';
+import { PatrimoineNetWorthChart } from './PatrimoineNetWorthChart';
 import { useEffect, useRef, useState } from 'react';
-import {
-  CartesianGrid,
-  Line,
-  LineChart,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from 'recharts';
-import { BottomSheet } from '../../components/ui/BottomSheet';
-import { DropdownSelect } from '../../components/ui/DropdownSelect';
-import { NumericKeypad } from '../../components/ui/NumericKeypad';
-import { useTranslation } from '../../i18n';
-import { formatDateKeyDDMMYYYY } from '../../services/calendar.service';
+import { BottomSheet } from '../../../components/ui/BottomSheet';
+import { DropdownSelect } from '../../../components/ui/DropdownSelect';
+import { NumericKeypad } from '../../../components/ui/NumericKeypad';
+import { useTranslation } from '../../../i18n';
 import {
   createAssetAccount,
   deleteAssetAccount,
@@ -25,9 +16,9 @@ import {
   updateAssetAccount,
   type AssetAccountDTO,
   type AssetCategory,
-} from '../../services/netWorth.service';
-import type { SavingsGoalItem } from '../../types/budget.types';
-import { triggerHaptic } from '../../utils/haptics';
+} from '../../../services/netWorth.service';
+import type { SavingsGoalItem } from '../../../types/budget.types';
+import { triggerHaptic } from '../../../utils/haptics';
 
 interface BudgetPatrimoineViewProps {
   budgetId: string;
@@ -243,54 +234,11 @@ export function BudgetPatrimoineView({
       </div>
 
       {/* Courbe d'évolution */}
-      {netWorth.history.length > 0 && (
-        <div className="bg-white dark:bg-slate-800 rounded-2xl border border-slate-100/80 dark:border-slate-700/80 shadow-[0_4px_20px_-2px_rgba(15,23,42,0.05)] p-4">
-          <h4 className="text-xs font-bold text-slate-700 dark:text-slate-300 mb-2">
-            {t('patrimoineEvolutionTitle')}
-          </h4>
-          <div className="h-36 w-full">
-            <ResponsiveContainer width="100%" height="100%">
-              <LineChart
-                data={netWorth.history.map((pt) => ({
-                  ...pt,
-                  formattedDate: formatDateKeyDDMMYYYY(pt.dateKey),
-                }))}
-                margin={{ top: 4, right: 8, left: -16, bottom: 0 }}
-              >
-                <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" opacity={0.5} />
-                <XAxis dataKey="formattedDate" tick={{ fontSize: 10, fill: '#94A3B8' }} />
-                <YAxis
-                  tick={{ fontSize: 10, fill: '#94A3B8' }}
-                  tickFormatter={(v: number) => `${Math.round(v)}€`}
-                />
-                <Tooltip
-                  formatter={(value: unknown) => [
-                    `${Number(value).toLocaleString('fr-FR', {
-                      minimumFractionDigits: 2,
-                      maximumFractionDigits: 2,
-                    })} €`,
-                    t('patrimoineNetWorthSeries'),
-                  ]}
-                  contentStyle={{
-                    borderRadius: '12px',
-                    border: 'none',
-                    boxShadow: '0 4px 20px rgba(15,23,42,0.12)',
-                    fontSize: '12px',
-                  }}
-                />
-                <Line
-                  type="monotone"
-                  dataKey="netWorth"
-                  name={t('patrimoineNetWorthSeries')}
-                  stroke="#7C3AED"
-                  strokeWidth={2.5}
-                  dot={{ r: 3 }}
-                />
-              </LineChart>
-            </ResponsiveContainer>
-          </div>
-        </div>
-      )}
+      <PatrimoineNetWorthChart
+        history={netWorth.history}
+        title={t('patrimoineEvolutionTitle')}
+        seriesLabel={t('patrimoineNetWorthSeries')}
+      />
 
       {/* Filtre par catégorie */}
       <DropdownSelect

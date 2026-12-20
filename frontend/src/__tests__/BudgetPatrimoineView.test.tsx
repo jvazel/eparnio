@@ -1,7 +1,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { BudgetPatrimoineView } from '../features/budget/BudgetPatrimoineView';
+import { BudgetPatrimoineView } from '../features/budget/patrimoine/BudgetPatrimoineView';
 import * as netWorthService from '../services/netWorth.service';
 
 vi.mock('recharts', async () => {

@@ -5,7 +5,7 @@ import { BudgetSubViewSwitcher } from '../features/budget/BudgetSubViewSwitcher'
 import { SavingsTab } from '../features/tabs/SavingsTab';
 import { EMPTY_SUMMARY } from '../hooks/useBudgetQueries';
 
-vi.mock('../features/budget/BudgetPatrimoineView', () => ({
+vi.mock('../features/budget/patrimoine/BudgetPatrimoineView', () => ({
   BudgetPatrimoineView: ({ budgetId }: { budgetId: string }) => (
     <div data-testid="mock-patrimoine-view">Patrimoine:{budgetId}</div>
   )

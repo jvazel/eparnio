@@ -628,7 +628,7 @@ Eparnio/
 ├── .gitignore                          # Exclusions Git (node_modules, .env, dist, coverage...)
 ├── AGENTS.md                           # Instructions globales et spécifications de référence du projet
 ├── README.md                           # Guide de démarrage rapide (Docker, npm run dev, tests)
-├── ROADMAP.md                          # Roadmap de développement étape par étape (Étapes 1 à 181)
+├── ROADMAP.md                          # Roadmap active (Étapes 165 à 184)
 ├── SPECIFICATIONS_EPARNIO.md           # Cahier des charges fonctionnel, UX & Design System
 ├── ARCHITECTURE.md                     # Ce document d'architecture technique
 │
@@ -1233,7 +1233,7 @@ Toutes les commandes s'exécutent depuis la racine `Eparnio/` :
 * [📖 Manuel Utilisateur & Règles de Gestion](./USER_GUIDE.md)
 * [📋 Cahier des charges & Design System](./SPECIFICATIONS_EPARNIO.md)
 * [🏗️ Architecture technique & Contrat API](./ARCHITECTURE.md)
-* [🗺️ Roadmap de développement (Étapes 1 à 181)](./ROADMAP.md)
+* [🗺️ Roadmap de développement (Étapes 165 à 184)](./ROADMAP.md)
 * [📱 Guide APK Android & Widgets](./ANDROID_APK_GUIDE.md)
 ````
 
@@ -2556,7 +2556,7 @@ Toutes les commandes s'exécutent depuis la racine `Eparnio/` :
   * Appliquer et normaliser `payload.tags` dans `updateTransaction` avant `transaction.save()`.
 - [x] **Prise en compte de `rolloverAmount` dans la jauge « Reste dans les enveloppes » (`frontend/src/features/budget/EnvelopesList.tsx`) :**
   * Inclure la somme des `rolloverAmount` des enveloppes dans `remainingInEnvelopes` pour correspondre exactement à la somme des restants des tuiles `PastelEnvelopeCard`.
-- [x] **Invalidations TanStack Query complètes (`frontend/src/App.tsx`, `frontend/src/features/budget/BudgetPatrimoineView.tsx`) :**
+- [x] **Invalidations TanStack Query complètes (`frontend/src/App.tsx`, `frontend/src/features/budget/patrimoine/BudgetPatrimoineView.tsx`) :**
   * Invalider `['period']` et `['transactions', periodId]` lors du déplacement d'une transaction entre enveloppes (`updateTransactionMutation`), `['net-worth']` dans `deleteGoalMutation`, `['calendar']` dans `BudgetPatrimoineView`, ainsi que `['calendar']`, `['trends']`, `['tags-summary']`, `['period-anomalies']`, `['weekly-habit']` et `['transaction-suggestions']`.
 - [x] **Alignement des contrats TypeScript (`backend/src/models/User.model.ts`, `frontend/src/types/budget.types.ts`) :**
   * Ajouter `notificationPreferences` dans `UserResponse` et `sharedActivityAlertEnabled` / `weeklyDigest*` dans `UserProfile.notificationPreferences`.

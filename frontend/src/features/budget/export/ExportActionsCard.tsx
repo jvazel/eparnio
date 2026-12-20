@@ -1,8 +1,8 @@
 import { Download, FileSpreadsheet, FileText, ShieldCheck, Upload } from 'lucide-react';
 import { useState } from 'react';
-import { Card } from '../../components/ui/Card';
-import { useTranslation } from '../../i18n';
-import { getApiErrorMessage } from '../../services/api';
+import { Card } from '../../../components/ui/Card';
+import { useTranslation } from '../../../i18n';
+import { getApiErrorMessage } from '../../../services/api';
 
 type ExportKind = 'csv' | 'pdf' | 'annualPdf' | 'json';
 

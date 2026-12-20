@@ -23,9 +23,9 @@ import type {
   SavingsGoalItem
 } from '../../types/budget.types';
 import { ApplePayShortcutGuideSheet } from './ApplePayShortcutGuideSheet';
-import { BudgetTemplatesSheet } from './BudgetTemplatesSheet';
-import { JsonImportSheet } from './JsonImportSheet';
-import { PayeeRulesSheet } from './PayeeRulesSheet';
+import { BudgetTemplatesSheet } from './templates/BudgetTemplatesSheet';
+import { JsonImportSheet } from './export/JsonImportSheet';
+import { PayeeRulesSheet } from './rules/PayeeRulesSheet';
 import { BudgetDangerZone } from './settings/BudgetDangerZone';
 import { BudgetDataSection } from './settings/BudgetDataSection';
 import { BudgetGeneralForm } from './settings/BudgetGeneralForm';

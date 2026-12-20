@@ -27,7 +27,7 @@ import type {
 import { computeActiveAccountBalance } from '../../utils/activeBalance';
 import { formatCurrency, formatFullDate } from '../../utils/format';
 import { triggerHaptic } from '../../utils/haptics';
-import { ExportActionsCard } from '../budget/ExportActionsCard';
+import { ExportActionsCard } from '../budget/export/ExportActionsCard';
 import { ZeroBasedBanner, type ZeroBasedQuickActions } from '../budget/ZeroBasedBanner';
 import { AllocationDonutCard } from './AllocationDonut';
 import { AllocationTargetSheet } from './AllocationTargetSheet';

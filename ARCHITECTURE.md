@@ -77,7 +77,8 @@ Eparnio/
 ├── .gitignore                          # Exclusions Git (node_modules, .env, dist, coverage...)
 ├── AGENTS.md                           # Instructions globales et spécifications de référence du projet
 ├── README.md                           # Guide de démarrage rapide (Docker, npm run dev, tests)
-├── ROADMAP.md                          # Roadmap de développement étape par étape (Étapes 1 à 181)
+├── ROADMAP.md                          # Roadmap active (Étapes 165 à 184)
+├── docs/roadmap-archive/               # Archive des étapes 1 à 164 (ROADMAP_ETAPES_1_164.md)
 ├── SPECIFICATIONS_EPARNIO.md           # Cahier des charges fonctionnel, UX & Design System
 ├── ARCHITECTURE.md                     # Ce document d'architecture technique
 │

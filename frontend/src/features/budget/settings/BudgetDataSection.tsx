@@ -10,7 +10,7 @@ import {
   downloadBudgetJsonBackup,
   downloadPeriodPdfReport
 } from '../../../utils/exportReport';
-import { ExportActionsCard } from '../ExportActionsCard';
+import { ExportActionsCard } from '../export/ExportActionsCard';
 
 export interface BudgetDataSectionProps {
   budget: BudgetSpace;

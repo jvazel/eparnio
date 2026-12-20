@@ -1,7 +1,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { PayeeRulesSheet } from '../features/budget/PayeeRulesSheet';
+import { PayeeRulesSheet } from '../features/budget/rules/PayeeRulesSheet';
 import { apiClient } from '../services/api';
 import {
   applyPayeeRules,

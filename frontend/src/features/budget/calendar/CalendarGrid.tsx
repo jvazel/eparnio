@@ -1,6 +1,6 @@
-import { translate } from '../../i18n';
-import type { CalendarDay, CalendarEvent, CalendarPillar } from '../../services/calendar.service';
-import { triggerHaptic } from '../../utils/haptics';
+import { translate } from '../../../i18n';
+import type { CalendarDay, CalendarEvent, CalendarPillar } from '../../../services/calendar.service';
+import { triggerHaptic } from '../../../utils/haptics';
 
 interface CalendarGridProps {
   days: CalendarDay[];

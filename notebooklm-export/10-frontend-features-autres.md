@@ -3375,7 +3375,7 @@ import type {
 import { computeActiveAccountBalance } from '../../utils/activeBalance';
 import { formatCurrency, formatFullDate } from '../../utils/format';
 import { triggerHaptic } from '../../utils/haptics';
-import { ExportActionsCard } from '../budget/ExportActionsCard';
+import { ExportActionsCard } from '../budget/export/ExportActionsCard';
 import { ZeroBasedBanner, type ZeroBasedQuickActions } from '../budget/ZeroBasedBanner';
 import { AllocationDonutCard } from './AllocationDonut';
 import { AllocationTargetSheet } from './AllocationTargetSheet';
@@ -15886,7 +15886,7 @@ import { BudgetTodayView, type BudgetTodayViewProps } from '../budget/BudgetToda
 import { useBudgetTabController } from './useBudgetTabController';
 
 const BudgetCalendarView = lazy(() =>
-  import('../budget/BudgetCalendarView').then((m) => ({ default: m.BudgetCalendarView }))
+  import('../budget/calendar/BudgetCalendarView').then((m) => ({ default: m.BudgetCalendarView }))
 );
 
 type MonthlyInsightsProps = ComponentProps<typeof MonthlyInsightsComponent>;
@@ -16466,7 +16466,7 @@ import type { ZeroBasedQuickActions } from '../budget/ZeroBasedBanner';
 import { SavingsGoalsList } from '../savings/SavingsGoalsList';
 
 const BudgetPatrimoineView = lazy(() =>
-  import('../budget/BudgetPatrimoineView').then((m) => ({ default: m.BudgetPatrimoineView }))
+  import('../budget/patrimoine/BudgetPatrimoineView').then((m) => ({ default: m.BudgetPatrimoineView }))
 );
 
 export type SavingsSubViewId = 'objectifs' | 'patrimoine';

@@ -3,8 +3,8 @@ import {
   formatDateKeyLongFr,
   type CalendarDay,
   type CalendarEvent,
-} from '../../services/calendar.service';
-import { triggerHaptic } from '../../utils/haptics';
+} from '../../../services/calendar.service';
+import { triggerHaptic } from '../../../utils/haptics';
 
 interface CalendarDaySheetProps {
   day: CalendarDay | null;

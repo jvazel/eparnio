@@ -1,18 +1,18 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { AlertTriangle, CheckCircle2, FileJson, Upload } from 'lucide-react';
 import { type ChangeEvent, useEffect, useState } from 'react';
-import { BottomSheet } from '../../components/ui/BottomSheet';
-import { Button } from '../../components/ui/Button';
-import { useTranslation } from '../../i18n';
-import { getApiErrorMessage } from '../../services/api';
+import { BottomSheet } from '../../../components/ui/BottomSheet';
+import { Button } from '../../../components/ui/Button';
+import { useTranslation } from '../../../i18n';
+import { getApiErrorMessage } from '../../../services/api';
 import {
   importJsonBackupCreateNew,
   importJsonBackupReplaceExisting,
   previewJsonBackupImport,
   type JsonImportPreview,
   type JsonImportResponse
-} from '../../services/export.service';
-import type { BudgetSpace } from '../../types/budget.types';
+} from '../../../services/export.service';
+import type { BudgetSpace } from '../../../types/budget.types';
 
 const MAX_FILE_SIZE_BYTES = 10 * 1024 * 1024; // 10 Mo
 

@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import { AssetHistoryView } from '../features/budget/AssetHistoryView';
+import { AssetHistoryView } from '../features/budget/patrimoine/AssetHistoryView';
 import type { AssetAccountDTO } from '../services/netWorth.service';
 
 function buildAccount(): AssetAccountDTO {

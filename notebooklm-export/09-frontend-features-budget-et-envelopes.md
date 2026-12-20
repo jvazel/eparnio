@@ -5,19 +5,19 @@
 ## Table des matières
 
 - `frontend/src/features/budget/ApplePayShortcutGuideSheet.tsx`
-- `frontend/src/features/budget/AssetHistoryView.tsx`
+- `frontend/src/features/budget/patrimoine/AssetHistoryView.tsx`
 - `frontend/src/features/budget/AutoBalanceSheet.tsx`
-- `frontend/src/features/budget/BudgetCalendarView.tsx`
+- `frontend/src/features/budget/calendar/BudgetCalendarView.tsx`
 - `frontend/src/features/budget/BudgetOverlaysHost.tsx`
-- `frontend/src/features/budget/BudgetPatrimoineView.tsx`
+- `frontend/src/features/budget/patrimoine/BudgetPatrimoineView.tsx`
 - `frontend/src/features/budget/BudgetSettingsSheet.tsx`
 - `frontend/src/features/budget/BudgetSubViewSwitcher.tsx`
 - `frontend/src/features/budget/BudgetSynthesisSection.tsx`
-- `frontend/src/features/budget/BudgetTemplatesSheet.tsx`
+- `frontend/src/features/budget/templates/BudgetTemplatesSheet.tsx`
 - `frontend/src/features/budget/BudgetTodayView.tsx`
 - `frontend/src/features/budget/BudgetToolsSheet.tsx`
-- `frontend/src/features/budget/CalendarDaySheet.tsx`
-- `frontend/src/features/budget/CalendarGrid.tsx`
+- `frontend/src/features/budget/calendar/CalendarDaySheet.tsx`
+- `frontend/src/features/budget/calendar/CalendarGrid.tsx`
 - `frontend/src/features/budget/CashFlowProjectionChart.tsx`
 - `frontend/src/features/budget/CheckingAccountCard.tsx`
 - `frontend/src/features/budget/CoverOverspendSheet.tsx`
@@ -26,14 +26,14 @@
 - `frontend/src/features/budget/EnvelopeRolloverFields.tsx`
 - `frontend/src/features/budget/EnvelopeSavingsTransferSheet.tsx`
 - `frontend/src/features/budget/EnvelopesList.tsx`
-- `frontend/src/features/budget/ExportActionsCard.tsx`
+- `frontend/src/features/budget/export/ExportActionsCard.tsx`
 - `frontend/src/features/budget/FixedChargesList.tsx`
 - `frontend/src/features/budget/FixedChargesVarianceCard.tsx`
 - `frontend/src/features/budget/GlobalSearchModal.tsx`
 - `frontend/src/features/budget/IncomeList.tsx`
-- `frontend/src/features/budget/JsonImportSheet.tsx`
+- `frontend/src/features/budget/export/JsonImportSheet.tsx`
 - `frontend/src/features/budget/MonthClosingWizard.tsx`
-- `frontend/src/features/budget/PayeeRulesSheet.tsx`
+- `frontend/src/features/budget/rules/PayeeRulesSheet.tsx`
 - `frontend/src/features/budget/PredictionsSheet.tsx`
 - `frontend/src/features/budget/QuickPresetChips.tsx`
 - `frontend/src/features/budget/ReconcileBalanceSheet.tsx`
@@ -221,7 +221,7 @@ export function ApplePayShortcutGuideSheet({
 }
 ```
 
-## `frontend/src/features/budget/AssetHistoryView.tsx`
+## `frontend/src/features/budget/patrimoine/AssetHistoryView.tsx`
 
 ```tsx
 import {
@@ -1029,7 +1029,7 @@ export function AutoBalanceSheet({
 }
 ```
 
-## `frontend/src/features/budget/BudgetCalendarView.tsx`
+## `frontend/src/features/budget/calendar/BudgetCalendarView.tsx`
 
 ```tsx
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -1562,7 +1562,7 @@ export function BudgetOverlaysHost({
 }
 ```
 
-## `frontend/src/features/budget/BudgetPatrimoineView.tsx`
+## `frontend/src/features/budget/patrimoine/BudgetPatrimoineView.tsx`
 
 ```tsx
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -3039,7 +3039,7 @@ export function BudgetSynthesisSection({
 }
 ```
 
-## `frontend/src/features/budget/BudgetTemplatesSheet.tsx`
+## `frontend/src/features/budget/templates/BudgetTemplatesSheet.tsx`
 
 ```tsx
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -4792,7 +4792,7 @@ export function BudgetToolsSheet({
 }
 ```
 
-## `frontend/src/features/budget/CalendarDaySheet.tsx`
+## `frontend/src/features/budget/calendar/CalendarDaySheet.tsx`
 
 ```tsx
 import { Check, Copy, Plus, X } from 'lucide-react';
@@ -4987,7 +4987,7 @@ export function CalendarDaySheet({
 }
 ```
 
-## `frontend/src/features/budget/CalendarGrid.tsx`
+## `frontend/src/features/budget/calendar/CalendarGrid.tsx`
 
 ```tsx
 import { translate } from '../../i18n';
@@ -8228,7 +8228,7 @@ export function EnvelopesList({
 }
 ```
 
-## `frontend/src/features/budget/ExportActionsCard.tsx`
+## `frontend/src/features/budget/export/ExportActionsCard.tsx`
 
 ```tsx
 import { Download, FileSpreadsheet, FileText, ShieldCheck, Upload } from 'lucide-react';
@@ -9888,7 +9888,7 @@ export function IncomeList({
 }
 ```
 
-## `frontend/src/features/budget/JsonImportSheet.tsx`
+## `frontend/src/features/budget/export/JsonImportSheet.tsx`
 
 ```tsx
 import { useQueryClient } from '@tanstack/react-query';
@@ -10973,7 +10973,7 @@ export function MonthClosingWizard({
 }
 ```
 
-## `frontend/src/features/budget/PayeeRulesSheet.tsx`
+## `frontend/src/features/budget/rules/PayeeRulesSheet.tsx`
 
 ```tsx
 import { useQuery, useQueryClient } from '@tanstack/react-query';

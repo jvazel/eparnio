@@ -480,7 +480,7 @@ describe('AutoBalanceSheet', () => {
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { BudgetCalendarView } from '../features/budget/BudgetCalendarView';
+import { BudgetCalendarView } from '../features/budget/calendar/BudgetCalendarView';
 import * as calendarService from '../services/calendar.service';
 import * as envelopeService from '../services/envelope.service';
 
@@ -656,7 +656,7 @@ describe('BudgetCalendarView & CalendarDaySheet', () => {
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { BudgetPatrimoineView } from '../features/budget/BudgetPatrimoineView';
+import { BudgetPatrimoineView } from '../features/budget/patrimoine/BudgetPatrimoineView';
 import * as netWorthService from '../services/netWorth.service';
 
 vi.mock('recharts', async () => {
@@ -3152,7 +3152,7 @@ describe('Étape 34 — Détection des Dépenses Atypiques (Frontend)', () => {
 ```tsx
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import { AssetHistoryView } from '../features/budget/AssetHistoryView';
+import { AssetHistoryView } from '../features/budget/patrimoine/AssetHistoryView';
 import type { AssetAccountDTO } from '../services/netWorth.service';
 
 function buildAccount(): AssetAccountDTO {
@@ -4182,7 +4182,7 @@ import { BudgetSubViewSwitcher } from '../features/budget/BudgetSubViewSwitcher'
 import { SavingsTab } from '../features/tabs/SavingsTab';
 import { EMPTY_SUMMARY } from '../hooks/useBudgetQueries';
 
-vi.mock('../features/budget/BudgetPatrimoineView', () => ({
+vi.mock('../features/budget/patrimoine/BudgetPatrimoineView', () => ({
   BudgetPatrimoineView: ({ budgetId }: { budgetId: string }) => (
     <div data-testid="mock-patrimoine-view">Patrimoine:{budgetId}</div>
   )
@@ -4371,7 +4371,7 @@ describe('BudgetSettingsSheet — Refonte UI/UX (Étape 131)', () => {
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { BudgetTemplatesSheet } from '../features/budget/BudgetTemplatesSheet';
+import { BudgetTemplatesSheet } from '../features/budget/templates/BudgetTemplatesSheet';
 import { apiClient } from '../services/api';
 
 function renderWithQueryClient(ui: React.ReactElement) {
@@ -9641,7 +9641,7 @@ describe('CreationFormModal — Popin Revenu minimaliste (Étape 121)', () => {
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { JsonImportSheet } from '../features/budget/JsonImportSheet';
+import { JsonImportSheet } from '../features/budget/export/JsonImportSheet';
 import { apiClient } from '../services/api';
 import type { BudgetSpace } from '../types/budget.types';
 
@@ -11482,7 +11482,7 @@ describe('parseReceiptText — Parseur de tickets de caisse français (Étape 61
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { PayeeRulesSheet } from '../features/budget/PayeeRulesSheet';
+import { PayeeRulesSheet } from '../features/budget/rules/PayeeRulesSheet';
 import { apiClient } from '../services/api';
 import {
   applyPayeeRules,

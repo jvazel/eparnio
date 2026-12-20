@@ -1,20 +1,20 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { CalendarClock } from 'lucide-react';
 import { useState } from 'react';
-import { DropdownSelect } from '../../components/ui/DropdownSelect';
-import { useTranslation } from '../../i18n';
+import { DropdownSelect } from '../../../components/ui/DropdownSelect';
+import { useTranslation } from '../../../i18n';
 import {
   fetchPeriodCalendar,
   formatDateKeyDDMMYYYY,
   type CalendarDay,
   type CalendarEvent,
   type CalendarPillar,
-} from '../../services/calendar.service';
-import { updateEnvelope } from '../../services/envelope.service';
-import { triggerHaptic } from '../../utils/haptics';
+} from '../../../services/calendar.service';
+import { updateEnvelope } from '../../../services/envelope.service';
+import { triggerHaptic } from '../../../utils/haptics';
 import { CalendarDaySheet } from './CalendarDaySheet';
 import { CalendarGrid } from './CalendarGrid';
-import { CashFlowProjectionChart } from './CashFlowProjectionChart';
+import { CashFlowProjectionChart } from '../CashFlowProjectionChart';
 
 interface BudgetCalendarViewProps {
   periodId: string;

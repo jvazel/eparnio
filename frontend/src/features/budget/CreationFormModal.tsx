@@ -1,5 +1,4 @@
 import { RefreshCw } from 'lucide-react';
-import { resolvePastelTheme } from '../../components/ui/PastelEnvelopeCard';
 import { type FormEvent, useEffect, useId, useMemo, useState } from 'react';
 import { translate, useTranslation } from '../../i18n';
 import { triggerHaptic } from '../../utils/haptics';
@@ -19,8 +18,8 @@ import { formatCurrency, toDateInputValue } from '../../utils/format';
 import { isLikelySubscriptionName } from '../../utils/subscriptionUtils';
 import { loadProgressiveDisclosureState } from '../../utils/progressiveDisclosure';
 import { EnvelopeRolloverFields } from './EnvelopeRolloverFields';
-import { QuickPresetChips } from './QuickPresetChips';
 import { RecurrenceAdvancedFields } from './RecurrenceAdvancedFields';
+import { CreationFormHeader } from './creation/CreationFormHeader';
 import {
   AmountHeroField,
   ColorSwatchPicker,
@@ -302,126 +301,23 @@ export function CreationFormModal({
         className="space-y-4 rounded-3xl bg-gradient-to-b from-violet-50/75 via-blue-50/45 to-slate-50/60 p-3.5 dark:from-slate-800/80 dark:via-slate-900/90 dark:to-slate-900"
       >
         {/* En-tête : aperçu pastel + chips 1-tap pour enveloppes, chips 1-tap pour revenus, ou trio de bulles */}
-        {pillar === 'income' ? (
-          !isEditing ? (
-            <div
-              aria-label="Suggestions de revenus"
-              className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-            >
-              {[
-                { name: 'Salaire', icon: '💼', color: '#16A34A', isRecurring: true },
-                { name: 'Prime', icon: '🎁', color: '#F59E0B', isRecurring: false },
-                { name: 'Aides / CAF', icon: '🏛️', color: '#3B82F6', isRecurring: true },
-                { name: 'Freelance', icon: '💻', color: '#8B5CF6', isRecurring: false },
-                { name: 'Remboursement', icon: '💸', color: '#10B981', isRecurring: false },
-                { name: 'Loyer perçu', icon: '🏠', color: '#06B6D4', isRecurring: true }
-              ].map((preset) => {
-                const isSelected = name.trim().toLowerCase() === preset.name.toLowerCase();
-                return (
-                  <button
-                    key={preset.name}
-                    type="button"
-                    onClick={() => {
-                      triggerHaptic('light');
-                      setName(preset.name);
-                      setIcon(preset.icon);
-                      setColor(preset.color);
-                      setIsRecurring(preset.isRecurring);
-                    }}
-                    className={`inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold transition-colors ${
-                      isSelected
-                        ? 'border-emerald-500 bg-emerald-50 text-emerald-800 dark:border-emerald-400 dark:bg-emerald-950/60 dark:text-emerald-200'
-                        : 'border-slate-200/80 bg-white text-slate-700 hover:border-emerald-300 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200'
-                    }`}
-                  >
-                    <span aria-hidden="true">{preset.icon}</span>
-                    <span>{preset.name}</span>
-                  </button>
-                );
-              })}
-            </div>
-          ) : null
-        ) : pillar === 'variable_envelope' ? (
-          <div className="space-y-2.5">
-            {!isEditing && (
-              <QuickPresetChips
-                ariaLabel="Suggestions d'enveloppes"
-                activeName={name}
-                presets={[
-                  { name: 'Courses', icon: '🛒', color: '#16A34A' },
-                  { name: 'Sorties', icon: '🍽️', color: '#F472B6' },
-                  { name: 'Carburant', icon: '🚗', color: '#38BDF8' },
-                  { name: 'Loisirs', icon: '🎉', color: '#4F46E5' },
-                  { name: 'Santé', icon: '🩺', color: '#34D399' },
-                  { name: 'Imprévus', icon: '🛡️', color: '#FB923C' }
-                ]}
-                onSelect={(chip) => {
-                  setName(chip.name);
-                  setIcon(chip.icon);
-                  setColor(chip.color);
-                }}
-              />
-            )}
-
-            <div
-              data-testid="envelope-live-preview"
-              className="mx-auto flex max-w-[230px] items-center gap-3 rounded-2xl px-4 py-3 shadow-sm transition-colors"
-              style={{ backgroundColor: resolvePastelTheme(color).background }}
-            >
-              <span
-                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border-[3px] bg-white text-xl shadow-xs"
-                style={{ borderColor: resolvePastelTheme(color).ring }}
-                aria-hidden="true"
-              >
-                {icon}
-              </span>
-              <div className="min-w-0 text-left">
-                <p className="truncate text-sm font-bold text-slate-900">
-                  {name.trim() || (isEn ? 'My envelope' : 'Mon enveloppe')}
-                </p>
-                <p className="text-xs font-semibold tabular-nums text-slate-700">
-                  {formatCurrency(numericAmount)}
-                </p>
-              </div>
-            </div>
-          </div>
-        ) : !isEditing ? (
-          <QuickPresetChips
-            ariaLabel={isEn ? 'Fixed charge suggestions' : 'Suggestions de dépenses fixes'}
-            activeName={name}
-            presets={[
-              { name: isEn ? 'Rent' : 'Loyer', icon: '🏠', color: '#4F46E5', isRecurring: true },
-              {
-                name: isEn ? 'Electricity' : 'Électricité',
-                icon: '⚡',
-                color: '#F59E0B',
-                isRecurring: true
-              },
-              { name: 'Mobile', icon: '📱', color: '#0EA5E9', isRecurring: true },
-              { name: 'Internet', icon: '🌐', color: '#8B5CF6', isRecurring: true },
-              {
-                name: isEn ? 'Insurance' : 'Assurance',
-                icon: '🛡️',
-                color: '#10B981',
-                isRecurring: true
-              },
-              {
-                name: isEn ? 'Subscription' : 'Abonnement',
-                icon: '🍿',
-                color: '#EC4899',
-                isRecurring: true
-              }
-            ]}
-            onSelect={(chip) => {
-              setName(chip.name);
-              setIcon(chip.icon);
-              setColor(chip.color);
-              if (chip.isRecurring !== undefined) {
-                setIsRecurring(chip.isRecurring);
-              }
-            }}
-          />
-        ) : null}
+        <CreationFormHeader
+          pillar={pillar}
+          isEditing={isEditing}
+          isEn={Boolean(isEn)}
+          name={name}
+          icon={icon}
+          color={color}
+          numericAmount={numericAmount}
+          onSelectPreset={(preset) => {
+            setName(preset.name);
+            setIcon(preset.icon);
+            setColor(preset.color);
+            if (preset.isRecurring !== undefined) {
+              setIsRecurring(preset.isRecurring);
+            }
+          }}
+        />
 
         {/* Montant Hero centré + pastille dynamique Base Zéro & bouton Solder */}
         <div className="space-y-2">
