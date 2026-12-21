@@ -30,7 +30,11 @@ function walk(dir, relBase = '') {
       results.push(...walk(full, rel));
     } else if (entry.isFile()) {
       const ext = path.extname(entry.name).toLowerCase();
-      if (TEXT_EXTS.has(ext) && entry.name !== 'package-lock.json') {
+      if (
+        TEXT_EXTS.has(ext) &&
+        entry.name !== 'package-lock.json' &&
+        entry.name !== 'DEPLOY_GUIDE.md'
+      ) {
         results.push(rel);
       }
     }

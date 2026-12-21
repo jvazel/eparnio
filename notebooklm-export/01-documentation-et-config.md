@@ -1178,7 +1178,7 @@ En local, les 3 briques restent strictement découplées tout en offrant un pilo
 4. Ajoute les **Environment Variables** dans Render (section *Environment*) :
    - `NODE_ENV` = `production`
    - `PORT` = `10000` *(ou laisse Render l'injecter automatiquement)*
-   - `MONGO_URI` = `mongodb+srv://eparnio_prod:EparnioProd2026@projects.aebuh.mongodb.net/eparnio?retryWrites=true&w=majority` 
+   - `MONGO_URI` = `mongodb+srv://eparnio_prod:<PASSWORD>@<CLUSTER>.mongodb.net/eparnio?retryWrites=true&w=majority` 
    - `JWT_SECRET` = `eparnio-prod-env-secret-key-at-least-32-chars`
    - `JWT_EXPIRES_IN` = `24h`
    - `FRONTEND_URL` = `https://eparnio.vercel.app` *(tu la mettras à jour juste après l'étape 4 si ton URL Vercel diffère)*
