@@ -1,6 +1,6 @@
-# Eparnio — Frontend : Autres Features (Épargne, Analytics, Transactions)
+# Eparnio — Frontend Features (Autres)
 
-> Export généré automatiquement pour NotebookLM — **86 fichiers**.
+> Export généré automatiquement pour NotebookLM — **100 fichiers**.
 
 ## Table des matières
 
@@ -8,6 +8,7 @@
 - `frontend/src/features/analytics/AllocationDonut.tsx`
 - `frontend/src/features/analytics/AllocationTargetSheet.tsx`
 - `frontend/src/features/analytics/AnomalousExpensesCard.tsx`
+- `frontend/src/features/analytics/BehavioralInsightsCard.tsx`
 - `frontend/src/features/analytics/BudgetDashboardConfigSheet.tsx`
 - `frontend/src/features/analytics/BudgetKpiStrip.tsx`
 - `frontend/src/features/analytics/CashFlowSummaryCard.tsx`
@@ -30,6 +31,7 @@
 - `frontend/src/features/analytics/SerenityDetailSheet.tsx`
 - `frontend/src/features/analytics/SerenityScoreCard.tsx`
 - `frontend/src/features/analytics/SharedActivityCard.tsx`
+- `frontend/src/features/analytics/SilentDriftsCard.tsx`
 - `frontend/src/features/analytics/TagAnalyticsCard.tsx`
 - `frontend/src/features/analytics/TagDetailModal.tsx`
 - `frontend/src/features/analytics/TrendsCard.tsx`
@@ -88,7 +90,19 @@
 - `frontend/src/features/tabs/useBudgetTabController.ts`
 - `frontend/src/features/transactions/AddExpenseSheet.tsx`
 - `frontend/src/features/transactions/CsvImportSheet.tsx`
+- `frontend/src/features/transactions/EnvelopeDetailPage.tsx`
+- `frontend/src/features/transactions/EnvelopeSettingsSheet.tsx`
+- `frontend/src/features/transactions/EnvelopeTrendCard.tsx`
+- `frontend/src/features/transactions/QuickDateChips.tsx`
+- `frontend/src/features/transactions/ReceiptScanButton.tsx`
+- `frontend/src/features/transactions/TransactionHistory.tsx`
 - `frontend/src/features/transactions/add-expense/EnvelopeChipsSelector.tsx`
+- `frontend/src/features/transactions/add-expense/ExpenseAdvancedOptions.tsx`
+- `frontend/src/features/transactions/add-expense/ExpenseAmountHeader.tsx`
+- `frontend/src/features/transactions/add-expense/ExpenseLabelSection.tsx`
+- `frontend/src/features/transactions/add-expense/ExpenseSheetFooter.tsx`
+- `frontend/src/features/transactions/add-expense/ExpressInputSection.tsx`
+- `frontend/src/features/transactions/add-expense/SplitExpenseSection.tsx`
 - `frontend/src/features/transactions/add-expense/useAddExpenseForm.ts`
 
 ---
@@ -321,6 +335,7 @@ export function ActivationChecklistCard({
     </section>
   );
 }
+
 ```
 
 ---
@@ -465,6 +480,7 @@ export function AllocationDonutCard({
 }
 
 export { AllocationDonutCard as AllocationDonut };
+
 ```
 
 ---
@@ -850,6 +866,7 @@ export function AllocationTargetSheet({
     </BottomSheet>
   );
 }
+
 ```
 
 ---
@@ -909,6 +926,112 @@ export function AnomalousExpensesCard({ anomalies, onDismiss }: AnomalousExpense
     </Card>
   );
 }
+
+```
+
+---
+
+## `frontend/src/features/analytics/BehavioralInsightsCard.tsx`
+
+```tsx
+import { useQuery } from '@tanstack/react-query';
+import { CalendarClock, Clock, Sparkles } from 'lucide-react';
+import { useTranslation } from '../../i18n';
+import { fetchBehavioralInsights } from '../../services/analytics.service';
+import { formatCurrency } from '../../utils/format';
+
+const DAY_NAMES_EN = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+
+export interface BehavioralInsightsCardProps {
+  budgetId: string | null | undefined;
+  periodId: string | null | undefined;
+}
+
+/**
+ * Carte Just-in-Time « Habitudes & Timing » :
+ * n'affiche rien en Cold Start ou lorsqu'aucun motif fiable n'est détecté.
+ */
+export function BehavioralInsightsCard({ budgetId, periodId }: BehavioralInsightsCardProps) {
+  const { language } = useTranslation('budgetToolsDomain');
+  const isEn = language === 'en';
+
+  const { data } = useQuery({
+    queryKey: ['behavioral-insights', budgetId, periodId],
+    queryFn: () => fetchBehavioralInsights(budgetId!, periodId!),
+    enabled: Boolean(budgetId && periodId),
+    staleTime: 60_000,
+    retry: false
+  });
+
+  if (!data) return null;
+
+  const { spendingRhythm, seasonality, reimbursementDelays } = data;
+  const hasPeakDays = spendingRhythm.peakDays.length > 0;
+  const hasFrontLoaded = spendingRhythm.frontLoadedEnvelopes.length > 0;
+  const hasSeasonality = seasonality.hasEnoughHistory && seasonality.suggestedMonthlySinkingFund > 0;
+  const hasDelays = reimbursementDelays.length > 0;
+
+  if (!hasPeakDays && !hasFrontLoaded && !hasSeasonality && !hasDelays) {
+    return null;
+  }
+
+  return (
+    <div className="space-y-2.5 rounded-2xl border border-violet-200/80 bg-violet-50/60 p-3.5 dark:border-violet-800/60 dark:bg-violet-950/25">
+      <p className="flex items-center gap-1.5 text-xs font-bold text-violet-800 dark:text-violet-300">
+        <Sparkles className="h-3.5 w-3.5 shrink-0" />
+        <span>{isEn ? 'Spending habits' : 'Habitudes & rythme'}</span>
+      </p>
+
+      {hasPeakDays && (
+        <div className="flex items-center justify-between gap-2 rounded-xl bg-white/90 px-3 py-2 text-xs dark:bg-slate-900/90">
+          <div className="flex min-w-0 items-center gap-2">
+            <CalendarClock className="h-3.5 w-3.5 shrink-0 text-eparnio-violet" />
+            <p className="truncate text-slate-800 dark:text-slate-100">
+              {isEn
+                ? `${DAY_NAMES_EN[spendingRhythm.peakDays[0].dayOfWeek] ?? spendingRhythm.peakDays[0].dayName}: ${spendingRhythm.peakDays[0].ratioToAverage}× avg spend`
+                : `${spendingRhythm.peakDays[0].dayName} : ${spendingRhythm.peakDays[0].ratioToAverage}× la moyenne`}
+            </p>
+          </div>
+          <span className="privacy-amount shrink-0 font-semibold tabular-nums text-slate-600 dark:text-slate-300">
+            {formatCurrency(spendingRhythm.peakDays[0].averageAmount)}
+          </span>
+        </div>
+      )}
+
+      {hasFrontLoaded && (
+        <div className="rounded-xl bg-white/90 px-3 py-2 text-xs text-slate-800 dark:bg-slate-900/90 dark:text-slate-100">
+          {isEn
+            ? `${spendingRhythm.frontLoadedEnvelopes[0].envelopeName}: ${spendingRhythm.frontLoadedEnvelopes[0].earlySharePercent}% spent in first 10 days`
+            : `${spendingRhythm.frontLoadedEnvelopes[0].envelopeName} : ${spendingRhythm.frontLoadedEnvelopes[0].earlySharePercent} % consommé dès J1–J10`}
+        </div>
+      )}
+
+      {hasSeasonality && (
+        <div className="flex items-center justify-between gap-2 rounded-xl bg-white/90 px-3 py-2 text-xs dark:bg-slate-900/90">
+          <span className="text-slate-700 dark:text-slate-200">
+            {isEn ? 'Suggested seasonal sinking fund' : 'Lissage saisonnier conseillé'}
+          </span>
+          <span className="privacy-amount shrink-0 font-bold tabular-nums text-eparnio-violet dark:text-violet-300">
+            {formatCurrency(seasonality.suggestedMonthlySinkingFund)}/mois
+          </span>
+        </div>
+      )}
+
+      {hasDelays && (
+        <div className="flex items-center justify-between gap-2 rounded-xl bg-white/90 px-3 py-2 text-xs dark:bg-slate-900/90">
+          <span className="flex min-w-0 items-center gap-1.5 text-slate-700 dark:text-slate-200">
+            <Clock className="h-3.5 w-3.5 shrink-0 text-emerald-600 dark:text-emerald-400" />
+            <span className="truncate">{reimbursementDelays[0].sourceLabel}</span>
+          </span>
+          <span className="shrink-0 font-semibold tabular-nums text-emerald-700 dark:text-emerald-300">
+            ~{reimbursementDelays[0].medianDays} j
+          </span>
+        </div>
+      )}
+    </div>
+  );
+}
+
 ```
 
 ---
@@ -1318,6 +1441,7 @@ export function BudgetDashboardConfigSheet({
     </BottomSheet>
   );
 }
+
 ```
 
 ---
@@ -1409,6 +1533,7 @@ export function BudgetKpiStrip({
     </div>
   );
 }
+
 ```
 
 ---
@@ -1595,6 +1720,7 @@ export function CashFlowSummaryCard({
     </Card>
   );
 }
+
 ```
 
 ---
@@ -1728,6 +1854,7 @@ export function CollapsibleSection({
     </section>
   );
 }
+
 ```
 
 ---
@@ -1818,6 +1945,7 @@ export function ContextualNudgeBanner({
     </div>
   );
 }
+
 ```
 
 ---
@@ -1903,6 +2031,7 @@ export function DailyBudgetCard({ dailyBudget, onOpenDetail }: DailyBudgetCardPr
     </Card>
   );
 }
+
 ```
 
 ---
@@ -2049,6 +2178,7 @@ export function EnvelopeBreakdownCard({ envelopes }: EnvelopeBreakdownCardProps)
     </Card>
   );
 }
+
 ```
 
 ---
@@ -2182,6 +2312,7 @@ export function EnvelopeComparisonCard({
     </Card>
   );
 }
+
 ```
 
 ---
@@ -2317,6 +2448,7 @@ export function EnvelopeRecalibrationCard({
     </Card>
   );
 }
+
 ```
 
 ---
@@ -2407,6 +2539,7 @@ export function EnvelopesAtRiskCard({
     </Card>
   );
 }
+
 ```
 
 ---
@@ -2536,6 +2669,7 @@ export function GettingStartedCard({
     </Card>
   );
 }
+
 ```
 
 ---
@@ -2627,6 +2761,7 @@ export function GettingStartedMiniBar({
     </div>
   );
 }
+
 ```
 
 ---
@@ -2716,6 +2851,7 @@ export function HabitMilestonesCard({ milestones }: HabitMilestonesCardProps) {
     </Card>
   );
 }
+
 ```
 
 ---
@@ -2902,6 +3038,7 @@ export function MemberBreakdownCard({ members, currentUserId }: MemberBreakdownC
     </Card>
   );
 }
+
 ```
 
 ---
@@ -3432,6 +3569,7 @@ export function MonthComparatorSheet({
     </BottomSheet>
   );
 }
+
 ```
 
 ---
@@ -4036,6 +4174,7 @@ export function MonthlyInsights({
     </>
   );
 }
+
 ```
 
 ---
@@ -4242,6 +4381,7 @@ export function PaceProjectionCard({
     </Card>
   );
 }
+
 ```
 
 ---
@@ -4359,6 +4499,7 @@ export function PendingReimbursementsCard({ budgetId }: PendingReimbursementsCar
     </Card>
   );
 }
+
 ```
 
 ---
@@ -4576,6 +4717,7 @@ export function SavingsHealthCard({
     </Card>
   );
 }
+
 ```
 
 ---
@@ -4793,6 +4935,7 @@ export function SerenityDetailSheet({
     </BottomSheet>
   );
 }
+
 ```
 
 ---
@@ -4957,6 +5100,7 @@ export function SerenityScoreCard({
     </Card>
   );
 }
+
 ```
 
 ---
@@ -5021,6 +5165,144 @@ export function SharedActivityCard({ envelopes }: SharedActivityCardProps) {
     </Card>
   );
 }
+
+```
+
+---
+
+## `frontend/src/features/analytics/SilentDriftsCard.tsx`
+
+```tsx
+import { useQuery } from '@tanstack/react-query';
+import { AlertTriangle, Coffee, TrendingUp } from 'lucide-react';
+import { useTranslation } from '../../i18n';
+import { fetchSilentDrifts } from '../../services/analytics.service';
+import { formatCurrency } from '../../utils/format';
+
+export interface SilentDriftsCardProps {
+  budgetId: string | null | undefined;
+  periodId: string | null | undefined;
+}
+
+/**
+ * Carte Just-in-Time « Dérives silencieuses » :
+ * n'affiche strictement rien lorsqu'aucune alerte n'est détectée
+ * (Surface calme) ou lorsque l'appareil est hors-ligne.
+ */
+export function SilentDriftsCard({ budgetId, periodId }: SilentDriftsCardProps) {
+  const { language } = useTranslation('budgetToolsDomain');
+  const isEn = language === 'en';
+
+  const { data } = useQuery({
+    queryKey: ['silent-drifts', budgetId, periodId],
+    queryFn: () => fetchSilentDrifts(budgetId!, periodId!),
+    enabled: Boolean(budgetId && periodId),
+    staleTime: 60_000,
+    retry: false
+  });
+
+  if (!data) return null;
+
+  const { latteClusters, priceDrifts, contextualOutliers } = data;
+  const totalAlerts =
+    latteClusters.length + priceDrifts.length + contextualOutliers.length;
+
+  if (totalAlerts === 0) return null;
+
+  return (
+    <div className="space-y-3 rounded-2xl border border-amber-200/80 bg-amber-50/70 p-3.5 dark:border-amber-900/60 dark:bg-amber-950/30">
+      <div className="flex items-center justify-between gap-2">
+        <p className="flex items-center gap-1.5 text-xs font-bold text-amber-800 dark:text-amber-300">
+          <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
+          <span>{isEn ? 'Silent drifts detected' : 'Dérives silencieuses'}</span>
+        </p>
+        <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-semibold tabular-nums text-amber-800 dark:bg-amber-900/60 dark:text-amber-200">
+          {totalAlerts}
+        </span>
+      </div>
+
+      {priceDrifts.length > 0 && (
+        <div className="space-y-1.5">
+          {priceDrifts.slice(0, 2).map((drift) => (
+            <div
+              key={drift.envelopeId}
+              className="flex items-center justify-between gap-2 rounded-xl bg-white/90 px-3 py-2 text-xs dark:bg-slate-900/90"
+            >
+              <div className="flex min-w-0 items-center gap-2">
+                <TrendingUp className="h-3.5 w-3.5 shrink-0 text-rose-500" />
+                <div className="min-w-0">
+                  <p className="truncate font-semibold text-slate-900 dark:text-slate-100">
+                    {drift.name}
+                  </p>
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                    {isEn
+                      ? `+${drift.deltaPercent}% vs baseline`
+                      : `+${drift.deltaPercent} % vs habituel`}
+                  </p>
+                </div>
+              </div>
+              <span className="privacy-amount shrink-0 font-bold tabular-nums text-rose-600 dark:text-rose-400">
+                +{formatCurrency(drift.delta)}
+              </span>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {latteClusters.length > 0 && (
+        <div className="space-y-1.5">
+          {latteClusters.slice(0, 2).map((cluster) => (
+            <div
+              key={cluster.clusterKey}
+              className="flex items-center justify-between gap-2 rounded-xl bg-white/90 px-3 py-2 text-xs dark:bg-slate-900/90"
+            >
+              <div className="flex min-w-0 items-center gap-2">
+                <Coffee className="h-3.5 w-3.5 shrink-0 text-amber-600 dark:text-amber-400" />
+                <div className="min-w-0">
+                  <p className="truncate font-semibold text-slate-900 dark:text-slate-100">
+                    {cluster.displayLabel}
+                  </p>
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                    {isEn
+                      ? `${cluster.count} small purchases`
+                      : `${cluster.count} petites dépenses`}
+                  </p>
+                </div>
+              </div>
+              <span className="privacy-amount shrink-0 font-bold tabular-nums text-slate-900 dark:text-slate-100">
+                {formatCurrency(cluster.totalAmount)}
+              </span>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {contextualOutliers.length > 0 && (
+        <div className="space-y-1.5">
+          {contextualOutliers.slice(0, 2).map((outlier) => (
+            <div
+              key={outlier.transactionId}
+              className="flex items-center justify-between gap-2 rounded-xl bg-white/90 px-3 py-2 text-xs dark:bg-slate-900/90"
+            >
+              <div className="min-w-0">
+                <p className="truncate font-semibold text-slate-900 dark:text-slate-100">
+                  {outlier.label} · {outlier.envelopeName}
+                </p>
+                <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                  {outlier.reason}
+                </p>
+              </div>
+              <span className="privacy-amount shrink-0 font-bold tabular-nums text-amber-700 dark:text-amber-300">
+                {formatCurrency(outlier.amount)}
+              </span>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
 ```
 
 ---
@@ -5099,6 +5381,7 @@ export function TagAnalyticsCard({ tags, onSelectTag }: TagAnalyticsCardProps) {
     </section>
   );
 }
+
 ```
 
 ---
@@ -5340,6 +5623,7 @@ export function TagDetailModal({
     </div>
   );
 }
+
 ```
 
 ---
@@ -5490,6 +5774,7 @@ export function TrendsCard({ items }: TrendsCardProps) {
     </Card>
   );
 }
+
 ```
 
 ---
@@ -5603,6 +5888,7 @@ export function ViewModePillBar({
     </div>
   );
 }
+
 ```
 
 ---
@@ -5689,6 +5975,7 @@ export function WeeklyDigestCard({ digest, onOpenDigest }: WeeklyDigestCardProps
     </Card>
   );
 }
+
 ```
 
 ---
@@ -5927,6 +6214,7 @@ export function WeeklyDigestSheet({
     </BottomSheet>
   );
 }
+
 ```
 
 ---
@@ -6264,6 +6552,7 @@ export function isDashboardWidgetVisible(
   const resolved = resolveDashboardLayout(dashboardLayout, budgetViewMode);
   return !resolved.hiddenSet.has(widgetId);
 }
+
 ```
 
 ---
@@ -6324,6 +6613,7 @@ export function AppModalsHost({
     </Suspense>
   );
 }
+
 ```
 
 ---
@@ -6444,6 +6734,7 @@ export function AppStatusBanner({
     </>
   );
 }
+
 ```
 
 ---
@@ -6859,6 +7150,7 @@ export function AppTabContent({
     </SectionErrorBoundary>
   );
 }
+
 ```
 
 ---
@@ -7044,6 +7336,7 @@ export function AuthSplashFallback() {
     </div>
   );
 }
+
 ```
 
 ---
@@ -7246,6 +7539,7 @@ export function EnvelopeDetailContainer({
     </Suspense>
   );
 }
+
 ```
 
 ---
@@ -7332,6 +7626,7 @@ export function EnvelopeSavingsTransferHost({
     </Suspense>
   );
 }
+
 ```
 
 ---
@@ -7468,6 +7763,7 @@ export function SavingsModalsHost({
     </>
   );
 }
+
 ```
 
 ---
@@ -7782,6 +8078,7 @@ export function TransactionModalsHost({
     </>
   );
 }
+
 ```
 
 ---
@@ -8068,6 +8365,7 @@ export function WorkspaceModalsHost({
     </>
   );
 }
+
 ```
 
 ---
@@ -8681,6 +8979,7 @@ export function saveLastSplashTipIndex(index: number): void {
     // Ignorer les erreurs de stockage privé.
   }
 }
+
 ```
 
 ---
@@ -9040,6 +9339,7 @@ export function useAppShellController() {
     handleSelectPeriod
   };
 }
+
 ```
 
 ---
@@ -9493,6 +9793,7 @@ export function AuthScreen() {
     </div>
   );
 }
+
 ```
 
 ---
@@ -9794,6 +10095,7 @@ export function NotificationsSettingsSection({
     </div>
   );
 }
+
 ```
 
 ---
@@ -10367,6 +10669,7 @@ export function OnboardingWizard() {
     </div>
   );
 }
+
 ```
 
 ---
@@ -10637,6 +10940,7 @@ export function ProfileSheet({
     </BottomSheet>
   );
 }
+
 ```
 
 ---
@@ -11090,6 +11394,7 @@ export function OnboardingStep4Form({
     </div>
   );
 }
+
 ```
 
 ---
@@ -11204,6 +11509,7 @@ export const STARTER_PROFILES: readonly StarterProfilePreset[] = [
     ]
   }
 ];
+
 ```
 
 ---
@@ -11357,6 +11663,7 @@ export function ProfileDangerZone({ onClose }: ProfileDangerZoneProps) {
     </div>
   );
 }
+
 ```
 
 ---
@@ -11526,6 +11833,7 @@ export function ProfileIdentitySection({
     </div>
   );
 }
+
 ```
 
 ---
@@ -11803,6 +12111,7 @@ export function ProfilePreferencesSection({
     </div>
   );
 }
+
 ```
 
 ---
@@ -11950,6 +12259,7 @@ export function ProfileSecurityExtras({
     </>
   );
 }
+
 ```
 
 ---
@@ -12218,6 +12528,7 @@ export function ProfileSecuritySection({
     </div>
   );
 }
+
 ```
 
 ---
@@ -12290,6 +12601,7 @@ export function AuthBiometricsButton({ disabled, onClick }: AuthBiometricsButton
     </Button>
   );
 }
+
 ```
 
 ---
@@ -12362,6 +12674,7 @@ export function AuthModeHeader({ mode, onSwitchMode }: AuthModeHeaderProps) {
     </div>
   );
 }
+
 ```
 
 ---
@@ -12458,6 +12771,7 @@ export function AuthPasswordField({
     </div>
   );
 }
+
 ```
 
 ---
@@ -12550,6 +12864,7 @@ export function AuthRegisterIdentityFields({
     </>
   );
 }
+
 ```
 
 ---
@@ -12631,6 +12946,7 @@ export function AuthResetRecoveryField({
     </div>
   );
 }
+
 ```
 
 ---
@@ -12676,6 +12992,7 @@ export function persistRememberedEmail(shouldRemember: boolean, value: string): 
     // Ignorer si localStorage est indisponible
   }
 }
+
 ```
 
 ---
@@ -12981,6 +13298,8 @@ export function GoalContributionSheet({
     </BottomSheet>
   );
 }
+
+
 ```
 
 ---
@@ -12991,6 +13310,7 @@ export function GoalContributionSheet({
 export { GoalFormSheet, type GoalFormSheetProps } from "./GoalFormSheet";
 export { GoalContributionSheet, type GoalContributionSheetProps } from "./GoalContributionSheet";
 export { GoalWithdrawalSheet, type GoalWithdrawalSheetProps } from "./GoalWithdrawalSheet";
+
 ```
 
 ---
@@ -13188,6 +13508,7 @@ export function GoalForecastSheet({
     </BottomSheet>
   );
 }
+
 ```
 
 ---
@@ -13611,6 +13932,8 @@ export function GoalFormSheet({
     </BottomSheet>
   );
 }
+
+
 ```
 
 ---
@@ -13935,6 +14258,8 @@ export function GoalWithdrawalSheet({
     </BottomSheet>
   );
 }
+
+
 ```
 
 ---
@@ -14416,6 +14741,7 @@ export function SavingsGoalCard({
     </Card>
   );
 }
+
 ```
 
 ---
@@ -14682,6 +15008,7 @@ export function SavingsGoalMovementsList({
     </div>
   );
 }
+
 ```
 
 ---
@@ -14917,6 +15244,7 @@ export function SavingsGoalsList({
     </>
   );
 }
+
 ```
 
 ---
@@ -14995,6 +15323,7 @@ export function computeSinkingFundInfo(
     monthlySuggestedAmount
   };
 }
+
 ```
 
 ---
@@ -15253,6 +15582,7 @@ export function ActivityFeedSheet({
     </BottomSheet>
   );
 }
+
 ```
 
 ---
@@ -15612,6 +15942,7 @@ export function ContributionCalculatorSheet({
     </BottomSheet>
   );
 }
+
 ```
 
 ---
@@ -15735,6 +16066,7 @@ export function InvitePartnerSheet({
     </BottomSheet>
   );
 }
+
 ```
 
 ---
@@ -15919,6 +16251,7 @@ export function MembersList({
     </section>
   );
 }
+
 ```
 
 ---
@@ -16076,6 +16409,7 @@ export function QrCodeModal({
     </BottomSheet>
   );
 }
+
 ```
 
 ---
@@ -16509,6 +16843,7 @@ export function BudgetTab({ view, context, insights, modals, actions }: BudgetTa
     </>
   );
 }
+
 ```
 
 ---
@@ -16558,6 +16893,7 @@ export function EnvelopesTab(props: EnvelopesTabProps) {
     </div>
   );
 }
+
 ```
 
 ---
@@ -16620,6 +16956,7 @@ export function FixedChargesTab({ isPeriodClosed = false, ...props }: FixedCharg
     </div>
   );
 }
+
 ```
 
 ---
@@ -16676,6 +17013,7 @@ export function RevenuesTab({
     </div>
   );
 }
+
 ```
 
 ---
@@ -16845,6 +17183,7 @@ export function SavingsTab({
     </div>
   );
 }
+
 ```
 
 ---
@@ -16857,6 +17196,7 @@ export { EnvelopesTab } from './EnvelopesTab';
 export { FixedChargesTab } from './FixedChargesTab';
 export { RevenuesTab } from './RevenuesTab';
 export { SavingsTab } from './SavingsTab';
+
 ```
 
 ---
@@ -17122,6 +17462,7 @@ export function useBudgetTabController({
       applyRecalibrationMutation.mutateAsync({ envelopeId, suggestedAllocated })
   };
 }
+
 ```
 
 ---
@@ -17416,6 +17757,7 @@ export function AddExpenseSheet({
     </BottomSheet>
   );
 }
+
 ```
 
 ---
@@ -17691,6 +18033,1468 @@ export function CsvImportSheet({
     </BottomSheet>
   );
 }
+
+```
+
+---
+
+## `frontend/src/features/transactions/EnvelopeDetailPage.tsx`
+
+```tsx
+import { ArrowLeft, Settings } from 'lucide-react';
+import { lazy, Suspense, useMemo, useState } from 'react';
+import { BottomNav, type TabId } from '../../components/layout/BottomNav';
+import {
+  QuickAddButton,
+  type QuickAddRadialAction
+} from '../../components/layout/QuickAddButton';
+import type { NavBadgesMap } from '../../utils/navBadges';
+import { Card } from '../../components/ui/Card';
+import { ListFilterBar } from '../../components/ui/ListFilterBar';
+import { RingGauge } from '../../components/ui/RingGauge';
+import { useTranslation } from '../../i18n';
+import type {
+  EnvelopeHistoryResponse,
+  EnvelopePaceComparisonResponse
+} from '../../services/envelope.service';
+import type { BudgetMember, EnvelopeItem, TransactionItem } from '../../types/budget.types';
+import { formatCurrency } from '../../utils/format';
+import { EnvelopeSettingsSheet } from './EnvelopeSettingsSheet';
+import { EnvelopeTrendCard } from './EnvelopeTrendCard';
+import { TransactionHistory } from './TransactionHistory';
+
+const CoverOverspendSheet = lazy(() =>
+  import('../budget/CoverOverspendSheet').then((m) => ({ default: m.CoverOverspendSheet }))
+);
+
+export interface EnvelopeDetailPageProps {
+  envelope: EnvelopeItem;
+  allEnvelopes: EnvelopeItem[];
+  transactions: TransactionItem[];
+  paceComparison?: EnvelopePaceComparisonResponse | null;
+  history?: EnvelopeHistoryResponse | null;
+  historyMonths?: 6 | 12;
+  onChangeHistoryMonths?: (months: 6 | 12) => void;
+  members: BudgetMember[];
+  currentUserId: string;
+  isSharedBudget: boolean;
+  isLoadingTransactions?: boolean;
+  isRebalancing?: boolean;
+  isDeletingEnvelope?: boolean;
+  deletingTransactionId?: string | null;
+  isDuplicatingTransaction?: boolean;
+  onBack: () => void;
+  onAddExpense: () => void;
+  onEditExpense: (transaction: TransactionItem) => void;
+  onDuplicateExpense?: (transaction: TransactionItem) => Promise<void> | void;
+  onDeleteExpense: (transactionId: string) => Promise<void> | void;
+  onEditEnvelope: (envelope: EnvelopeItem) => void;
+  onRebalanceEnvelope: (
+    sourceEnvelopeId: string,
+    targetEnvelopeId: string,
+    amount: number
+  ) => Promise<void> | void;
+  onCoverOverspend?: (
+    transfers: Array<{ sourceEnvelopeId: string; amount: number }>
+  ) => Promise<void>;
+  onTransferToSavings?: (envelope: EnvelopeItem) => void;
+  onCoverFromSavings?: (envelope: EnvelopeItem, deficit: number) => void;
+  onDeleteEnvelope: (envelopeId: string) => Promise<void> | void;
+  activeTab?: TabId;
+  onTabChange?: (tab: TabId) => void;
+  navBadges?: NavBadgesMap;
+  fabRadialActions?: QuickAddRadialAction[];
+}
+
+/**
+ * Page dédiée au détail d'une enveloppe variable (vue plein écran contrôlée par état).
+ */
+export function EnvelopeDetailPage({
+  envelope,
+  allEnvelopes,
+  transactions,
+  paceComparison = null,
+  history = null,
+  historyMonths = 6,
+  onChangeHistoryMonths,
+  members,
+  currentUserId,
+  isSharedBudget,
+  isRebalancing = false,
+  isDeletingEnvelope = false,
+  deletingTransactionId = null,
+  isDuplicatingTransaction = false,
+  onBack,
+  onAddExpense,
+  onEditExpense,
+  onDuplicateExpense,
+  onDeleteExpense,
+  onEditEnvelope,
+  onRebalanceEnvelope,
+  onCoverOverspend,
+  onTransferToSavings,
+  onCoverFromSavings,
+  onDeleteEnvelope,
+  activeTab = 'enveloppes',
+  onTabChange,
+  navBadges,
+  fabRadialActions
+}: EnvelopeDetailPageProps) {
+  const { t } = useTranslation('transactionsDomain');
+  const [isSettingsOpen, setIsSettingsOpen] = useState(false);
+  const [isCoverSheetOpen, setIsCoverSheetOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [sortBy, setSortBy] = useState<'date_desc' | 'date_asc' | 'amount_desc' | 'amount_asc'>(
+    'date_desc'
+  );
+  const [memberFilter, setMemberFilter] = useState<string>('all');
+
+  const filteredTransactions = useMemo(() => {
+    const query = searchQuery.trim().toLowerCase();
+    const filtered = transactions.filter((tx) => {
+      if (isSharedBudget && memberFilter !== 'all' && tx.paidByUserId !== memberFilter) {
+        return false;
+      }
+      if (
+        query &&
+        !tx.label.toLowerCase().includes(query) &&
+        !(tx.notes ?? '').toLowerCase().includes(query)
+      ) {
+        return false;
+      }
+      return true;
+    });
+
+    return [...filtered].sort((a, b) => {
+      if (sortBy === 'date_asc') return new Date(a.date).getTime() - new Date(b.date).getTime();
+      if (sortBy === 'amount_desc') return b.amount - a.amount;
+      if (sortBy === 'amount_asc') return a.amount - b.amount;
+      return new Date(b.date).getTime() - new Date(a.date).getTime();
+    });
+  }, [isSharedBudget, memberFilter, searchQuery, sortBy, transactions]);
+
+  const filteredTotal = useMemo(
+    () =>
+      Math.round(
+        filteredTransactions.reduce(
+          (acc, tx) =>
+            tx.type === 'income'
+              ? acc - tx.amount
+              : acc + Math.max(0, tx.amount - (tx.reimbursedAmount ?? 0)),
+          0
+        ) * 100
+      ) / 100,
+    [filteredTransactions]
+  );
+
+  const allocated = envelope.allocatedAmount;
+  const rollover = envelope.rolloverAmount ?? 0;
+  const available = Number((allocated + rollover).toFixed(2));
+  const spent = envelope.spentOrPaidAmount;
+  const remaining = Number((available - spent).toFixed(2));
+  const isOver = remaining < 0;
+  const accentColor = isOver ? '#EF4444' : envelope.color;
+
+  const otherEnvelopes = allEnvelopes.filter((item) => item.id !== envelope.id);
+
+  return (
+    <div className="animate-eparnio-page-push mx-auto flex min-h-dvh w-full max-w-md flex-col bg-eparnio-bg pb-24 text-slate-900 dark:bg-slate-950 dark:text-slate-50">
+      <header className="sticky top-0 z-20 flex items-center justify-between gap-2 bg-eparnio-bg/85 px-4 pb-2 pt-[max(1rem,env(safe-area-inset-top))] backdrop-blur-md dark:bg-slate-950/85">
+        <button
+          type="button"
+          onClick={onBack}
+          aria-label={t('backToEnvelopesAria')}
+          className="inline-flex h-11 w-11 items-center justify-center rounded-2xl bg-white text-slate-800 shadow-card transition-transform active:scale-95 dark:border dark:border-slate-800 dark:bg-slate-900 dark:text-slate-100"
+        >
+          <ArrowLeft className="h-5 w-5" aria-hidden="true" />
+        </button>
+
+        <h1
+          className="flex min-w-0 items-center gap-2 truncate px-2 text-lg font-bold"
+          style={{ color: accentColor }}
+        >
+          <span aria-hidden="true" className="text-xl">
+            {envelope.icon}
+          </span>
+          <span className="truncate">{envelope.name}</span>
+        </h1>
+
+        <button
+          type="button"
+          onClick={() => setIsSettingsOpen(true)}
+          aria-label={t('envelopeSettingsAria')}
+          className="inline-flex h-11 w-11 items-center justify-center rounded-2xl bg-white text-slate-800 shadow-card transition-transform active:scale-95 dark:border dark:border-slate-800 dark:bg-slate-900 dark:text-slate-100"
+        >
+          <Settings className="h-5 w-5" aria-hidden="true" />
+        </button>
+      </header>
+
+      <main className="flex-1 space-y-5 px-4 pt-2">
+        <Card className="p-5">
+          <p className="text-center text-sm font-semibold text-slate-700 dark:text-slate-200">
+            {t('remainingInEnvelopeHeading')}
+          </p>
+
+          <div className="mt-3 flex justify-center">
+            <RingGauge
+              value={spent}
+              max={available > 0 ? available : 1}
+              label={t('spentLabel')}
+              size={172}
+              strokeWidth={15}
+              accentColor={spent < 0 ? '#10B981' : isOver ? '#EF4444' : undefined}
+            />
+          </div>
+
+          {paceComparison?.hasComparison ? (
+            <div className="mt-3 flex justify-center">
+              <span
+                data-testid="envelope-pace-badge"
+                className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold ${
+                  paceComparison.delta < 0
+                    ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300'
+                    : paceComparison.delta > 0
+                      ? 'bg-amber-50 text-amber-800 dark:bg-amber-950/40 dark:text-amber-300'
+                      : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300'
+                }`}
+              >
+                <span aria-hidden="true">
+                  {paceComparison.delta < 0 ? '📉' : paceComparison.delta > 0 ? '📈' : '⚖️'}
+                </span>
+                {paceComparison.delta === 0 ? (
+                  <span>
+                    {paceComparison.isFullPeriod
+                      ? t('paceSameFullPeriod')
+                      : t('paceSameAtDay', { day: paceComparison.dayOffset })}
+                  </span>
+                ) : (
+                  <>
+                    <span className="privacy-amount tabular-nums">
+                      {paceComparison.delta > 0 ? '+' : '−'}
+                      {formatCurrency(Math.abs(paceComparison.delta))}
+                    </span>
+                    <span>
+                      {paceComparison.isFullPeriod
+                        ? t('paceVsPreviousFullPeriod')
+                        : t('paceVsPreviousAtDay', { day: paceComparison.dayOffset })}
+                    </span>
+                  </>
+                )}
+              </span>
+            </div>
+          ) : null}
+
+          {isOver && onCoverOverspend && (
+            <div className="mt-4 rounded-2xl border border-rose-200/80 bg-rose-50/70 p-3 dark:border-rose-900/60 dark:bg-rose-950/30">
+              <div className="flex items-center justify-between gap-3">
+                <p className="text-xs font-semibold text-rose-700 dark:text-rose-300">
+                  {t('overspendAmount', { amount: formatCurrency(Math.abs(available - spent)) })}
+                </p>
+                <button
+                  type="button"
+                  onClick={() => setIsCoverSheetOpen(true)}
+                  className="shrink-0 rounded-xl bg-rose-600 px-3 py-1.5 text-xs font-bold text-white shadow-sm transition active:scale-95"
+                >
+                  {t('coverOverspendButton')}
+                </button>
+              </div>
+            </div>
+          )}
+
+          <div className="mt-4">
+            <p className="text-center text-sm font-semibold text-slate-700 dark:text-slate-200">
+              {t('detailHeading')}
+            </p>
+            <div className="mt-2 grid grid-cols-2 gap-3 text-center">
+              <div>
+                <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
+                  {t('goalLabel')}
+                </p>
+                <p
+                  className="mt-0.5 text-sm font-bold tabular-nums"
+                  style={{ color: accentColor }}
+                >
+                  {formatCurrency(allocated)}
+                </p>
+              </div>
+              <div>
+                <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
+                  {t('remainingLabel')}
+                </p>
+                <p
+                  className="mt-0.5 text-sm font-bold tabular-nums"
+                  style={{ color: accentColor }}
+                >
+                  {formatCurrency(remaining)}
+                </p>
+              </div>
+            </div>
+            {rollover !== 0 ? (
+              <p className="mt-2.5 text-center text-[11px] text-slate-500 dark:text-slate-400">
+                {t('rolloverBreakdown', {
+                  allocated: formatCurrency(allocated),
+                  rolloverSigned:
+                    rollover > 0
+                      ? `+ ${formatCurrency(rollover)}`
+                      : `− ${formatCurrency(Math.abs(rollover))}`,
+                  spent: formatCurrency(spent)
+                })}
+              </p>
+            ) : null}
+          </div>
+        </Card>
+
+        <EnvelopeTrendCard
+          history={history}
+          months={historyMonths}
+          onChangeMonths={onChangeHistoryMonths}
+          accentColor={accentColor}
+        />
+
+        <section className="space-y-2.5">
+          <h2 className="text-base font-bold text-slate-900 dark:text-slate-50">
+            {t('expenseHistoryHeading')}
+          </h2>
+          {transactions.length > 0 ? (
+            <ListFilterBar
+              searchQuery={searchQuery}
+              onSearchChange={setSearchQuery}
+              searchPlaceholder={t('searchExpensePlaceholder')}
+              sortOptions={[
+                { value: 'date_desc', label: t('sortNewest') },
+                { value: 'date_asc', label: t('sortOldest') },
+                { value: 'amount_desc', label: t('sortAmountDesc') },
+                { value: 'amount_asc', label: t('sortAmountAsc') }
+              ]}
+              sortBy={sortBy}
+              onSortChange={(val) =>
+                setSortBy(val as 'date_desc' | 'date_asc' | 'amount_desc' | 'amount_asc')
+              }
+              filterPills={
+                isSharedBudget
+                  ? [
+                      { value: 'all', label: t('filterAll') },
+                      ...members.map((m) => ({
+                        value: m.userId,
+                        label: `${m.avatarEmoji} ${m.displayName}`
+                      }))
+                    ]
+                  : undefined
+              }
+              filterValue={memberFilter}
+              onFilterChange={setMemberFilter}
+              isFilterActive={Boolean(
+                searchQuery.trim() || memberFilter !== 'all' || sortBy !== 'date_desc'
+              )}
+              resultCount={filteredTransactions.length}
+              resultTotalFormatted={formatCurrency(filteredTotal)}
+              onReset={() => {
+                setSearchQuery('');
+                setMemberFilter('all');
+                setSortBy('date_desc');
+              }}
+            />
+          ) : null}
+          <TransactionHistory
+            transactions={filteredTransactions}
+            members={members}
+            currentUserId={currentUserId}
+            isSharedBudget={isSharedBudget}
+            isDeleting={Boolean(deletingTransactionId)}
+            isDuplicating={isDuplicatingTransaction}
+            onAddTransaction={transactions.length === 0 ? onAddExpense : undefined}
+            onEditTransaction={onEditExpense}
+            onDuplicateTransaction={onDuplicateExpense}
+            onDeleteTransaction={onDeleteExpense}
+          />
+        </section>
+      </main>
+
+      {onTabChange ? (
+        <BottomNav
+          activeTab={activeTab}
+          onChange={onTabChange}
+          badges={navBadges}
+          actionSlot={
+            <QuickAddButton
+              variant="docked"
+              onClick={onAddExpense}
+              ariaLabel={t('addExpenseInEnvelopeAria', { name: envelope.name })}
+              radialActions={fabRadialActions}
+            />
+          }
+        />
+      ) : (
+        <div className="fixed bottom-6 right-5 z-30">
+          <QuickAddButton
+            onClick={onAddExpense}
+            ariaLabel={t('addExpenseInEnvelopeAria', { name: envelope.name })}
+          />
+        </div>
+      )}
+
+      <EnvelopeSettingsSheet
+        isOpen={isSettingsOpen}
+        onClose={() => setIsSettingsOpen(false)}
+        envelope={envelope}
+        otherEnvelopes={otherEnvelopes}
+        allocated={allocated}
+        remaining={remaining}
+        isRebalancing={isRebalancing}
+        isDeletingEnvelope={isDeletingEnvelope}
+        onEditEnvelope={onEditEnvelope}
+        onRebalanceEnvelope={onRebalanceEnvelope}
+        onTransferToSavings={onTransferToSavings}
+        onDeleteEnvelope={onDeleteEnvelope}
+      />
+
+      {onCoverOverspend && isCoverSheetOpen && (
+        <Suspense fallback={null}>
+          <CoverOverspendSheet
+            isOpen={isCoverSheetOpen}
+            onClose={() => setIsCoverSheetOpen(false)}
+            targetEnvelope={envelope}
+            allEnvelopes={allEnvelopes}
+            onConfirmTransfer={onCoverOverspend}
+            onCoverFromSavings={
+              onCoverFromSavings
+                ? (env, deficit) => {
+                    setIsCoverSheetOpen(false);
+                    onCoverFromSavings(env, deficit);
+                  }
+                : undefined
+            }
+          />
+        </Suspense>
+      )}
+    </div>
+  );
+}
+
+```
+
+---
+
+## `frontend/src/features/transactions/EnvelopeSettingsSheet.tsx`
+
+```tsx
+import { ArrowLeftRight, Pencil, Trash2 } from 'lucide-react';
+import { useState } from 'react';
+import { BottomSheet } from '../../components/ui/BottomSheet';
+import { Button } from '../../components/ui/Button';
+import { useTranslation } from '../../i18n';
+import type { EnvelopeItem } from '../../types/budget.types';
+import { formatCurrency } from '../../utils/format';
+
+export interface EnvelopeSettingsSheetProps {
+  isOpen: boolean;
+  onClose: () => void;
+  envelope: EnvelopeItem;
+  otherEnvelopes: EnvelopeItem[];
+  allocated: number;
+  remaining: number;
+  isRebalancing: boolean;
+  isDeletingEnvelope: boolean;
+  onEditEnvelope: (envelope: EnvelopeItem) => void;
+  onRebalanceEnvelope: (
+    sourceEnvelopeId: string,
+    targetEnvelopeId: string,
+    amount: number
+  ) => Promise<void> | void;
+  onTransferToSavings?: (envelope: EnvelopeItem) => void;
+  onDeleteEnvelope: (envelopeId: string) => Promise<void> | void;
+}
+
+export function EnvelopeSettingsSheet({
+  isOpen,
+  onClose,
+  envelope,
+  otherEnvelopes,
+  allocated,
+  remaining,
+  isRebalancing,
+  isDeletingEnvelope,
+  onEditEnvelope,
+  onRebalanceEnvelope,
+  onTransferToSavings,
+  onDeleteEnvelope
+}: EnvelopeSettingsSheetProps) {
+  const { t } = useTranslation('transactionsDomain');
+  const { t: tCommon } = useTranslation('common');
+  const [showRebalance, setShowRebalance] = useState(false);
+  const [targetEnvelopeId, setTargetEnvelopeId] = useState('');
+  const [rebalanceAmount, setRebalanceAmount] = useState('');
+  const [rebalanceError, setRebalanceError] = useState<string | null>(null);
+  const [confirmDeleteEnvelope, setConfirmDeleteEnvelope] = useState(false);
+
+  const activeTargetId =
+    targetEnvelopeId && otherEnvelopes.some((item) => item.id === targetEnvelopeId)
+      ? targetEnvelopeId
+      : (otherEnvelopes[0]?.id ?? '');
+
+  const handleClose = () => {
+    setShowRebalance(false);
+    setConfirmDeleteEnvelope(false);
+    setRebalanceError(null);
+    onClose();
+  };
+
+  const handleRebalanceSubmit = async () => {
+    setRebalanceError(null);
+    const parsed = Number.parseFloat(rebalanceAmount.replace(',', '.'));
+    if (!activeTargetId) {
+      setRebalanceError(t('rebalanceNoOtherEnvelope'));
+      return;
+    }
+    if (!Number.isFinite(parsed) || parsed <= 0) {
+      setRebalanceError(t('rebalanceAmountPositive'));
+      return;
+    }
+    if (parsed > allocated) {
+      setRebalanceError(t('rebalanceExceedsBudget'));
+      return;
+    }
+
+    await onRebalanceEnvelope(envelope.id, activeTargetId, parsed);
+    setRebalanceAmount('');
+    handleClose();
+  };
+
+  return (
+    <BottomSheet
+      isOpen={isOpen}
+      onClose={handleClose}
+      title={t('settingsSheetTitle', { name: envelope.name })}
+    >
+      <div className="space-y-3">
+        <Button
+          type="button"
+          variant="secondary"
+          fullWidth
+          onClick={() => {
+            handleClose();
+            onEditEnvelope(envelope);
+          }}
+        >
+          <Pencil className="mr-2 h-4 w-4" aria-hidden="true" />
+          {t('envelopeEditTitle')}
+        </Button>
+
+        {otherEnvelopes.length > 0 && (
+          <Button
+            type="button"
+            variant="secondary"
+            fullWidth
+            onClick={() => {
+              setShowRebalance((prev) => !prev);
+              setRebalanceError(null);
+            }}
+          >
+            <ArrowLeftRight className="mr-2 h-4 w-4" aria-hidden="true" />
+            {t('rebalanceWithOtherButton')}
+          </Button>
+        )}
+
+        {onTransferToSavings && remaining > 0 && (
+          <Button
+            type="button"
+            variant="secondary"
+            fullWidth
+            onClick={() => {
+              handleClose();
+              onTransferToSavings(envelope);
+            }}
+          >
+            <ArrowLeftRight className="mr-2 h-4 w-4" aria-hidden="true" />
+            {tCommon('envelopeSavingsTransfer.transferToSavingsCta')}
+          </Button>
+        )}
+
+        {showRebalance && otherEnvelopes.length > 0 && (
+          <div className="space-y-3 rounded-2xl border border-slate-200 bg-slate-50 p-3.5 dark:border-slate-700 dark:bg-slate-800/70">
+            <div>
+              <label
+                htmlFor="rebalance-target-page"
+                className="mb-1 block text-xs font-semibold text-slate-600 dark:text-slate-300"
+              >
+                {t('transferToLabel')}
+              </label>
+              <select
+                id="rebalance-target-page"
+                value={activeTargetId}
+                onChange={(event) => setTargetEnvelopeId(event.target.value)}
+                className="min-h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm font-medium text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-50"
+              >
+                {otherEnvelopes.map((item) => (
+                  <option key={item.id} value={item.id}>
+                    {item.icon} {item.name} ({formatCurrency(item.allocatedAmount)})
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label
+                htmlFor="rebalance-amount-page"
+                className="mb-1 block text-xs font-semibold text-slate-600 dark:text-slate-300"
+              >
+                {t('transferAmountLabel')}
+              </label>
+              <input
+                id="rebalance-amount-page"
+                type="text"
+                inputMode="decimal"
+                value={rebalanceAmount}
+                onChange={(event) => setRebalanceAmount(event.target.value)}
+                placeholder={t('transferAmountPlaceholder')}
+                className="min-h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm font-bold tabular-nums text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-50"
+              />
+            </div>
+            {rebalanceError && (
+              <p className="text-xs font-medium text-red-600 dark:text-red-400">
+                {rebalanceError}
+              </p>
+            )}
+            <Button
+              type="button"
+              variant="primary"
+              fullWidth
+              disabled={isRebalancing}
+              onClick={() => void handleRebalanceSubmit()}
+            >
+              {isRebalancing ? t('transferringButton') : t('confirmTransferButton')}
+            </Button>
+          </div>
+        )}
+
+        {!confirmDeleteEnvelope ? (
+          <Button
+            type="button"
+            variant="danger"
+            fullWidth
+            onClick={() => setConfirmDeleteEnvelope(true)}
+          >
+            <Trash2 className="mr-2 h-4 w-4" aria-hidden="true" />
+            {t('deleteEnvelopeButton')}
+          </Button>
+        ) : (
+          <div className="space-y-2 rounded-2xl border border-red-200 bg-red-50 p-3 dark:border-red-900/50 dark:bg-red-950/30">
+            <p className="text-xs font-medium text-red-700 dark:text-red-300">
+              {t('confirmDeleteEnvelopeMessage')}
+            </p>
+            <div className="flex gap-2">
+              <Button
+                type="button"
+                variant="secondary"
+                fullWidth
+                onClick={() => setConfirmDeleteEnvelope(false)}
+              >
+                {t('cancelButton')}
+              </Button>
+              <Button
+                type="button"
+                variant="danger"
+                fullWidth
+                disabled={isDeletingEnvelope}
+                onClick={() => void onDeleteEnvelope(envelope.id)}
+              >
+                {isDeletingEnvelope ? t('deletingButton') : t('deleteButton')}
+              </Button>
+            </div>
+          </div>
+        )}
+      </div>
+    </BottomSheet>
+  );
+}
+
+```
+
+---
+
+## `frontend/src/features/transactions/EnvelopeTrendCard.tsx`
+
+```tsx
+import { useEffect, useState } from 'react';
+import { Card } from '../../components/ui/Card';
+import type { EnvelopeHistoryResponse } from '../../services/envelope.service';
+import { formatCurrency } from '../../utils/format';
+
+export interface EnvelopeTrendCardProps {
+  history: EnvelopeHistoryResponse | null;
+  months: 6 | 12;
+  onChangeMonths?: (months: 6 | 12) => void;
+  accentColor?: string;
+}
+
+/**
+ * Carte compacte affichant la tendance des dépenses d'une enveloppe sur 6 ou 12 mois
+ * (sparkline SVG native + ligne de moyenne mensuelle + détail au tap sur un mois).
+ */
+export function EnvelopeTrendCard({
+  history,
+  months,
+  onChangeMonths,
+  accentColor = '#7C3AED'
+}: EnvelopeTrendCardProps) {
+  const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
+
+  useEffect(() => {
+    setSelectedIndex(null);
+  }, [history?.points.length, months]);
+
+  if (!history || history.monthsWithData < 2 || history.points.length < 2) {
+    return null;
+  }
+
+  const { points, averageSpent, maxSpent } = history;
+  const activeIndex =
+    selectedIndex !== null && selectedIndex < points.length ? selectedIndex : points.length - 1;
+  const activePoint = points[activeIndex];
+
+  const width = 280;
+  const height = 76;
+  const padX = 12;
+  const padY = 10;
+  const usableWidth = width - padX * 2;
+  const usableHeight = height - padY * 2;
+  const scaleMax = Math.max(maxSpent, averageSpent, 1);
+
+  const coords = points.map((pt, idx) => {
+    const x =
+      points.length === 1
+        ? width / 2
+        : padX + (idx / (points.length - 1)) * usableWidth;
+    const y = padY + usableHeight - (Math.max(0, pt.spentAmount) / scaleMax) * usableHeight;
+    return { x, y, pt };
+  });
+
+  const polylinePoints = coords.map((c) => `${c.x.toFixed(1)},${c.y.toFixed(1)}`).join(' ');
+  const avgY = padY + usableHeight - (Math.max(0, averageSpent) / scaleMax) * usableHeight;
+
+  return (
+    <Card className="p-4" data-testid="envelope-trend-card">
+      <div className="flex items-center justify-between gap-2">
+        <div>
+          <p className="text-xs font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+            Tendance ({months} mois)
+          </p>
+          <p className="mt-0.5 text-sm font-bold text-slate-900 dark:text-slate-100">
+            Moy. :{' '}
+            <span className="privacy-amount tabular-nums" style={{ color: accentColor }}>
+              {formatCurrency(averageSpent)}
+            </span>
+            <span className="text-xs font-medium text-slate-500 dark:text-slate-400">/mois</span>
+          </p>
+        </div>
+
+        {onChangeMonths ? (
+          <div
+            role="group"
+            aria-label="Période de tendance"
+            className="inline-flex rounded-xl bg-slate-100 p-0.5 dark:bg-slate-800"
+          >
+            {([6, 12] as const).map((option) => (
+              <button
+                key={option}
+                type="button"
+                aria-pressed={months === option}
+                onClick={() => onChangeMonths(option)}
+                className={`rounded-lg px-2.5 py-1 text-xs font-bold transition-colors ${
+                  months === option
+                    ? 'bg-white text-slate-900 shadow-sm dark:bg-slate-700 dark:text-white'
+                    : 'text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200'
+                }`}
+              >
+                {option}M
+              </button>
+            ))}
+          </div>
+        ) : null}
+      </div>
+
+      <div className="mt-3">
+        <svg
+          viewBox={`0 0 ${width} ${height}`}
+          className="h-20 w-full overflow-visible"
+          role="img"
+          aria-label={`Évolution des dépenses sur ${months} mois`}
+        >
+          <line
+            x1={padX}
+            y1={avgY}
+            x2={width - padX}
+            y2={avgY}
+            stroke="currentColor"
+            strokeDasharray="4 4"
+            strokeWidth="1.25"
+            className="text-slate-300 dark:text-slate-600"
+          />
+          <polyline
+            fill="none"
+            stroke={accentColor}
+            strokeWidth="2.5"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            points={polylinePoints}
+          />
+          {coords.map(({ x, y, pt }, idx) => {
+            const isSelected = idx === activeIndex;
+            return (
+              <circle
+                key={`${pt.year}-${pt.month}`}
+                cx={x}
+                cy={y}
+                r={isSelected ? 5 : 3}
+                fill={isSelected ? accentColor : '#FFFFFF'}
+                stroke={accentColor}
+                strokeWidth="2"
+                className="cursor-pointer transition-all"
+                onClick={() => setSelectedIndex(idx)}
+              />
+            );
+          })}
+        </svg>
+
+        <div
+          className="mt-1 grid gap-1"
+          style={{ gridTemplateColumns: `repeat(${points.length}, minmax(0, 1fr))` }}
+        >
+          {points.map((pt, idx) => {
+            const isSelected = idx === activeIndex;
+            return (
+              <button
+                key={`${pt.year}-${pt.month}`}
+                type="button"
+                onClick={() => setSelectedIndex(idx)}
+                aria-pressed={isSelected}
+                className={`rounded-lg py-0.5 text-center text-[10px] font-semibold transition-colors ${
+                  isSelected
+                    ? 'bg-[#7C3AED] text-white shadow-xs dark:bg-violet-500 dark:text-white'
+                    : 'text-slate-500 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800'
+                }`}
+              >
+                {pt.label}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      {activePoint ? (
+        <div
+          data-testid="envelope-trend-selected"
+          className="mt-3 flex items-center justify-between rounded-xl bg-slate-50 px-3 py-2 text-xs dark:bg-slate-800/70"
+        >
+          <span className="font-semibold text-slate-700 dark:text-slate-200">
+            {activePoint.label} {activePoint.year}
+            {activePoint.isCurrent ? ' (en cours)' : ''}
+          </span>
+          <span className="privacy-amount font-bold tabular-nums text-slate-900 dark:text-slate-100">
+            {formatCurrency(activePoint.spentAmount)}{' '}
+            <span className="font-normal text-slate-500 dark:text-slate-400">
+              / {formatCurrency(activePoint.allocatedAmount)}
+            </span>
+          </span>
+        </div>
+      ) : null}
+    </Card>
+  );
+}
+
+```
+
+---
+
+## `frontend/src/features/transactions/QuickDateChips.tsx`
+
+```tsx
+import { Calendar } from 'lucide-react';
+import { useState } from 'react';
+import { useTranslation } from '../../i18n';
+import { formatFullDate } from '../../utils/format';
+
+function toLocalDateStr(date: Date): string {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, '0');
+  const d = String(date.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+export interface QuickDateChipsProps {
+  value: string;
+  onChange: (nextDate: string) => void;
+}
+
+/**
+ * Sélecteur de date 1-tap (« Aujourd'hui | Hier | 📅 Autre »)
+ * affichant l'input date natif uniquement lorsque « Autre » est actif.
+ */
+export function QuickDateChips({ value, onChange }: QuickDateChipsProps) {
+  const { t } = useTranslation('common');
+  const todayStr = toLocalDateStr(new Date());
+  const yesterdayDate = new Date();
+  yesterdayDate.setDate(yesterdayDate.getDate() - 1);
+  const yesterdayStr = toLocalDateStr(yesterdayDate);
+
+  const isToday = value === todayStr;
+  const isYesterday = value === yesterdayStr;
+  const [showCustomInput, setShowCustomInput] = useState(!isToday && !isYesterday);
+
+  const isCustomActive = showCustomInput || (!isToday && !isYesterday);
+
+  return (
+    <div className="space-y-2 rounded-2xl border border-slate-100 bg-white px-3.5 py-2.5 shadow-card dark:border-slate-800 dark:bg-slate-900">
+      <div
+        role="group"
+        aria-label={t('quickDate.groupAria')}
+        className="grid grid-cols-3 gap-1.5"
+      >
+        <button
+          type="button"
+          aria-pressed={isToday && !showCustomInput}
+          onClick={() => {
+            setShowCustomInput(false);
+            onChange(todayStr);
+          }}
+          className={`min-h-10 rounded-xl px-2 py-1.5 text-xs font-semibold transition-colors ${
+            isToday && !showCustomInput
+              ? 'bg-violet-600 text-white shadow-sm dark:bg-violet-500'
+              : 'bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300'
+          }`}
+        >
+          {t('quickDate.today')}
+        </button>
+
+        <button
+          type="button"
+          aria-pressed={isYesterday && !showCustomInput}
+          onClick={() => {
+            setShowCustomInput(false);
+            onChange(yesterdayStr);
+          }}
+          className={`min-h-10 rounded-xl px-2 py-1.5 text-xs font-semibold transition-colors ${
+            isYesterday && !showCustomInput
+              ? 'bg-violet-600 text-white shadow-sm dark:bg-violet-500'
+              : 'bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300'
+          }`}
+        >
+          {t('quickDate.yesterday')}
+        </button>
+
+        <button
+          type="button"
+          aria-pressed={isCustomActive}
+          onClick={() => setShowCustomInput((prev) => !prev)}
+          className={`inline-flex min-h-10 items-center justify-center gap-1 rounded-xl px-2 py-1.5 text-xs font-semibold transition-colors ${
+            isCustomActive
+              ? 'bg-violet-600 text-white shadow-sm dark:bg-violet-500'
+              : 'bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300'
+          }`}
+        >
+          <Calendar className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+          <span>{t('quickDate.other')}</span>
+        </button>
+      </div>
+
+      {isCustomActive && (
+        <div className="flex items-center justify-between gap-2 border-t border-slate-100 pt-2 dark:border-slate-800">
+          <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
+            {value ? formatFullDate(`${value}T12:00:00.000Z`) : ''}
+          </span>
+          <input
+            type="date"
+            aria-label={t('quickDate.pickOtherAria')}
+            value={value}
+            onChange={(event) => {
+              if (event.target.value) {
+                onChange(event.target.value);
+              }
+            }}
+            className="min-h-9 rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-semibold text-slate-900 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+          />
+        </div>
+      )}
+    </div>
+  );
+}
+
+```
+
+---
+
+## `frontend/src/features/transactions/ReceiptScanButton.tsx`
+
+```tsx
+import { Camera, Loader2, ShieldCheck, X } from 'lucide-react';
+import { type ChangeEvent, useRef } from 'react';
+import { useReceiptScanner } from '../../hooks/useReceiptScanner';
+import { useTranslation } from '../../i18n';
+import { formatCurrency } from '../../utils/format';
+import type { ParsedReceipt } from '../../utils/parseReceiptText';
+
+export interface ReceiptScanButtonProps {
+  onResult: (result: ParsedReceipt) => void;
+  onSelectCandidateAmount?: (amount: number) => void;
+  disabled?: boolean;
+  compact?: boolean;
+}
+
+/**
+ * Bouton de scan de ticket de caisse par OCR 100 % local (caméra mobile / galerie).
+ * Affiche la progression, permet d'annuler et propose des chips de montants alternatifs.
+ */
+export function ReceiptScanButton({
+  onResult,
+  onSelectCandidateAmount,
+  disabled = false,
+  compact = false
+}: ReceiptScanButtonProps) {
+  const { t } = useTranslation('transactionsDomain');
+  const inputRef = useRef<HTMLInputElement | null>(null);
+  const { scanFile, cancelScan, isScanning, progress, error, lastResult } = useReceiptScanner();
+
+  const handleFileChange = async (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    // Permet de re-sélectionner le même fichier si besoin
+    event.target.value = '';
+    if (!file) return;
+
+    const parsed = await scanFile(file);
+    if (parsed && (parsed.amount !== null || parsed.merchant || parsed.date)) {
+      onResult(parsed);
+    }
+  };
+
+  return (
+    <div className="space-y-2">
+      <input
+        ref={inputRef}
+        type="file"
+        accept="image/*"
+        capture="environment"
+        onChange={handleFileChange}
+        className="hidden"
+        aria-label={t('receiptInputAria')}
+      />
+
+      <div className="flex items-center gap-2">
+        <button
+          type="button"
+          disabled={disabled || isScanning}
+          onClick={() => inputRef.current?.click()}
+          className={`inline-flex items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white font-semibold text-slate-700 shadow-xs transition hover:border-blue-300 hover:bg-blue-50/60 hover:text-blue-700 disabled:opacity-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:border-blue-500/60 dark:hover:bg-slate-700 ${
+            compact ? 'px-2.5 py-1.5 text-xs' : 'w-full px-3 py-2 text-xs'
+          }`}
+          aria-label={t('receiptScanAria')}
+        >
+          {isScanning ? (
+            <Loader2 className="h-4 w-4 animate-spin text-blue-600 dark:text-blue-400" aria-hidden="true" />
+          ) : (
+            <Camera className="h-4 w-4 text-blue-600 dark:text-blue-400" aria-hidden="true" />
+          )}
+          <span>{isScanning ? t('receiptReadingProgress', { progress }) : t('receiptScanButton')}</span>
+        </button>
+
+        {isScanning && (
+          <button
+            type="button"
+            onClick={cancelScan}
+            className="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-slate-100 px-2.5 py-1.5 text-xs font-semibold text-slate-600 transition hover:bg-slate-200 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700"
+          >
+            <X className="h-3.5 w-3.5" aria-hidden="true" />
+            {t('cancelButton')}
+          </button>
+        )}
+      </div>
+
+      {isScanning && (
+        <div className="space-y-1">
+          <div
+            className="h-1.5 w-full overflow-hidden rounded-full bg-slate-200 dark:bg-slate-700"
+            role="progressbar"
+            aria-label={t('receiptProgressAria')}
+            aria-valuenow={progress}
+            aria-valuemin={0}
+            aria-valuemax={100}
+          >
+            <div
+              className="h-full rounded-full bg-blue-600 transition-all duration-200 dark:bg-blue-400"
+              style={{ width: `${progress}%` }}
+            />
+          </div>
+          <p className="flex items-center gap-1 text-[10px] text-slate-500 dark:text-slate-400">
+            <ShieldCheck className="h-3 w-3 shrink-0 text-emerald-500" aria-hidden="true" />
+            {t('receiptLocalPrivacyHint')}
+          </p>
+        </div>
+      )}
+
+      {error && (
+        <p
+          role="alert"
+          className="rounded-xl bg-amber-50 px-3 py-2 text-xs text-amber-800 dark:bg-amber-950/50 dark:text-amber-200"
+        >
+          {error}
+        </p>
+      )}
+
+      {!isScanning && lastResult && lastResult.candidateAmounts.length > 1 && onSelectCandidateAmount && (
+        <div className="flex flex-wrap items-center gap-1.5">
+          <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
+            {t('receiptOtherAmounts')}
+          </span>
+          {lastResult.candidateAmounts.map((candidate) => (
+            <button
+              key={candidate}
+              type="button"
+              onClick={() => onSelectCandidateAmount(candidate)}
+              className="rounded-full border border-blue-200 bg-blue-50 px-2.5 py-0.5 text-[11px] font-semibold tabular-nums text-blue-700 transition hover:bg-blue-100 dark:border-blue-800 dark:bg-blue-950/60 dark:text-blue-300 dark:hover:bg-blue-900/60"
+            >
+              {formatCurrency(candidate)}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+```
+
+---
+
+## `frontend/src/features/transactions/TransactionHistory.tsx`
+
+```tsx
+import { Check, Copy, Pencil, Plus, RotateCcw, StickyNote, Trash2, X } from 'lucide-react';
+import { useRef, useState, type TouchEvent } from 'react';
+import { Button } from '../../components/ui/Button';
+import { EmptyStateIllustration } from '../../components/ui/EmptyStateIllustration';
+import { useGestureHint } from '../../hooks/useGestureHint';
+import { useTranslation } from '../../i18n';
+import type { BudgetMember, TransactionItem } from '../../types/budget.types';
+import { formatCurrency, formatFullDate } from '../../utils/format';
+import { triggerHaptic } from '../../utils/haptics';
+
+export interface TransactionHistoryProps {
+  transactions: TransactionItem[];
+  members?: BudgetMember[];
+  currentUserId?: string;
+  isSharedBudget?: boolean;
+  isDeleting?: boolean;
+  isDuplicating?: boolean;
+  onAddTransaction?: () => void;
+  onEditTransaction: (transaction: TransactionItem) => void;
+  onDuplicateTransaction?: (transaction: TransactionItem) => Promise<void> | void;
+  onDeleteTransaction: (transactionId: string) => Promise<void> | void;
+}
+
+/**
+ * Liste chronologique des dépenses et remboursements enregistrés dans une enveloppe,
+ * avec pastille membre en budget partagé, notes, tap pour éditer et suppression sécurisée.
+ */
+export function TransactionHistory({
+  transactions,
+  members = [],
+  currentUserId,
+  isSharedBudget = false,
+  isDeleting = false,
+  isDuplicating = false,
+  onAddTransaction,
+  onEditTransaction,
+  onDuplicateTransaction,
+  onDeleteTransaction
+}: TransactionHistoryProps) {
+  const { t } = useTranslation('transactionsDomain');
+  const shouldPeekSwipe = useGestureHint('swipe_transaction_left', transactions.length > 0);
+  const [confirmingId, setConfirmingId] = useState<string | null>(null);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [swipingId, setSwipingId] = useState<string | null>(null);
+  const [swipeOffset, setSwipeOffset] = useState(0);
+  const touchStartRef = useRef<{
+    id: string;
+    x: number;
+    y: number;
+    axis: 'x' | 'y' | null;
+  } | null>(null);
+  const didSwipeRef = useRef(false);
+
+  const SWIPE_THRESHOLD = 48;
+  const MAX_SWIPE = 104;
+
+  const handleTouchStart = (txId: string) => (event: TouchEvent<HTMLLIElement>) => {
+    if (event.touches.length !== 1) return;
+    const touch = event.touches[0];
+    if (!touch) return;
+    touchStartRef.current = { id: txId, x: touch.clientX, y: touch.clientY, axis: null };
+    didSwipeRef.current = false;
+    setSwipingId(txId);
+    setSwipeOffset(0);
+  };
+
+  const handleTouchMove = (txId: string) => (event: TouchEvent<HTMLLIElement>) => {
+    const start = touchStartRef.current;
+    if (!start || start.id !== txId || event.touches.length !== 1) return;
+    const touch = event.touches[0];
+    if (!touch) return;
+    const dx = touch.clientX - start.x;
+    const dy = touch.clientY - start.y;
+
+    if (start.axis === null && Math.max(Math.abs(dx), Math.abs(dy)) > 8) {
+      start.axis = Math.abs(dx) > Math.abs(dy) ? 'x' : 'y';
+    }
+
+    if (start.axis === 'x') {
+      if (dx < 0) {
+        setSwipeOffset(Math.max(-MAX_SWIPE, dx));
+      } else if (dx > 0 && selectedId === txId) {
+        setSwipeOffset(Math.min(MAX_SWIPE / 2, dx));
+      }
+    }
+  };
+
+  const handleTouchEnd = (txId: string) => () => {
+    const start = touchStartRef.current;
+    if (start && start.id === txId) {
+      if (swipeOffset <= -SWIPE_THRESHOLD) {
+        didSwipeRef.current = true;
+        triggerHaptic('light');
+        setSelectedId(txId);
+        setConfirmingId(null);
+      } else if (swipeOffset >= SWIPE_THRESHOLD / 2 && selectedId === txId) {
+        didSwipeRef.current = true;
+        setSelectedId(null);
+        setConfirmingId(null);
+      }
+    }
+    touchStartRef.current = null;
+    setSwipingId(null);
+    setSwipeOffset(0);
+  };
+
+  if (transactions.length === 0) {
+    return (
+      <div className="rounded-2xl border border-dashed border-slate-200 bg-slate-50/70 px-4 py-6 text-center dark:border-slate-700 dark:bg-slate-800/50">
+        <EmptyStateIllustration variant="envelopes" className="mx-auto mb-3 h-20 w-24" />
+        <p className="text-sm font-semibold text-slate-700 dark:text-slate-200">
+          {t('emptyTransactionsTitle')}
+        </p>
+        <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+          {t('emptyTransactionsHint')}
+        </p>
+        {onAddTransaction ? (
+          <div className="mt-4 flex justify-center">
+            <Button type="button" onClick={onAddTransaction} className="gap-1.5 px-4 py-2 text-xs">
+              <Plus className="h-4 w-4" aria-hidden="true" />
+              Ajouter une dépense
+            </Button>
+          </div>
+        ) : null}
+      </div>
+    );
+  }
+
+  return (
+    <ul className="space-y-2" aria-label={t('envelopeHistoryAria')}>
+      {transactions.map((tx, index) => {
+        const payerIndex = members.findIndex((member) => member.userId === tx.paidByUserId);
+        const payerMember = payerIndex >= 0 ? members[payerIndex] : undefined;
+        const payerLabel =
+          tx.paidByUserId === currentUserId
+            ? t('meLabel')
+            : payerIndex >= 0
+              ? t('memberNumber', { index: payerIndex + 1 })
+              : null;
+        const isConfirming = confirmingId === tx.id;
+        const isSelected = selectedId === tx.id;
+        const isRefund = tx.type === 'income';
+        const isRowSwiping = swipingId === tx.id;
+        const rowOffset = isRowSwiping ? swipeOffset : 0;
+        const isPeeking = index === 0 && shouldPeekSwipe && rowOffset === 0;
+
+        return (
+          <li
+            key={tx.id}
+            onTouchStart={handleTouchStart(tx.id)}
+            onTouchMove={handleTouchMove(tx.id)}
+            onTouchEnd={handleTouchEnd(tx.id)}
+            onTouchCancel={handleTouchEnd(tx.id)}
+            className="relative overflow-hidden rounded-2xl"
+          >
+            {(rowOffset < 0 || isPeeking) && (
+              <div
+                aria-hidden="true"
+                className="absolute inset-0 flex items-center justify-end gap-2 bg-gradient-to-l from-rose-500 via-rose-500 to-violet-600 pr-4 text-white"
+              >
+                <Pencil className="h-4 w-4 opacity-90" />
+                <Trash2 className="h-4 w-4" />
+              </div>
+            )}
+
+            <div
+              style={{
+                transform: rowOffset !== 0 ? `translateX(${rowOffset}px)` : undefined
+              }}
+              className={`relative flex flex-col rounded-2xl border border-slate-100 bg-white px-3 py-2 shadow-card dark:border-slate-800 dark:bg-slate-900 ${
+                isRowSwiping ? '' : 'transition-transform duration-200 ease-out'
+              } ${isPeeking ? 'animate-eparnio-peek-left' : ''}`}
+            >
+            <button
+              type="button"
+              onClick={() => {
+                if (didSwipeRef.current) {
+                  didSwipeRef.current = false;
+                  return;
+                }
+                setSelectedId(isSelected ? null : tx.id);
+                setConfirmingId(null);
+              }}
+              aria-expanded={isSelected}
+              className="flex min-h-11 w-full min-w-0 items-center justify-between gap-2 text-left"
+            >
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <p className="truncate text-sm font-semibold text-slate-900 dark:text-slate-50">
+                    {tx.label}
+                  </p>
+                  {isRefund ? (
+                    <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300">
+                      <RotateCcw className="h-3 w-3" aria-hidden="true" />
+                      {t('refundOption')}
+                    </span>
+                  ) : null}
+                </div>
+                <div className="mt-0.5 flex flex-wrap items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
+                  <span>{formatFullDate(tx.date)}</span>
+                  {isSharedBudget && payerLabel ? (
+                    <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2 py-0.5 font-medium text-slate-700 dark:bg-slate-800 dark:text-slate-300">
+                      <span
+                        className="h-2 w-2 rounded-full"
+                        style={{ backgroundColor: payerMember?.color ?? '#7C3AED' }}
+                        aria-hidden="true"
+                      />
+                      {payerLabel}
+                    </span>
+                  ) : null}
+                </div>
+                {tx.splitGroupId ? (
+                  <span className="mt-1 inline-flex items-center gap-1 rounded-full bg-violet-50 px-2 py-0.5 text-[11px] font-semibold text-violet-700 dark:bg-violet-950/50 dark:text-violet-300">
+                    {t('splitTicketBadge')}
+                  </span>
+                ) : null}
+                {tx.reimbursementStatus === 'expected' || tx.reimbursementStatus === 'partial' ? (
+                  <span className="mt-1 inline-flex items-center gap-1 rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-semibold text-amber-800 dark:bg-amber-950/50 dark:text-amber-300">
+                    <span>⏳</span>
+                    <span className="privacy-amount tabular-nums">
+                      {formatCurrency(
+                        Math.max(
+                          0,
+                          (tx.reimbursementExpectedAmount ?? tx.amount) - (tx.reimbursedAmount ?? 0)
+                        )
+                      )}
+                    </span>
+                    {tx.reimbursementFrom ? <span>· {tx.reimbursementFrom}</span> : null}
+                  </span>
+                ) : tx.reimbursementStatus === 'reimbursed' ? (
+                  <span className="mt-1 inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300">
+                    ✓ Remboursé
+                  </span>
+                ) : null}
+                {tx.notes ? (
+                  <p className="mt-1 flex items-start gap-1 text-xs text-slate-500 dark:text-slate-400">
+                    <StickyNote
+                      className="mt-0.5 h-3.5 w-3.5 shrink-0 text-slate-400 dark:text-slate-500"
+                      aria-hidden="true"
+                    />
+                    <span className="line-clamp-2">{tx.notes}</span>
+                  </p>
+                ) : null}
+              </div>
+
+              <span
+                className={`shrink-0 text-sm font-bold tabular-nums ${
+                  isRefund
+                    ? 'text-emerald-600 dark:text-emerald-400'
+                    : 'text-slate-900 dark:text-slate-50'
+                }`}
+              >
+                {isRefund ? `+${formatCurrency(tx.amount)}` : `-${formatCurrency(tx.amount)}`}
+              </span>
+            </button>
+
+            {isSelected && !isConfirming && (
+              <div
+                data-testid={`tx-actions-${tx.id}`}
+                className="mt-2 flex items-center justify-end gap-1.5 border-t border-slate-100 pt-2 dark:border-slate-800"
+              >
+                {onDuplicateTransaction ? (
+                  <button
+                    type="button"
+                    disabled={isDuplicating}
+                    onClick={async () => {
+                      triggerHaptic('light');
+                      await onDuplicateTransaction(tx);
+                      setSelectedId(null);
+                    }}
+                    aria-label={t('duplicateItemAria', { label: tx.label })}
+                    className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl bg-violet-50 text-eparnio-violet hover:bg-violet-100 disabled:opacity-50 dark:bg-violet-950/50 dark:text-violet-300 dark:hover:bg-violet-900/60"
+                  >
+                    <Copy className="h-4 w-4" aria-hidden="true" />
+                  </button>
+                ) : null}
+                <button
+                  type="button"
+                  onClick={() => onEditTransaction(tx)}
+                  aria-label={t('editItemAria', { label: tx.label })}
+                  className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl bg-slate-100 text-slate-700 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+                >
+                  <Pencil className="h-4 w-4" aria-hidden="true" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setConfirmingId(tx.id)}
+                  aria-label={t('deleteItemAria', { label: tx.label })}
+                  className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl bg-red-50 text-red-600 hover:bg-red-100 dark:bg-red-950/40 dark:text-red-400 dark:hover:bg-red-900/50"
+                >
+                  <Trash2 className="h-4 w-4" aria-hidden="true" />
+                </button>
+              </div>
+            )}
+
+            {isConfirming && (
+              <div className="mt-2 flex items-center justify-end gap-1.5 border-t border-slate-100 pt-2 dark:border-slate-800">
+                <button
+                  type="button"
+                  disabled={isDeleting}
+                  onClick={async () => {
+                    await onDeleteTransaction(tx.id);
+                    setConfirmingId(null);
+                    setSelectedId(null);
+                  }}
+                  aria-label={t('confirmDeleteItemAria', { label: tx.label })}
+                  className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl bg-red-600 text-white hover:bg-red-700"
+                >
+                  <Check className="h-4 w-4" aria-hidden="true" />
+                </button>
+                <button
+                  type="button"
+                  disabled={isDeleting}
+                  onClick={() => setConfirmingId(null)}
+                  aria-label={t('cancelDeleteItemAria', { label: tx.label })}
+                  className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl bg-slate-100 text-slate-700 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+                >
+                  <X className="h-4 w-4" aria-hidden="true" />
+                </button>
+              </div>
+            )}
+            </div>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
 ```
 
 ---
@@ -17766,6 +19570,990 @@ export function EnvelopeChipsSelector({
     </div>
   );
 }
+
+```
+
+---
+
+## `frontend/src/features/transactions/add-expense/ExpenseAdvancedOptions.tsx`
+
+```tsx
+import { ArrowUpRight, RotateCcw, Star, X } from 'lucide-react';
+import { useId } from 'react';
+import { TagInput } from '../../../components/ui/TagInput';
+import { useTranslation } from '../../../i18n';
+import type { EnvelopeItem, QuickTemplateItem } from '../../../types/budget.types';
+import { formatCurrency } from '../../../utils/format';
+import { QuickDateChips } from '../QuickDateChips';
+import { SplitExpenseSection } from './SplitExpenseSection';
+
+export interface ExpenseAdvancedOptionsProps {
+  isOpen: boolean;
+  onToggleOpen: () => void;
+  dateValue: string;
+  onChangeDate: (value: string) => void;
+  transactionType: 'expense' | 'income';
+  onChangeTransactionType: (type: 'expense' | 'income') => void;
+  isEditing: boolean;
+  label: string;
+  numericAmount: number;
+  activeEnvelopeName: string;
+  quickTemplates: QuickTemplateItem[];
+  onApplyQuickTemplate: (template: QuickTemplateItem) => void;
+  onDeleteQuickTemplate?: (templateId: string) => Promise<void>;
+  onSaveQuickTemplate?: () => Promise<void>;
+  savingTemplate: boolean;
+  envelopes: EnvelopeItem[];
+  canSplit: boolean;
+  isSplitMode: boolean;
+  splitParts: Array<{ envelopeId: string; amount: string }>;
+  splitRemainingToAllocate: number;
+  onToggleSplitMode: () => void;
+  onChangeSplitParts: (
+    updater: (
+      prev: Array<{ envelopeId: string; amount: string }>
+    ) => Array<{ envelopeId: string; amount: string }>
+  ) => void;
+  notes: string;
+  onChangeNotes: (value: string) => void;
+  tags: string[];
+  onChangeTags: (tags: string[]) => void;
+  isReimbursementExpected: boolean;
+  onChangeReimbursementExpected: (checked: boolean) => void;
+  reimbursementExpectedInput: string;
+  onChangeReimbursementExpectedInput: (value: string) => void;
+  reimbursementFrom: string;
+  onChangeReimbursementFrom: (value: string) => void;
+}
+
+export function ExpenseAdvancedOptions({
+  isOpen,
+  onToggleOpen,
+  dateValue,
+  onChangeDate,
+  transactionType,
+  onChangeTransactionType,
+  isEditing,
+  label,
+  numericAmount,
+  quickTemplates,
+  onApplyQuickTemplate,
+  onDeleteQuickTemplate,
+  onSaveQuickTemplate,
+  savingTemplate,
+  envelopes,
+  canSplit,
+  isSplitMode,
+  splitParts,
+  splitRemainingToAllocate,
+  onToggleSplitMode,
+  onChangeSplitParts,
+  notes,
+  onChangeNotes,
+  tags,
+  onChangeTags,
+  isReimbursementExpected,
+  onChangeReimbursementExpected,
+  reimbursementExpectedInput,
+  onChangeReimbursementExpectedInput,
+  reimbursementFrom,
+  onChangeReimbursementFrom
+}: ExpenseAdvancedOptionsProps) {
+  const { t } = useTranslation('transactionsDomain');
+  const { t: tCommon } = useTranslation('common');
+  const notesInputId = useId();
+  const notesHintId = useId();
+  const isRefund = transactionType === 'income';
+
+  return (
+    <div className="space-y-3 rounded-2xl border border-slate-100 bg-white px-4 py-3 shadow-card dark:border-slate-800 dark:bg-slate-900">
+      <button
+        type="button"
+        aria-expanded={isOpen}
+        onClick={onToggleOpen}
+        className="flex min-h-9 w-full items-center justify-between text-left text-xs font-semibold text-slate-600 transition-colors hover:text-violet-600 dark:text-slate-300 dark:hover:text-violet-300"
+      >
+        <span>
+          {isOpen ? '▾' : '▸'} {tCommon('advancedOptions')}
+        </span>
+        <span className="text-[11px] font-normal text-slate-400">
+          Date, split, favoris, notes…
+        </span>
+      </button>
+
+      {isOpen && (
+        <div className="space-y-3.5 border-t border-slate-100 pt-3 dark:border-slate-800">
+          <QuickDateChips value={dateValue} onChange={onChangeDate} />
+
+          <fieldset className="rounded-2xl border border-slate-100 bg-slate-50/70 p-1.5 dark:border-slate-800 dark:bg-slate-800/50">
+            <legend className="sr-only">{t('operationTypeLegend')}</legend>
+            <div className="grid grid-cols-2 gap-1.5">
+              <label
+                className={`flex min-h-10 cursor-pointer items-center justify-center gap-1.5 rounded-xl px-3 text-xs font-bold transition-colors focus-within:ring-2 focus-within:ring-violet-500 ${
+                  !isRefund
+                    ? 'bg-[#1D7DFA] text-white shadow-sm'
+                    : 'text-slate-600 hover:bg-white dark:text-slate-300 dark:hover:bg-slate-800'
+                }`}
+              >
+                <input
+                  type="radio"
+                  name="transactionType"
+                  value="expense"
+                  checked={!isRefund}
+                  onChange={() => onChangeTransactionType('expense')}
+                  className="sr-only"
+                />
+                <ArrowUpRight className="h-4 w-4 shrink-0" aria-hidden="true" />
+                <span>{t('expenseOption')}</span>
+              </label>
+
+              <label
+                className={`flex min-h-10 cursor-pointer items-center justify-center gap-1.5 rounded-xl px-3 text-xs font-bold transition-colors focus-within:ring-2 focus-within:ring-violet-500 ${
+                  isRefund
+                    ? 'bg-emerald-600 text-white shadow-sm dark:bg-emerald-500'
+                    : 'text-slate-600 hover:bg-white dark:text-slate-300 dark:hover:bg-slate-800'
+                }`}
+              >
+                <input
+                  type="radio"
+                  name="transactionType"
+                  value="income"
+                  checked={isRefund}
+                  onChange={() => onChangeTransactionType('income')}
+                  className="sr-only"
+                />
+                <RotateCcw className="h-4 w-4 shrink-0" aria-hidden="true" />
+                <span>{t('refundOption')}</span>
+              </label>
+            </div>
+          </fieldset>
+
+          {!isEditing && quickTemplates.length > 0 && (
+            <div className="space-y-1.5">
+              <p className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+                Favoris rapides
+              </p>
+              <div className="flex flex-wrap gap-1.5">
+                {quickTemplates.map((tpl) => (
+                  <div
+                    key={tpl.id}
+                    className="inline-flex items-center gap-1 rounded-xl border border-amber-200/80 bg-amber-50/70 px-2.5 py-1 text-xs font-semibold text-amber-900 dark:border-amber-900/50 dark:bg-amber-950/30 dark:text-amber-200"
+                  >
+                    <button type="button" onClick={() => onApplyQuickTemplate(tpl)}>
+                      ⭐ {tpl.label}
+                      {tpl.defaultAmount ? ` · ${formatCurrency(tpl.defaultAmount)}` : ''}
+                    </button>
+                    {onDeleteQuickTemplate && (
+                      <button
+                        type="button"
+                        aria-label={`Supprimer le favori ${tpl.label}`}
+                        onClick={() => void onDeleteQuickTemplate(tpl.id)}
+                        className="ml-0.5 rounded-full p-0.5 text-amber-700 hover:bg-amber-200/60 dark:text-amber-300"
+                      >
+                        <X className="h-3 w-3" aria-hidden="true" />
+                      </button>
+                    )}
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {!isEditing && onSaveQuickTemplate && label.trim().length > 0 && (
+            <div className="flex justify-end">
+              <button
+                type="button"
+                disabled={savingTemplate}
+                onClick={() => void onSaveQuickTemplate()}
+                className="inline-flex items-center gap-1 rounded-xl px-2.5 py-1 text-xs font-semibold text-amber-700 hover:bg-amber-50 dark:text-amber-300 dark:hover:bg-amber-950/40"
+              >
+                <Star className="h-3.5 w-3.5" aria-hidden="true" />
+                {t('saveAsFavoriteButton')}
+              </button>
+            </div>
+          )}
+
+          {!isEditing && canSplit && (
+            <SplitExpenseSection
+              isSplitMode={isSplitMode}
+              splitParts={splitParts}
+              splitRemainingToAllocate={splitRemainingToAllocate}
+              envelopes={envelopes}
+              onToggleSplitMode={onToggleSplitMode}
+              onChangeSplitParts={onChangeSplitParts}
+            />
+          )}
+
+          <div>
+            <label
+              htmlFor={notesInputId}
+              className="block text-xs font-semibold text-slate-500 dark:text-slate-400"
+            >
+              {t('notesOptionalLabel')}
+            </label>
+            <textarea
+              id={notesInputId}
+              name="notes"
+              rows={2}
+              maxLength={300}
+              value={notes}
+              aria-describedby={notesHintId}
+              onChange={(event) => onChangeNotes(event.target.value)}
+              placeholder={t('notesPlaceholder')}
+              className="mt-1 w-full resize-y bg-transparent text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none dark:text-slate-50"
+            />
+            <p
+              id={notesHintId}
+              className="mt-1 text-right text-[11px] font-medium tabular-nums text-slate-400 dark:text-slate-500"
+            >
+              {notes.length} / 300
+            </p>
+          </div>
+
+          <TagInput tags={tags} onChange={onChangeTags} />
+
+          {transactionType === 'expense' && (
+            <div className="rounded-xl border border-slate-200/80 bg-slate-50/70 p-2.5 dark:border-slate-700/80 dark:bg-slate-800/50">
+              <label className="flex cursor-pointer items-center gap-2 text-xs font-semibold text-slate-700 dark:text-slate-200">
+                <input
+                  type="checkbox"
+                  checked={isReimbursementExpected}
+                  onChange={(event) => onChangeReimbursementExpected(event.target.checked)}
+                  className="h-4 w-4 rounded border-slate-300 text-eparnio-violet focus:ring-eparnio-violet"
+                />
+                <span>Remboursement attendu</span>
+              </label>
+              {isReimbursementExpected && (
+                <div className="mt-2.5 grid grid-cols-2 gap-2">
+                  <div>
+                    <label className="block text-[11px] font-medium text-slate-500 dark:text-slate-400">
+                      Montant attendu (€)
+                    </label>
+                    <input
+                      type="text"
+                      inputMode="decimal"
+                      value={reimbursementExpectedInput}
+                      onChange={(event) => onChangeReimbursementExpectedInput(event.target.value)}
+                      placeholder={numericAmount > 0 ? String(numericAmount) : '0,00'}
+                      aria-label="Montant attendu"
+                      className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-900 focus:border-eparnio-violet focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-medium text-slate-500 dark:text-slate-400">
+                      De qui ?
+                    </label>
+                    <input
+                      type="text"
+                      maxLength={80}
+                      value={reimbursementFrom}
+                      onChange={(event) => onChangeReimbursementFrom(event.target.value)}
+                      placeholder="Mutuelle, Alex, Pro..."
+                      aria-label="Attendu de"
+                      className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-900 focus:border-eparnio-violet focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+                    />
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+```
+
+---
+
+## `frontend/src/features/transactions/add-expense/ExpenseAmountHeader.tsx`
+
+```tsx
+import { NumericKeypad } from '../../../components/ui/NumericKeypad';
+import type { EnvelopeAnomalyThreshold } from '../../../services/transaction.service';
+import { formatCurrency } from '../../../utils/format';
+import { AmountHeroField } from '../../budget/SharedFormFields';
+
+export interface ExpenseAmountHeaderProps {
+  amountInput: string;
+  onChangeAmount: (value: string) => void;
+  numericAmount: number;
+  isRefund: boolean;
+  isKeypadOpen: boolean;
+  onOpenKeypad: () => void;
+  onToggleKeypad: () => void;
+  projectedRemainingInEnvelope: number;
+  envelopeAvailable: number;
+  envelopeName: string;
+  subtitleText: string;
+  isAnomalyWarning: boolean;
+  anomalyThreshold?: EnvelopeAnomalyThreshold;
+}
+
+export function ExpenseAmountHeader({
+  amountInput,
+  onChangeAmount,
+  numericAmount,
+  isRefund,
+  isKeypadOpen,
+  onOpenKeypad,
+  onToggleKeypad,
+  projectedRemainingInEnvelope,
+  envelopeAvailable,
+  envelopeName,
+  subtitleText,
+  isAnomalyWarning,
+  anomalyThreshold
+}: ExpenseAmountHeaderProps) {
+  return (
+    <>
+      <div className="space-y-2">
+        <div onClick={onOpenKeypad}>
+          <AmountHeroField
+            value={amountInput}
+            onChange={onChangeAmount}
+            subtitle=""
+            useCustomKeypad
+          />
+        </div>
+
+        <div className="flex flex-wrap items-center justify-center gap-2">
+          <span
+            data-testid="live-remaining-in-envelope"
+            className={`inline-flex items-center rounded-full px-3 py-1 text-xs font-semibold tabular-nums ${
+              projectedRemainingInEnvelope < 0
+                ? 'bg-red-100 text-red-700 dark:bg-red-950/70 dark:text-red-300'
+                : (isRefund && numericAmount > 0) ||
+                    (envelopeAvailable > 0 &&
+                      projectedRemainingInEnvelope / envelopeAvailable >= 0.2)
+                  ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/70 dark:text-emerald-300'
+                  : 'bg-amber-100 text-amber-700 dark:bg-amber-950/70 dark:text-amber-300'
+            }`}
+          >
+            {subtitleText}
+          </span>
+
+          <button
+            type="button"
+            onClick={onToggleKeypad}
+            aria-expanded={isKeypadOpen}
+            className="inline-flex min-h-7 items-center rounded-full border border-slate-200 bg-white px-2.5 py-0.5 text-[11px] font-semibold text-slate-600 transition-colors hover:border-violet-300 hover:text-violet-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300"
+          >
+            {isKeypadOpen ? 'Masquer clavier ▴' : 'Clavier ▾'}
+          </button>
+        </div>
+
+        {isAnomalyWarning && anomalyThreshold && (
+          <p
+            role="status"
+            className="mx-auto max-w-xs rounded-xl bg-amber-50 px-3 py-1.5 text-center text-[11px] font-semibold text-amber-800 dark:bg-amber-950/50 dark:text-amber-200"
+          >
+            ⚠️ Montant inhabituel pour {envelopeName} (médiane{' '}
+            {formatCurrency(anomalyThreshold.median)})
+          </p>
+        )}
+
+        {envelopeAvailable > 0 && (
+          <div className="mx-auto h-1.5 w-48 overflow-hidden rounded-full bg-slate-200 dark:bg-slate-700">
+            <div
+              className={`h-full rounded-full transition-all duration-200 ${
+                projectedRemainingInEnvelope < 0
+                  ? 'bg-red-500'
+                  : projectedRemainingInEnvelope / envelopeAvailable < 0.2
+                    ? 'bg-amber-500'
+                    : 'bg-emerald-500'
+              }`}
+              style={{
+                width: `${Math.min(
+                  100,
+                  Math.max(
+                    0,
+                    ((envelopeAvailable - projectedRemainingInEnvelope) / envelopeAvailable) * 100
+                  )
+                )}%`
+              }}
+            />
+          </div>
+        )}
+      </div>
+
+      {isKeypadOpen && <NumericKeypad value={amountInput} onChange={onChangeAmount} />}
+    </>
+  );
+}
+
+```
+
+---
+
+## `frontend/src/features/transactions/add-expense/ExpenseLabelSection.tsx`
+
+```tsx
+import { Camera, Loader2, Mic, MicOff, ShieldCheck, X } from 'lucide-react';
+import { type ChangeEvent, useEffect, useId, useMemo, useRef, useState } from 'react';
+import { formatAmountToKeypadString } from '../../../components/ui/NumericKeypad';
+import type { QuickAddCaptureMode } from '../../../hooks/useAppModals';
+import { useTranslation } from '../../../i18n';
+import type { TransactionSuggestion } from '../../../services/transaction.service';
+import type { ParsedReceipt } from '../../../utils/parseReceiptText';
+import { formatCurrency } from '../../../utils/format';
+import { triggerHaptic } from '../../../utils/haptics';
+
+export interface ReceiptScannerState {
+  isScanning: boolean;
+  progress: number;
+  error: string | null;
+  lastResult: ParsedReceipt | null;
+  cancelScan: () => void;
+}
+
+export interface SpeechRecognitionState {
+  isSupported: boolean;
+  isListening: boolean;
+  error: string | null;
+  startListening: () => void;
+  stopListening: () => void;
+}
+
+export interface ExpenseLabelSectionProps {
+  isSheetOpen?: boolean;
+  initialCaptureMode?: QuickAddCaptureMode | null;
+  label: string;
+  onChangeLabel: (value: string) => void;
+  onFocusLabel: () => void;
+  isEditing: boolean;
+  isRefund: boolean;
+  isSubmitting: boolean;
+  receiptScanner: ReceiptScannerState;
+  onReceiptFileChange: (event: ChangeEvent<HTMLInputElement>) => void;
+  onSelectCandidateAmount: (amountInput: string) => void;
+  speech: SpeechRecognitionState;
+  suggestions: TransactionSuggestion[];
+  onSelectSuggestion: (suggestion: TransactionSuggestion) => void;
+}
+
+export function ExpenseLabelSection({
+  isSheetOpen = true,
+  initialCaptureMode = null,
+  label,
+  onChangeLabel,
+  onFocusLabel,
+  isEditing,
+  isRefund,
+  isSubmitting,
+  receiptScanner,
+  onReceiptFileChange,
+  onSelectCandidateAmount,
+  speech,
+  suggestions,
+  onSelectSuggestion
+}: ExpenseLabelSectionProps) {
+  const { t } = useTranslation('transactionsDomain');
+  const labelInputId = useId();
+  const receiptInputRef = useRef<HTMLInputElement | null>(null);
+  const hasTriggeredCaptureRef = useRef(false);
+  const [voiceUnsupportedHint, setVoiceUnsupportedHint] = useState(false);
+
+  useEffect(() => {
+    if (!isSheetOpen) {
+      hasTriggeredCaptureRef.current = false;
+      setVoiceUnsupportedHint(false);
+      return;
+    }
+
+    if (!initialCaptureMode || hasTriggeredCaptureRef.current || isEditing || isRefund) {
+      return;
+    }
+
+    hasTriggeredCaptureRef.current = true;
+
+    if (initialCaptureMode === 'voice') {
+      if (speech.isSupported) {
+        if (!speech.isListening) {
+          speech.startListening();
+        }
+      } else {
+        setVoiceUnsupportedHint(true);
+      }
+      return;
+    }
+
+    if (initialCaptureMode === 'scan' && !receiptScanner.isScanning) {
+      receiptInputRef.current?.click();
+    }
+  }, [
+    isSheetOpen,
+    initialCaptureMode,
+    isEditing,
+    isRefund,
+    speech,
+    receiptScanner.isScanning
+  ]);
+
+  const matchingSuggestions = useMemo(() => {
+    const trimmed = label.trim().toLowerCase();
+    if (isEditing || !trimmed) return [];
+    return suggestions
+      .filter((s) => {
+        const lower = s.label.toLowerCase();
+        return lower.includes(trimmed) && lower !== trimmed;
+      })
+      .slice(0, 5);
+  }, [isEditing, label, suggestions]);
+
+  return (
+    <>
+      <div className="rounded-2xl border border-slate-100 bg-white px-4 py-3 shadow-card dark:border-slate-800 dark:bg-slate-900">
+        <div className="flex items-center justify-between gap-2">
+          <label
+            htmlFor={labelInputId}
+            className="block text-xs font-semibold text-slate-500 dark:text-slate-400"
+          >
+            {t('nameLabel')}
+          </label>
+          {!isEditing && !isRefund && (
+            <div className="flex shrink-0 items-center gap-1.5">
+              <input
+                ref={receiptInputRef}
+                type="file"
+                accept="image/*"
+                capture="environment"
+                onChange={onReceiptFileChange}
+                className="hidden"
+                aria-label={t('receiptInputAria')}
+              />
+              <button
+                type="button"
+                disabled={isSubmitting || receiptScanner.isScanning}
+                onClick={() => receiptInputRef.current?.click()}
+                aria-label={t('receiptScanAria')}
+                title={t('receiptScanButton')}
+                className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200/80 bg-slate-50 text-blue-600 transition-colors hover:border-blue-300 hover:bg-blue-50 active:scale-95 disabled:opacity-50 dark:border-slate-700 dark:bg-slate-800 dark:text-blue-400 dark:hover:border-blue-500/60"
+              >
+                {receiptScanner.isScanning ? (
+                  <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                ) : (
+                  <Camera className="h-4 w-4" aria-hidden="true" />
+                )}
+              </button>
+              {speech.isSupported && (
+                <button
+                  type="button"
+                  onClick={() =>
+                    speech.isListening ? speech.stopListening() : speech.startListening()
+                  }
+                  aria-label={speech.isListening ? t('stopVoiceAria') : t('startVoiceAria')}
+                  title={speech.isListening ? t('stopVoiceAria') : t('startVoiceAria')}
+                  className={`inline-flex h-9 w-9 items-center justify-center rounded-xl border transition-colors active:scale-95 ${
+                    speech.isListening
+                      ? 'border-red-500 bg-red-500 text-white'
+                      : 'border-slate-200/80 bg-slate-50 text-violet-600 hover:border-violet-300 hover:bg-violet-50 dark:border-slate-700 dark:bg-slate-800 dark:text-violet-300 dark:hover:border-violet-500/60'
+                  }`}
+                >
+                  {speech.isListening ? (
+                    <MicOff className="h-4 w-4" aria-hidden="true" />
+                  ) : (
+                    <Mic className="h-4 w-4" aria-hidden="true" />
+                  )}
+                </button>
+              )}
+            </div>
+          )}
+        </div>
+        <input
+          id={labelInputId}
+          name="label"
+          type="text"
+          maxLength={100}
+          value={label}
+          onFocus={onFocusLabel}
+          onChange={(event) => onChangeLabel(event.target.value)}
+          placeholder={isRefund ? t('refundNamePlaceholder') : t('expenseNamePlaceholder')}
+          className="mt-1 min-h-11 w-full bg-transparent text-base font-semibold text-slate-900 placeholder:font-normal placeholder:text-slate-400 focus:outline-none dark:text-slate-50"
+        />
+
+        {receiptScanner.isScanning && (
+          <div className="mt-2 space-y-1.5 border-t border-slate-100 pt-2 dark:border-slate-800">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[11px] font-semibold text-blue-600 dark:text-blue-400">
+                {t('receiptReadingProgress', { progress: receiptScanner.progress })}
+              </span>
+              <button
+                type="button"
+                onClick={receiptScanner.cancelScan}
+                className="inline-flex items-center gap-1 rounded-lg bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-600 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300"
+              >
+                <X className="h-3 w-3" aria-hidden="true" />
+                {t('cancelButton')}
+              </button>
+            </div>
+            <div
+              className="h-1.5 w-full overflow-hidden rounded-full bg-slate-200 dark:bg-slate-700"
+              role="progressbar"
+              aria-label={t('receiptProgressAria')}
+              aria-valuenow={receiptScanner.progress}
+              aria-valuemin={0}
+              aria-valuemax={100}
+            >
+              <div
+                className="h-full rounded-full bg-blue-600 transition-all duration-200 dark:bg-blue-400"
+                style={{ width: `${receiptScanner.progress}%` }}
+              />
+            </div>
+            <p className="flex items-center gap-1 text-[10px] text-slate-500 dark:text-slate-400">
+              <ShieldCheck className="h-3 w-3 shrink-0 text-emerald-500" aria-hidden="true" />
+              {t('receiptLocalPrivacyHint')}
+            </p>
+          </div>
+        )}
+
+        {receiptScanner.error && (
+          <p
+            role="alert"
+            className="mt-2 rounded-xl bg-amber-50 px-3 py-1.5 text-xs text-amber-800 dark:bg-amber-950/50 dark:text-amber-200"
+          >
+            {receiptScanner.error}
+          </p>
+        )}
+
+        {!receiptScanner.isScanning &&
+          receiptScanner.lastResult &&
+          receiptScanner.lastResult.candidateAmounts.length > 1 && (
+            <div className="mt-2 flex flex-wrap items-center gap-1.5 border-t border-slate-100 pt-2 dark:border-slate-800">
+              <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
+                {t('receiptOtherAmounts')}
+              </span>
+              {receiptScanner.lastResult.candidateAmounts.map((candidate) => (
+                <button
+                  key={candidate}
+                  type="button"
+                  onClick={() => {
+                    onSelectCandidateAmount(formatAmountToKeypadString(candidate));
+                    triggerHaptic('light');
+                  }}
+                  className="rounded-lg border border-blue-200 bg-blue-50 px-2 py-0.5 text-xs font-bold tabular-nums text-blue-700 hover:bg-blue-100 dark:border-blue-800 dark:bg-blue-950/50 dark:text-blue-300"
+                >
+                  {formatCurrency(candidate)}
+                </button>
+              ))}
+            </div>
+          )}
+
+        {speech.isListening && (
+          <p className="mt-2 text-[11px] font-semibold text-violet-600 dark:text-violet-300">
+            🎤 Écoute en cours…
+          </p>
+        )}
+        {speech.error && (
+          <p role="alert" className="mt-2 text-[11px] font-semibold text-red-600 dark:text-red-400">
+            {speech.error}
+          </p>
+        )}
+        {voiceUnsupportedHint && !speech.isSupported && (
+          <p role="status" className="mt-2 text-[11px] font-medium text-amber-700 dark:text-amber-300">
+            La dictée vocale n’est pas disponible sur ce navigateur.
+          </p>
+        )}
+      </div>
+
+      {matchingSuggestions.length > 0 && (
+        <div className="flex flex-wrap gap-1.5" aria-label={t('labelSuggestionsAria')}>
+          {matchingSuggestions.map((s) => (
+            <button
+              key={`${s.label}-${s.envelopeName}`}
+              type="button"
+              onClick={() => onSelectSuggestion(s)}
+              className="rounded-xl border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 shadow-sm hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+            >
+              {s.label} · <span className="opacity-75">{s.envelopeName}</span>
+            </button>
+          ))}
+        </div>
+      )}
+    </>
+  );
+}
+
+```
+
+---
+
+## `frontend/src/features/transactions/add-expense/ExpenseSheetFooter.tsx`
+
+```tsx
+import { Trash2 } from 'lucide-react';
+import { Button } from '../../../components/ui/Button';
+import { useTranslation } from '../../../i18n';
+import { formatCurrency } from '../../../utils/format';
+
+export interface ExpenseSheetFooterProps {
+  formId?: string;
+  isEditing: boolean;
+  isSubmitting: boolean;
+  numericAmount: number;
+  canDelete: boolean;
+  isConfirmingDelete: boolean;
+  onStartDelete: () => void;
+  onCancelDelete: () => void;
+  onConfirmDelete: () => void;
+}
+
+/**
+ * Pied collant de validation et de suppression sécurisée du tiroir de dépense.
+ */
+export function ExpenseSheetFooter({
+  formId,
+  isEditing,
+  isSubmitting,
+  numericAmount,
+  canDelete,
+  isConfirmingDelete,
+  onStartDelete,
+  onCancelDelete,
+  onConfirmDelete
+}: ExpenseSheetFooterProps) {
+  const { t } = useTranslation('transactionsDomain');
+
+  return (
+    <div className="space-y-2">
+      <Button type="submit" form={formId} variant="primary" fullWidth disabled={isSubmitting}>
+        {isSubmitting
+          ? t('savingButton')
+          : `${isEditing ? t('saveButton') : t('addButton')}${
+              numericAmount > 0 ? ` · ${formatCurrency(numericAmount)}` : ''
+            }`}
+      </Button>
+
+      {isEditing && canDelete && (
+        <div>
+          {!isConfirmingDelete ? (
+            <Button
+              type="button"
+              variant="danger"
+              fullWidth
+              disabled={isSubmitting}
+              onClick={onStartDelete}
+            >
+              <Trash2 className="h-4 w-4" aria-hidden="true" />
+              {t('deleteButton')}
+            </Button>
+          ) : (
+            <div className="flex gap-2">
+              <Button
+                type="button"
+                variant="secondary"
+                fullWidth
+                disabled={isSubmitting}
+                onClick={onCancelDelete}
+              >
+                {t('cancelButton')}
+              </Button>
+              <Button
+                type="button"
+                variant="danger"
+                fullWidth
+                disabled={isSubmitting}
+                onClick={onConfirmDelete}
+              >
+                {t('confirmDeleteButton')}
+              </Button>
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+```
+
+---
+
+## `frontend/src/features/transactions/add-expense/ExpressInputSection.tsx`
+
+```tsx
+import { Sparkles } from 'lucide-react';
+import { useTranslation } from '../../../i18n';
+
+export interface ExpressInputSectionProps {
+  naturalInput: string;
+  onNaturalInputChange: (value: string) => void;
+  hasParsedPreview: boolean;
+}
+
+export function ExpressInputSection({
+  naturalInput,
+  onNaturalInputChange,
+  hasParsedPreview
+}: ExpressInputSectionProps) {
+  const { t } = useTranslation('transactionsDomain');
+
+  return (
+    <div className="space-y-2">
+      <div className="flex items-center gap-2 rounded-2xl border border-slate-200 bg-slate-50/70 px-3 py-2 dark:border-slate-700 dark:bg-slate-800/50">
+        <Sparkles className="h-4 w-4 shrink-0 text-violet-500" aria-hidden="true" />
+        <input
+          type="text"
+          value={naturalInput}
+          onChange={(e) => onNaturalInputChange(e.target.value)}
+          placeholder={t('naturalInputPlaceholder')}
+          aria-label={t('naturalInputAria')}
+          className="min-h-8 w-full bg-transparent text-xs font-medium text-slate-800 placeholder:text-slate-400 focus:outline-none dark:text-slate-100"
+        />
+      </div>
+      {hasParsedPreview && (
+        <p className="text-[11px] font-medium text-violet-600 dark:text-violet-300">
+          ✨ Pré-rempli automatiquement depuis la phrase
+        </p>
+      )}
+    </div>
+  );
+}
+
+```
+
+---
+
+## `frontend/src/features/transactions/add-expense/SplitExpenseSection.tsx`
+
+```tsx
+import {
+  formatAmountToKeypadString,
+  parseAmountString
+} from '../../../components/ui/NumericKeypad';
+import { useTranslation } from '../../../i18n';
+import type { EnvelopeItem } from '../../../types/budget.types';
+import { formatCurrency } from '../../../utils/format';
+
+export interface SplitPart {
+  envelopeId: string;
+  amount: string;
+}
+
+export interface SplitExpenseSectionProps {
+  isSplitMode: boolean;
+  splitParts: SplitPart[];
+  splitRemainingToAllocate: number;
+  envelopes: EnvelopeItem[];
+  onToggleSplitMode: () => void;
+  onChangeSplitParts: (updater: (prev: SplitPart[]) => SplitPart[]) => void;
+}
+
+export function SplitExpenseSection({
+  isSplitMode,
+  splitParts,
+  splitRemainingToAllocate,
+  envelopes,
+  onToggleSplitMode,
+  onChangeSplitParts
+}: SplitExpenseSectionProps) {
+  const { t } = useTranslation('transactionsDomain');
+
+  return (
+    <div className="space-y-2">
+      <button
+        type="button"
+        onClick={onToggleSplitMode}
+        aria-pressed={isSplitMode}
+        className={`w-full rounded-2xl border px-3 py-2 text-xs font-semibold transition ${
+          isSplitMode
+            ? 'border-violet-500 bg-violet-50 text-violet-700 dark:border-violet-400 dark:bg-violet-950/50 dark:text-violet-200'
+            : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300'
+        }`}
+      >
+        {t('splitAcrossEnvelopes')}
+      </button>
+
+      {isSplitMode && (
+        <div className="space-y-2.5 rounded-2xl border border-violet-200/80 bg-violet-50/40 p-3 dark:border-violet-900/60 dark:bg-violet-950/20">
+          <div className="flex items-center justify-between gap-2 text-xs font-semibold">
+            <span className="text-slate-600 dark:text-slate-300">
+              {t('splitRemainingLabel')}
+            </span>
+            <div className="flex items-center gap-2">
+              <span
+                className={`tabular-nums ${
+                  Math.abs(splitRemainingToAllocate) < 0.01
+                    ? 'text-emerald-600 dark:text-emerald-400'
+                    : 'text-amber-600 dark:text-amber-400'
+                }`}
+              >
+                {formatCurrency(splitRemainingToAllocate)}
+              </span>
+              {splitParts.length > 0 && splitRemainingToAllocate > 0 && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    const lastIdx = splitParts.length - 1;
+                    onChangeSplitParts((prev) =>
+                      prev.map((p, i) =>
+                        i === lastIdx
+                          ? {
+                              ...p,
+                              amount: formatAmountToKeypadString(
+                                parseAmountString(p.amount) + splitRemainingToAllocate
+                              )
+                            }
+                          : p
+                      )
+                    );
+                  }}
+                  className="rounded-full bg-violet-600 px-2.5 py-1 text-[11px] font-semibold text-white transition-colors hover:bg-violet-700"
+                >
+                  {t('splitCompleteButton')}
+                </button>
+              )}
+            </div>
+          </div>
+
+          {splitParts.map((part, idx) => (
+            <div key={idx} className="flex items-center gap-2">
+              <select
+                value={part.envelopeId}
+                onChange={(e) =>
+                  onChangeSplitParts((prev) =>
+                    prev.map((p, i) => (i === idx ? { ...p, envelopeId: e.target.value } : p))
+                  )
+                }
+                aria-label={t('splitEnvelopeAria', { index: idx + 1 })}
+                className="h-10 min-w-0 flex-1 rounded-xl border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+              >
+                {envelopes.map((env) => (
+                  <option key={env.id} value={env.id}>
+                    {env.icon} {env.name}
+                  </option>
+                ))}
+              </select>
+              <div className="relative w-24 shrink-0">
+                <input
+                  type="text"
+                  inputMode="decimal"
+                  value={part.amount}
+                  onChange={(e) =>
+                    onChangeSplitParts((prev) =>
+                      prev.map((p, i) => (i === idx ? { ...p, amount: e.target.value } : p))
+                    )
+                  }
+                  placeholder="0,00"
+                  aria-label={t('splitAmountAria', { index: idx + 1 })}
+                  className="h-10 w-full rounded-xl border border-slate-200 bg-white pl-2.5 pr-6 text-right text-xs font-semibold tabular-nums text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+                />
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-xs font-semibold text-slate-400"
+                >
+                  €
+                </span>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
 ```
 
 ---
@@ -17782,7 +20570,7 @@ import {
 import { useReceiptScanner } from '../../../hooks/useReceiptScanner';
 import { useSpeechRecognition } from '../../../hooks/useSpeechRecognition';
 import { useTranslation } from '../../../i18n';
-import { fetchPayeeRules } from '../../../services/payeeRule.service';
+import { fetchPayeeRules, suggestCategoryServer } from '../../../services/payeeRule.service';
 import type {
   EnvelopeAnomalyThreshold,
   SplitTransactionPayload,
@@ -17951,6 +20739,69 @@ export function useAddExpenseForm({
     label,
     amountInput,
     transactionType,
+    envelopes
+  ]);
+
+  // Suggestion évolutive côté backend (Naïve Bayes multi-mois, source de vérité multi-appareils)
+  // avec fallback silencieux sur les règles et le moteur local en mode hors-ligne.
+  useEffect(() => {
+    if (
+      !queryClient ||
+      !isOpen ||
+      isEditing ||
+      envelope ||
+      manualEnvelopeLockRef.current ||
+      !activeBudgetId ||
+      transactionType !== 'expense'
+    ) {
+      return;
+    }
+
+    const trimmed = label.trim();
+    if (trimmed.length < 3) return;
+
+    const numericAmount = parseAmountString(amountInput);
+    const amountForRule =
+      Number.isFinite(numericAmount) && numericAmount > 0 ? numericAmount : undefined;
+
+    let cancelled = false;
+    const timer = window.setTimeout(() => {
+      void suggestCategoryServer(activeBudgetId, {
+        label: trimmed,
+        amount: amountForRule,
+        date: dateValue
+      })
+        .then((suggestion) => {
+          if (cancelled || !suggestion || manualEnvelopeLockRef.current) return;
+          const exists = envelopes.some((env) => env.id === suggestion.envelopeId);
+          if (!exists) return;
+
+          const serverKey = `server:${suggestion.source}:${suggestion.envelopeId}`;
+          if (lastAutoRuleKeyRef.current === serverKey) return;
+          lastAutoRuleKeyRef.current = serverKey;
+
+          setSelectedEnvelopeId(suggestion.envelopeId);
+          setSuggestedEnvelopeId(suggestion.envelopeId);
+        })
+        .catch(() => {
+          // Mode hors-ligne ou erreur transitoire : le fallback local reste actif.
+        });
+    }, 300);
+
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [
+    queryClient,
+    isOpen,
+    isEditing,
+    envelope,
+    activeBudgetId,
+    transactionType,
+    label,
+    amountInput,
+    dateValue,
     envelopes
   ]);
   const [showAdvancedOptions, setShowAdvancedOptions] = useState(false);
@@ -18386,4 +21237,5 @@ export function useAddExpenseForm({
     handleToggleSplitMode
   };
 }
+
 ```

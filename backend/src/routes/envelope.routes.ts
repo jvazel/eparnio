@@ -9,6 +9,7 @@ import {
   envelopeItemParamsSchema,
   getEnvelopeHistory,
   getEnvelopePaceComparison,
+  getEnvelopeRebalanceSuggestion,
   listEnvelopes,
   listEnvelopesQuerySchema,
   periodParamsSchema,
@@ -60,6 +61,11 @@ envelopeRouter.get(
   '/:id/pace-comparison',
   validate({ params: envelopeItemParamsSchema }),
   getEnvelopePaceComparison
+);
+envelopeRouter.get(
+  '/:id/rebalance-suggestion',
+  validate({ params: envelopeItemParamsSchema }),
+  getEnvelopeRebalanceSuggestion
 );
 envelopeRouter.get(
   '/:id/history',

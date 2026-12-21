@@ -20,6 +20,7 @@ export interface ITransaction extends Document {
   reimbursementStatus?: ReimbursementStatus;
   reimbursementExpectedAmount?: number;
   reimbursedAmount?: number;
+  reimbursedAt?: Date;
   reimbursementFrom?: string;
   createdAt: Date;
   updatedAt: Date;
@@ -42,6 +43,7 @@ export interface TransactionResponse {
   reimbursementStatus?: ReimbursementStatus;
   reimbursementExpectedAmount?: number;
   reimbursedAmount?: number;
+  reimbursedAt?: string;
   reimbursementFrom?: string;
   createdAt: string;
   updatedAt: string;
@@ -123,6 +125,9 @@ const transactionSchema = new Schema<ITransaction>(
       type: Number,
       min: 0,
       default: 0
+    },
+    reimbursedAt: {
+      type: Date
     },
     reimbursementFrom: {
       type: String,

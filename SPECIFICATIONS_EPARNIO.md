@@ -1,6 +1,6 @@
 # 📋 Cahier des Charges & Spécifications Produit (PRD) — Eparnio
 
-> **Version :** `0.23.0` (Étapes 1 à 184 réalisées)  
+> **Version :** `0.24.0` (Étapes 1 à 190 réalisées)  
 > **Type :** Application Web Mobile-First (PWA Offline-First) & Android (Capacitor)  
 > **Domaine :** Gestion budgétaire personnelle et partagée — Méthode **Budget Base Zéro**
 

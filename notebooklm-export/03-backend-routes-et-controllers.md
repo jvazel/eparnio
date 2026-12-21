@@ -1,4 +1,4 @@
-# Eparnio — Backend : Routes & Contrôleurs
+# Eparnio — Backend Routes & Controllers
 
 > Export généré automatiquement pour NotebookLM — **28 fichiers**.
 
@@ -202,7 +202,10 @@ export async function getBudgetWrappedHandler(
     next(err);
   }
 }
+
 ```
+
+---
 
 ## `backend/src/controllers/auth.controller.ts`
 
@@ -534,7 +537,10 @@ export function logout(_req: Request, res: Response): void {
     message: 'Déconnexion réussie'
   });
 }
+
 ```
+
+---
 
 ## `backend/src/controllers/budget.controller.ts`
 
@@ -964,7 +970,10 @@ export async function getBudgetActivity(
     next(err);
   }
 }
+
 ```
+
+---
 
 ## `backend/src/controllers/budgetTemplate.controller.ts`
 
@@ -1246,7 +1255,10 @@ export async function applyBudgetTemplateHandler(
     next(err);
   }
 }
+
 ```
+
+---
 
 ## `backend/src/controllers/cashFlowForecast.controller.ts`
 
@@ -1309,7 +1321,10 @@ export async function getCashFlowForecastHandler(
     next(err);
   }
 }
+
 ```
+
+---
 
 ## `backend/src/controllers/envelope.controller.ts`
 
@@ -1677,7 +1692,39 @@ export async function getEnvelopePaceComparison(
     next(err);
   }
 }
+
+/**
+ * Retourne le plan optimal de rééquilibrage (solveur « Combler ») pour une enveloppe déficitaire.
+ */
+export async function getEnvelopeRebalanceSuggestion(
+  req: Request,
+  res: Response,
+  next: NextFunction
+): Promise<void> {
+  try {
+    const { periodId, id } = req.params as z.infer<typeof envelopeItemParamsSchema>;
+    const { getRebalanceSuggestionForEnvelope } = await import(
+      '../services/rebalanceSolver.service'
+    );
+
+    const suggestion = await getRebalanceSuggestionForEnvelope({
+      periodId,
+      envelopeId: id,
+      userId: req.user?.id
+    });
+
+    res.status(200).json({
+      status: 'ok',
+      ...suggestion
+    });
+  } catch (err) {
+    next(err);
+  }
+}
+
 ```
+
+---
 
 ## `backend/src/controllers/export.controller.ts`
 
@@ -1823,7 +1870,10 @@ export async function importBudgetJsonReplaceExisting(
     next(err);
   }
 }
+
 ```
+
+---
 
 ## `backend/src/controllers/goal.controller.ts`
 
@@ -2085,7 +2135,10 @@ export async function deleteGoalWithdrawal(
     next(err);
   }
 }
+
 ```
+
+---
 
 ## `backend/src/controllers/netWorth.controller.ts`
 
@@ -2415,7 +2468,10 @@ export async function updateCheckingBalanceHandler(
     next(err);
   }
 }
+
 ```
+
+---
 
 ## `backend/src/controllers/notification.controller.ts`
 
@@ -2698,7 +2754,10 @@ export async function runNotificationCron(
     next(err);
   }
 }
+
 ```
+
+---
 
 ## `backend/src/controllers/payeeRule.controller.ts`
 
@@ -2812,6 +2871,12 @@ export const updatePayeeRuleBodySchema = z.object({
 
 export const reorderPayeeRulesBodySchema = z.object({
   orderedIds: z.array(objectIdSchema).min(1).max(MAX_RULES_PER_BUDGET)
+});
+
+export const categorizeSuggestBodySchema = z.object({
+  label: z.string().trim().min(1, 'Libellé requis').max(160),
+  amount: z.coerce.number().finite().min(0).max(1_000_000).optional(),
+  date: z.string().trim().optional()
 });
 
 function assertCanWrite(role?: string, isOwner?: boolean): void {
@@ -3022,7 +3087,64 @@ export async function reorderPayeeRules(
     next(err);
   }
 }
+
+export async function suggestCategoryHandler(
+  req: Request,
+  res: Response,
+  next: NextFunction
+): Promise<void> {
+  try {
+    const { budgetId } = req.params as z.infer<typeof payeeRuleBudgetParamsSchema>;
+    const body = req.body as z.infer<typeof categorizeSuggestBodySchema>;
+    const { suggestCategoryForBudget } = await import('../services/smartCategorizer.service');
+
+    const suggestion = await suggestCategoryForBudget({
+      budgetId,
+      userId: req.user?.id,
+      input: {
+        label: body.label,
+        amount: body.amount,
+        date: body.date
+      }
+    });
+
+    res.status(200).json({
+      status: 'ok',
+      suggestion
+    });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function listPayeeRuleSuggestionsHandler(
+  req: Request,
+  res: Response,
+  next: NextFunction
+): Promise<void> {
+  try {
+    const { budgetId } = req.params as z.infer<typeof payeeRuleBudgetParamsSchema>;
+    const { getPayeeRuleSuggestionsForBudget } = await import(
+      '../services/smartCategorizer.service'
+    );
+
+    const suggestions = await getPayeeRuleSuggestionsForBudget({
+      budgetId,
+      userId: req.user?.id
+    });
+
+    res.status(200).json({
+      status: 'ok',
+      suggestions
+    });
+  } catch (err) {
+    next(err);
+  }
+}
+
 ```
+
+---
 
 ## `backend/src/controllers/period.controller.ts`
 
@@ -3395,7 +3517,10 @@ export async function getPeriodPredictionsHandler(
     next(err);
   }
 }
+
 ```
+
+---
 
 ## `backend/src/controllers/realtime.controller.ts`
 
@@ -3434,7 +3559,10 @@ export async function streamBudgetEvents(
     next(err);
   }
 }
+
 ```
+
+---
 
 ## `backend/src/controllers/search.controller.ts`
 
@@ -3503,7 +3631,10 @@ export async function searchBudget(req: Request, res: Response): Promise<void> {
 
   res.json(result);
 }
+
 ```
+
+---
 
 ## `backend/src/controllers/transaction.controller.ts`
 
@@ -3927,7 +4058,10 @@ export async function listPendingReimbursements(
     next(err);
   }
 }
+
 ```
+
+---
 
 ## `backend/src/controllers/webauthn.controller.ts`
 
@@ -4258,7 +4392,10 @@ export async function verifyWebAuthnLogin(
     next(error);
   }
 }
+
 ```
+
+---
 
 ## `backend/src/controllers/weeklyHabit.controller.ts`
 
@@ -4293,7 +4430,10 @@ export async function getWeeklyDigestHandler(
     next(err);
   }
 }
+
 ```
+
+---
 
 ## `backend/src/routes/auth.routes.ts`
 
@@ -4366,7 +4506,10 @@ authRouter.post('/webauthn/login/options', authRateLimiter, getWebAuthnLoginOpti
 authRouter.post('/webauthn/login/verify', authRateLimiter, verifyWebAuthnLogin);
 
 export { authRouter };
+
 ```
+
+---
 
 ## `backend/src/routes/budget.routes.ts`
 
@@ -4394,6 +4537,8 @@ import {
   getTagDetailAnalytics,
   getTagsSummary
 } from '../controllers/analytics.controller';
+import { getBehavioralInsightsForPeriod } from '../services/behavioralInsights.service';
+import { computeSilentDriftsForPeriod } from '../services/silentDrift.service';
 import { getWeeklyDigestHandler } from '../controllers/weeklyHabit.controller';
 import {
   searchBudget,
@@ -4436,14 +4581,17 @@ import {
   updateBudgetTemplateBodySchema
 } from '../controllers/budgetTemplate.controller';
 import {
+  categorizeSuggestBodySchema,
   createPayeeRule,
   createPayeeRuleBodySchema,
   deletePayeeRule,
   listPayeeRules,
+  listPayeeRuleSuggestionsHandler,
   payeeRuleBudgetParamsSchema,
   payeeRuleItemParamsSchema,
   reorderPayeeRules,
   reorderPayeeRulesBodySchema,
+  suggestCategoryHandler,
   updatePayeeRule,
   updatePayeeRuleBodySchema
 } from '../controllers/payeeRule.controller';
@@ -4524,7 +4672,48 @@ const tagDetailAnalyticsParamsSchema = z.object({
   tag: z.string().trim().min(1, 'Le tag est requis').max(64)
 });
 
+const budgetPeriodParamsSchema = z.object({
+  budgetId: budgetParamObjectIdSchema,
+  periodId: z
+    .string()
+    .refine((value) => Types.ObjectId.isValid(value), 'Identifiant de période invalide')
+});
+
 budgetRouter.get('/:budgetId/trends', validate({ params: budgetIdParamSchema }), getBudgetTrends);
+budgetRouter.get(
+  '/:budgetId/periods/:periodId/silent-drifts',
+  validate({ params: budgetPeriodParamsSchema }),
+  async (req, res, next) => {
+    try {
+      const { budgetId, periodId } = req.params as z.infer<typeof budgetPeriodParamsSchema>;
+      const result = await computeSilentDriftsForPeriod({
+        budgetId,
+        periodId,
+        userId: req.user?.id
+      });
+      res.status(200).json({ status: 'ok', ...result });
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+budgetRouter.get(
+  '/:budgetId/periods/:periodId/behavioral-insights',
+  validate({ params: budgetPeriodParamsSchema }),
+  async (req, res, next) => {
+    try {
+      const { budgetId, periodId } = req.params as z.infer<typeof budgetPeriodParamsSchema>;
+      const result = await getBehavioralInsightsForPeriod({
+        budgetId,
+        periodId,
+        userId: req.user?.id
+      });
+      res.status(200).json({ status: 'ok', ...result });
+    } catch (err) {
+      next(err);
+    }
+  }
+);
 budgetRouter.get(
   '/:budgetId/weekly-digest',
   validate({ params: budgetIdParamSchema }),
@@ -4639,6 +4828,16 @@ budgetRouter.delete(
   deleteBudgetTemplate
 );
 
+budgetRouter.post(
+  '/:budgetId/categorize-suggest',
+  validate({ params: payeeRuleBudgetParamsSchema, body: categorizeSuggestBodySchema }),
+  suggestCategoryHandler
+);
+budgetRouter.get(
+  '/:budgetId/payee-rules/suggestions',
+  validate({ params: payeeRuleBudgetParamsSchema }),
+  listPayeeRuleSuggestionsHandler
+);
 budgetRouter.get(
   '/:budgetId/payee-rules',
   validate({ params: payeeRuleBudgetParamsSchema }),
@@ -4666,7 +4865,10 @@ budgetRouter.delete(
 );
 
 export { budgetRouter };
+
 ```
+
+---
 
 ## `backend/src/routes/budgetData.routes.ts`
 
@@ -4719,7 +4921,10 @@ budgetDataRouter.get(
 );
 
 export { budgetDataRouter };
+
 ```
+
+---
 
 ## `backend/src/routes/docs.routes.ts`
 
@@ -4767,7 +4972,10 @@ docsRouter.get('/', (_req, res) => {
 });
 
 export { docsRouter };
+
 ```
+
+---
 
 ## `backend/src/routes/envelope.routes.ts`
 
@@ -4783,6 +4991,7 @@ import {
   envelopeItemParamsSchema,
   getEnvelopeHistory,
   getEnvelopePaceComparison,
+  getEnvelopeRebalanceSuggestion,
   listEnvelopes,
   listEnvelopesQuerySchema,
   periodParamsSchema,
@@ -4836,6 +5045,11 @@ envelopeRouter.get(
   getEnvelopePaceComparison
 );
 envelopeRouter.get(
+  '/:id/rebalance-suggestion',
+  validate({ params: envelopeItemParamsSchema }),
+  getEnvelopeRebalanceSuggestion
+);
+envelopeRouter.get(
   '/:id/history',
   validate({ params: envelopeItemParamsSchema, query: envelopeHistoryQuerySchema }),
   getEnvelopeHistory
@@ -4854,7 +5068,10 @@ envelopeRouter.delete(
 );
 
 export { envelopeRouter };
+
 ```
+
+---
 
 ## `backend/src/routes/goal.routes.ts`
 
@@ -4913,7 +5130,10 @@ goalRouter.delete(
 );
 
 export { goalRouter };
+
 ```
+
+---
 
 ## `backend/src/routes/index.ts`
 
@@ -4971,7 +5191,10 @@ apiRouter.use('/periods/:periodId/transactions', transactionRouter);
 apiRouter.use('/periods/:periodId', periodActionsRouter);
 
 export { apiRouter };
+
 ```
+
+---
 
 ## `backend/src/routes/notification.routes.ts`
 
@@ -5008,7 +5231,10 @@ notificationRouter.patch(
 notificationRouter.post('/test', sendTestNotification);
 
 export { notificationRouter };
+
 ```
+
+---
 
 ## `backend/src/routes/period.routes.ts`
 
@@ -5083,7 +5309,10 @@ periodRouter.get(
 );
 
 export { periodRouter };
+
 ```
+
+---
 
 ## `backend/src/routes/periodActions.routes.ts`
 
@@ -5146,7 +5375,10 @@ periodActionsRouter.post(
 );
 
 export { periodActionsRouter };
+
 ```
+
+---
 
 ## `backend/src/routes/transaction.routes.ts`
 
@@ -5241,4 +5473,5 @@ transactionRouter.post(
 );
 
 export { transactionRouter };
+
 ```

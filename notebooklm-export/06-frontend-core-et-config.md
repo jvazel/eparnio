@@ -1,17 +1,34 @@
-# Eparnio — Frontend : Core, Config, Store, Types & i18n
+# Eparnio — Frontend Core & Config
 
-> Export généré automatiquement pour NotebookLM — **37 fichiers**.
+> Export généré automatiquement pour NotebookLM — **59 fichiers**.
 
 ## Table des matières
 
-- `frontend/.env.example`
 - `frontend/AGENTS.md`
+- `frontend/android-widgets/java/com/eparnio/app/DailyBudgetWidgetProvider.kt`
+- `frontend/android-widgets/java/com/eparnio/app/EnvelopesWidgetProvider.kt`
+- `frontend/android-widgets/java/com/eparnio/app/QuickActionsWidgetProvider.kt`
+- `frontend/android-widgets/java/com/eparnio/app/WidgetBridgePlugin.kt`
+- `frontend/android-widgets/res/drawable/widget_badge_purple.xml`
+- `frontend/android-widgets/res/drawable/widget_bg_card.xml`
+- `frontend/android-widgets/res/drawable/widget_btn_pill.xml`
+- `frontend/android-widgets/res/drawable/widget_btn_pill_blue.xml`
+- `frontend/android-widgets/res/drawable/widget_btn_primary.xml`
+- `frontend/android-widgets/res/drawable/widget_info_pill.xml`
+- `frontend/android-widgets/res/drawable/widget_progress_amber.xml`
+- `frontend/android-widgets/res/drawable/widget_progress_green.xml`
+- `frontend/android-widgets/res/drawable/widget_progress_red.xml`
+- `frontend/android-widgets/res/layout/widget_daily_budget.xml`
+- `frontend/android-widgets/res/layout/widget_envelopes.xml`
+- `frontend/android-widgets/res/layout/widget_quick_actions.xml`
+- `frontend/android-widgets/res/xml/widget_daily_budget_info.xml`
+- `frontend/android-widgets/res/xml/widget_envelopes_info.xml`
+- `frontend/android-widgets/res/xml/widget_quick_actions_info.xml`
 - `frontend/capacitor.config.ts`
 - `frontend/index.html`
 - `frontend/package.json`
 - `frontend/postcss.config.js`
 - `frontend/public/icon.svg`
-- `frontend/public/manifest.webmanifest`
 - `frontend/public/push-sw.js`
 - `frontend/scripts/setup-android-widgets.sh`
 - `frontend/src/App.tsx`
@@ -23,6 +40,10 @@
 - `frontend/src/lib/queryCachePersister.ts`
 - `frontend/src/locales/domains/analyticsDomain.ts`
 - `frontend/src/locales/domains/authDomain.ts`
+- `frontend/src/locales/domains/budgetTools/automationAndRules.ts`
+- `frontend/src/locales/domains/budgetTools/calendarAndPatrimoine.ts`
+- `frontend/src/locales/domains/budgetTools/searchClosingAndExport.ts`
+- `frontend/src/locales/domains/budgetTools/toolsAndReconcile.ts`
 - `frontend/src/locales/domains/budgetToolsDomain.ts`
 - `frontend/src/locales/domains/savingsSharedDomain.ts`
 - `frontend/src/locales/domains/transactionsDomain.ts`
@@ -35,6 +56,7 @@
 - `frontend/src/sw-push.ts`
 - `frontend/src/types/api.types.ts`
 - `frontend/src/types/budget.types.ts`
+- `frontend/src/types/prediction.types.ts`
 - `frontend/src/vite-env.d.ts`
 - `frontend/tailwind.config.js`
 - `frontend/tsconfig.json`
@@ -44,22 +66,9 @@
 
 ---
 
-## `frontend/.env.example`
-
-```
-# URL de base de l'API REST backend utilisée par Axios (/api passe par le proxy Vite en dev)
-VITE_API_URL=/api
-# Port du serveur de développement Frontend Vite
-VITE_PORT=5173
-# Cible du proxy /api en développement local
-VITE_API_PROXY_TARGET=http://localhost:4000
-# URL de production Vercel chargée par l'APK Android (Capacitor Mode Hybride)
-VITE_CAPACITOR_SERVER_URL=https://votre-eparnio.vercel.app
-```
-
 ## `frontend/AGENTS.md`
 
-```markdown
+````md
 # Règles Frontend — Eparnio (`frontend/`)
 
 ## Stack Technique
@@ -89,7 +98,1208 @@ VITE_CAPACITOR_SERVER_URL=https://votre-eparnio.vercel.app
 ## Tests Automatisés & Couverture Obligatoires
 * **Tests de composants & parcours utilisateur :** Pour chaque nouveau composant UI clé (`RingGauge`, `PastelEnvelopeCard`, `NumericKeypad`, `CreationFormModal`...) ou écran fonctionnel, ajouter des tests Vitest + React Testing Library dans `src/__tests__/` ou en co-localisation (`*.test.tsx`).
 * **Non-régression & Couverture :** Exécuter `npx vitest run --coverage` (ou `npm run test:coverage` à la racine) après chaque développement pour vérifier l'absence de régression et contrôler la couverture de code.
+
+````
+
+---
+
+## `frontend/android-widgets/java/com/eparnio/app/DailyBudgetWidgetProvider.kt`
+
+```kotlin
+package com.eparnio.app
+
+import android.app.PendingIntent
+import android.appwidget.AppWidgetManager
+import android.appwidget.AppWidgetProvider
+import android.content.ComponentName
+import android.content.Context
+import android.content.Intent
+import android.graphics.Color
+import android.net.Uri
+import android.widget.RemoteViews
+import org.json.JSONArray
+import org.json.JSONObject
+
+class DailyBudgetWidgetProvider : AppWidgetProvider() {
+
+    override fun onReceive(context: Context, intent: Intent) {
+        super.onReceive(context, intent)
+        if (intent.action == ACTION_SWITCH_BUDGET) {
+            switchToNextBudget(context)
+            val manager = AppWidgetManager.getInstance(context)
+            val ids = manager.getAppWidgetIds(ComponentName(context, DailyBudgetWidgetProvider::class.java))
+            for (appWidgetId in ids) {
+                updateAppWidget(context, manager, appWidgetId)
+            }
+        }
+    }
+
+    override fun onUpdate(
+        context: Context,
+        appWidgetManager: AppWidgetManager,
+        appWidgetIds: IntArray
+    ) {
+        for (appWidgetId in appWidgetIds) {
+            updateAppWidget(context, appWidgetManager, appWidgetId)
+        }
+    }
+
+    companion object {
+        const val ACTION_SWITCH_BUDGET = "com.eparnio.app.ACTION_SWITCH_WIDGET_BUDGET"
+
+        private fun getBudgetsList(context: Context): List<JSONObject> {
+            val prefs = context.getSharedPreferences(WidgetBridgePlugin.PREFS_NAME, Context.MODE_PRIVATE)
+            val raw = prefs.getString(WidgetBridgePlugin.KEY_BUDGETS_JSON, null) ?: return emptyList()
+            return try {
+                val arr = JSONArray(raw)
+                val list = mutableListOf<JSONObject>()
+                for (i in 0 until arr.length()) {
+                    arr.optJSONObject(i)?.let { list.add(it) }
+                }
+                list
+            } catch (_: Exception) {
+                emptyList()
+            }
+        }
+
+        private fun switchToNextBudget(context: Context) {
+            val budgets = getBudgetsList(context)
+            if (budgets.size <= 1) return
+
+            val prefs = context.getSharedPreferences(WidgetBridgePlugin.PREFS_NAME, Context.MODE_PRIVATE)
+            val currentId = prefs.getString(WidgetBridgePlugin.KEY_SELECTED_BUDGET_ID, null)
+            val currentIndex = budgets.indexOfFirst { it.optString("id") == currentId }
+            val nextIndex = if (currentIndex == -1) 0 else (currentIndex + 1) % budgets.size
+            val nextId = budgets[nextIndex].optString("id")
+
+            prefs.edit().putString(WidgetBridgePlugin.KEY_SELECTED_BUDGET_ID, nextId).apply()
+        }
+
+        fun updateAppWidget(
+            context: Context,
+            appWidgetManager: AppWidgetManager,
+            appWidgetId: Int
+        ) {
+            val prefs = context.getSharedPreferences(WidgetBridgePlugin.PREFS_NAME, Context.MODE_PRIVATE)
+            val budgets = getBudgetsList(context)
+            val selectedId = prefs.getString(WidgetBridgePlugin.KEY_SELECTED_BUDGET_ID, null)
+            val activeEntry = budgets.firstOrNull { it.optString("id") == selectedId }
+                ?: budgets.firstOrNull()
+
+            val dailyBudget = activeEntry?.optString("dailyBudget")
+                ?: prefs.getString(WidgetBridgePlugin.KEY_DAILY_BUDGET, null)
+            val remainingToLive = activeEntry?.optString("remainingToLive")
+                ?: prefs.getString(WidgetBridgePlugin.KEY_REMAINING_TO_LIVE, null)
+            val daysRemaining = activeEntry?.optInt("daysRemaining", 0)
+                ?: prefs.getInt(WidgetBridgePlugin.KEY_DAYS_REMAINING, 0)
+            val budgetName = activeEntry?.optString("budgetName", "Eparnio")
+                ?: (prefs.getString(WidgetBridgePlugin.KEY_BUDGET_NAME, "Eparnio") ?: "Eparnio")
+            val isNegative = activeEntry?.optBoolean("isNegative", false)
+                ?: prefs.getBoolean(WidgetBridgePlugin.KEY_IS_NEGATIVE, false)
+
+            val views = RemoteViews(context.packageName, R.layout.widget_daily_budget)
+            val badgeLabel = if (budgets.size > 1) "$budgetName  ⇄" else budgetName
+            views.setTextViewText(R.id.widget_budget_name, badgeLabel)
+
+            if (dailyBudget == null || remainingToLive == null) {
+                views.setTextViewText(R.id.widget_daily_amount, "-- € / jour")
+                views.setTextViewText(R.id.widget_remaining_info, "Ouvrez Eparnio pour synchroniser")
+                views.setTextColor(R.id.widget_daily_amount, Color.parseColor("#0F172A"))
+            } else {
+                views.setTextViewText(R.id.widget_daily_amount, "$dailyBudget € / jour")
+                val dayLabel = if (daysRemaining <= 1) "jour" else "jours"
+                views.setTextViewText(
+                    R.id.widget_remaining_info,
+                    "Reste $remainingToLive € · $daysRemaining $dayLabel"
+                )
+                views.setTextColor(
+                    R.id.widget_daily_amount,
+                    Color.parseColor(if (isNegative) "#EF4444" else "#16A34A")
+                )
+            }
+
+            // Tap sur la carte -> ouvrir Eparnio
+            val openAppIntent = context.packageManager.getLaunchIntentForPackage(context.packageName)
+            if (openAppIntent != null) {
+                val openPendingIntent = PendingIntent.getActivity(
+                    context,
+                    100,
+                    openAppIntent,
+                    PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+                )
+                views.setOnClickPendingIntent(R.id.widget_daily_root, openPendingIntent)
+            }
+
+            // Tap sur le badge du budget -> switcher vers le budget suivant sans ouvrir l'app
+            if (budgets.size > 1) {
+                val switchIntent = Intent(context, DailyBudgetWidgetProvider::class.java).apply {
+                    action = ACTION_SWITCH_BUDGET
+                }
+                val switchPendingIntent = PendingIntent.getBroadcast(
+                    context,
+                    102,
+                    switchIntent,
+                    PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+                )
+                views.setOnClickPendingIntent(R.id.widget_budget_name, switchPendingIntent)
+            } else if (openAppIntent != null) {
+                val openPendingIntent = PendingIntent.getActivity(
+                    context,
+                    100,
+                    openAppIntent,
+                    PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+                )
+                views.setOnClickPendingIntent(R.id.widget_budget_name, openPendingIntent)
+            }
+
+            // Tap sur le bouton "+" -> Quick-Add direct
+            val quickAddIntent = Intent(Intent.ACTION_VIEW, Uri.parse("eparnio://quick-add")).apply {
+                setPackage(context.packageName)
+                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+            }
+            val quickAddPendingIntent = PendingIntent.getActivity(
+                context,
+                101,
+                quickAddIntent,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
+            views.setOnClickPendingIntent(R.id.widget_btn_quick_add, quickAddPendingIntent)
+
+            appWidgetManager.updateAppWidget(appWidgetId, views)
+        }
+    }
+}
+
 ```
+
+---
+
+## `frontend/android-widgets/java/com/eparnio/app/EnvelopesWidgetProvider.kt`
+
+```kotlin
+package com.eparnio.app
+
+import android.app.PendingIntent
+import android.appwidget.AppWidgetManager
+import android.appwidget.AppWidgetProvider
+import android.content.ComponentName
+import android.content.Context
+import android.content.Intent
+import android.graphics.Color
+import android.net.Uri
+import android.view.View
+import android.widget.RemoteViews
+import org.json.JSONArray
+import org.json.JSONObject
+
+class EnvelopesWidgetProvider : AppWidgetProvider() {
+
+    override fun onReceive(context: Context, intent: Intent) {
+        super.onReceive(context, intent)
+        if (intent.action == ACTION_SWITCH_ENVELOPES_BUDGET) {
+            switchToNextBudget(context)
+            val manager = AppWidgetManager.getInstance(context)
+            val ids = manager.getAppWidgetIds(ComponentName(context, EnvelopesWidgetProvider::class.java))
+            for (appWidgetId in ids) {
+                updateAppWidget(context, manager, appWidgetId)
+            }
+        }
+    }
+
+    override fun onUpdate(
+        context: Context,
+        appWidgetManager: AppWidgetManager,
+        appWidgetIds: IntArray
+    ) {
+        for (appWidgetId in appWidgetIds) {
+            updateAppWidget(context, appWidgetManager, appWidgetId)
+        }
+    }
+
+    companion object {
+        const val ACTION_SWITCH_ENVELOPES_BUDGET = "com.eparnio.app.ACTION_SWITCH_ENVELOPES_BUDGET"
+
+        private val ROW_IDS = intArrayOf(
+            R.id.widget_env_row_1,
+            R.id.widget_env_row_2,
+            R.id.widget_env_row_3,
+            R.id.widget_env_row_4
+        )
+        private val LABEL_IDS = intArrayOf(
+            R.id.widget_env_label_1,
+            R.id.widget_env_label_2,
+            R.id.widget_env_label_3,
+            R.id.widget_env_label_4
+        )
+        private val AMOUNT_IDS = intArrayOf(
+            R.id.widget_env_amount_1,
+            R.id.widget_env_amount_2,
+            R.id.widget_env_amount_3,
+            R.id.widget_env_amount_4
+        )
+        private val PROGRESS_IDS = intArrayOf(
+            R.id.widget_env_progress_1,
+            R.id.widget_env_progress_2,
+            R.id.widget_env_progress_3,
+            R.id.widget_env_progress_4
+        )
+
+        private fun getBudgetsList(context: Context): List<JSONObject> {
+            val prefs = context.getSharedPreferences(WidgetBridgePlugin.PREFS_NAME, Context.MODE_PRIVATE)
+            val raw = prefs.getString(WidgetBridgePlugin.KEY_BUDGETS_JSON, null) ?: return emptyList()
+            return try {
+                val arr = JSONArray(raw)
+                val list = mutableListOf<JSONObject>()
+                for (i in 0 until arr.length()) {
+                    arr.optJSONObject(i)?.let { list.add(it) }
+                }
+                list
+            } catch (_: Exception) {
+                emptyList()
+            }
+        }
+
+        private fun switchToNextBudget(context: Context) {
+            val budgets = getBudgetsList(context)
+            if (budgets.size <= 1) return
+
+            val prefs = context.getSharedPreferences(WidgetBridgePlugin.PREFS_NAME, Context.MODE_PRIVATE)
+            val currentId = prefs.getString(WidgetBridgePlugin.KEY_SELECTED_BUDGET_ID, null)
+            val currentIndex = budgets.indexOfFirst { it.optString("id") == currentId }
+            val nextIndex = if (currentIndex == -1) 0 else (currentIndex + 1) % budgets.size
+            val nextId = budgets[nextIndex].optString("id")
+
+            prefs.edit().putString(WidgetBridgePlugin.KEY_SELECTED_BUDGET_ID, nextId).apply()
+        }
+
+        fun updateAppWidget(
+            context: Context,
+            appWidgetManager: AppWidgetManager,
+            appWidgetId: Int
+        ) {
+            val prefs = context.getSharedPreferences(WidgetBridgePlugin.PREFS_NAME, Context.MODE_PRIVATE)
+            val budgets = getBudgetsList(context)
+            val selectedId = prefs.getString(WidgetBridgePlugin.KEY_SELECTED_BUDGET_ID, null)
+            val activeEntry = budgets.firstOrNull { it.optString("id") == selectedId }
+                ?: budgets.firstOrNull()
+
+            val budgetId = activeEntry?.optString("id", "") ?: ""
+            val budgetName = activeEntry?.optString("budgetName", "Eparnio")
+                ?: (prefs.getString(WidgetBridgePlugin.KEY_BUDGET_NAME, "Eparnio") ?: "Eparnio")
+            val envelopesArr = activeEntry?.optJSONArray("envelopes") ?: JSONArray()
+
+            val views = RemoteViews(context.packageName, R.layout.widget_envelopes)
+            val badgeLabel = if (budgets.size > 1) "$budgetName  ⇄" else budgetName
+            views.setTextViewText(R.id.widget_env_budget_name, badgeLabel)
+
+            // Tap sur le fond -> ouvrir Eparnio
+            val openAppIntent = context.packageManager.getLaunchIntentForPackage(context.packageName)
+            if (openAppIntent != null) {
+                val openPendingIntent = PendingIntent.getActivity(
+                    context,
+                    300,
+                    openAppIntent,
+                    PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+                )
+                views.setOnClickPendingIntent(R.id.widget_envelopes_root, openPendingIntent)
+            }
+
+            // Tap sur le badge -> switcher de budget sans ouvrir l'app
+            if (budgets.size > 1) {
+                val switchIntent = Intent(context, EnvelopesWidgetProvider::class.java).apply {
+                    action = ACTION_SWITCH_ENVELOPES_BUDGET
+                }
+                val switchPendingIntent = PendingIntent.getBroadcast(
+                    context,
+                    301,
+                    switchIntent,
+                    PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+                )
+                views.setOnClickPendingIntent(R.id.widget_env_budget_name, switchPendingIntent)
+            }
+
+            val count = minOf(envelopesArr.length(), 4)
+            if (count == 0) {
+                views.setViewVisibility(R.id.widget_env_empty, View.VISIBLE)
+                views.setTextViewText(R.id.widget_env_total, "")
+                for (i in 0 until 4) {
+                    views.setViewVisibility(ROW_IDS[i], View.GONE)
+                }
+            } else {
+                views.setViewVisibility(R.id.widget_env_empty, View.GONE)
+                var totalRemaining = 0.0
+                for (i in 0 until 4) {
+                    if (i < count) {
+                        val env = envelopesArr.optJSONObject(i)
+                        if (env != null) {
+                            val envId = env.optString("id", "")
+                            val icon = env.optString("icon", "💳")
+                            val name = env.optString("name", "Enveloppe")
+                            val remaining = env.optDouble("remaining", 0.0)
+                            val percentUsed = env.optInt("percentUsed", 0).coerceIn(0, 100)
+                            totalRemaining += remaining
+
+                            val formattedRem = String.format(java.util.Locale.FRANCE, "%.0f €", remaining)
+                            views.setViewVisibility(ROW_IDS[i], View.VISIBLE)
+                            views.setTextViewText(LABEL_IDS[i], "$icon $name")
+                            views.setTextViewText(AMOUNT_IDS[i], formattedRem)
+                            views.setProgressBar(PROGRESS_IDS[i], 100, percentUsed, false)
+
+                            val amountColor = when {
+                                remaining < 0.0 || percentUsed >= 100 -> "#EF4444"
+                                percentUsed >= 80 -> "#D97706"
+                                else -> "#16A34A"
+                            }
+                            views.setTextColor(AMOUNT_IDS[i], Color.parseColor(amountColor))
+
+                            // Tap sur la ligne -> ajout rapide pré-affecté à cette enveloppe
+                            val uriBuilder = Uri.parse("eparnio://quick-add").buildUpon()
+                            if (envId.isNotBlank()) uriBuilder.appendQueryParameter("envelopeId", envId)
+                            if (budgetId.isNotBlank()) uriBuilder.appendQueryParameter("budgetId", budgetId)
+                            val envIntent = Intent(Intent.ACTION_VIEW, uriBuilder.build()).apply {
+                                setPackage(context.packageName)
+                                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+                            }
+                            val envPendingIntent = PendingIntent.getActivity(
+                                context,
+                                310 + i,
+                                envIntent,
+                                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+                            )
+                            views.setOnClickPendingIntent(ROW_IDS[i], envPendingIntent)
+                        }
+                    } else {
+                        views.setViewVisibility(ROW_IDS[i], View.GONE)
+                    }
+                }
+                val formattedTotal = String.format(java.util.Locale.FRANCE, "Reste %.0f €", totalRemaining)
+                views.setTextViewText(R.id.widget_env_total, formattedTotal)
+            }
+
+            appWidgetManager.updateAppWidget(appWidgetId, views)
+        }
+    }
+}
+
+```
+
+---
+
+## `frontend/android-widgets/java/com/eparnio/app/QuickActionsWidgetProvider.kt`
+
+```kotlin
+package com.eparnio.app
+
+import android.app.PendingIntent
+import android.appwidget.AppWidgetManager
+import android.appwidget.AppWidgetProvider
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import android.widget.RemoteViews
+
+class QuickActionsWidgetProvider : AppWidgetProvider() {
+
+    override fun onUpdate(
+        context: Context,
+        appWidgetManager: AppWidgetManager,
+        appWidgetIds: IntArray
+    ) {
+        for (appWidgetId in appWidgetIds) {
+            val views = RemoteViews(context.packageName, R.layout.widget_quick_actions)
+
+            views.setOnClickPendingIntent(
+                R.id.widget_action_add,
+                buildDeepLinkPendingIntent(context, 201, "eparnio://quick-add")
+            )
+            views.setOnClickPendingIntent(
+                R.id.widget_action_voice,
+                buildDeepLinkPendingIntent(context, 202, "eparnio://quick-add?mode=voice")
+            )
+            views.setOnClickPendingIntent(
+                R.id.widget_action_ocr,
+                buildDeepLinkPendingIntent(context, 203, "eparnio://quick-add?mode=ocr")
+            )
+
+            appWidgetManager.updateAppWidget(appWidgetId, views)
+        }
+    }
+
+    private fun buildDeepLinkPendingIntent(
+        context: Context,
+        requestCode: Int,
+        uriString: String
+    ): PendingIntent {
+        val intent = Intent(Intent.ACTION_VIEW, Uri.parse(uriString)).apply {
+            setPackage(context.packageName)
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+        }
+        return PendingIntent.getActivity(
+            context,
+            requestCode,
+            intent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+    }
+}
+
+```
+
+---
+
+## `frontend/android-widgets/java/com/eparnio/app/WidgetBridgePlugin.kt`
+
+```kotlin
+package com.eparnio.app
+
+import android.appwidget.AppWidgetManager
+import android.content.ComponentName
+import android.content.Context
+import android.content.Intent
+import com.getcapacitor.Plugin
+import com.getcapacitor.PluginCall
+import com.getcapacitor.PluginMethod
+import com.getcapacitor.annotation.CapacitorPlugin
+import org.json.JSONArray
+import org.json.JSONObject
+
+@CapacitorPlugin(name = "WidgetBridge")
+class WidgetBridgePlugin : Plugin() {
+
+    companion object {
+        const val PREFS_NAME = "eparnio_widget_prefs"
+        const val KEY_DAILY_BUDGET = "dailyBudget"
+        const val KEY_REMAINING_TO_LIVE = "remainingToLive"
+        const val KEY_DAYS_REMAINING = "daysRemaining"
+        const val KEY_BUDGET_NAME = "budgetName"
+        const val KEY_IS_NEGATIVE = "isNegative"
+        const val KEY_BUDGETS_JSON = "budgetsJson"
+        const val KEY_SELECTED_BUDGET_ID = "selectedBudgetId"
+    }
+
+    @PluginMethod
+    fun updateWidgetData(call: PluginCall) {
+        val budgetId = call.getString("budgetId")
+        val dailyBudget = call.getDouble("dailyBudget") ?: 0.0
+        val remainingToLive = call.getDouble("remainingToLive") ?: 0.0
+        val daysRemaining = call.getInt("daysRemaining") ?: 0
+        val budgetName = call.getString("budgetName") ?: "Eparnio"
+        val isNegative = call.getBoolean("isNegative") ?: (remainingToLive < 0.0)
+        val envelopesArray = call.getArray("envelopes") ?: JSONArray()
+
+        val formattedDaily = String.format(java.util.Locale.FRANCE, "%.2f", dailyBudget)
+        val formattedRemaining = String.format(java.util.Locale.FRANCE, "%.2f", remainingToLive)
+        val entryId = if (!budgetId.isNullOrBlank()) budgetId else budgetName
+
+        val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        val existingJson = prefs.getString(KEY_BUDGETS_JSON, "[]") ?: "[]"
+        val budgetsArray = try {
+            JSONArray(existingJson)
+        } catch (_: Exception) {
+            JSONArray()
+        }
+
+        val entry = JSONObject().apply {
+            put("id", entryId)
+            put("budgetName", budgetName)
+            put("dailyBudget", formattedDaily)
+            put("remainingToLive", formattedRemaining)
+            put("daysRemaining", daysRemaining)
+            put("isNegative", isNegative)
+            put("envelopes", envelopesArray)
+        }
+
+        var replaced = false
+        for (i in 0 until budgetsArray.length()) {
+            val item = budgetsArray.optJSONObject(i)
+            if (item != null && item.optString("id") == entryId) {
+                budgetsArray.put(i, entry)
+                replaced = true
+                break
+            }
+        }
+        if (!replaced) {
+            budgetsArray.put(entry)
+        }
+
+        prefs.edit()
+            .putString(KEY_DAILY_BUDGET, formattedDaily)
+            .putString(KEY_REMAINING_TO_LIVE, formattedRemaining)
+            .putInt(KEY_DAYS_REMAINING, daysRemaining)
+            .putString(KEY_BUDGET_NAME, budgetName)
+            .putBoolean(KEY_IS_NEGATIVE, isNegative)
+            .putString(KEY_BUDGETS_JSON, budgetsArray.toString())
+            .putString(KEY_SELECTED_BUDGET_ID, entryId)
+            .apply()
+
+        val manager = AppWidgetManager.getInstance(context)
+        val dailyIds = manager.getAppWidgetIds(ComponentName(context, DailyBudgetWidgetProvider::class.java))
+        if (dailyIds.isNotEmpty()) {
+            val intent = Intent(context, DailyBudgetWidgetProvider::class.java).apply {
+                action = AppWidgetManager.ACTION_APPWIDGET_UPDATE
+                putExtra(AppWidgetManager.EXTRA_APPWIDGET_IDS, dailyIds)
+            }
+            context.sendBroadcast(intent)
+        }
+
+        val envelopeIds = manager.getAppWidgetIds(ComponentName(context, EnvelopesWidgetProvider::class.java))
+        if (envelopeIds.isNotEmpty()) {
+            val intent = Intent(context, EnvelopesWidgetProvider::class.java).apply {
+                action = AppWidgetManager.ACTION_APPWIDGET_UPDATE
+                putExtra(AppWidgetManager.EXTRA_APPWIDGET_IDS, envelopeIds)
+            }
+            context.sendBroadcast(intent)
+        }
+
+        call.resolve()
+    }
+}
+
+```
+
+---
+
+## `frontend/android-widgets/res/drawable/widget_badge_purple.xml`
+
+```xml
+<?xml version="1.0" encoding="utf-8"?>
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <solid android:color="#F3E8FF" />
+    <corners android:radius="14dp" />
+    <stroke android:width="1dp" android:color="#DDD6FE" />
+</shape>
+
+```
+
+---
+
+## `frontend/android-widgets/res/drawable/widget_bg_card.xml`
+
+```xml
+<?xml version="1.0" encoding="utf-8"?>
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <gradient
+        android:angle="315"
+        android:startColor="#FFFFFF"
+        android:endColor="#F5F3FF"
+        android:type="linear" />
+    <corners android:radius="26dp" />
+    <stroke android:width="1dp" android:color="#E9D5FF" />
+</shape>
+
+```
+
+---
+
+## `frontend/android-widgets/res/drawable/widget_btn_pill.xml`
+
+```xml
+<?xml version="1.0" encoding="utf-8"?>
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <solid android:color="#F3E8FF" />
+    <corners android:radius="22dp" />
+    <stroke android:width="1dp" android:color="#DDD6FE" />
+</shape>
+
+```
+
+---
+
+## `frontend/android-widgets/res/drawable/widget_btn_pill_blue.xml`
+
+```xml
+<?xml version="1.0" encoding="utf-8"?>
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <solid android:color="#EFF6FF" />
+    <corners android:radius="22dp" />
+    <stroke android:width="1dp" android:color="#BFDBFE" />
+</shape>
+
+```
+
+---
+
+## `frontend/android-widgets/res/drawable/widget_btn_primary.xml`
+
+```xml
+<?xml version="1.0" encoding="utf-8"?>
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <gradient
+        android:angle="315"
+        android:startColor="#7C3AED"
+        android:endColor="#1D7DFA"
+        android:type="linear" />
+    <corners android:radius="26dp" />
+</shape>
+
+```
+
+---
+
+## `frontend/android-widgets/res/drawable/widget_info_pill.xml`
+
+```xml
+<?xml version="1.0" encoding="utf-8"?>
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <solid android:color="#FFFFFF" />
+    <corners android:radius="12dp" />
+    <stroke android:width="1dp" android:color="#E2E8F0" />
+</shape>
+
+```
+
+---
+
+## `frontend/android-widgets/res/drawable/widget_progress_amber.xml`
+
+```xml
+<?xml version="1.0" encoding="utf-8"?>
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:id="@android:id/background">
+        <shape android:shape="rectangle">
+            <solid android:color="#E2E8F0" />
+            <corners android:radius="4dp" />
+        </shape>
+    </item>
+    <item android:id="@android:id/progress">
+        <clip>
+            <shape android:shape="rectangle">
+                <solid android:color="#F59E0B" />
+                <corners android:radius="4dp" />
+            </shape>
+        </clip>
+    </item>
+</layer-list>
+
+```
+
+---
+
+## `frontend/android-widgets/res/drawable/widget_progress_green.xml`
+
+```xml
+<?xml version="1.0" encoding="utf-8"?>
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:id="@android:id/background">
+        <shape android:shape="rectangle">
+            <solid android:color="#E2E8F0" />
+            <corners android:radius="4dp" />
+        </shape>
+    </item>
+    <item android:id="@android:id/progress">
+        <clip>
+            <shape android:shape="rectangle">
+                <solid android:color="#22C55E" />
+                <corners android:radius="4dp" />
+            </shape>
+        </clip>
+    </item>
+</layer-list>
+
+```
+
+---
+
+## `frontend/android-widgets/res/drawable/widget_progress_red.xml`
+
+```xml
+<?xml version="1.0" encoding="utf-8"?>
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:id="@android:id/background">
+        <shape android:shape="rectangle">
+            <solid android:color="#E2E8F0" />
+            <corners android:radius="4dp" />
+        </shape>
+    </item>
+    <item android:id="@android:id/progress">
+        <clip>
+            <shape android:shape="rectangle">
+                <solid android:color="#EF4444" />
+                <corners android:radius="4dp" />
+            </shape>
+        </clip>
+    </item>
+</layer-list>
+
+```
+
+---
+
+## `frontend/android-widgets/res/layout/widget_daily_budget.xml`
+
+```xml
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_daily_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/widget_bg_card"
+    android:gravity="center_vertical"
+    android:orientation="horizontal"
+    android:paddingStart="18dp"
+    android:paddingTop="14dp"
+    android:paddingEnd="16dp"
+    android:paddingBottom="14dp">
+
+    <LinearLayout
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:orientation="vertical">
+
+        <LinearLayout
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <ImageView
+                android:layout_width="18dp"
+                android:layout_height="18dp"
+                android:contentDescription="Eparnio"
+                android:src="@mipmap/ic_launcher" />
+
+            <TextView
+                android:id="@+id/widget_budget_name"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="6dp"
+                android:background="@drawable/widget_badge_purple"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:paddingStart="10dp"
+                android:paddingTop="4dp"
+                android:paddingEnd="10dp"
+                android:paddingBottom="4dp"
+                android:text="Eparnio"
+                android:textColor="#6D28D9"
+                android:textSize="12sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/widget_daily_amount"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:fontFamily="sans-serif-medium"
+            android:text="-- € / jour"
+            android:textColor="#16A34A"
+            android:textSize="25sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/widget_remaining_info"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:background="@drawable/widget_info_pill"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:paddingStart="10dp"
+            android:paddingTop="4dp"
+            android:paddingEnd="10dp"
+            android:paddingBottom="4dp"
+            android:text="Ouvrez Eparnio pour synchroniser"
+            android:textColor="#475569"
+            android:textSize="11sp"
+            android:textStyle="bold" />
+    </LinearLayout>
+
+    <TextView
+        android:id="@+id/widget_btn_quick_add"
+        android:layout_width="52dp"
+        android:layout_height="52dp"
+        android:layout_marginStart="12dp"
+        android:background="@drawable/widget_btn_primary"
+        android:contentDescription="Ajouter une dépense"
+        android:gravity="center"
+        android:text="+"
+        android:textColor="#FFFFFF"
+        android:textSize="26sp"
+        android:textStyle="bold" />
+</LinearLayout>
+
+```
+
+---
+
+## `frontend/android-widgets/res/layout/widget_envelopes.xml`
+
+```xml
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_envelopes_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/widget_bg_card"
+    android:orientation="vertical"
+    android:paddingStart="16dp"
+    android:paddingTop="12dp"
+    android:paddingEnd="16dp"
+    android:paddingBottom="12dp">
+
+    <!-- En-tête : icône Eparnio + badge switcher budget + total restant -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <ImageView
+            android:layout_width="18dp"
+            android:layout_height="18dp"
+            android:contentDescription="Eparnio"
+            android:src="@mipmap/ic_launcher" />
+
+        <TextView
+            android:id="@+id/widget_env_budget_name"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="6dp"
+            android:background="@drawable/widget_badge_purple"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:paddingStart="10dp"
+            android:paddingTop="3dp"
+            android:paddingEnd="10dp"
+            android:paddingBottom="3dp"
+            android:text="Eparnio"
+            android:textColor="#6D28D9"
+            android:textSize="11sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/widget_env_total"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:gravity="end"
+            android:maxLines="1"
+            android:text=""
+            android:textColor="#64748B"
+            android:textSize="11sp"
+            android:textStyle="bold" />
+    </LinearLayout>
+
+    <!-- État vide -->
+    <TextView
+        android:id="@+id/widget_env_empty"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:gravity="center"
+        android:text="Ouvrez Eparnio pour synchroniser vos enveloppes"
+        android:textColor="#64748B"
+        android:textSize="12sp"
+        android:visibility="visible" />
+
+    <!-- Ligne 1 -->
+    <LinearLayout
+        android:id="@+id/widget_env_row_1"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:orientation="vertical"
+        android:visibility="gone">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <TextView
+                android:id="@+id/widget_env_label_1"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:textColor="#0F172A"
+                android:textSize="12sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/widget_env_amount_1"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="8dp"
+                android:textColor="#16A34A"
+                android:textSize="12sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+
+        <ProgressBar
+            android:id="@+id/widget_env_progress_1"
+            style="?android:attr/progressBarStyleHorizontal"
+            android:layout_width="match_parent"
+            android:layout_height="5dp"
+            android:layout_marginTop="3dp"
+            android:max="100"
+            android:progress="0"
+            android:progressDrawable="@drawable/widget_progress_green" />
+    </LinearLayout>
+
+    <!-- Ligne 2 -->
+    <LinearLayout
+        android:id="@+id/widget_env_row_2"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="7dp"
+        android:orientation="vertical"
+        android:visibility="gone">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <TextView
+                android:id="@+id/widget_env_label_2"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:textColor="#0F172A"
+                android:textSize="12sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/widget_env_amount_2"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="8dp"
+                android:textColor="#16A34A"
+                android:textSize="12sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+
+        <ProgressBar
+            android:id="@+id/widget_env_progress_2"
+            style="?android:attr/progressBarStyleHorizontal"
+            android:layout_width="match_parent"
+            android:layout_height="5dp"
+            android:layout_marginTop="3dp"
+            android:max="100"
+            android:progress="0"
+            android:progressDrawable="@drawable/widget_progress_green" />
+    </LinearLayout>
+
+    <!-- Ligne 3 -->
+    <LinearLayout
+        android:id="@+id/widget_env_row_3"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="7dp"
+        android:orientation="vertical"
+        android:visibility="gone">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <TextView
+                android:id="@+id/widget_env_label_3"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:textColor="#0F172A"
+                android:textSize="12sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/widget_env_amount_3"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="8dp"
+                android:textColor="#16A34A"
+                android:textSize="12sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+
+        <ProgressBar
+            android:id="@+id/widget_env_progress_3"
+            style="?android:attr/progressBarStyleHorizontal"
+            android:layout_width="match_parent"
+            android:layout_height="5dp"
+            android:layout_marginTop="3dp"
+            android:max="100"
+            android:progress="0"
+            android:progressDrawable="@drawable/widget_progress_green" />
+    </LinearLayout>
+
+    <!-- Ligne 4 -->
+    <LinearLayout
+        android:id="@+id/widget_env_row_4"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="7dp"
+        android:orientation="vertical"
+        android:visibility="gone">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <TextView
+                android:id="@+id/widget_env_label_4"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:textColor="#0F172A"
+                android:textSize="12sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/widget_env_amount_4"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="8dp"
+                android:textColor="#16A34A"
+                android:textSize="12sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+
+        <ProgressBar
+            android:id="@+id/widget_env_progress_4"
+            style="?android:attr/progressBarStyleHorizontal"
+            android:layout_width="match_parent"
+            android:layout_height="5dp"
+            android:layout_marginTop="3dp"
+            android:max="100"
+            android:progress="0"
+            android:progressDrawable="@drawable/widget_progress_green" />
+    </LinearLayout>
+</LinearLayout>
+
+```
+
+---
+
+## `frontend/android-widgets/res/layout/widget_quick_actions.xml`
+
+```xml
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/widget_bg_card"
+    android:gravity="center_vertical"
+    android:orientation="horizontal"
+    android:paddingStart="12dp"
+    android:paddingTop="10dp"
+    android:paddingEnd="12dp"
+    android:paddingBottom="10dp">
+
+    <TextView
+        android:id="@+id/widget_action_add"
+        android:layout_width="0dp"
+        android:layout_height="46dp"
+        android:layout_weight="1.15"
+        android:background="@drawable/widget_btn_primary"
+        android:gravity="center"
+        android:text="+ Dépense"
+        android:textColor="#FFFFFF"
+        android:textSize="13sp"
+        android:textStyle="bold" />
+
+    <TextView
+        android:id="@+id/widget_action_voice"
+        android:layout_width="0dp"
+        android:layout_height="46dp"
+        android:layout_marginStart="8dp"
+        android:layout_weight="1"
+        android:background="@drawable/widget_btn_pill"
+        android:gravity="center"
+        android:text="🎤 Voix"
+        android:textColor="#6D28D9"
+        android:textSize="13sp"
+        android:textStyle="bold" />
+
+    <TextView
+        android:id="@+id/widget_action_ocr"
+        android:layout_width="0dp"
+        android:layout_height="46dp"
+        android:layout_marginStart="8dp"
+        android:layout_weight="1"
+        android:background="@drawable/widget_btn_pill_blue"
+        android:gravity="center"
+        android:text="📷 Ticket"
+        android:textColor="#1D4ED8"
+        android:textSize="13sp"
+        android:textStyle="bold" />
+</LinearLayout>
+
+```
+
+---
+
+## `frontend/android-widgets/res/xml/widget_daily_budget_info.xml`
+
+```xml
+<?xml version="1.0" encoding="utf-8"?>
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    android:initialLayout="@layout/widget_daily_budget"
+    android:minWidth="250dp"
+    android:minHeight="110dp"
+    android:resizeMode="horizontal|vertical"
+    android:targetCellWidth="4"
+    android:targetCellHeight="2"
+    android:updatePeriodMillis="1800000"
+    android:widgetCategory="home_screen" />
+
+```
+
+---
+
+## `frontend/android-widgets/res/xml/widget_envelopes_info.xml`
+
+```xml
+<?xml version="1.0" encoding="utf-8"?>
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    android:description="@string/app_name"
+    android:initialLayout="@layout/widget_envelopes"
+    android:minWidth="250dp"
+    android:minHeight="130dp"
+    android:resizeMode="horizontal|vertical"
+    android:targetCellWidth="4"
+    android:targetCellHeight="2"
+    android:updatePeriodMillis="1800000"
+    android:widgetCategory="home_screen" />
+
+```
+
+---
+
+## `frontend/android-widgets/res/xml/widget_quick_actions_info.xml`
+
+```xml
+<?xml version="1.0" encoding="utf-8"?>
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    android:initialLayout="@layout/widget_quick_actions"
+    android:minWidth="250dp"
+    android:minHeight="56dp"
+    android:resizeMode="horizontal"
+    android:targetCellWidth="4"
+    android:targetCellHeight="1"
+    android:updatePeriodMillis="0"
+    android:widgetCategory="home_screen" />
+
+```
+
+---
 
 ## `frontend/capacitor.config.ts`
 
@@ -143,7 +1353,10 @@ const config = {
 };
 
 export default config;
+
 ```
+
+---
 
 ## `frontend/index.html`
 
@@ -171,14 +1384,17 @@ export default config;
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
+
 ```
+
+---
 
 ## `frontend/package.json`
 
 ```json
 {
   "name": "eparnio-frontend",
-  "version": "0.23.0",
+  "version": "0.24.0",
   "private": true,
   "type": "module",
   "description": "Interface Mobile-First / PWA React + TypeScript + Tailwind CSS pour Eparnio",
@@ -199,8 +1415,8 @@ export default config;
     "@fontsource/inter": "^5.1.1",
     "@fontsource/plus-jakarta-sans": "^5.1.0",
     "@simplewebauthn/browser": "^14.0.0",
-    "@tanstack/react-query": "^5.64.2",
-    "axios": "^1.7.9",
+    "@tanstack/react-query": "^5.108.9",
+    "axios": "^1.22.0",
     "lucide-react": "^0.473.0",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
@@ -221,13 +1437,15 @@ export default config;
     "jsdom": "^25.0.1",
     "postcss": "^8.5.1",
     "tailwindcss": "^3.4.17",
-    "typescript": "^5.7.3",
+    "typescript": "^7.1.2",
     "vite": "^6.0.7",
     "vite-plugin-pwa": "^0.21.1",
     "vitest": "^2.1.8"
   }
 }
 ```
+
+---
 
 ## `frontend/postcss.config.js`
 
@@ -238,11 +1456,14 @@ export default {
     autoprefixer: {}
   }
 };
+
 ```
+
+---
 
 ## `frontend/public/icon.svg`
 
-```
+```xml
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none">
   <defs>
     <linearGradient id="bg" x1="0" y1="0" x2="512" y2="512" gradientUnits="userSpaceOnUse">
@@ -281,72 +1502,10 @@ export default {
     />
   </g>
 </svg>
-```
-
-## `frontend/public/manifest.webmanifest`
 
 ```
-{
-  "name": "Eparnio",
-  "short_name": "Eparnio",
-  "description": "Gestion budgétaire personnelle et partagée basée sur le Budget Base Zéro",
-  "start_url": "/",
-  "display": "standalone",
-  "background_color": "#F6F7FB",
-  "theme_color": "#7C3AED",
-  "lang": "fr",
-  "icons": [
-    {
-      "src": "/icon-192.png",
-      "sizes": "192x192",
-      "type": "image/png",
-      "purpose": "any"
-    },
-    {
-      "src": "/icon-512.png",
-      "sizes": "512x512",
-      "type": "image/png",
-      "purpose": "any"
-    },
-    {
-      "src": "/icon-maskable-512.png",
-      "sizes": "512x512",
-      "type": "image/png",
-      "purpose": "maskable"
-    },
-    {
-      "src": "/icon.svg",
-      "sizes": "any",
-      "type": "image/svg+xml",
-      "purpose": "any"
-    }
-  ],
-  "share_target": {
-    "action": "/quick-add",
-    "method": "GET",
-    "params": {
-      "title": "title",
-      "text": "text",
-      "url": "url"
-    }
-  },
-  "shortcuts": [
-    {
-      "name": "Dépense rapide",
-      "short_name": "Dépense",
-      "description": "Ajouter rapidement une dépense dans une enveloppe",
-      "url": "/quick-add",
-      "icons": [
-        {
-          "src": "/icon.svg",
-          "sizes": "any",
-          "type": "image/svg+xml"
-        }
-      ]
-    }
-  ]
-}
-```
+
+---
 
 ## `frontend/public/push-sw.js`
 
@@ -397,11 +1556,14 @@ self.addEventListener('notificationclick', (event) => {
     })
   );
 });
+
 ```
+
+---
 
 ## `frontend/scripts/setup-android-widgets.sh`
 
-```
+```bash
 #!/usr/bin/env bash
 set -euo pipefail
 
@@ -432,7 +1594,10 @@ echo ""
 echo "ℹ️  Vérifiez ensuite 2 points dans Android Studio (une seule fois) :"
 echo "   1. MainActivity.java / MainActivity.kt : enregistrez registerPlugin(WidgetBridgePlugin.class) dans onCreate()."
 echo "   2. AndroidManifest.xml : ajoutez l'<intent-filter> eparnio://quick-add et les 3 <receiver> DailyBudgetWidgetProvider, QuickActionsWidgetProvider & EnvelopesWidgetProvider."
+
 ```
+
+---
 
 ## `frontend/src/App.tsx`
 
@@ -698,7 +1863,10 @@ export function App() {
     </AppModalsProvider>
   );
 }
+
 ```
+
+---
 
 ## `frontend/src/contexts/AppModalsContext.tsx`
 
@@ -778,7 +1946,10 @@ export function useAppModalsContext(): AppModalsContextValue {
   }
   return ctx;
 }
+
 ```
+
+---
 
 ## `frontend/src/contexts/BudgetActionsContext.tsx`
 
@@ -824,7 +1995,10 @@ export function useBudgetActionsContext(): BudgetActionsContextValue {
   }
   return ctx;
 }
+
 ```
+
+---
 
 ## `frontend/src/i18n/enResources.ts`
 
@@ -845,7 +2019,10 @@ export const enResources: Record<string, unknown> = {
   analyticsDomain: analyticsDomainEn,
   budgetToolsDomain: budgetToolsDomainEn
 };
+
 ```
+
+---
 
 ## `frontend/src/i18n/index.ts`
 
@@ -1028,7 +2205,10 @@ export function useTranslation(namespace?: TranslationNamespace) {
     changeLanguage
   };
 }
+
 ```
+
+---
 
 ## `frontend/src/index.css`
 
@@ -1433,7 +2613,10 @@ dialog.eparnio-sheet[open]::backdrop {
     transition: none;
   }
 }
+
 ```
+
+---
 
 ## `frontend/src/lib/queryCachePersister.ts`
 
@@ -1607,7 +2790,10 @@ export function attachQueryCachePersister(queryClient: QueryClient): () => void 
     unsubscribe();
   };
 }
+
 ```
+
+---
 
 ## `frontend/src/locales/domains/analyticsDomain.ts`
 
@@ -2034,7 +3220,10 @@ export const analyticsDomainEn: Record<keyof typeof analyticsDomainFr, string> =
   whatIfQuickBtn: 'Simulate a purchase',
   wrappedQuickBtn: 'Annual Wrapped'
 };
+
 ```
+
+---
 
 ## `frontend/src/locales/domains/authDomain.ts`
 
@@ -2553,12 +3742,270 @@ export const authDomainEn: Record<keyof typeof authDomainFr, string> = {
   dangerZoneDeleting: 'Deleting…',
   dangerZoneConfirmButton: 'Confirm permanent deletion',
 };
+
 ```
 
-## `frontend/src/locales/domains/budgetToolsDomain.ts`
+---
+
+## `frontend/src/locales/domains/budgetTools/automationAndRules.ts`
 
 ```ts
-export const budgetToolsDomainFr = {
+export const budgetToolsAutomationAndRulesFr = {
+  // BudgetTemplatesSheet
+  templatesDefaultItemName: 'Courses',
+  templatesNameRequiredError: 'Veuillez saisir un nom pour ce scénario.',
+  templatesSnapshotSuccess: 'Scénario « {{name}} » enregistré depuis ce mois.',
+  templatesCreateError: 'Impossible de créer ce scénario.',
+  templatesSaveError: 'Impossible d’enregistrer ce scénario.',
+  templatesDeleteError: 'Impossible de supprimer ce scénario.',
+  templatesNoActivePeriodError: 'Aucune période active pour appliquer ce scénario.',
+  templatesPreviewError: 'Impossible de calculer l’aperçu du scénario.',
+  templatesApplySuccess: 'Scénario « {{name}} » appliqué avec succès.',
+  templatesApplyError: 'Impossible d’appliquer ce scénario.',
+  templatesTitleList: 'Scénarios de budget',
+  templatesTitleSnapshot: 'Enregistrer ce mois en scénario',
+  templatesTitleEdit: 'Modifier le scénario',
+  templatesTitleNew: 'Nouveau scénario',
+  templatesTitlePreview: 'Aperçu · {{name}}',
+  templatesListIntro:
+    'Préparez des modèles (Mois Normal, Mois Serré, Vacances) pour adapter vos enveloppes variables et votre épargne mensuelle en 1 tap.',
+  templatesSaveMonthButton: 'Enregistrer ce mois comme scénario',
+  templatesCreateFromScratchButton: 'Créer un scénario de zéro',
+  templatesLoading: 'Chargement des scénarios…',
+  templatesEmptyTitle: 'Aucun scénario enregistré',
+  templatesEmptyDesc: 'Capturez votre mois actuel en 1 tap pour créer votre premier modèle.',
+  templatesItemsSummary: '{{count}} poste(s) · {{amount}}',
+  templatesEditAria: 'Modifier {{name}}',
+  templatesDeleteAria: 'Supprimer {{name}}',
+  templatesApplyButton: 'Appliquer',
+  templatesApplyOnPeriodButton: 'Appliquer sur {{period}}',
+  templatesSnapshotIntro:
+    'Toutes vos enveloppes variables et allocations d’épargne du mois actif seront capturées dans ce scénario.',
+  templatesNameLabel: 'Nom du scénario',
+  templatesSnapshotPlaceholder: 'Ex. Mois Normal, Mois Serré, Vacances',
+  templatesBackButton: 'Retour',
+  templatesSavingButton: 'Enregistrement…',
+  templatesSaveButton: 'Enregistrer',
+  templatesEditPlaceholder: 'Ex. Mois Serré',
+  templatesItemsCount: 'Postes ({{count}})',
+  templatesAddItemButton: '+ Ajouter un poste',
+  templatesPickFromMonthLabel: 'Choisir parmi vos enveloppes & épargnes du mois :',
+  templatesItemNameAria: 'Nom du poste {{index}}',
+  templatesItemNamePlaceholder: 'Nom d’enveloppe ou épargne',
+  templatesItemAmountAria: 'Montant du poste {{index}}',
+  templatesRemoveItemAria: 'Retirer le poste {{index}}',
+  templatesCancelButton: 'Annuler',
+  templatesRemainingToAllocate: 'Reste à répartir',
+  templatesRemainingToLive: 'Reste à vivre',
+  templatesWarningsTitle: 'Points d’attention',
+  templatesStatusCreated: 'Nouvelle enveloppe',
+  templatesStatusResetToZero: 'Mise à 0 € · conservée',
+  templatesStatusUpdated: 'Montant ajusté',
+  templatesStatusUnchanged: 'Inchangé',
+  templatesApplyingButton: 'Application…',
+  templatesConfirmApplyButton: 'Appliquer ce scénario',
+
+  // PayeeRulesSheet
+  payeeRulesPatternRequiredError: 'Veuillez saisir le texte à rechercher (ex. CARREFOUR).',
+  payeeRulesCreateError: 'Impossible de créer cette règle.',
+  payeeRulesUpdateError: 'Impossible de mettre à jour cette règle.',
+  payeeRulesDeleteError: 'Impossible de supprimer cette règle.',
+  payeeRulesReorderError: 'Impossible de réordonner les règles.',
+  payeeRulesTitle: 'Règles d’auto-catégorisation',
+  payeeRulesIntro:
+    'Triez automatiquement vos imports CSV et accélérez votre saisie : la première règle active correspondante s’applique.',
+  payeeRulesNewRuleButton: 'Nouvelle règle',
+  payeeRulesCreateHeading: 'Créer une règle (SI … ALORS …)',
+  payeeRulesPatternAria: 'Texte à rechercher',
+  payeeRulesPatternPlaceholder: 'SI le libellé contient… (ex. CARREFOUR)',
+  payeeRulesMatchContains: 'Contient',
+  payeeRulesMatchStartsWith: 'Commence par',
+  payeeRulesMatchExact: 'Exact',
+  payeeRulesTargetEnvelopeAria: 'Enveloppe cible',
+  payeeRulesTargetEnvelopePlaceholder: 'ALORS enveloppe (ex. Courses)',
+  payeeRulesRenameLabelAria: 'Renommer le libellé en',
+  payeeRulesRenameLabelPlaceholder: 'Renommer en (optionnel, ex. Carrefour)',
+  payeeRulesTagsAria: 'Tags à ajouter',
+  payeeRulesTagsPlaceholder: 'Tags (optionnel, ex. alimentation, promo)',
+  payeeRulesAutoExcludeLabel: 'Exclure automatiquement lors de l’import CSV',
+  payeeRulesCancelButton: 'Annuler',
+  payeeRulesSaveButton: 'Enregistrer',
+  payeeRulesTesterLabel: 'Tester un libellé en direct',
+  payeeRulesTesterPlaceholder: 'Ex. CB CARREFOUR MARKET 14/11',
+  payeeRulesTesterExcluded: '🚫 Exclue à l’import (règle « {{pattern}} »)',
+  payeeRulesTesterMatchPrefix: '⚡ Match :',
+  payeeRulesTesterNoMatch: 'Aucune règle active ne correspond à ce libellé.',
+  payeeRulesEmpty: 'Aucune règle configurée pour le moment.',
+  payeeRulesExcludedBadge: '🚫 Exclure à l’import CSV',
+  payeeRulesRenameSummary: 'Renommer : {{label}}',
+  payeeRulesMoveUpAria: 'Monter {{pattern}}',
+  payeeRulesMoveDownAria: 'Descendre {{pattern}}',
+  payeeRulesToggleAria: 'Basculer {{pattern}}',
+  payeeRulesActive: 'Actif',
+  payeeRulesInactive: 'Inactif',
+  payeeRulesDeleteAria: 'Supprimer {{pattern}}',
+
+  // AutoBalanceSheet
+  autoBalanceTitle: 'Équilibrer en 1 tap',
+  autoBalanceCloseAria: 'Fermer',
+  autoBalanceCalculating: 'Calcul de la meilleure répartition...',
+  autoBalanceAlreadyBalanced: 'Votre budget est déjà équilibré à 0,00 € !',
+  autoBalanceCurrentGap: 'Écart actuel à attribuer :',
+  autoBalanceAddDelta: 'Ajouter +{{amount}} € à {{icon}} {{name}}',
+  autoBalanceReduceDelta: 'Réduire {{icon}} {{name}} de {{amount}} €',
+  autoBalanceChooseOtherTarget: 'Choisir une autre enveloppe cible :',
+  autoBalanceApplying: 'Application...',
+  autoBalanceConfirmButton: 'Confirmer l’équilibrage',
+
+  // CoverOverspendSheet
+  coverTransferError: 'Impossible d’effectuer le transfert pour le moment.',
+  coverTitle: 'Combler le dépassement',
+  coverCurrentOverspend: 'Dépassement actuel : -{{amount}}',
+  coverAfterTransfer: 'Après transfert',
+  coverNoSurplusEnvelopes:
+    'Aucune autre enveloppe variable ne dispose d’un excédent disponible ce mois-ci.',
+  coverAutoSuggestion: 'Suggestion automatique',
+  coverResetSuggestion: 'Revenir à la suggestion',
+  coverRemainingParen: '(reste {{amount}})',
+  coverChooseOtherSource: 'Ou choisir une autre enveloppe source',
+  coverBufferBadge: 'Tampon',
+  coverAvailableSuffix: '{{amount}} dispo',
+  coverTransferring: 'Transfert en cours...',
+  coverConfirmButton: 'Combler (+{{amount}})',
+};
+
+export const budgetToolsAutomationAndRulesEn: Record<keyof typeof budgetToolsAutomationAndRulesFr, string> = {
+  // BudgetTemplatesSheet
+  templatesDefaultItemName: 'Groceries',
+  templatesNameRequiredError: 'Please enter a name for this scenario.',
+  templatesSnapshotSuccess: 'Scenario "{{name}}" saved from this month.',
+  templatesCreateError: 'Unable to create this scenario.',
+  templatesSaveError: 'Unable to save this scenario.',
+  templatesDeleteError: 'Unable to delete this scenario.',
+  templatesNoActivePeriodError: 'No active period to apply this scenario.',
+  templatesPreviewError: 'Unable to compute the scenario preview.',
+  templatesApplySuccess: 'Scenario "{{name}}" applied successfully.',
+  templatesApplyError: 'Unable to apply this scenario.',
+  templatesTitleList: 'Budget scenarios',
+  templatesTitleSnapshot: 'Save this month as scenario',
+  templatesTitleEdit: 'Edit scenario',
+  templatesTitleNew: 'New scenario',
+  templatesTitlePreview: 'Preview · {{name}}',
+  templatesListIntro:
+    'Prepare templates (Normal Month, Tight Month, Holidays) to adapt your variable envelopes and monthly savings in 1 tap.',
+  templatesSaveMonthButton: 'Save this month as scenario',
+  templatesCreateFromScratchButton: 'Create a scenario from scratch',
+  templatesLoading: 'Loading scenarios…',
+  templatesEmptyTitle: 'No scenarios saved',
+  templatesEmptyDesc: 'Capture your current month in 1 tap to create your first template.',
+  templatesItemsSummary: '{{count}} item(s) · {{amount}}',
+  templatesEditAria: 'Edit {{name}}',
+  templatesDeleteAria: 'Delete {{name}}',
+  templatesApplyButton: 'Apply',
+  templatesApplyOnPeriodButton: 'Apply to {{period}}',
+  templatesSnapshotIntro:
+    'All your variable envelopes and savings allocations from the active month will be captured in this scenario.',
+  templatesNameLabel: 'Scenario name',
+  templatesSnapshotPlaceholder: 'E.g. Normal Month, Tight Month, Holidays',
+  templatesBackButton: 'Back',
+  templatesSavingButton: 'Saving…',
+  templatesSaveButton: 'Save',
+  templatesEditPlaceholder: 'E.g. Tight Month',
+  templatesItemsCount: 'Items ({{count}})',
+  templatesAddItemButton: '+ Add item',
+  templatesPickFromMonthLabel: 'Pick from this month’s envelopes & savings:',
+  templatesItemNameAria: 'Item {{index}} name',
+  templatesItemNamePlaceholder: 'Envelope or savings name',
+  templatesItemAmountAria: 'Item {{index}} amount',
+  templatesRemoveItemAria: 'Remove item {{index}}',
+  templatesCancelButton: 'Cancel',
+  templatesRemainingToAllocate: 'Remaining to assign',
+  templatesRemainingToLive: 'Remaining to live',
+  templatesWarningsTitle: 'Attention points',
+  templatesStatusCreated: 'New envelope',
+  templatesStatusResetToZero: 'Set to 0 € · kept',
+  templatesStatusUpdated: 'Amount adjusted',
+  templatesStatusUnchanged: 'Unchanged',
+  templatesApplyingButton: 'Applying…',
+  templatesConfirmApplyButton: 'Apply this scenario',
+
+  // PayeeRulesSheet
+  payeeRulesPatternRequiredError: 'Please enter the text to match (e.g. CARREFOUR).',
+  payeeRulesCreateError: 'Unable to create this rule.',
+  payeeRulesUpdateError: 'Unable to update this rule.',
+  payeeRulesDeleteError: 'Unable to delete this rule.',
+  payeeRulesReorderError: 'Unable to reorder rules.',
+  payeeRulesTitle: 'Auto-categorization rules',
+  payeeRulesIntro:
+    'Automatically sort your CSV imports and speed up entry: the first matching active rule applies.',
+  payeeRulesNewRuleButton: 'New rule',
+  payeeRulesCreateHeading: 'Create a rule (IF … THEN …)',
+  payeeRulesPatternAria: 'Text to match',
+  payeeRulesPatternPlaceholder: 'IF label contains… (e.g. CARREFOUR)',
+  payeeRulesMatchContains: 'Contains',
+  payeeRulesMatchStartsWith: 'Starts with',
+  payeeRulesMatchExact: 'Exact',
+  payeeRulesTargetEnvelopeAria: 'Target envelope',
+  payeeRulesTargetEnvelopePlaceholder: 'THEN envelope (e.g. Groceries)',
+  payeeRulesRenameLabelAria: 'Rename label to',
+  payeeRulesRenameLabelPlaceholder: 'Rename to (optional, e.g. Carrefour)',
+  payeeRulesTagsAria: 'Tags to add',
+  payeeRulesTagsPlaceholder: 'Tags (optional, e.g. food, promo)',
+  payeeRulesAutoExcludeLabel: 'Automatically exclude on CSV import',
+  payeeRulesCancelButton: 'Cancel',
+  payeeRulesSaveButton: 'Save',
+  payeeRulesTesterLabel: 'Test a label live',
+  payeeRulesTesterPlaceholder: 'E.g. CB CARREFOUR MARKET 14/11',
+  payeeRulesTesterExcluded: '🚫 Excluded on import (rule "{{pattern}}")',
+  payeeRulesTesterMatchPrefix: '⚡ Match:',
+  payeeRulesTesterNoMatch: 'No active rule matches this label.',
+  payeeRulesEmpty: 'No rules configured yet.',
+  payeeRulesExcludedBadge: '🚫 Exclude on CSV import',
+  payeeRulesRenameSummary: 'Rename: {{label}}',
+  payeeRulesMoveUpAria: 'Move {{pattern}} up',
+  payeeRulesMoveDownAria: 'Move {{pattern}} down',
+  payeeRulesToggleAria: 'Toggle {{pattern}}',
+  payeeRulesActive: 'Active',
+  payeeRulesInactive: 'Inactive',
+  payeeRulesDeleteAria: 'Delete {{pattern}}',
+
+  // AutoBalanceSheet
+  autoBalanceTitle: 'Balance in 1 tap',
+  autoBalanceCloseAria: 'Close',
+  autoBalanceCalculating: 'Calculating the best allocation...',
+  autoBalanceAlreadyBalanced: 'Your budget is already balanced at 0.00 €!',
+  autoBalanceCurrentGap: 'Current gap to assign:',
+  autoBalanceAddDelta: 'Add +{{amount}} € to {{icon}} {{name}}',
+  autoBalanceReduceDelta: 'Reduce {{icon}} {{name}} by {{amount}} €',
+  autoBalanceChooseOtherTarget: 'Choose another target envelope:',
+  autoBalanceApplying: 'Applying...',
+  autoBalanceConfirmButton: 'Confirm balancing',
+
+  // CoverOverspendSheet
+  coverTransferError: 'Unable to complete the transfer right now.',
+  coverTitle: 'Cover overspending',
+  coverCurrentOverspend: 'Current overspend: -{{amount}}',
+  coverAfterTransfer: 'After transfer',
+  coverNoSurplusEnvelopes:
+    'No other variable envelope has an available surplus this month.',
+  coverAutoSuggestion: 'Automatic suggestion',
+  coverResetSuggestion: 'Back to suggestion',
+  coverRemainingParen: '({{amount}} left)',
+  coverChooseOtherSource: 'Or choose another source envelope',
+  coverBufferBadge: 'Buffer',
+  coverAvailableSuffix: '{{amount}} avail.',
+  coverTransferring: 'Transferring...',
+  coverConfirmButton: 'Cover (+{{amount}})',
+};
+
+```
+
+---
+
+## `frontend/src/locales/domains/budgetTools/calendarAndPatrimoine.ts`
+
+```ts
+export const budgetToolsCalendarAndPatrimoineFr = {
   // BudgetCalendarView
   calendarPillarAll: 'Tout',
   calendarPillarIncome: 'Revenus',
@@ -2692,255 +4139,152 @@ export const budgetToolsDomainFr = {
   todayForecastOverdraftTitle: 'Risque de découvert : {{amount}} le {{date}}',
   todayForecastMajorEventTitle: 'Échéance à venir : {{label}} ({{amount}}) le {{date}}',
   todayForecastViewCurveBtn: 'Voir la courbe →',
+};
 
-  // BudgetToolsSheet (Outils & Bilans)
-  budgetToolsBtn: 'Outils & Bilans',
-  budgetToolsTitle: 'Outils & Bilans',
-  budgetToolsSubtitle: 'Simulateurs, bilans de période et import/export de vos données.',
-  budgetToolsSectionSimulate: 'Simuler & Comparer',
-  budgetToolsSectionReports: 'Bilans & Clôture',
-  budgetToolsSectionData: 'Données & Import / Export',
-  budgetToolsWhatIfTitle: 'Simulateur « Et si… ? »',
-  budgetToolsWhatIfDesc: 'Testez l’impact d’un achat ou d’un crédit sur votre budget',
-  budgetToolsComparatorTitle: 'Comparateur de mois',
-  budgetToolsComparatorDesc: 'Comparez vos revenus et dépenses entre deux périodes',
-  budgetToolsReconcileTitle: 'Vérifier mon solde',
-  budgetToolsReconcileDesc: 'Comparez votre solde bancaire réel et pointez les écarts en 1 tap',
-  budgetToolsWeeklyTitle: 'Bilan hebdomadaire',
-  budgetToolsWeeklyDesc: 'Résumé de votre semaine et tendance de dépenses',
-  budgetToolsWrappedTitle: 'Bilan annuel (Wrapped)',
-  budgetToolsWrappedDesc: 'Rétrospective interactive de votre année financière',
-  budgetToolsClosingTitle: 'Clôture du mois',
-  budgetToolsClosingDesc: 'Affectez vos surplus et préparez la période suivante',
-  budgetToolsClosingClosedDesc: 'Période clôturée — consultez ou rouvrez le bilan',
-  budgetToolsCsvImportTitle: 'Importer un relevé CSV',
-  budgetToolsCsvImportDesc: 'Importez rapidement des opérations bancaires',
-  budgetToolsExportCsv: 'Exporter CSV',
-  budgetToolsExportPdf: 'PDF du mois',
-  budgetToolsExportAnnualPdf: 'PDF annuel',
-  budgetToolsExportJson: 'Sauvegarde JSON',
+export const budgetToolsCalendarAndPatrimoineEn: Record<keyof typeof budgetToolsCalendarAndPatrimoineFr, string> = {
+  // BudgetCalendarView
+  calendarPillarAll: 'All',
+  calendarPillarIncome: 'Income',
+  calendarPillarFixed: 'Fixed',
+  calendarPillarVariable: 'Variable',
+  calendarPillarSavings: 'Savings',
+  calendarPillarAsset: 'Net Worth',
+  calendarLoadError: 'Unable to load the calendar view for this period.',
+  calendarFilterLabel: 'Filter calendar',
+  calendarOverdueBadge: '⚠️ {{count}} overdue ({{amount}} €)',
+  calendarUpcomingBadge: '⏳ {{count}} upcoming ({{amount}} €)',
+  calendarToday: 'Today',
+  calendarUpcomingPeriodicTitle: 'Upcoming periodic bills',
+  calendarScheduledOn: 'Scheduled for {{date}}',
 
-  // ReconcileBalanceSheet (Étape 180 — Rapprochement bancaire guidé)
-  reconcileGuidedTitle: 'Vérifier mon solde',
-  reconcileSubtitle:
-    'Saisissez le solde affiché par votre banque pour repérer un oubli, une charge non pointée ou un doublon.',
-  reconcileEstimatedLabel: 'Solde estimé Eparnio',
-  reconcileLastVerified: 'Dernière vérification : {{date}}',
-  reconcileOpeningBalanceToggle: 'Solde de départ du mois (optionnel)',
-  reconcileOpeningBalanceLabel: 'Solde en banque au début de la période (€)',
-  reconcileActualBalanceLabel: 'Solde réel affiché par votre banque',
-  reconcileActualBalancePlaceholder: 'Ex : 1 245,50',
-  reconcileAlignedTitle: 'Comptes alignés !',
-  reconcileAlignedDesc: 'Votre solde estimé Eparnio correspond exactement à votre banque.',
-  reconcileGapNegativeTitle: 'Écart détecté (banque inférieure)',
-  reconcileGapNegativeDesc:
-    'Il manque {{amount}} en banque par rapport à Eparnio : vérifiez une charge fixe non pointée ou une dépense oubliée.',
-  reconcileGapPositiveTitle: 'Écart détecté (banque supérieure)',
-  reconcileGapPositiveDesc:
-    'Vous avez {{amount}} de plus en banque : vérifiez un revenu non pointé, un paiement carte en attente ou un doublon.',
-  reconcileAddMissingExpenseCta: 'Saisir une dépense de {{amount}}',
-  reconcileMatchesTitle: 'Pistes probables',
-  reconcileMatchRecentTxHint: 'Dépense récente du même montant (doublon ou débit en attente)',
-  reconcileMatchUnpaidHint: 'Opération non pointée correspondant exactement à l’écart',
-  reconcileCheckOffCta: 'Pointer',
-  reconcileUnpaidTitle: 'Opérations non pointées',
-  reconcileNoUnpaidItems: 'Tous vos revenus et charges fixes de la période sont déjà pointés.',
-  reconcilePillarIncome: 'Revenu à pointer',
-  reconcilePillarFixed: 'Charge fixe à pointer',
-  reconcileCheckOffAria: 'Pointer {{name}}',
-  reconcileSaveBalanceCta: 'Mettre à jour mon solde en compte ({{amount}})',
-  reconcileSavingBalance: 'Mise à jour…',
-  reconcileSaveBalanceError: 'Impossible de mettre à jour le solde du compte.',
+  // BudgetPatrimoineView
+  patrimoineCategoryCash: 'Cash',
+  patrimoineCategoryInvestment: 'Investments',
+  patrimoineCategoryRealEstate: 'Real Estate',
+  patrimoineCategoryCrypto: 'Crypto',
+  patrimoineCategoryLiability: 'Loan / Liability',
+  patrimoineDefaultAccountName: 'Account',
+  patrimoineTitle: 'Net Worth',
+  patrimoineAddAccount: 'Add account',
+  patrimoineAssets: 'Assets',
+  patrimoineLiabilities: 'Liabilities / Loans',
+  patrimoineEvolutionTitle: 'Net worth evolution',
+  patrimoineNetWorthSeries: 'Net worth',
+  patrimoineFilterCategoryLabel: 'Filter by category',
+  patrimoineAllCategories: 'All categories',
+  patrimoineEmptyTitle: 'No asset accounts yet',
+  patrimoineEmptyDesc:
+    'Add your savings account, investments, real estate, or loans to track your Net Worth.',
+  patrimoineAddFirstAccount: 'Add my first account',
+  patrimoineEditAccountAria: 'Edit {{name}}',
+  patrimoineLinkedGoals: '• Goals: {{goals}}',
+  patrimoineNewAccountTitle: 'New asset account',
+  patrimoineViewHistoryAria: 'View history',
+  patrimoineAccountSettingsAria: 'Account settings',
+  patrimoineModeAdd: '+ Add',
+  patrimoineModeWithdraw: '− Withdraw',
+  patrimoineModeSet: '= Balance',
+  patrimoineNewBalancePrefix: 'New balance:',
+  patrimoineAccountNamePlaceholder: 'Account name',
+  patrimoineCategoryLabel: 'Category',
+  patrimoineOpLabelPlaceholder: 'Operation label (e.g. Transfer, Interest...)',
+  patrimoineSourceLabel: 'Source',
+  patrimoineDestinationLabel: 'Destination',
+  patrimoineCounterpartyExternal: 'External',
+  patrimoineCounterpartyAsset: 'Other asset account',
+  patrimoineCounterpartySavingsGoal: 'Savings goal',
+  patrimoineCounterpartyBudgetRemaining: 'Monthly remaining to assign',
+  patrimoineCounterpartyBudgetMonth: 'Monthly budget',
+  patrimoineCounterpartyAccountLabel: 'Counterparty account',
+  patrimoineCounterpartyAccountEmpty: 'Choose an account...',
+  patrimoineCounterpartyGoalLabel: 'Counterparty goal',
+  patrimoineCounterpartyGoalEmpty: 'Choose a goal...',
+  patrimoineNewAccountPlaceholder: 'Account name (e.g. Savings, Brokerage...)',
+  patrimoineSave: 'Save',
+  patrimoineDeleting: 'Deleting...',
+  patrimoineDeleteAccount: 'Delete this account',
+  patrimoineBackAria: 'Back to net worth',
+  patrimoineBalanceDisplay: 'Balance: {{amount}} €',
+  patrimoineHistorySearchPlaceholder: 'Search a label or counterparty...',
+  patrimoineDeleteOpAria: 'Delete operation {{label}}',
 
-  // BalanceReconcileSheet
-  reconcileInvalidBalanceError: 'Veuillez saisir un solde bancaire valide.',
-  reconcileErrorFallback: 'Erreur lors de la réconciliation',
-  reconcileTitle: 'Réconcilier mon solde bancaire',
-  reconcileTheoreticalLabel: 'Solde théorique Eparnio (Reste à vivre)',
-  reconcileBankBalanceLabel: 'Solde réel affiché sur votre banque (€)',
-  reconcileBankBalancePlaceholder: 'Ex: 1240,50',
-  reconcileBankBalanceAria: 'Solde bancaire réel',
-  reconcileCalculating: 'Calcul en cours...',
-  reconcileCompareButton: 'Comparer les soldes',
-  reconcileDifferenceLabel: 'Écart détecté',
-  reconcileStatusBalanced:
-    'Votre budget Eparnio est parfaitement aligné avec votre compte bancaire.',
-  reconcileStatusUnder:
-    'Votre solde bancaire est inférieur de {{amount}} au théorique (dépense oubliée probable).',
-  reconcileStatusOver:
-    'Votre solde bancaire est supérieur de {{amount}} au théorique (revenu non saisi ou charge non débitée).',
+  // CheckingAccountCard
+  checkingInvalidAmountError: 'Please enter a valid amount (e.g. 1240.50).',
+  checkingUpdateError: 'Unable to update the checking account balance.',
+  checkingBalanceWithBudget: 'Balance · {{budgetName}}',
+  checkingTitle: 'Checking account',
+  checkingNotSet: 'Not set',
+  checkingUpdatedAt: 'Updated on {{date}}',
+  checkingUpdateButton: 'Update',
+  checkingSheetTitleInput: 'Update checking account',
+  checkingSheetTitleConfirm: 'Confirm update',
+  checkingCurrentBalanceLabel: 'Current recorded balance',
+  checkingNewBalanceLabel: 'New checking account balance (€)',
+  checkingNewBalancePlaceholder: 'E.g. 1240.50',
+  checkingContinueButton: 'Continue',
+  checkingConfirmQuestion: 'Do you confirm updating the balance?',
+  checkingEditButton: 'Edit',
+  checkingSavingButton: 'Saving…',
+  checkingConfirmButton: 'Confirm update',
+  checkingLiveAligned: 'Balance matches your Eparnio tracking (€0.00 difference)',
+  checkingLiveDelta: 'Difference detected: {{delta}}',
+  checkingLiveHint:
+    'Confirming will update your checking account balance to this actual amount.',
+  periodClosedBanner: '🔒 Closed month (read-only)',
+  periodReopenBtn: 'Reopen',
+  forecastTitleCycle: 'Projected cash flow for this cycle',
+  forecastTitleMulti: '{{months}}-month balance forecast',
+  forecastEndCycleLabel: 'Estimated month-end balance: ',
+  forecastEndMultiLabel: 'Estimated {{months}}-month balance: ',
+  forecastDipBadge: 'Dip < €0',
+  forecastHorizonAria: 'Forecast horizon',
+  forecastHorizonCycle: 'Cycle',
+  forecastHorizonMonths: '{{months}} months',
+  forecastAccountLabel: 'Starting account',
+  forecastAllAccounts: 'All checking accounts',
+  forecastOverdraftTitle: 'Overdraft risk detected: lowest point at {{amount}} on {{date}}',
+  forecastOverdraftDays:
+    '{{count}} estimated negative day(s) over the next {{months}} months.',
+  forecastIncludeDailyPace: 'Include average daily budget (€{{pace}}/day)',
+  forecastIncludeVariables: 'Include variable envelopes ({{amount}}/mo)',
+  forecastEstimatedIncomeLabel: 'Estimated income: ',
+  forecastEstimatedIncomeAvg: '({{count}}-mo avg)',
+  forecastEstimatedIncomeCustom: '(custom)',
+  forecastEditBtn: 'Edit',
+  forecastIncomeInputAria: 'Estimated monthly income',
+  forecastApplyBtn: 'Apply',
+  forecastResetBtn: 'Reset',
+  forecastLoadError: 'Unable to load multi-month forecast.',
+  forecastRealizedSeries: 'Actual',
+  forecastProjectedSeries: 'Projected',
+  forecastMajorEventsTitle: 'Upcoming major events',
+  forecastRecurrenceEndPrefix: 'Ends: {{label}}',
+  forecastWhatIfToggle: 'Simulate an impact ("What if…?")',
+  forecastWhatIfOneOff: 'One-off purchase',
+  forecastWhatIfRecurringExpense: 'Loan / Sub /mo',
+  forecastWhatIfRecurringIncome: 'Income /mo',
+  forecastWhatIfAmountPlaceholder: 'Amount (€)',
+  forecastWhatIfAmountAria: 'Simulation amount',
+  forecastWhatIfClearBtn: 'Clear',
+  forecastEndBalanceLabel: 'Projected balance',
+  forecastWhatIfSeries: 'With simulation',
+  forecastWhatIfOverdraftVerdict:
+    'This simulation drops your balance to {{amount}} on {{date}}',
+  forecastWhatIfSafeVerdict:
+    'Balance stays positive with this simulation (end of horizon: {{amount}})',
+  todayForecastOverdraftTitle: 'Overdraft risk: {{amount}} on {{date}}',
+  todayForecastMajorEventTitle: 'Upcoming event: {{label}} ({{amount}}) on {{date}}',
+  todayForecastViewCurveBtn: 'View chart →',
+};
 
-  // BudgetSettingsSheet
-  settingsNameRequiredError: 'Veuillez saisir un nom pour cet espace budget.',
-  settingsStartDayRangeError: 'Le jour de début de cycle doit être compris entre 1 et 31.',
-  settingsSaveError: 'Impossible d’enregistrer cet espace budgétaire.',
-  settingsDeleteError: 'Impossible de supprimer cet espace budgétaire.',
-  settingsInviteError: 'Impossible de générer un lien d’invitation.',
-  settingsMemberRoleError: 'Impossible de modifier le rôle du membre.',
-  settingsRemoveMemberError: 'Impossible de retirer ce membre de l’espace.',
-  settingsTitleCreate: 'Nouvel espace budget',
-  settingsTitleEdit: 'Paramètres de l’espace',
-  settingsTabsAria: 'Sections des paramètres de l’espace',
-  settingsTabGeneral: 'Général',
-  settingsTabMembers: 'Membres',
-  settingsTabData: 'Données',
-  settingsSpaceNameLabel: 'Nom de l’espace',
-  settingsSpaceNamePlaceholder: 'Ex. Budget Couple, Vacances...',
-  settingsSpaceTypeLegend: 'Type d’espace',
-  settingsTypePersonal: 'Personnel',
-  settingsTypeShared: 'Partagé',
-  settingsStartDayLabel: 'Jour de début du cycle (1 à 31)',
-  settingsValidating: 'Validation...',
-  settingsCreateSpaceButton: 'Créer l’espace',
-  settingsSaveChangesButton: 'Enregistrer les modifications',
-  settingsSmartToolsHeading: 'Outils intelligents',
-  settingsTemplatesTitle: 'Scénarios de budget',
-  settingsTemplatesSubtitle: 'Mois Normal, Mois Serré, Vacances',
-  settingsPayeeRulesTitle: 'Règles d’auto-catégorisation',
-  settingsPayeeRulesSubtitle: 'Tri automatique des imports CSV & saisie',
-  settingsApplePayTitle: 'Apple Pay & Raccourcis',
-  settingsApplePaySubtitle: 'Saisie express via Raccourcis iOS / Partage',
-  settingsCalculatorTitle: 'Calculateur 50/50 & Prorata',
-  settingsCalculatorSubtitle: 'Répartir équitablement les apports',
-  settingsCreateNewSpaceButton: 'Créer un nouvel espace budget',
-  settingsConfirmDeletePrompt: 'Supprimer définitivement « {{name}} » ?',
-  settingsCancel: 'Annuler',
-  settingsConfirmDeleteButton: 'Confirmer la suppression',
-  settingsDeleteSpaceButton: 'Supprimer cet espace',
-  settingsCyclePreview: 'Votre mois budgétaire ira du {{start}} au {{end}}.',
-  settingsCyclePreviewFullMonth: 'Votre mois budgétaire suit le mois calendaire (du 1er au dernier jour).',
-  settingsCycleBadge: 'Cycle du {{start}} au {{end}}',
-  settingsCycleBadgeFullMonth: 'Cycle mensuel (1er)',
-  settingsMembersCountOne: '1 membre',
-  settingsMembersCountMany: '{{count}} membres',
-  settingsDangerZoneHeading: 'Zone de danger',
-  settingsDangerZoneHint: 'La suppression efface définitivement cet espace, ses enveloppes et son historique.',
-  settingsQuickStartDayFirst: '1er',
-  exportReportsHeading: 'Rapports & Exports',
-  exportBackupHeading: 'Sauvegarde & Restauration',
+```
 
-  // BudgetTemplatesSheet
-  templatesDefaultItemName: 'Courses',
-  templatesNameRequiredError: 'Veuillez saisir un nom pour ce scénario.',
-  templatesSnapshotSuccess: 'Scénario « {{name}} » enregistré depuis ce mois.',
-  templatesCreateError: 'Impossible de créer ce scénario.',
-  templatesSaveError: 'Impossible d’enregistrer ce scénario.',
-  templatesDeleteError: 'Impossible de supprimer ce scénario.',
-  templatesNoActivePeriodError: 'Aucune période active pour appliquer ce scénario.',
-  templatesPreviewError: 'Impossible de calculer l’aperçu du scénario.',
-  templatesApplySuccess: 'Scénario « {{name}} » appliqué avec succès.',
-  templatesApplyError: 'Impossible d’appliquer ce scénario.',
-  templatesTitleList: 'Scénarios de budget',
-  templatesTitleSnapshot: 'Enregistrer ce mois en scénario',
-  templatesTitleEdit: 'Modifier le scénario',
-  templatesTitleNew: 'Nouveau scénario',
-  templatesTitlePreview: 'Aperçu · {{name}}',
-  templatesListIntro:
-    'Préparez des modèles (Mois Normal, Mois Serré, Vacances) pour adapter vos enveloppes variables et votre épargne mensuelle en 1 tap.',
-  templatesSaveMonthButton: 'Enregistrer ce mois comme scénario',
-  templatesCreateFromScratchButton: 'Créer un scénario de zéro',
-  templatesLoading: 'Chargement des scénarios…',
-  templatesEmptyTitle: 'Aucun scénario enregistré',
-  templatesEmptyDesc: 'Capturez votre mois actuel en 1 tap pour créer votre premier modèle.',
-  templatesItemsSummary: '{{count}} poste(s) · {{amount}}',
-  templatesEditAria: 'Modifier {{name}}',
-  templatesDeleteAria: 'Supprimer {{name}}',
-  templatesApplyButton: 'Appliquer',
-  templatesApplyOnPeriodButton: 'Appliquer sur {{period}}',
-  templatesSnapshotIntro:
-    'Toutes vos enveloppes variables et allocations d’épargne du mois actif seront capturées dans ce scénario.',
-  templatesNameLabel: 'Nom du scénario',
-  templatesSnapshotPlaceholder: 'Ex. Mois Normal, Mois Serré, Vacances',
-  templatesBackButton: 'Retour',
-  templatesSavingButton: 'Enregistrement…',
-  templatesSaveButton: 'Enregistrer',
-  templatesEditPlaceholder: 'Ex. Mois Serré',
-  templatesItemsCount: 'Postes ({{count}})',
-  templatesAddItemButton: '+ Ajouter un poste',
-  templatesPickFromMonthLabel: 'Choisir parmi vos enveloppes & épargnes du mois :',
-  templatesItemNameAria: 'Nom du poste {{index}}',
-  templatesItemNamePlaceholder: 'Nom d’enveloppe ou épargne',
-  templatesItemAmountAria: 'Montant du poste {{index}}',
-  templatesRemoveItemAria: 'Retirer le poste {{index}}',
-  templatesCancelButton: 'Annuler',
-  templatesRemainingToAllocate: 'Reste à répartir',
-  templatesRemainingToLive: 'Reste à vivre',
-  templatesWarningsTitle: 'Points d’attention',
-  templatesStatusCreated: 'Nouvelle enveloppe',
-  templatesStatusResetToZero: 'Mise à 0 € · conservée',
-  templatesStatusUpdated: 'Montant ajusté',
-  templatesStatusUnchanged: 'Inchangé',
-  templatesApplyingButton: 'Application…',
-  templatesConfirmApplyButton: 'Appliquer ce scénario',
+---
 
-  // PayeeRulesSheet
-  payeeRulesPatternRequiredError: 'Veuillez saisir le texte à rechercher (ex. CARREFOUR).',
-  payeeRulesCreateError: 'Impossible de créer cette règle.',
-  payeeRulesUpdateError: 'Impossible de mettre à jour cette règle.',
-  payeeRulesDeleteError: 'Impossible de supprimer cette règle.',
-  payeeRulesReorderError: 'Impossible de réordonner les règles.',
-  payeeRulesTitle: 'Règles d’auto-catégorisation',
-  payeeRulesIntro:
-    'Triez automatiquement vos imports CSV et accélérez votre saisie : la première règle active correspondante s’applique.',
-  payeeRulesNewRuleButton: 'Nouvelle règle',
-  payeeRulesCreateHeading: 'Créer une règle (SI … ALORS …)',
-  payeeRulesPatternAria: 'Texte à rechercher',
-  payeeRulesPatternPlaceholder: 'SI le libellé contient… (ex. CARREFOUR)',
-  payeeRulesMatchContains: 'Contient',
-  payeeRulesMatchStartsWith: 'Commence par',
-  payeeRulesMatchExact: 'Exact',
-  payeeRulesTargetEnvelopeAria: 'Enveloppe cible',
-  payeeRulesTargetEnvelopePlaceholder: 'ALORS enveloppe (ex. Courses)',
-  payeeRulesRenameLabelAria: 'Renommer le libellé en',
-  payeeRulesRenameLabelPlaceholder: 'Renommer en (optionnel, ex. Carrefour)',
-  payeeRulesTagsAria: 'Tags à ajouter',
-  payeeRulesTagsPlaceholder: 'Tags (optionnel, ex. alimentation, promo)',
-  payeeRulesAutoExcludeLabel: 'Exclure automatiquement lors de l’import CSV',
-  payeeRulesCancelButton: 'Annuler',
-  payeeRulesSaveButton: 'Enregistrer',
-  payeeRulesTesterLabel: 'Tester un libellé en direct',
-  payeeRulesTesterPlaceholder: 'Ex. CB CARREFOUR MARKET 14/11',
-  payeeRulesTesterExcluded: '🚫 Exclue à l’import (règle « {{pattern}} »)',
-  payeeRulesTesterMatchPrefix: '⚡ Match :',
-  payeeRulesTesterNoMatch: 'Aucune règle active ne correspond à ce libellé.',
-  payeeRulesEmpty: 'Aucune règle configurée pour le moment.',
-  payeeRulesExcludedBadge: '🚫 Exclure à l’import CSV',
-  payeeRulesRenameSummary: 'Renommer : {{label}}',
-  payeeRulesMoveUpAria: 'Monter {{pattern}}',
-  payeeRulesMoveDownAria: 'Descendre {{pattern}}',
-  payeeRulesToggleAria: 'Basculer {{pattern}}',
-  payeeRulesActive: 'Actif',
-  payeeRulesInactive: 'Inactif',
-  payeeRulesDeleteAria: 'Supprimer {{pattern}}',
+## `frontend/src/locales/domains/budgetTools/searchClosingAndExport.ts`
 
-  // AutoBalanceSheet
-  autoBalanceTitle: 'Équilibrer en 1 tap',
-  autoBalanceCloseAria: 'Fermer',
-  autoBalanceCalculating: 'Calcul de la meilleure répartition...',
-  autoBalanceAlreadyBalanced: 'Votre budget est déjà équilibré à 0,00 € !',
-  autoBalanceCurrentGap: 'Écart actuel à attribuer :',
-  autoBalanceAddDelta: 'Ajouter +{{amount}} € à {{icon}} {{name}}',
-  autoBalanceReduceDelta: 'Réduire {{icon}} {{name}} de {{amount}} €',
-  autoBalanceChooseOtherTarget: 'Choisir une autre enveloppe cible :',
-  autoBalanceApplying: 'Application...',
-  autoBalanceConfirmButton: 'Confirmer l’équilibrage',
-
-  // CoverOverspendSheet
-  coverTransferError: 'Impossible d’effectuer le transfert pour le moment.',
-  coverTitle: 'Combler le dépassement',
-  coverCurrentOverspend: 'Dépassement actuel : -{{amount}}',
-  coverAfterTransfer: 'Après transfert',
-  coverNoSurplusEnvelopes:
-    'Aucune autre enveloppe variable ne dispose d’un excédent disponible ce mois-ci.',
-  coverAutoSuggestion: 'Suggestion automatique',
-  coverResetSuggestion: 'Revenir à la suggestion',
-  coverRemainingParen: '(reste {{amount}})',
-  coverChooseOtherSource: 'Ou choisir une autre enveloppe source',
-  coverBufferBadge: 'Tampon',
-  coverAvailableSuffix: '{{amount}} dispo',
-  coverTransferring: 'Transfert en cours...',
-  coverConfirmButton: 'Combler (+{{amount}})',
-
+```ts
+export const budgetToolsSearchClosingAndExportFr = {
   // GlobalSearchModal
   searchFilterAll: 'Tout',
   searchFilterVariable: 'Dépenses variables',
@@ -3184,391 +4528,9 @@ export const budgetToolsDomainFr = {
   jsonImportSuccessDesc:
     'L’espace « {{name}} » est prêt ({{periods}} mois, {{envelopes}} postes, {{transactions}} transactions).',
   jsonImportGoToBudgetButton: 'Accéder au budget'
-} as const;
+};
 
-export const budgetToolsDomainEn: Record<keyof typeof budgetToolsDomainFr, string> = {
-  // BudgetCalendarView
-  calendarPillarAll: 'All',
-  calendarPillarIncome: 'Income',
-  calendarPillarFixed: 'Fixed',
-  calendarPillarVariable: 'Variable',
-  calendarPillarSavings: 'Savings',
-  calendarPillarAsset: 'Net Worth',
-  calendarLoadError: 'Unable to load the calendar view for this period.',
-  calendarFilterLabel: 'Filter calendar',
-  calendarOverdueBadge: '⚠️ {{count}} overdue ({{amount}} €)',
-  calendarUpcomingBadge: '⏳ {{count}} upcoming ({{amount}} €)',
-  calendarToday: 'Today',
-  calendarUpcomingPeriodicTitle: 'Upcoming periodic bills',
-  calendarScheduledOn: 'Scheduled for {{date}}',
-
-  // BudgetPatrimoineView
-  patrimoineCategoryCash: 'Cash',
-  patrimoineCategoryInvestment: 'Investments',
-  patrimoineCategoryRealEstate: 'Real Estate',
-  patrimoineCategoryCrypto: 'Crypto',
-  patrimoineCategoryLiability: 'Loan / Liability',
-  patrimoineDefaultAccountName: 'Account',
-  patrimoineTitle: 'Net Worth',
-  patrimoineAddAccount: 'Add account',
-  patrimoineAssets: 'Assets',
-  patrimoineLiabilities: 'Liabilities / Loans',
-  patrimoineEvolutionTitle: 'Net worth evolution',
-  patrimoineNetWorthSeries: 'Net worth',
-  patrimoineFilterCategoryLabel: 'Filter by category',
-  patrimoineAllCategories: 'All categories',
-  patrimoineEmptyTitle: 'No asset accounts yet',
-  patrimoineEmptyDesc:
-    'Add your savings account, investments, real estate, or loans to track your Net Worth.',
-  patrimoineAddFirstAccount: 'Add my first account',
-  patrimoineEditAccountAria: 'Edit {{name}}',
-  patrimoineLinkedGoals: '• Goals: {{goals}}',
-  patrimoineNewAccountTitle: 'New asset account',
-  patrimoineViewHistoryAria: 'View history',
-  patrimoineAccountSettingsAria: 'Account settings',
-  patrimoineModeAdd: '+ Add',
-  patrimoineModeWithdraw: '− Withdraw',
-  patrimoineModeSet: '= Balance',
-  patrimoineNewBalancePrefix: 'New balance:',
-  patrimoineAccountNamePlaceholder: 'Account name',
-  patrimoineCategoryLabel: 'Category',
-  patrimoineOpLabelPlaceholder: 'Operation label (e.g. Transfer, Interest...)',
-  patrimoineSourceLabel: 'Source',
-  patrimoineDestinationLabel: 'Destination',
-  patrimoineCounterpartyExternal: 'External',
-  patrimoineCounterpartyAsset: 'Other asset account',
-  patrimoineCounterpartySavingsGoal: 'Savings goal',
-  patrimoineCounterpartyBudgetRemaining: 'Monthly remaining to assign',
-  patrimoineCounterpartyBudgetMonth: 'Monthly budget',
-  patrimoineCounterpartyAccountLabel: 'Counterparty account',
-  patrimoineCounterpartyAccountEmpty: 'Choose an account...',
-  patrimoineCounterpartyGoalLabel: 'Counterparty goal',
-  patrimoineCounterpartyGoalEmpty: 'Choose a goal...',
-  patrimoineNewAccountPlaceholder: 'Account name (e.g. Savings, Brokerage...)',
-  patrimoineSave: 'Save',
-  patrimoineDeleting: 'Deleting...',
-  patrimoineDeleteAccount: 'Delete this account',
-  patrimoineBackAria: 'Back to net worth',
-  patrimoineBalanceDisplay: 'Balance: {{amount}} €',
-  patrimoineHistorySearchPlaceholder: 'Search a label or counterparty...',
-  patrimoineDeleteOpAria: 'Delete operation {{label}}',
-
-  // CheckingAccountCard
-  checkingInvalidAmountError: 'Please enter a valid amount (e.g. 1240.50).',
-  checkingUpdateError: 'Unable to update the checking account balance.',
-  checkingBalanceWithBudget: 'Balance · {{budgetName}}',
-  checkingTitle: 'Checking account',
-  checkingNotSet: 'Not set',
-  checkingUpdatedAt: 'Updated on {{date}}',
-  checkingUpdateButton: 'Update',
-  checkingSheetTitleInput: 'Update checking account',
-  checkingSheetTitleConfirm: 'Confirm update',
-  checkingCurrentBalanceLabel: 'Current recorded balance',
-  checkingNewBalanceLabel: 'New checking account balance (€)',
-  checkingNewBalancePlaceholder: 'E.g. 1240.50',
-  checkingContinueButton: 'Continue',
-  checkingConfirmQuestion: 'Do you confirm updating the balance?',
-  checkingEditButton: 'Edit',
-  checkingSavingButton: 'Saving…',
-  checkingConfirmButton: 'Confirm update',
-  checkingLiveAligned: 'Balance matches your Eparnio tracking (€0.00 difference)',
-  checkingLiveDelta: 'Difference detected: {{delta}}',
-  checkingLiveHint:
-    'Confirming will update your checking account balance to this actual amount.',
-  periodClosedBanner: '🔒 Closed month (read-only)',
-  periodReopenBtn: 'Reopen',
-  forecastTitleCycle: 'Projected cash flow for this cycle',
-  forecastTitleMulti: '{{months}}-month balance forecast',
-  forecastEndCycleLabel: 'Estimated month-end balance: ',
-  forecastEndMultiLabel: 'Estimated {{months}}-month balance: ',
-  forecastDipBadge: 'Dip < €0',
-  forecastHorizonAria: 'Forecast horizon',
-  forecastHorizonCycle: 'Cycle',
-  forecastHorizonMonths: '{{months}} months',
-  forecastAccountLabel: 'Starting account',
-  forecastAllAccounts: 'All checking accounts',
-  forecastOverdraftTitle: 'Overdraft risk detected: lowest point at {{amount}} on {{date}}',
-  forecastOverdraftDays:
-    '{{count}} estimated negative day(s) over the next {{months}} months.',
-  forecastIncludeDailyPace: 'Include average daily budget (€{{pace}}/day)',
-  forecastIncludeVariables: 'Include variable envelopes ({{amount}}/mo)',
-  forecastEstimatedIncomeLabel: 'Estimated income: ',
-  forecastEstimatedIncomeAvg: '({{count}}-mo avg)',
-  forecastEstimatedIncomeCustom: '(custom)',
-  forecastEditBtn: 'Edit',
-  forecastIncomeInputAria: 'Estimated monthly income',
-  forecastApplyBtn: 'Apply',
-  forecastResetBtn: 'Reset',
-  forecastLoadError: 'Unable to load multi-month forecast.',
-  forecastRealizedSeries: 'Actual',
-  forecastProjectedSeries: 'Projected',
-  forecastMajorEventsTitle: 'Upcoming major events',
-  forecastRecurrenceEndPrefix: 'Ends: {{label}}',
-  forecastWhatIfToggle: 'Simulate an impact ("What if…?")',
-  forecastWhatIfOneOff: 'One-off purchase',
-  forecastWhatIfRecurringExpense: 'Loan / Sub /mo',
-  forecastWhatIfRecurringIncome: 'Income /mo',
-  forecastWhatIfAmountPlaceholder: 'Amount (€)',
-  forecastWhatIfAmountAria: 'Simulation amount',
-  forecastWhatIfClearBtn: 'Clear',
-  forecastEndBalanceLabel: 'Projected balance',
-  forecastWhatIfSeries: 'With simulation',
-  forecastWhatIfOverdraftVerdict:
-    'This simulation drops your balance to {{amount}} on {{date}}',
-  forecastWhatIfSafeVerdict:
-    'Balance stays positive with this simulation (end of horizon: {{amount}})',
-  todayForecastOverdraftTitle: 'Overdraft risk: {{amount}} on {{date}}',
-  todayForecastMajorEventTitle: 'Upcoming event: {{label}} ({{amount}}) on {{date}}',
-  todayForecastViewCurveBtn: 'View chart →',
-
-  // BudgetToolsSheet (Tools & Reports)
-  budgetToolsBtn: 'Tools & Reports',
-  budgetToolsTitle: 'Tools & Reports',
-  budgetToolsSubtitle: 'Simulators, period reports, and data import/export.',
-  budgetToolsSectionSimulate: 'Simulate & Compare',
-  budgetToolsSectionReports: 'Reports & Closing',
-  budgetToolsSectionData: 'Data & Import / Export',
-  budgetToolsWhatIfTitle: '“What if…?” Simulator',
-  budgetToolsWhatIfDesc: 'Preview the impact of a purchase or loan on your budget',
-  budgetToolsComparatorTitle: 'Month Comparator',
-  budgetToolsComparatorDesc: 'Compare income and spending between two periods',
-  budgetToolsReconcileTitle: 'Check my balance',
-  budgetToolsReconcileDesc: 'Compare your real bank balance and check off gaps in 1 tap',
-  budgetToolsWeeklyTitle: 'Weekly Digest',
-  budgetToolsWeeklyDesc: 'Summary of your week and spending pace',
-  budgetToolsWrappedTitle: 'Annual Wrapped',
-  budgetToolsWrappedDesc: 'Interactive recap of your financial year',
-  budgetToolsClosingTitle: 'Month Closing',
-  budgetToolsClosingDesc: 'Allocate surpluses and roll over to next period',
-  budgetToolsClosingClosedDesc: 'Period closed — review or reopen closing summary',
-  budgetToolsCsvImportTitle: 'Import CSV Statement',
-  budgetToolsCsvImportDesc: 'Quickly import bank transactions from a CSV file',
-  budgetToolsExportCsv: 'Export CSV',
-  budgetToolsExportPdf: 'Monthly PDF',
-  budgetToolsExportAnnualPdf: 'Annual PDF',
-  budgetToolsExportJson: 'JSON Backup',
-
-  // ReconcileBalanceSheet (Step 180 — Guided bank reconciliation)
-  reconcileGuidedTitle: 'Check my balance',
-  reconcileSubtitle:
-    'Enter the balance shown by your bank to spot a missing expense, unchecked bill, or duplicate.',
-  reconcileEstimatedLabel: 'Eparnio estimated balance',
-  reconcileLastVerified: 'Last verified: {{date}}',
-  reconcileOpeningBalanceToggle: 'Starting balance for the month (optional)',
-  reconcileOpeningBalanceLabel: 'Bank balance at start of period (€)',
-  reconcileActualBalanceLabel: 'Actual balance shown by your bank',
-  reconcileActualBalancePlaceholder: 'E.g. 1245.50',
-  reconcileAlignedTitle: 'Accounts aligned!',
-  reconcileAlignedDesc: 'Your Eparnio estimated balance matches your bank account exactly.',
-  reconcileGapNegativeTitle: 'Gap detected (bank lower)',
-  reconcileGapNegativeDesc:
-    'Your bank is {{amount}} lower than Eparnio: check for an unchecked fixed bill or a missing expense.',
-  reconcileGapPositiveTitle: 'Gap detected (bank higher)',
-  reconcileGapPositiveDesc:
-    'Your bank is {{amount}} higher than Eparnio: check for an unchecked income, pending card debit, or duplicate.',
-  reconcileAddMissingExpenseCta: 'Add a {{amount}} expense',
-  reconcileMatchesTitle: 'Likely matches',
-  reconcileMatchRecentTxHint: 'Recent expense with the exact same amount (duplicate or pending debit)',
-  reconcileMatchUnpaidHint: 'Unchecked item matching the exact gap',
-  reconcileCheckOffCta: 'Check off',
-  reconcileUnpaidTitle: 'Unchecked items',
-  reconcileNoUnpaidItems: 'All incomes and fixed charges for this period are already checked off.',
-  reconcilePillarIncome: 'Unchecked income',
-  reconcilePillarFixed: 'Unchecked fixed bill',
-  reconcileCheckOffAria: 'Check off {{name}}',
-  reconcileSaveBalanceCta: 'Update my account balance ({{amount}})',
-  reconcileSavingBalance: 'Updating…',
-  reconcileSaveBalanceError: 'Unable to update the account balance.',
-
-  // BalanceReconcileSheet
-  reconcileInvalidBalanceError: 'Please enter a valid bank balance.',
-  reconcileErrorFallback: 'Error during reconciliation',
-  reconcileTitle: 'Reconcile my bank balance',
-  reconcileTheoreticalLabel: 'Eparnio theoretical balance (Remaining to live)',
-  reconcileBankBalanceLabel: 'Actual balance shown by your bank (€)',
-  reconcileBankBalancePlaceholder: 'E.g. 1240.50',
-  reconcileBankBalanceAria: 'Actual bank balance',
-  reconcileCalculating: 'Calculating...',
-  reconcileCompareButton: 'Compare balances',
-  reconcileDifferenceLabel: 'Detected difference',
-  reconcileStatusBalanced:
-    'Your Eparnio budget is perfectly aligned with your bank account.',
-  reconcileStatusUnder:
-    'Your bank balance is {{amount}} lower than theoretical (likely a missed expense).',
-  reconcileStatusOver:
-    'Your bank balance is {{amount}} higher than theoretical (unrecorded income or pending charge).',
-
-  // BudgetSettingsSheet
-  settingsNameRequiredError: 'Please enter a name for this budget space.',
-  settingsStartDayRangeError: 'The cycle start day must be between 1 and 31.',
-  settingsSaveError: 'Unable to save this budget space.',
-  settingsDeleteError: 'Unable to delete this budget space.',
-  settingsInviteError: 'Unable to generate an invite link.',
-  settingsMemberRoleError: 'Unable to update the member role.',
-  settingsRemoveMemberError: 'Unable to remove this member from the space.',
-  settingsTitleCreate: 'New budget space',
-  settingsTitleEdit: 'Space settings',
-  settingsTabsAria: 'Space settings sections',
-  settingsTabGeneral: 'General',
-  settingsTabMembers: 'Members',
-  settingsTabData: 'Data',
-  settingsSpaceNameLabel: 'Space name',
-  settingsSpaceNamePlaceholder: 'E.g. Couple Budget, Holidays...',
-  settingsSpaceTypeLegend: 'Space type',
-  settingsTypePersonal: 'Personal',
-  settingsTypeShared: 'Shared',
-  settingsStartDayLabel: 'Cycle start day (1 to 31)',
-  settingsValidating: 'Saving...',
-  settingsCreateSpaceButton: 'Create space',
-  settingsSaveChangesButton: 'Save changes',
-  settingsSmartToolsHeading: 'Smart tools',
-  settingsTemplatesTitle: 'Budget scenarios',
-  settingsTemplatesSubtitle: 'Normal Month, Tight Month, Holidays',
-  settingsPayeeRulesTitle: 'Auto-categorization rules',
-  settingsPayeeRulesSubtitle: 'Automatic sorting for CSV imports & entry',
-  settingsApplePayTitle: 'Apple Pay & Shortcuts',
-  settingsApplePaySubtitle: 'Express entry via iOS Shortcuts / Share',
-  settingsCalculatorTitle: '50/50 & Prorata Calculator',
-  settingsCalculatorSubtitle: 'Split contributions fairly',
-  settingsCreateNewSpaceButton: 'Create a new budget space',
-  settingsConfirmDeletePrompt: 'Permanently delete "{{name}}"?',
-  settingsCancel: 'Cancel',
-  settingsConfirmDeleteButton: 'Confirm deletion',
-  settingsDeleteSpaceButton: 'Delete this space',
-  settingsCyclePreview: 'Your budget month will run from day {{start}} to day {{end}}.',
-  settingsCyclePreviewFullMonth: 'Your budget month follows the calendar month (1st to last day).',
-  settingsCycleBadge: 'Cycle {{start}}–{{end}}',
-  settingsCycleBadgeFullMonth: 'Monthly cycle (1st)',
-  settingsMembersCountOne: '1 member',
-  settingsMembersCountMany: '{{count}} members',
-  settingsDangerZoneHeading: 'Danger zone',
-  settingsDangerZoneHint: 'Deleting permanently removes this space, its envelopes, and its history.',
-  settingsQuickStartDayFirst: '1st',
-  exportReportsHeading: 'Reports & Exports',
-  exportBackupHeading: 'Backup & Restore',
-
-  // BudgetTemplatesSheet
-  templatesDefaultItemName: 'Groceries',
-  templatesNameRequiredError: 'Please enter a name for this scenario.',
-  templatesSnapshotSuccess: 'Scenario "{{name}}" saved from this month.',
-  templatesCreateError: 'Unable to create this scenario.',
-  templatesSaveError: 'Unable to save this scenario.',
-  templatesDeleteError: 'Unable to delete this scenario.',
-  templatesNoActivePeriodError: 'No active period to apply this scenario.',
-  templatesPreviewError: 'Unable to compute the scenario preview.',
-  templatesApplySuccess: 'Scenario "{{name}}" applied successfully.',
-  templatesApplyError: 'Unable to apply this scenario.',
-  templatesTitleList: 'Budget scenarios',
-  templatesTitleSnapshot: 'Save this month as scenario',
-  templatesTitleEdit: 'Edit scenario',
-  templatesTitleNew: 'New scenario',
-  templatesTitlePreview: 'Preview · {{name}}',
-  templatesListIntro:
-    'Prepare templates (Normal Month, Tight Month, Holidays) to adapt your variable envelopes and monthly savings in 1 tap.',
-  templatesSaveMonthButton: 'Save this month as scenario',
-  templatesCreateFromScratchButton: 'Create a scenario from scratch',
-  templatesLoading: 'Loading scenarios…',
-  templatesEmptyTitle: 'No scenarios saved',
-  templatesEmptyDesc: 'Capture your current month in 1 tap to create your first template.',
-  templatesItemsSummary: '{{count}} item(s) · {{amount}}',
-  templatesEditAria: 'Edit {{name}}',
-  templatesDeleteAria: 'Delete {{name}}',
-  templatesApplyButton: 'Apply',
-  templatesApplyOnPeriodButton: 'Apply to {{period}}',
-  templatesSnapshotIntro:
-    'All your variable envelopes and savings allocations from the active month will be captured in this scenario.',
-  templatesNameLabel: 'Scenario name',
-  templatesSnapshotPlaceholder: 'E.g. Normal Month, Tight Month, Holidays',
-  templatesBackButton: 'Back',
-  templatesSavingButton: 'Saving…',
-  templatesSaveButton: 'Save',
-  templatesEditPlaceholder: 'E.g. Tight Month',
-  templatesItemsCount: 'Items ({{count}})',
-  templatesAddItemButton: '+ Add item',
-  templatesPickFromMonthLabel: 'Pick from this month’s envelopes & savings:',
-  templatesItemNameAria: 'Item {{index}} name',
-  templatesItemNamePlaceholder: 'Envelope or savings name',
-  templatesItemAmountAria: 'Item {{index}} amount',
-  templatesRemoveItemAria: 'Remove item {{index}}',
-  templatesCancelButton: 'Cancel',
-  templatesRemainingToAllocate: 'Remaining to assign',
-  templatesRemainingToLive: 'Remaining to live',
-  templatesWarningsTitle: 'Attention points',
-  templatesStatusCreated: 'New envelope',
-  templatesStatusResetToZero: 'Set to 0 € · kept',
-  templatesStatusUpdated: 'Amount adjusted',
-  templatesStatusUnchanged: 'Unchanged',
-  templatesApplyingButton: 'Applying…',
-  templatesConfirmApplyButton: 'Apply this scenario',
-
-  // PayeeRulesSheet
-  payeeRulesPatternRequiredError: 'Please enter the text to match (e.g. CARREFOUR).',
-  payeeRulesCreateError: 'Unable to create this rule.',
-  payeeRulesUpdateError: 'Unable to update this rule.',
-  payeeRulesDeleteError: 'Unable to delete this rule.',
-  payeeRulesReorderError: 'Unable to reorder rules.',
-  payeeRulesTitle: 'Auto-categorization rules',
-  payeeRulesIntro:
-    'Automatically sort your CSV imports and speed up entry: the first matching active rule applies.',
-  payeeRulesNewRuleButton: 'New rule',
-  payeeRulesCreateHeading: 'Create a rule (IF … THEN …)',
-  payeeRulesPatternAria: 'Text to match',
-  payeeRulesPatternPlaceholder: 'IF label contains… (e.g. CARREFOUR)',
-  payeeRulesMatchContains: 'Contains',
-  payeeRulesMatchStartsWith: 'Starts with',
-  payeeRulesMatchExact: 'Exact',
-  payeeRulesTargetEnvelopeAria: 'Target envelope',
-  payeeRulesTargetEnvelopePlaceholder: 'THEN envelope (e.g. Groceries)',
-  payeeRulesRenameLabelAria: 'Rename label to',
-  payeeRulesRenameLabelPlaceholder: 'Rename to (optional, e.g. Carrefour)',
-  payeeRulesTagsAria: 'Tags to add',
-  payeeRulesTagsPlaceholder: 'Tags (optional, e.g. food, promo)',
-  payeeRulesAutoExcludeLabel: 'Automatically exclude on CSV import',
-  payeeRulesCancelButton: 'Cancel',
-  payeeRulesSaveButton: 'Save',
-  payeeRulesTesterLabel: 'Test a label live',
-  payeeRulesTesterPlaceholder: 'E.g. CB CARREFOUR MARKET 14/11',
-  payeeRulesTesterExcluded: '🚫 Excluded on import (rule "{{pattern}}")',
-  payeeRulesTesterMatchPrefix: '⚡ Match:',
-  payeeRulesTesterNoMatch: 'No active rule matches this label.',
-  payeeRulesEmpty: 'No rules configured yet.',
-  payeeRulesExcludedBadge: '🚫 Exclude on CSV import',
-  payeeRulesRenameSummary: 'Rename: {{label}}',
-  payeeRulesMoveUpAria: 'Move {{pattern}} up',
-  payeeRulesMoveDownAria: 'Move {{pattern}} down',
-  payeeRulesToggleAria: 'Toggle {{pattern}}',
-  payeeRulesActive: 'Active',
-  payeeRulesInactive: 'Inactive',
-  payeeRulesDeleteAria: 'Delete {{pattern}}',
-
-  // AutoBalanceSheet
-  autoBalanceTitle: 'Balance in 1 tap',
-  autoBalanceCloseAria: 'Close',
-  autoBalanceCalculating: 'Calculating the best allocation...',
-  autoBalanceAlreadyBalanced: 'Your budget is already balanced at 0.00 €!',
-  autoBalanceCurrentGap: 'Current gap to assign:',
-  autoBalanceAddDelta: 'Add +{{amount}} € to {{icon}} {{name}}',
-  autoBalanceReduceDelta: 'Reduce {{icon}} {{name}} by {{amount}} €',
-  autoBalanceChooseOtherTarget: 'Choose another target envelope:',
-  autoBalanceApplying: 'Applying...',
-  autoBalanceConfirmButton: 'Confirm balancing',
-
-  // CoverOverspendSheet
-  coverTransferError: 'Unable to complete the transfer right now.',
-  coverTitle: 'Cover overspending',
-  coverCurrentOverspend: 'Current overspend: -{{amount}}',
-  coverAfterTransfer: 'After transfer',
-  coverNoSurplusEnvelopes:
-    'No other variable envelope has an available surplus this month.',
-  coverAutoSuggestion: 'Automatic suggestion',
-  coverResetSuggestion: 'Back to suggestion',
-  coverRemainingParen: '({{amount}} left)',
-  coverChooseOtherSource: 'Or choose another source envelope',
-  coverBufferBadge: 'Buffer',
-  coverAvailableSuffix: '{{amount}} avail.',
-  coverTransferring: 'Transferring...',
-  coverConfirmButton: 'Cover (+{{amount}})',
-
+export const budgetToolsSearchClosingAndExportEn: Record<keyof typeof budgetToolsSearchClosingAndExportFr, string> = {
   // GlobalSearchModal
   searchFilterAll: 'All',
   searchFilterVariable: 'Variable expenses',
@@ -3810,9 +4772,313 @@ export const budgetToolsDomainEn: Record<keyof typeof budgetToolsDomainFr, strin
   jsonImportSuccessTitle: 'Backup restored!',
   jsonImportSuccessDesc:
     'Space "{{name}}" is ready ({{periods}} months, {{envelopes}} items, {{transactions}} transactions).',
-  jsonImportGoToBudgetButton: 'Go to budget'
+  jsonImportGoToBudgetButton: 'Go to budget',
 };
+
 ```
+
+---
+
+## `frontend/src/locales/domains/budgetTools/toolsAndReconcile.ts`
+
+```ts
+export const budgetToolsToolsAndReconcileFr = {
+  // BudgetToolsSheet (Outils & Bilans)
+  budgetToolsBtn: 'Outils & Bilans',
+  budgetToolsTitle: 'Outils & Bilans',
+  budgetToolsSubtitle: 'Simulateurs, bilans de période et import/export de vos données.',
+  budgetToolsSectionSimulate: 'Simuler & Comparer',
+  budgetToolsSectionReports: 'Bilans & Clôture',
+  budgetToolsSectionData: 'Données & Import / Export',
+  budgetToolsWhatIfTitle: 'Simulateur « Et si… ? »',
+  budgetToolsWhatIfDesc: 'Testez l’impact d’un achat ou d’un crédit sur votre budget',
+  budgetToolsComparatorTitle: 'Comparateur de mois',
+  budgetToolsComparatorDesc: 'Comparez vos revenus et dépenses entre deux périodes',
+  budgetToolsReconcileTitle: 'Vérifier mon solde',
+  budgetToolsReconcileDesc: 'Comparez votre solde bancaire réel et pointez les écarts en 1 tap',
+  budgetToolsWeeklyTitle: 'Bilan hebdomadaire',
+  budgetToolsWeeklyDesc: 'Résumé de votre semaine et tendance de dépenses',
+  budgetToolsWrappedTitle: 'Bilan annuel (Wrapped)',
+  budgetToolsWrappedDesc: 'Rétrospective interactive de votre année financière',
+  budgetToolsClosingTitle: 'Clôture du mois',
+  budgetToolsClosingDesc: 'Affectez vos surplus et préparez la période suivante',
+  budgetToolsClosingClosedDesc: 'Période clôturée — consultez ou rouvrez le bilan',
+  budgetToolsCsvImportTitle: 'Importer un relevé CSV',
+  budgetToolsCsvImportDesc: 'Importez rapidement des opérations bancaires',
+  budgetToolsExportCsv: 'Exporter CSV',
+  budgetToolsExportPdf: 'PDF du mois',
+  budgetToolsExportAnnualPdf: 'PDF annuel',
+  budgetToolsExportJson: 'Sauvegarde JSON',
+
+  // ReconcileBalanceSheet (Étape 180 — Rapprochement bancaire guidé)
+  reconcileGuidedTitle: 'Vérifier mon solde',
+  reconcileSubtitle:
+    'Saisissez le solde affiché par votre banque pour repérer un oubli, une charge non pointée ou un doublon.',
+  reconcileEstimatedLabel: 'Solde estimé Eparnio',
+  reconcileLastVerified: 'Dernière vérification : {{date}}',
+  reconcileOpeningBalanceToggle: 'Solde de départ du mois (optionnel)',
+  reconcileOpeningBalanceLabel: 'Solde en banque au début de la période (€)',
+  reconcileActualBalanceLabel: 'Solde réel affiché par votre banque',
+  reconcileActualBalancePlaceholder: 'Ex : 1 245,50',
+  reconcileAlignedTitle: 'Comptes alignés !',
+  reconcileAlignedDesc: 'Votre solde estimé Eparnio correspond exactement à votre banque.',
+  reconcileGapNegativeTitle: 'Écart détecté (banque inférieure)',
+  reconcileGapNegativeDesc:
+    'Il manque {{amount}} en banque par rapport à Eparnio : vérifiez une charge fixe non pointée ou une dépense oubliée.',
+  reconcileGapPositiveTitle: 'Écart détecté (banque supérieure)',
+  reconcileGapPositiveDesc:
+    'Vous avez {{amount}} de plus en banque : vérifiez un revenu non pointé, un paiement carte en attente ou un doublon.',
+  reconcileAddMissingExpenseCta: 'Saisir une dépense de {{amount}}',
+  reconcileMatchesTitle: 'Pistes probables',
+  reconcileMatchRecentTxHint: 'Dépense récente du même montant (doublon ou débit en attente)',
+  reconcileMatchUnpaidHint: 'Opération non pointée correspondant exactement à l’écart',
+  reconcileCheckOffCta: 'Pointer',
+  reconcileUnpaidTitle: 'Opérations non pointées',
+  reconcileNoUnpaidItems: 'Tous vos revenus et charges fixes de la période sont déjà pointés.',
+  reconcilePillarIncome: 'Revenu à pointer',
+  reconcilePillarFixed: 'Charge fixe à pointer',
+  reconcileCheckOffAria: 'Pointer {{name}}',
+  reconcileSaveBalanceCta: 'Mettre à jour mon solde en compte ({{amount}})',
+  reconcileSavingBalance: 'Mise à jour…',
+  reconcileSaveBalanceError: 'Impossible de mettre à jour le solde du compte.',
+
+  // BalanceReconcileSheet
+  reconcileInvalidBalanceError: 'Veuillez saisir un solde bancaire valide.',
+  reconcileErrorFallback: 'Erreur lors de la réconciliation',
+  reconcileTitle: 'Réconcilier mon solde bancaire',
+  reconcileTheoreticalLabel: 'Solde théorique Eparnio (Reste à vivre)',
+  reconcileBankBalanceLabel: 'Solde réel affiché sur votre banque (€)',
+  reconcileBankBalancePlaceholder: 'Ex: 1240,50',
+  reconcileBankBalanceAria: 'Solde bancaire réel',
+  reconcileCalculating: 'Calcul en cours...',
+  reconcileCompareButton: 'Comparer les soldes',
+  reconcileDifferenceLabel: 'Écart détecté',
+  reconcileStatusBalanced:
+    'Votre budget Eparnio est parfaitement aligné avec votre compte bancaire.',
+  reconcileStatusUnder:
+    'Votre solde bancaire est inférieur de {{amount}} au théorique (dépense oubliée probable).',
+  reconcileStatusOver:
+    'Votre solde bancaire est supérieur de {{amount}} au théorique (revenu non saisi ou charge non débitée).',
+
+  // BudgetSettingsSheet
+  settingsNameRequiredError: 'Veuillez saisir un nom pour cet espace budget.',
+  settingsStartDayRangeError: 'Le jour de début de cycle doit être compris entre 1 et 31.',
+  settingsSaveError: 'Impossible d’enregistrer cet espace budgétaire.',
+  settingsDeleteError: 'Impossible de supprimer cet espace budgétaire.',
+  settingsInviteError: 'Impossible de générer un lien d’invitation.',
+  settingsMemberRoleError: 'Impossible de modifier le rôle du membre.',
+  settingsRemoveMemberError: 'Impossible de retirer ce membre de l’espace.',
+  settingsTitleCreate: 'Nouvel espace budget',
+  settingsTitleEdit: 'Paramètres de l’espace',
+  settingsTabsAria: 'Sections des paramètres de l’espace',
+  settingsTabGeneral: 'Général',
+  settingsTabMembers: 'Membres',
+  settingsTabData: 'Données',
+  settingsSpaceNameLabel: 'Nom de l’espace',
+  settingsSpaceNamePlaceholder: 'Ex. Budget Couple, Vacances...',
+  settingsSpaceTypeLegend: 'Type d’espace',
+  settingsTypePersonal: 'Personnel',
+  settingsTypeShared: 'Partagé',
+  settingsStartDayLabel: 'Jour de début du cycle (1 à 31)',
+  settingsValidating: 'Validation...',
+  settingsCreateSpaceButton: 'Créer l’espace',
+  settingsSaveChangesButton: 'Enregistrer les modifications',
+  settingsSmartToolsHeading: 'Outils intelligents',
+  settingsTemplatesTitle: 'Scénarios de budget',
+  settingsTemplatesSubtitle: 'Mois Normal, Mois Serré, Vacances',
+  settingsPayeeRulesTitle: 'Règles d’auto-catégorisation',
+  settingsPayeeRulesSubtitle: 'Tri automatique des imports CSV & saisie',
+  settingsApplePayTitle: 'Apple Pay & Raccourcis',
+  settingsApplePaySubtitle: 'Saisie express via Raccourcis iOS / Partage',
+  settingsCalculatorTitle: 'Calculateur 50/50 & Prorata',
+  settingsCalculatorSubtitle: 'Répartir équitablement les apports',
+  settingsCreateNewSpaceButton: 'Créer un nouvel espace budget',
+  settingsConfirmDeletePrompt: 'Supprimer définitivement « {{name}} » ?',
+  settingsCancel: 'Annuler',
+  settingsConfirmDeleteButton: 'Confirmer la suppression',
+  settingsDeleteSpaceButton: 'Supprimer cet espace',
+  settingsCyclePreview: 'Votre mois budgétaire ira du {{start}} au {{end}}.',
+  settingsCyclePreviewFullMonth: 'Votre mois budgétaire suit le mois calendaire (du 1er au dernier jour).',
+  settingsCycleBadge: 'Cycle du {{start}} au {{end}}',
+  settingsCycleBadgeFullMonth: 'Cycle mensuel (1er)',
+  settingsMembersCountOne: '1 membre',
+  settingsMembersCountMany: '{{count}} membres',
+  settingsDangerZoneHeading: 'Zone de danger',
+  settingsDangerZoneHint: 'La suppression efface définitivement cet espace, ses enveloppes et son historique.',
+  settingsQuickStartDayFirst: '1er',
+  exportReportsHeading: 'Rapports & Exports',
+  exportBackupHeading: 'Sauvegarde & Restauration',
+};
+
+export const budgetToolsToolsAndReconcileEn: Record<keyof typeof budgetToolsToolsAndReconcileFr, string> = {
+  // BudgetToolsSheet (Tools & Reports)
+  budgetToolsBtn: 'Tools & Reports',
+  budgetToolsTitle: 'Tools & Reports',
+  budgetToolsSubtitle: 'Simulators, period reports, and data import/export.',
+  budgetToolsSectionSimulate: 'Simulate & Compare',
+  budgetToolsSectionReports: 'Reports & Closing',
+  budgetToolsSectionData: 'Data & Import / Export',
+  budgetToolsWhatIfTitle: '“What if…?” Simulator',
+  budgetToolsWhatIfDesc: 'Preview the impact of a purchase or loan on your budget',
+  budgetToolsComparatorTitle: 'Month Comparator',
+  budgetToolsComparatorDesc: 'Compare income and spending between two periods',
+  budgetToolsReconcileTitle: 'Check my balance',
+  budgetToolsReconcileDesc: 'Compare your real bank balance and check off gaps in 1 tap',
+  budgetToolsWeeklyTitle: 'Weekly Digest',
+  budgetToolsWeeklyDesc: 'Summary of your week and spending pace',
+  budgetToolsWrappedTitle: 'Annual Wrapped',
+  budgetToolsWrappedDesc: 'Interactive recap of your financial year',
+  budgetToolsClosingTitle: 'Month Closing',
+  budgetToolsClosingDesc: 'Allocate surpluses and roll over to next period',
+  budgetToolsClosingClosedDesc: 'Period closed — review or reopen closing summary',
+  budgetToolsCsvImportTitle: 'Import CSV Statement',
+  budgetToolsCsvImportDesc: 'Quickly import bank transactions from a CSV file',
+  budgetToolsExportCsv: 'Export CSV',
+  budgetToolsExportPdf: 'Monthly PDF',
+  budgetToolsExportAnnualPdf: 'Annual PDF',
+  budgetToolsExportJson: 'JSON Backup',
+
+  // ReconcileBalanceSheet (Step 180 — Guided bank reconciliation)
+  reconcileGuidedTitle: 'Check my balance',
+  reconcileSubtitle:
+    'Enter the balance shown by your bank to spot a missing expense, unchecked bill, or duplicate.',
+  reconcileEstimatedLabel: 'Eparnio estimated balance',
+  reconcileLastVerified: 'Last verified: {{date}}',
+  reconcileOpeningBalanceToggle: 'Starting balance for the month (optional)',
+  reconcileOpeningBalanceLabel: 'Bank balance at start of period (€)',
+  reconcileActualBalanceLabel: 'Actual balance shown by your bank',
+  reconcileActualBalancePlaceholder: 'E.g. 1245.50',
+  reconcileAlignedTitle: 'Accounts aligned!',
+  reconcileAlignedDesc: 'Your Eparnio estimated balance matches your bank account exactly.',
+  reconcileGapNegativeTitle: 'Gap detected (bank lower)',
+  reconcileGapNegativeDesc:
+    'Your bank is {{amount}} lower than Eparnio: check for an unchecked fixed bill or a missing expense.',
+  reconcileGapPositiveTitle: 'Gap detected (bank higher)',
+  reconcileGapPositiveDesc:
+    'Your bank is {{amount}} higher than Eparnio: check for an unchecked income, pending card debit, or duplicate.',
+  reconcileAddMissingExpenseCta: 'Add a {{amount}} expense',
+  reconcileMatchesTitle: 'Likely matches',
+  reconcileMatchRecentTxHint: 'Recent expense with the exact same amount (duplicate or pending debit)',
+  reconcileMatchUnpaidHint: 'Unchecked item matching the exact gap',
+  reconcileCheckOffCta: 'Check off',
+  reconcileUnpaidTitle: 'Unchecked items',
+  reconcileNoUnpaidItems: 'All incomes and fixed charges for this period are already checked off.',
+  reconcilePillarIncome: 'Unchecked income',
+  reconcilePillarFixed: 'Unchecked fixed bill',
+  reconcileCheckOffAria: 'Check off {{name}}',
+  reconcileSaveBalanceCta: 'Update my account balance ({{amount}})',
+  reconcileSavingBalance: 'Updating…',
+  reconcileSaveBalanceError: 'Unable to update the account balance.',
+
+  // BalanceReconcileSheet
+  reconcileInvalidBalanceError: 'Please enter a valid bank balance.',
+  reconcileErrorFallback: 'Error during reconciliation',
+  reconcileTitle: 'Reconcile my bank balance',
+  reconcileTheoreticalLabel: 'Eparnio theoretical balance (Remaining to live)',
+  reconcileBankBalanceLabel: 'Actual balance shown by your bank (€)',
+  reconcileBankBalancePlaceholder: 'E.g. 1240.50',
+  reconcileBankBalanceAria: 'Actual bank balance',
+  reconcileCalculating: 'Calculating...',
+  reconcileCompareButton: 'Compare balances',
+  reconcileDifferenceLabel: 'Detected difference',
+  reconcileStatusBalanced:
+    'Your Eparnio budget is perfectly aligned with your bank account.',
+  reconcileStatusUnder:
+    'Your bank balance is {{amount}} lower than theoretical (likely a missed expense).',
+  reconcileStatusOver:
+    'Your bank balance is {{amount}} higher than theoretical (unrecorded income or pending charge).',
+
+  // BudgetSettingsSheet
+  settingsNameRequiredError: 'Please enter a name for this budget space.',
+  settingsStartDayRangeError: 'The cycle start day must be between 1 and 31.',
+  settingsSaveError: 'Unable to save this budget space.',
+  settingsDeleteError: 'Unable to delete this budget space.',
+  settingsInviteError: 'Unable to generate an invite link.',
+  settingsMemberRoleError: 'Unable to update the member role.',
+  settingsRemoveMemberError: 'Unable to remove this member from the space.',
+  settingsTitleCreate: 'New budget space',
+  settingsTitleEdit: 'Space settings',
+  settingsTabsAria: 'Space settings sections',
+  settingsTabGeneral: 'General',
+  settingsTabMembers: 'Members',
+  settingsTabData: 'Data',
+  settingsSpaceNameLabel: 'Space name',
+  settingsSpaceNamePlaceholder: 'E.g. Couple Budget, Holidays...',
+  settingsSpaceTypeLegend: 'Space type',
+  settingsTypePersonal: 'Personal',
+  settingsTypeShared: 'Shared',
+  settingsStartDayLabel: 'Cycle start day (1 to 31)',
+  settingsValidating: 'Saving...',
+  settingsCreateSpaceButton: 'Create space',
+  settingsSaveChangesButton: 'Save changes',
+  settingsSmartToolsHeading: 'Smart tools',
+  settingsTemplatesTitle: 'Budget scenarios',
+  settingsTemplatesSubtitle: 'Normal Month, Tight Month, Holidays',
+  settingsPayeeRulesTitle: 'Auto-categorization rules',
+  settingsPayeeRulesSubtitle: 'Automatic sorting for CSV imports & entry',
+  settingsApplePayTitle: 'Apple Pay & Shortcuts',
+  settingsApplePaySubtitle: 'Express entry via iOS Shortcuts / Share',
+  settingsCalculatorTitle: '50/50 & Prorata Calculator',
+  settingsCalculatorSubtitle: 'Split contributions fairly',
+  settingsCreateNewSpaceButton: 'Create a new budget space',
+  settingsConfirmDeletePrompt: 'Permanently delete "{{name}}"?',
+  settingsCancel: 'Cancel',
+  settingsConfirmDeleteButton: 'Confirm deletion',
+  settingsDeleteSpaceButton: 'Delete this space',
+  settingsCyclePreview: 'Your budget month will run from day {{start}} to day {{end}}.',
+  settingsCyclePreviewFullMonth: 'Your budget month follows the calendar month (1st to last day).',
+  settingsCycleBadge: 'Cycle {{start}}–{{end}}',
+  settingsCycleBadgeFullMonth: 'Monthly cycle (1st)',
+  settingsMembersCountOne: '1 member',
+  settingsMembersCountMany: '{{count}} members',
+  settingsDangerZoneHeading: 'Danger zone',
+  settingsDangerZoneHint: 'Deleting permanently removes this space, its envelopes, and its history.',
+  settingsQuickStartDayFirst: '1st',
+  exportReportsHeading: 'Reports & Exports',
+  exportBackupHeading: 'Backup & Restore',
+};
+
+```
+
+---
+
+## `frontend/src/locales/domains/budgetToolsDomain.ts`
+
+```ts
+import {
+  budgetToolsAutomationAndRulesEn,
+  budgetToolsAutomationAndRulesFr
+} from './budgetTools/automationAndRules';
+import {
+  budgetToolsCalendarAndPatrimoineEn,
+  budgetToolsCalendarAndPatrimoineFr
+} from './budgetTools/calendarAndPatrimoine';
+import {
+  budgetToolsSearchClosingAndExportEn,
+  budgetToolsSearchClosingAndExportFr
+} from './budgetTools/searchClosingAndExport';
+import {
+  budgetToolsToolsAndReconcileEn,
+  budgetToolsToolsAndReconcileFr
+} from './budgetTools/toolsAndReconcile';
+
+export const budgetToolsDomainFr = {
+  ...budgetToolsCalendarAndPatrimoineFr,
+  ...budgetToolsToolsAndReconcileFr,
+  ...budgetToolsAutomationAndRulesFr,
+  ...budgetToolsSearchClosingAndExportFr
+};
+
+export const budgetToolsDomainEn: Record<keyof typeof budgetToolsDomainFr, string> = {
+  ...budgetToolsCalendarAndPatrimoineEn,
+  ...budgetToolsToolsAndReconcileEn,
+  ...budgetToolsAutomationAndRulesEn,
+  ...budgetToolsSearchClosingAndExportEn
+};
+
+```
+
+---
 
 ## `frontend/src/locales/domains/savingsSharedDomain.ts`
 
@@ -3847,6 +5113,7 @@ export const savingsSharedDomainFr = {
   goalLinkedAccountLabel: 'Placé sur le compte (optionnel)',
   goalNoLinkedAccount: 'Aucun compte lié',
   goalSuggestedMonthly: 'Mensualité conseillée : {{amount}} / mois',
+  goalNextMilestonePrefix: 'Prochain palier : {{percent}} % · encore ',
 
   // GoalContributionSheet
   contributionDefaultName: 'Versement {{name}}',
@@ -4022,6 +5289,7 @@ export const savingsSharedDomainEn: Record<keyof typeof savingsSharedDomainFr, s
   goalLinkedAccountLabel: 'Held in account (optional)',
   goalNoLinkedAccount: 'No linked account',
   goalSuggestedMonthly: 'Suggested monthly: {{amount}} / month',
+  goalNextMilestonePrefix: 'Next milestone: {{percent}}% · ',
 
   // GoalContributionSheet
   contributionDefaultName: 'Contribution {{name}}',
@@ -4166,7 +5434,10 @@ export const savingsSharedDomainEn: Record<keyof typeof savingsSharedDomainFr, s
   switcherCurrentSpace: 'Current space',
   switcherAccess: 'Open'
 };
+
 ```
+
+---
 
 ## `frontend/src/locales/domains/transactionsDomain.ts`
 
@@ -4547,7 +5818,10 @@ export const transactionsDomainEn: Record<keyof typeof transactionsDomainFr, str
   startVoiceAria: 'Dictate an expense',
   stopVoiceAria: 'Stop voice dictation'
 };
+
 ```
+
+---
 
 ## `frontend/src/locales/en.ts`
 
@@ -4898,6 +6172,7 @@ export const en: DeepString<TranslationSchema> = {
     rolloverAmount: '{{sign}}{{amount}} rolled over',
     overBudgetBadge: 'Over budget',
     almostEmptyBadge: 'Almost empty',
+    emptyBadge: 'Empty',
     coverOverspendCta: 'Cover',
     emptyTitle: 'No budget envelopes for this period.',
     emptySubtitle:
@@ -5029,7 +6304,10 @@ export const en: DeepString<TranslationSchema> = {
     }
   }
 };
+
 ```
+
+---
 
 ## `frontend/src/locales/fr.ts`
 
@@ -5376,6 +6654,7 @@ export const fr = {
     rolloverAmount: '{{sign}}{{amount}} reportés',
     overBudgetBadge: 'Dépassée',
     almostEmptyBadge: 'Presque vide',
+    emptyBadge: 'Vide',
     coverOverspendCta: 'Combler',
     emptyTitle: 'Aucune enveloppe budgétaire sur cette période.',
     emptySubtitle:
@@ -5509,7 +6788,10 @@ export const fr = {
 } as const;
 
 export type TranslationSchema = typeof fr;
+
 ```
+
+---
 
 ## `frontend/src/main.tsx`
 
@@ -5553,7 +6835,10 @@ createRoot(document.getElementById('root')!).render(
     </ErrorBoundary>
   </StrictMode>
 );
+
 ```
+
+---
 
 ## `frontend/src/store/useAuthStore.ts`
 
@@ -5627,7 +6912,10 @@ export const useAuthStore = create<AuthState>()(
     }
   )
 );
+
 ```
+
+---
 
 ## `frontend/src/store/useBudgetStore.ts`
 
@@ -5652,7 +6940,10 @@ export const useBudgetStore = create<BudgetSelectionState>()(
     }
   )
 );
+
 ```
+
+---
 
 ## `frontend/src/styles/designTokens.ts`
 
@@ -5674,7 +6965,10 @@ export const EPARNIO_COLORS = {
   danger: '#EF4444',
   track: '#E5E7EB'
 } as const;
+
 ```
+
+---
 
 ## `frontend/src/sw-push.ts`
 
@@ -5724,7 +7018,10 @@ self.addEventListener('notificationclick', (event: NotificationEvent) => {
     })
   );
 });
+
 ```
+
+---
 
 ## `frontend/src/types/api.types.ts`
 
@@ -5902,7 +7199,10 @@ export interface PeriodAnalyticsResponse {
   status: 'ok';
   analytics: PeriodAnalytics;
 }
+
 ```
+
+---
 
 ## `frontend/src/types/budget.types.ts`
 
@@ -6339,13 +7639,110 @@ export interface PeriodAnalytics {
   ageOfMoney?: AgeOfMoneyAnalytics;
   envelopeComparisons?: EnvelopeComparisonItem[];
 }
+
 ```
+
+---
+
+## `frontend/src/types/prediction.types.ts`
+
+```ts
+export type PredictionConfidence = 'low' | 'medium' | 'high';
+
+export interface EnvelopeLandingPrediction {
+  envelopeId: string;
+  name: string;
+  icon: string;
+  color: string;
+  allocatedAmount: number;
+  rolloverAmount: number;
+  effectiveBudget: number;
+  currentSpent: number;
+  projectedSpent: number;
+  projectedDelta: number;
+  willOverrun: boolean;
+  estimatedOverrunDate: string | null;
+  confidence: PredictionConfidence;
+}
+
+export interface EndOfMonthLanding {
+  daysElapsed: number;
+  daysTotal: number;
+  daysRemaining: number;
+  unpaidFixedChargesRemaining: number;
+  currentRemainingToLive: number;
+  projectedRemainingToLive: number;
+  atRiskEnvelopesCount: number;
+  envelopes: EnvelopeLandingPrediction[];
+}
+
+export interface NextMonthCalibrationItem {
+  envelopeId: string;
+  name: string;
+  icon: string;
+  color: string;
+  currentAllocated: number;
+  suggestedAllocated: number;
+  delta: number;
+  monthsUsed: number;
+  seasonalAdjusted: boolean;
+  reasonCode: 'weighted_median' | 'seasonal_match' | 'insufficient_history';
+  confidence: PredictionConfidence;
+}
+
+export interface IncomeRangePrediction {
+  hasVariableIncome: boolean;
+  monthsUsed: number;
+  conservative: number;
+  median: number;
+  optimistic: number;
+  plannedFixedCharges: number;
+  coversFixedCharges: boolean;
+  safetyMargin: number;
+}
+
+export interface HiddenRecurringCandidate {
+  key: string;
+  label: string;
+  envelopeId: string | null;
+  envelopeName: string | null;
+  averageAmount: number;
+  occurrences: number;
+  monthsSpan: number;
+  estimatedDayOfMonth: number;
+  lastDate: string;
+  pillar: 'fixed_charge' | 'variable_envelope';
+}
+
+export interface PeriodPredictionsResult {
+  periodId: string;
+  budgetId: string;
+  hasEnoughHistory: boolean;
+  completedMonthsCount: number;
+  confidence: PredictionConfidence;
+  landing: EndOfMonthLanding;
+  nextMonthCalibration: NextMonthCalibrationItem[];
+  incomeRange: IncomeRangePrediction;
+  hiddenRecurring: HiddenRecurringCandidate[];
+}
+
+export interface PeriodPredictionsResponse {
+  status: string;
+  predictions: PeriodPredictionsResult;
+}
+
+```
+
+---
 
 ## `frontend/src/vite-env.d.ts`
 
 ```ts
 /// <reference types="vite/client" />
+
 ```
+
+---
 
 ## `frontend/tailwind.config.js`
 
@@ -6382,7 +7779,10 @@ export default {
   },
   plugins: []
 };
+
 ```
+
+---
 
 ## `frontend/tsconfig.json`
 
@@ -6407,7 +7807,10 @@ export default {
   },
   "include": ["src", "vite.config.ts"]
 }
+
 ```
+
+---
 
 ## `frontend/vercel.json`
 
@@ -6436,7 +7839,10 @@ export default {
     }
   ]
 }
+
 ```
+
+---
 
 ## `frontend/vite.config.ts`
 
@@ -6509,7 +7915,10 @@ export default defineConfig(({ mode }) => {
     }
   };
 });
+
 ```
+
+---
 
 ## `frontend/vitest.config.ts`
 
@@ -6532,4 +7941,5 @@ export default defineConfig({
     }
   }
 });
+
 ```

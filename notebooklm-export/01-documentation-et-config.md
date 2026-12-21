@@ -1,6 +1,6 @@
 # Eparnio — Documentation & Configuration Racine
 
-> Export généré automatiquement pour NotebookLM — **13 fichiers**.
+> Export généré automatiquement pour NotebookLM — **15 fichiers**.
 
 ## Table des matières
 
@@ -10,11 +10,13 @@
 - `AGENTS.md`
 - `ANDROID_APK_GUIDE.md`
 - `ARCHITECTURE.md`
+- `DEPLOY_GUIDE.md`
 - `README.md`
 - `ROADMAP.md`
 - `SPECIFICATIONS_EPARNIO.md`
 - `USER_GUIDE.md`
 - `docker-compose.yml`
+- `docs/roadmap-archive/ROADMAP_ETAPES_1_164.md`
 - `package.json`
 - `playwright.config.ts`
 
@@ -22,7 +24,7 @@
 
 ## `.agents/skills/eparnio-feature-workflow/SKILL.md`
 
-```markdown
+````md
 ---
 name: eparnio-feature-workflow
 description: >-
@@ -62,11 +64,14 @@ Suivre ces 4 étapes dans l'ordre pour chaque fonctionnalité ou étape de `ROAD
    *Tous les tests précédents et nouveaux doivent passer à 100 %, sans baisse injustifiée de couverture.*
 3. Vérifier si besoin le build complet (`npm run build`) et le démarrage simultané (`npm run dev`), sans laisser de fichiers temporaires inutiles.
 4. Mettre à jour [ROADMAP.md](../../../ROADMAP.md) en cochant `[x]` les sous-tâches achevées et vérifiées.
-```
+
+````
+
+---
 
 ## `.agents/skills/eparnio-mobile-ui/SKILL.md`
 
-```markdown
+````md
 ---
 name: eparnio-mobile-ui
 description: >-
@@ -169,7 +174,10 @@ Tous les formulaires d'ajout (revenu, dépense fixe, enveloppe, dépense variabl
   * Bouton déclencheur tactile (`w-full min-h-11 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 text-xs font-medium`), affichant icône, libellé, sous-libellé `tabular-nums` et chevron `ChevronDown` animé.
   * Menu déroulant flottant (`rounded-2xl bg-white dark:bg-slate-800 border shadow-xl max-h-48 overflow-y-auto divide-y`) avec coche `Check` violette sur l'élément actif.
 * **Choix courts (`PillSelect.tsx`) :** pour 2 à 5 options visibles en un tap (ex. catégories, enveloppe cible), utiliser des pilules `rounded-full px-3 py-1.5 text-xs font-semibold` (actif : `bg-violet-600 text-white`, inactif : `bg-slate-100 dark:bg-slate-700`).
-```
+
+````
+
+---
 
 ## `.github/workflows/ci.yml`
 
@@ -266,11 +274,14 @@ jobs:
           name: playwright-report
           path: playwright-report/
           retention-days: 7
+
 ```
+
+---
 
 ## `AGENTS.md`
 
-```markdown
+````md
 # Instructions Globales du Projet — Eparnio
 
 Tu travailles sur **Eparnio**, une application **Mobile-First (PWA)** de gestion budgétaire personnelle et partagée, inspirée de Finzee, reposant sur la méthode du **Budget Base Zéro** et la **saisie manuelle proactive**.
@@ -304,11 +315,14 @@ Tu travailles sur **Eparnio**, une application **Mobile-First (PWA)** de gestion
 * **Skills dédiés :**
   * Active le skill `eparnio-feature-workflow` pour toute implémentation de fonctionnalité ou d'étape de `ROADMAP.md`.
   * Active le skill `eparnio-mobile-ui` pour toute création ou modification de composants UI et d'écrans dans `frontend/`.
-```
+
+````
+
+---
 
 ## `ANDROID_APK_GUIDE.md`
 
-````markdown
+````md
 # Guide Complet — Créer, Signer et Partager l’APK Android d’Eparnio (depuis un Mac)
 
 > **Objectif :** Compiler une application Android **Eparnio** (avec les **3 widgets d’écran d’accueil**) depuis votre **Mac**, sans passer par le Google Play Store, pour la distribuer en production à un cercle restreint (famille, proches, couple).
@@ -544,11 +558,14 @@ Pour empêcher toute personne extérieure de créer un compte sur votre serveur 
   Cliquez sur **Use JVM 17** dans la boîte de dialogue d’importation (ou sélectionnez un JDK 17 dans **Settings → Build, Execution, Deployment → Build Tools → Gradle**).
 * **Erreur `getDefaultProguardFile('proguard-android.txt') is no longer supported` :**
   Remplacez `proguard-android.txt` par `proguard-android-optimize.txt` dans le `build.gradle` concerné (application ou module `@capacitor/*`).
+
 ````
+
+---
 
 ## `ARCHITECTURE.md`
 
-````markdown
+````md
 # Architecture Technique & Structure du Projet — Eparnio
 
 > **Application :** **Eparnio** (Gestion budgétaire personnelle et partagée, méthode Budget Base Zéro, Mobile-First / PWA)
@@ -559,7 +576,7 @@ Pour empêcher toute personne extérieure de créer un compte sur votre serveur 
 ## 1. Vue d'ensemble de la Stack Technique
 
 ### 1.1. Frontend (`frontend/`) — Web App Mobile-First & PWA
-* **Framework & Langage :** React 18+ avec TypeScript
+* **Framework & Langage :** React 18+ avec TypeScript 7 (`^7.1.2`)
 * **Build Tool :** Vite (`vite-plugin-pwa` pour l'installation sur écran d'accueil iOS/Android, icônes et manifeste PWA)
 * **Styling :** Tailwind CSS (configuré avec les *Design Tokens* d'Eparnio : mode clair/sombre, typographie `tabular-nums`, zones tactiles mobile)
 * **Navigation :** Navigation par onglets pilotée par état (`activeTab` + `BottomNav`) avec transitions douces (`View Transitions API`)
@@ -629,6 +646,7 @@ Eparnio/
 ├── AGENTS.md                           # Instructions globales et spécifications de référence du projet
 ├── README.md                           # Guide de démarrage rapide (Docker, npm run dev, tests)
 ├── ROADMAP.md                          # Roadmap active (Étapes 165 à 184)
+├── docs/roadmap-archive/               # Archive des étapes 1 à 164 (ROADMAP_ETAPES_1_164.md)
 ├── SPECIFICATIONS_EPARNIO.md           # Cahier des charges fonctionnel, UX & Design System
 ├── ARCHITECTURE.md                     # Ce document d'architecture technique
 │
@@ -1073,11 +1091,205 @@ En local, les 3 briques restent strictement découplées tout en offrant un pilo
   * **Module de Prédictions de Dépenses & Revenus (Étape 184 — `prediction.service.ts`, `period.controller.ts`, `period.routes.ts`, `PredictionsSheet.tsx`, `prediction.types.ts`) :**
     * Moteur statistique 100 % déterministe et explicable exposant `GET /api/budgets/:budgetId/periods/:periodId/predictions` : **Cold Start** (`hasEnoughHistory` dès 2 mois complets), **atterrissage de fin de mois** par enveloppe (vélocité pondérée + historique + date de dépassement estimée), **calibrage Base Zéro** (médiane pondérée 3–6 mois filtrée par IQR + ajustement saisonnier dès 12 mois), **fourchette de revenus variables** (*Prudent / Médian / Optimiste* vs charges fixes) et **détection de récurrences cachées** (montants nets après remboursement).
     * Intégration lazy-load dans `BudgetOverlaysHost.tsx`, `BudgetToolsSheet.tsx` et `BudgetTab.tsx` avec application sélective des plafonds suggérés, marquage récurrent en 1 tap, raccourci `Combler` (`CoverOverspendSheet`), alerte *Just-in-Time* dans `BudgetTodayView.tsx`, action rapide `⌘K` (`buildSearchQuickActions.ts`), pré-remplissage 1-tap dans `MonthClosingWizard.tsx` (`MonthClosingNextMonthStep.tsx`) et astuce FR/EN dans `splashTips.ts`.
+
 ````
+
+---
+
+## `DEPLOY_GUIDE.md`
+
+````md
+# Guide de Déploiement Gratuit — Eparnio (MongoDB Atlas + GitHub + Render + Vercel)
+
+> Ce fichier est ignoré par Git (`.gitignore`) et **ne sera pas commité**. Il récapitule pas à pas la mise en production 100 % gratuite d'Eparnio.
+
+---
+
+## Vue d'ensemble de l'architecture en production
+
+1. **Base de données :** **MongoDB Atlas** (formule gratuite *M0 Sandbox*, 512 Mo).
+2. **Code source :** **GitHub** (dépôt privé ou public).
+3. **Backend API (`backend/`) :** **Render** (Web Service gratuit).
+4. **Frontend PWA (`frontend/`) :** **Vercel** (hébergement statique gratuit).
+
+---
+
+## Étape 1 — Créer la base MongoDB Atlas (Gratuit)
+
+1. Crée un compte sur [MongoDB Atlas](https://www.mongodb.com/cloud/atlas/register).
+2. Clique sur **+ Create** (ou *Build a Database*) et choisis :
+   - **Plan :** `M0` (**Free**).
+   - **Provider & Region :** AWS — choisis une région européenne proche (ex. `Paris (eu-west-3)` ou `Frankfurt (eu-central-1)`).
+   - **Name :** `eparnio-cluster`.
+3. **Créer un utilisateur de base de données :**
+   - Dans *Database Access* > **+ Add New Database User** :
+     - Méthode : **Password**.
+     - Username : ex. `eparnio_prod`.
+     - Password : génère un mot de passe fort (sans caractères spéciaux problématiques dans les URLs, ou encode-le en URL).
+     - Rôle : **Read and write to any database**.
+4. **Autoriser l'accès réseau :**
+   - Dans *Network Access* > **+ Add IP Address** :
+   - Clique sur **Allow Access from Anywhere** (`0.0.0.0/0`) — nécessaire car les serveurs gratuits de Render ont des IP dynamiques.
+5. **Récupérer l'URL de connexion :**
+   - Dans *Database* > **Connect** > **Drivers** (Node.js) :
+   - Copie la chaîne de connexion, par exemple :
+     ```text
+     mongodb+srv://eparnio_prod:<PASSWORD>@eparnio-cluster.xxxxx.mongodb.net/eparnio?retryWrites=true&w=majority&appName=eparnio-cluster
+     ```
+   - Remplace `<PASSWORD>` par ton mot de passe et vérifie que `/eparnio` est bien présent avant le `?`.
+
+---
+
+## Étape 2 — Committer le projet sur GitHub
+
+1. Vérifie qu'aucun fichier sensible (`.env`, `DEPLOY_GUIDE.md`) n'est suivi par Git :
+   ```bash
+   git status
+   ```
+   *(Les fichiers `backend/.env`, `frontend/.env` et `DEPLOY_GUIDE.md` ne doivent **jamais** apparaître dans `git status`.)*
+2. Si le dépôt Git n'est pas encore initialisé :
+   ```bash
+   git init
+   git add .
+   git commit -m "feat: initial Eparnio app with dark mode and security hardening"
+   ```
+3. Crée un nouveau dépôt sur [GitHub](https://github.com/new) (nom : `eparnio`, privé de préférence), puis pousse le code :
+   ```bash
+   git branch -M main
+   git remote add origin https://github.com/<TON_PSEUDO>/eparnio.git
+   git push -u origin main
+   ```
+
+---
+
+## Étape 3 — Déployer le Backend sur Render (Gratuit)
+
+1. Crée un compte sur [Render](https://render.com) et connecte ton compte GitHub.
+2. Clique sur **New +** > **Web Service** et sélectionne ton dépôt `eparnio`.
+3. Configure le service :
+   - **Name :** `eparnio-api`
+   - **Region :** Frankfurt (EU Central)
+   - **Branch :** `main`
+   - **Root Directory :** `backend`
+   - **Runtime :** `Node`
+   - **Build Command :** `npm install && npm run build`
+   - **Start Command :** `npm start`
+   - **Instance Type :** `Free`
+4. Ajoute les **Environment Variables** dans Render (section *Environment*) :
+   - `NODE_ENV` = `production`
+   - `PORT` = `10000` *(ou laisse Render l'injecter automatiquement)*
+   - `MONGO_URI` = `mongodb+srv://eparnio_prod:EparnioProd2026@projects.aebuh.mongodb.net/eparnio?retryWrites=true&w=majority` 
+   - `JWT_SECRET` = `eparnio-prod-env-secret-key-at-least-32-chars`
+   - `JWT_EXPIRES_IN` = `24h`
+   - `FRONTEND_URL` = `https://eparnio.vercel.app` *(tu la mettras à jour juste après l'étape 4 si ton URL Vercel diffère)*
+   - `SMTP_HOST` = `smtp.gmail.com`
+   - `SMTP_PORT` = `465`
+   - `SMTP_USER` = `<ton-email@gmail.com>`
+   - `SMTP_PASS` = `<ton mot de passe d'application Gmail à 16 caractères>`
+   - `SMTP_FROM` = `Eparnio <ton-email@gmail.com>`
+5. Clique sur **Create Web Service**.
+6. Une fois le déploiement terminé, note l'URL publique du backend, par exemple :
+   `https://eparnio-api.onrender.com`
+   *(Tu peux tester `https://eparnio-api.onrender.com/api/health` si disponible, ou vérifier les logs Render : `MongoDB connecté`.)*
+
+> **Note sur la formule gratuite Render :** Le service gratuit s'endort après 15 minutes d'inactivité et met ~30-50 secondes à se réveiller au premier appel.
+
+---
+
+## Étape 4 — Déployer le Frontend sur Vercel (Gratuit)
+
+1. Crée un compte sur [Vercel](https://vercel.com) et connecte ton compte GitHub.
+2. Clique sur **Add New...** > **Project** et importe ton dépôt `eparnio`.
+3. Configure le projet :
+   - **Framework Preset :** `Vite`
+   - **Root Directory :** `frontend` *(clique sur Edit et sélectionne `frontend`)*
+   - **Build Command :** `npm run build`
+   - **Output Directory :** `dist`
+4. Ajoute la variable d'environnement dans **Environment Variables** :
+   - `VITE_API_URL` = `https://eparnio-api.onrender.com/api` *(l'URL Render de l'étape 3 suivie de `/api`)*
+5. Clique sur **Deploy**.
+6. Une fois déployé, note ton URL Vercel, par exemple :
+   `https://eparnio.vercel.app`
+
+---
+
+## Étape 5 — Finaliser le CORS et vérifier en production
+
+1. Retourne sur **Render** > ton service `eparnio-api` > **Environment**.
+2. Vérifie que `FRONTEND_URL` correspond **exactement** à ton URL Vercel (sans slash final `/`), ex. :
+   `FRONTEND_URL` = `https://eparnio.vercel.app`
+3. Sauvegarde (Render redémarre automatiquement le backend).
+4. Ouvre ton URL Vercel sur mobile ou ordinateur :
+   - Crée un compte de test (ou connecte-toi).
+   - Vérifie la création d'un budget, d'un revenu/dépense, et le switch **Clair / Sombre**.
+   - Vérifie l'envoi d'e-mail de réinitialisation si tu as configuré `SMTP_*`.
+
+---
+
+## Étape 6 (Optionnelle) — Configurer le compte Gmail gratuit pour l'envoi d'e-mails (`SMTP_*`)
+
+Eparnio utilise **Gmail SMTP** (gratuit, jusqu'à 500 e-mails/jour) pour envoyer les codes à 6 chiffres de réinitialisation de mot de passe.
+
+1. Utilise un compte Gmail existant ou crée un compte dédié (ex. `eparnio.app@gmail.com`).
+2. **Active la validation en 2 étapes** sur ce compte Google :
+   - Va dans [myaccount.google.com/security](https://myaccount.google.com/security).
+   - Dans *Comment vous connecter à Google*, active **Validation en deux étapes**.
+3. **Génère un mot de passe d'application (16 caractères) :**
+   - Toujours dans [myaccount.google.com/security](https://myaccount.google.com/security) (ou via la barre de recherche en haut : *Mots de passe des applications*).
+   - Donne un nom (ex. `Eparnio Render`) puis clique sur **Créer**.
+   - Copie le mot de passe à 16 caractères généré (sans espaces).
+4. **Renseigne les variables dans Render (`backend/.env` en local) :**
+   - `SMTP_HOST` = `smtp.gmail.com`
+   - `SMTP_PORT` = `465`
+   - `SMTP_USER` = `<ton-email@gmail.com>`
+   - `SMTP_PASS` = `<les 16 caractères sans espaces>`
+   - `SMTP_FROM` = `Eparnio <ton-email@gmail.com>`
+
+---
+
+## Étape 7 — Configurer les 2 Crons gratuits sur `cron-job.org` (Notifications Push & Keep-Alive Render)
+
+Sur le plan gratuit **Render**, le backend s'endort après 15 minutes d'inactivité (ce qui empêche le `node-cron` interne de se déclencher). On utilise **[cron-job.org](https://cron-job.org)** (100 % gratuit) avec **2 cronjobs** :
+
+### Prérequis côté Render
+1. Génère une clé secrète aléatoire sur ton Mac :
+   ```bash
+   openssl rand -hex 32
+   ```
+2. Dans **Render → ton service backend → Environment**, ajoute :
+   ```env
+   CRON_SECRET=<la-clé-générée>
+   ```
+
+### Cron 1 — Déclenchement des Notifications Web Push (`POST /api/notifications/cron/run`)
+Exécute les 4 vérifications Push (charges fixes à J-2 regroupées, seuils d'enveloppes 75/80/90/100 % avec jours restants, rappel quotidien et *Point du dimanche*) avec anti-spam en base :
+* **Title :** `Eparnio — Notifications Push`
+* **URL :** `https://<ton-backend>.onrender.com/api/notifications/cron/run`
+* **Execution schedule :** Toutes les heures (`0 * * * *`, Timezone `Europe/Paris`)
+* **Onglet `ADVANCED` :**
+  * **Request method :** `POST`
+  * **Headers :** `X-Cron-Secret` = `<ton-CRON_SECRET>`
+  * **Request timeout :** `30` secondes
+  * **Authentication / Body :** désactivé / vide
+* **Vérification :** bouton **TEST RUN** → `200 OK` + JSON `{ "status": "ok", "dueAlerts": ..., "thresholdAlerts": ..., "dailyReminders": ..., "weeklyDigests": ... }`.
+
+### Cron 2 — Keep-Alive Render 7h–23h (`GET /api/health`)
+Maintient le backend Render éveillé toute la journée (7h00 → 23h59) tout en le laissant dormir la nuit (~480 h/mois, largement sous le quota gratuit de 750 h/mois) :
+* **Title :** `Eparnio — Keep Alive Render`
+* **URL :** `https://<ton-backend>.onrender.com/api/health`
+* **Execution schedule (Custom) :** `*/10 7-23 * * *` (Minutes : `0, 10, 20, 30, 40, 50` ; Hours : `7` à `23` ; Timezone `Europe/Paris`)
+* **Onglet `ADVANCED` :**
+  * **Request method :** `GET`
+  * **Headers :** aucun nécessaire (`/api/health` est public et ne touche pas MongoDB)
+  * **Request timeout :** `30` secondes
+
+````
+
+---
 
 ## `README.md`
 
-````markdown
+````md
 <div align="center">
   <img src="frontend/public/icon.svg" alt="Logo Eparnio" width="84" />
   <h1>Eparnio</h1>
@@ -1085,9 +1297,9 @@ En local, les 3 briques restent strictement découplées tout en offrant un pilo
   <p>Application Mobile-First (PWA) de gestion budgétaire personnelle et partagée, basée sur le <strong>Budget Base Zéro</strong> et la saisie proactive.</p>
 
   <p>
-    <img src="https://img.shields.io/badge/version-0.23.0-7C3AED?style=flat-square" alt="Version 0.23.0" />
+    <img src="https://img.shields.io/badge/version-0.24.0-7C3AED?style=flat-square" alt="Version 0.24.0" />
     <img src="https://img.shields.io/badge/React-18-61DAFB?style=flat-square&logo=react&logoColor=000" alt="React 18" />
-    <img src="https://img.shields.io/badge/TypeScript-5-3178C6?style=flat-square&logo=typescript&logoColor=fff" alt="TypeScript" />
+    <img src="https://img.shields.io/badge/TypeScript-7-3178C6?style=flat-square&logo=typescript&logoColor=fff" alt="TypeScript" />
     <img src="https://img.shields.io/badge/Node.js-20+-339933?style=flat-square&logo=nodedotjs&logoColor=fff" alt="Node.js" />
     <img src="https://img.shields.io/badge/MongoDB-7-47A248?style=flat-square&logo=mongodb&logoColor=fff" alt="MongoDB" />
     <img src="https://img.shields.io/badge/PWA-Offline--First-1D7DFA?style=flat-square" alt="PWA Offline-First" />
@@ -1233,13 +1445,1349 @@ Toutes les commandes s'exécutent depuis la racine `Eparnio/` :
 * [📖 Manuel Utilisateur & Règles de Gestion](./USER_GUIDE.md)
 * [📋 Cahier des charges & Design System](./SPECIFICATIONS_EPARNIO.md)
 * [🏗️ Architecture technique & Contrat API](./ARCHITECTURE.md)
-* [🗺️ Roadmap de développement (Étapes 165 à 184)](./ROADMAP.md)
+* [🗺️ Roadmap de développement (Étapes 165 à 184)](./ROADMAP.md) · [Archive (Étapes 1 à 164)](./docs/roadmap-archive/ROADMAP_ETAPES_1_164.md)
 * [📱 Guide APK Android & Widgets](./ANDROID_APK_GUIDE.md)
+
 ````
+
+---
 
 ## `ROADMAP.md`
 
-```markdown
+````md
+# Roadmap de Développement — Eparnio
+
+> Suivi séquentiel du projet **Eparnio** (développement piloté par l'IA).
+> Chaque étape doit être validée techniquement (`npm run typecheck` + `npm run test:coverage` pour garantir aucune régression et vérifier la couverture de code) avant de passer à la suivante.
+
+---
+
+> **Archives :** Les étapes 1 à 164 sont archivées dans [docs/roadmap-archive/ROADMAP_ETAPES_1_164.md](./docs/roadmap-archive/ROADMAP_ETAPES_1_164.md).
+
+---
+
+## Étape 165 : Modularisation Frontend, Audit de Bundle / Lazy-Loading & Polish UI
+
+> **Objectif :** Alléger les 3 fichiers frontend les plus denses (`BudgetSwitcher.tsx`, `AddExpenseSheet.tsx`, `App.tsx`), éliminer les derniers imports statiques alourdissant le bundle initial et les onglets principaux, et affiner l'UI de `TopHeader` et de la popin *« Nouveau scénario »*.
+
+- [x] **1. Découpage des Fichiers Denses (`BudgetSwitcher.tsx`, `AddExpenseSheet.tsx`, `App.tsx`) :**
+  * Extraire `ShareBudgetModal` dans `frontend/src/components/layout/ShareBudgetModal.tsx` (ré-exporté depuis `BudgetSwitcher.tsx` pour compatibilité).
+  * Extraire la logique de formulaire de `AddExpenseSheet.tsx` dans `frontend/src/features/transactions/add-expense/useAddExpenseForm.ts` et ses sous-composants `EnvelopeChipsSelector.tsx` et `ExpenseSheetFooter.tsx` (`645 → 209` lignes).
+  * Extraire le contrôleur d'orchestration et l'hôte de transfert d'épargne hors de `App.tsx` vers `frontend/src/features/app/useAppShellController.ts` et `frontend/src/features/app/EnvelopeSavingsTransferHost.tsx` (`477 → 166` lignes).
+- [x] **2. Audit de Taille de Bundle & Lazy-Loading (`AppTabContent.tsx`, `BudgetOverlaysHost.tsx`, `ShareBudgetModal.tsx`, `utils/emergencyFund.ts`) :**
+  * Extraire `computeEmergencyFundAmount` dans `frontend/src/utils/emergencyFund.ts` pour ne plus embarquer `SavingsHealthCard.tsx` dans le chunk d'entrée (`index` : `303.18 kB → 297.66 kB`).
+  * Passer `BudgetToolsSheet` (`6.74 kB`) et `BudgetDashboardConfigSheet` (`8.35 kB`) en `lazy()` dans `BudgetOverlaysHost.tsx` (`BudgetTab` : `57.26 kB → 43.08 kB`, soit `−25 %`).
+  * Passer `QrCodeModal` (`5.74 kB`) en `lazy()` dans `ShareBudgetModal.tsx` (`BudgetSwitcher` : `14.11 kB → 9.01 kB`, soit `−36 %`).
+- [x] **3. Polish UI (`TopHeader.tsx`, `BudgetTemplatesSheet.tsx`) & Tests :**
+  * Retirer le badge visuel `⌘K` à côté de l'icône de recherche dans `TopHeader.tsx` (bouton rond `h-11 w-11` harmonisé, raccourci clavier `⌘K` et infobulle conservés) et mettre à jour `gestureHints.test.tsx`.
+  * Remplacer le `<datalist>` natif du navigateur dans `BudgetTemplatesSheet.tsx` (*« Nouveau scénario »*) par un composant `TemplateEnvelopeCombobox` aligné sur le style de `DropdownSelect` (menu flottant `rounded-2xl shadow-xl`, icônes, coche violette, thème sombre).
+  * Valider par `npm run typecheck`, `npm --prefix frontend run build` et les tests ciblés (`gestureHints.test.tsx`, `budgetTemplates.test.tsx`).
+
+
+---
+
+## Étape 166 : Écran de Chargement Enrichi (`AuthSplashFallback`) — Logo Eparnio, Statut Progressif & 30 Astuces Interactives *(100 % Frontend — Zéro Recompilation Android)*
+
+> **Objectif :** Transformer le temps d'attente au démarrage (notamment lors du *cold start* d'un hébergement serveur gratuit) en un moment rassurant et utile, en remplaçant l'icône `€` générique par le vrai logo Eparnio (enveloppe + coche verte) et en affichant progressivement des astuces / « Le saviez-vous ? » interactives.
+
+- [x] **1. Logo Eparnio & Micro-Animation (`frontend/src/features/app/AuthSplashFallback.tsx`) :**
+  * Remplacer le carré dégradé affichant `€` par un composant SVG fidèle au logo de `frontend/public/icon.svg` (fond dégradé violet `#7C3AED` → bleu `#1D7DFA`, enveloppe blanche et pastille vert émeraude `#22C55E` avec coche) en format `64×64 px` ou `72×72 px`, accompagné du nom **Eparnio**.
+  * Ajouter une micro-animation douce (respiration subtile du halo ou léger *pulse* sur la pastille verte) + une barre de progression indéterminée fine, entièrement désactivée si `prefers-reduced-motion: reduce` est actif.
+- [x] **2. Affichage Progressif Anti-Flash & Messages de Statut (`AuthSplashFallback.tsx`) :**
+  * **De `0` à `1,5 s` :** afficher uniquement le logo et le titre **Eparnio** pour éviter tout effet de flash lorsque le serveur est déjà chaud.
+  * **Après `1,5 s` :** faire apparaître en fondu doux le statut *« Connexion à votre espace… »* ainsi que la carte d'astuce interactive.
+  * **Après `6 s` :** faire évoluer le statut vers un message rassurant (*« Le serveur se réveille, encore quelques secondes… »*) pour indiquer clairement à l'utilisateur que l'application n'est pas bloquée.
+- [x] **3. Catalogue de 30 Astuces & « Le saviez-vous ? » Interactives (`frontend/src/features/app/splashTips.ts`, `locales/fr.ts`, `locales/en.ts`) :**
+  * Créer un catalogue de **30 astuces** courtes (2–3 lignes max sur mobile), classées par badges colorés (`🎯 Base Zéro`, `⚡ Productivité`, `📊 Pilotage`, `🔄 Automatisation`, `🔒 Confidentialité`, `👥 Partage`, `🔐 Sécurité`) avec parité complète **i18n `FR` / `EN`** et support **modes clair et sombre** :
+    1. **Budget Base Zéro** (attribuer chaque euro jusqu'à `0 €` restant).
+    2. **Mode Essentiel / Détaillé** (basculer entre 3 cartes clés et vue détaillée personnalisable dans l'onglet Budget).
+    3. **Clôture de fin de mois** (bilan en mode Stories + verrouillage rouvrable en 1 tap).
+    4. **Bilan annuel / Eparnio Wrapped** (rétrospective et extraction annuelle dans *Outils & Bilans*).
+    5. **Simulateur « Et si… ? »** (tester l'impact d'un achat, revenu ou charge avant de modifier son budget).
+    6. **Pointage bancaire (`✓`)** (suivre son solde estimé réel en compte).
+    7. **Palette rapide (`⌘K` / 🔍)** (recherche multi-mois et 21 actions rapides).
+    8. **Dictée vocale & Scan OCR** (saisie rapide 100 % locale sur l'appareil).
+    9. **Tickets fractionnés (Split)** (répartir un ticket entre plusieurs enveloppes dans les options avancées).
+    10. **Remboursements attendus** (recréditer l'enveloppe d'origine dès réception sans fausser les revenus).
+    11. **Règles d'auto-catégorisation** (pré-sélection automatique d'enveloppe par commerçant).
+    12. **Combler une enveloppe** (transférer du budget entre enveloppes sans casser le Base Zéro).
+    13. **Abonnements & simulateur de résiliation** (repérer ses charges récurrentes et économies annuelles).
+    14. **Reconduction & Rollover** (reconduction auto des récurrents + report de solde d'enveloppe).
+    15. **Scénarios de budget** (modèles mois normal, vacances, mois serré applicables en 1 tap).
+    16. **Patrimoine Net** (actifs/passifs liés aux objectifs d'épargne sans double comptage).
+    17. **Budget partagé** (bascule perso/commun en 1 tap, invitation QR Code, calcul 50/50 ou prorata).
+    18. **Cycle sur mesure** (personnaliser le jour de début de cycle budgétaire dans les paramètres).
+    19. **Mode Discret** (activer le floutage des montants depuis les paramètres du profil ou `Alt+H` sur ordinateur).
+    20. **Hors-ligne & Souveraineté** (saisie sans réseau avec synchro auto + exports JSON/CSV/PDF à tout moment).
+    21. **Mini-calculatrice intégrée** (touches `+` / `−` directement sur le pavé numérique tactile).
+    22. **Annulation express (Undo)** (bandeau *Annuler* disponible 5 secondes après suppression/modification).
+    23. **Notes & Tags (`#`)** (ajouter des `#tags` dans les options avancées pour filtrer ses frais liés).
+    24. **Navigation rapide entre les mois** (tap sur le mois dans `PeriodSelector` pour sauter à n'importe quelle période).
+    25. **Actualisation au geste** (Pull-to-Refresh sur mobile pour rafraîchir budget et enveloppes).
+    26. **Burn Rate & Budget quotidien** (suivre son rythme de dépense et son budget par jour restant).
+    27. **Calendrier prévisionnel** (visualiser les prochaines échéances de charges fixes).
+    28. **Surplus d'enveloppe vers Épargne** (transférer le restant d'une enveloppe vers un objectif).
+    29. **Import CSV / OFX** (importer un relevé bancaire depuis les outils du budget).
+    30. **Biométrie & Clé de récupération** (Face ID / empreinte dans le profil + clé de récupération).
+  * **Interaction & persistance :** rotation automatique toutes les `5–6 s` (en fondu doux), **tap sur la carte** (avec indicateur discret *« Toucher pour une autre astuce »*) pour passer immédiatement à la suivante, et mémorisation du dernier index affiché dans `localStorage` (`eparnio:lastSplashTipIndex`) pour varier l'astuce à chaque ouverture.
+- [x] **4. Tests, Accessibilité & Validation (`authSplashFallback.test.tsx`) :**
+  * Vérifier le rendu du logo SVG (enveloppe + coche), l'absence de carte d'astuce avant `1,5 s`, son apparition après `1,5 s`, le changement de message rassurant après `6 s`, le passage à l'astuce suivante au clic/tap, la rotation automatique, la persistance `localStorage` et la parité i18n `FR` / `EN`.
+  * Valider par `npm run typecheck`, `npm --prefix frontend test` et `npm run build` (0 erreur, 0 régression).
+ Scénarios « Et si… ? » Enrichis par les Tendances Annuelles *(100 % Frontend)*
+
+> **Objectif :** Enrichir le simulateur `WhatIfSimulatorSheet` avec des **scénarios pré-calculés en 1 tap** exploitant l'API de prédictions existante (`prediction.service.ts` — Étape 184) et la saisonnalité des 12 derniers mois, tout en restant 100 % déterministe, explicable et respectueux du *Cold Start*.
+
+- [ ] **1. Générateur de Scénarios Saisonniers (`frontend/src/features/analytics/whatIfScenarios.ts`) :**
+  * Construire des scénarios rapides en 1 tap à partir des données de `predictions` (lorsque `hasEnoughHistory === true`) :
+    * **Baisse de revenus (`-15 %`)** croisée avec le socle des charges fixes réelles.
+    * **Mois saisonnier** (ex. *Rentrée / Vacances / Fêtes*) lorsque l'historique détecte une hausse saisonnière (`≥ 12` mois).
+    * **Objectif d'épargne renforcé (`+X €/mois`)** avec projection de l'impact sur le *Reste à vivre* et l'horizon de 12 mois.
+  * Retourner pour chaque scénario une explication lisible (`reason`) et le niveau de confiance (`low` / `medium` / `high`).
+- [ ] **2. Intégration dans `WhatIfSimulatorSheet.tsx` :**
+  * Afficher les scénarios en **puces / cartes 1-tap** en haut du tiroir uniquement lorsqu'il y a assez d'historique (*Just-in-Time*), sans modifier ni alourdir l'usage manuel actuel en *Cold Start*.
+  * Permettre de pré-remplir le simulateur en 1 tap, d'ajuster librement les curseurs ensuite, et d'afficher l'impact estimé en `tabular-nums` (compatible **Mode Discret** `.privacy-amount` et modes clair/sombre).
+- [ ] **3. Traductions FR/EN, Tests & Validation (`locales/`, `whatIfScenarios.test.ts`, `typecheck`, `test`, `build`) :**
+  * Tester le *Cold Start* (`hasEnoughHistory: false`), la génération du scénario saisonnier, le scénario de baisse de revenus et la compatibilité avec le simulateur manuel.
+  * Valider par `npm run typecheck`, `npm --prefix frontend test` et `npm run build` (0 erreur, 0 régression).
+ Catégorisation Intelligente Locale (Niveau 1 — Classifieur Lexical & *Fuzzy Matching*) *(100 % Frontend)*
+
+> **Objectif :** Améliorer la catégorisation automatique des dépenses (saisie rapide, dictée vocale, scan OCR et import CSV/OFX) grâce à un **moteur lexical léger 100 % local** (`~5–10 Ko`, zéro appel serveur, zéro dépendance lourde) exécuté en complément des `Payee Rules` existantes.
+
+- [x] **1. Moteur de Catégorisation Locale (`frontend/src/utils/smartCategorizer.ts`) :**
+  * Normaliser les libellés bruts (minuscules, retrait des accents, chiffres de caisse, codes postaux, dates et ponctuation).
+  * Exécuter la cascade déterministe :
+    1. **`Payee Rules` (priorité 1)** : les règles explicites de l'utilisateur gagnent toujours.
+    2. **Historique personnel (priorité 2)** : correspondance exacte ou approchée (*fuzzy matching* sur les mots-clés) à partir des transactions passées.
+    3. **Dictionnaire FR/EN embarqué (priorité 3)** : ~150–250 mots-clés courants mappés aux enveloppes correspondantes de l'utilisateur (ex. *carrefour, leclerc, lidl* → *Courses* ; *sncf, navigo, uber* → *Transport*).
+  * Retourner `{ envelopeId, confidence, source: 'rule' | 'history' | 'dictionary' } | null` avec un seuil de confiance minimum (`≥ 0.65`) pour limiter les faux positifs.
+- [x] **2. Intégration dans `AddExpenseSheet` & Import CSV/OFX :**
+  * Brancher la suggestion dans `AddExpenseSheet` (saisie manuelle, dictée vocale, scan OCR) sous forme de pastille/indicateur discret **« Suggéré »**, modifiable en 1 tap et sans jamais écraser un choix manuel ni une `Payee Rule`.
+  * Réutiliser `smartCategorizer` en fallback lors de l'import CSV/OFX lorsque aucune `Payee Rule` ne correspond.
+- [x] **3. Tests Unitaires du Moteur (`smartCategorizer.test.ts`, `typecheck`) :**
+  * Tester la priorité `rule > history > dictionary`, les libellés OCR bruyants, le *cold start* sans historique, les noms d'enveloppes personnalisés et le seuil anti-faux-positif.
+
+
+---
+
+## Étape 167 : Action Rapide « Dupliquer aujourd'hui » sur une Transaction *(100 % Frontend)*
+
+> **Objectif :** Permettre de recréer en 1 tap une dépense identique (même enveloppe, libellé, montant, notes et tags) à la date du jour depuis l'historique d'une enveloppe (`TransactionHistory`), sans alourdir l'affichage par défaut et avec annulation express (*Undo*).
+
+- [x] **1. Bouton d'Action Rapide dans `TransactionHistory` (`frontend/src/features/transactions/TransactionHistory.tsx`) :**
+  * Ajouter les props optionnelles `onDuplicateTransaction?: (transaction: TransactionItem) => Promise<void> | void` et `isDuplicating?: boolean`.
+  * Dans le bloc d'actions révélé au tap ou au swipe gauche (`isSelected && !isConfirming`), afficher un bouton tactile `44×44 px` avec l'icône `Copy` (teinte violette douce `bg-violet-50 text-eparnio-violet`, compatible mode sombre) à côté de *Modifier* et *Supprimer* lorsque `onDuplicateTransaction` est fourni.
+  * Au clic : déclencher `triggerHaptic('light')`, appeler `onDuplicateTransaction(tx)` et refermer la barre d'actions (`setSelectedId(null)`).
+- [x] **2. Câblage Métier, Sécurité Comptable & Undo (`EnvelopeDetailPage.tsx`, `EnvelopeDetailContainer.tsx`) :**
+  * Masquer l'action sur une période clôturée (`isPeriodClosed`).
+  * Créer la copie via la mutation `createTransaction` existante (compatible mode hors-ligne / `OfflineQueue`) en recopiant `envelopeId`, `amount`, `label`, `type`, `notes` et `tags` à la **date du jour** (bornée à la période si période passée) avec `paidByUserId` = utilisateur courant.
+  * Réinitialiser volontairement `splitGroupId` (omis) et les champs de remboursement (`reimbursementStatus: 'none'`, `reimbursedAmount: 0`) pour éviter toute incohérence comptable.
+  * Afficher un toast de confirmation (*« Dépense dupliquée aujourd'hui »*) avec action **« Annuler »** (5 s) permettant de supprimer la copie en 1 tap.
+- [x] **3. Traductions FR/EN & Tests de Non-Régression (`locales/domains/transactionsDomain.ts`, `frontend/src/__tests__/transactionDuplicate.test.tsx`) :**
+  * Ajouter les clés FR/EN (`duplicateItemAria`, `transactionDuplicatedToast`).
+  * Tester l'affichage conditionnel du bouton `Copy`, le déclenchement du callback `onDuplicateTransaction`, l'état `disabled` pendant `isDuplicating` et la fermeture de la sélection après clic.
+  * Valider par `npm run typecheck`, `npm --prefix frontend test` et `npm run build`.
+
+
+---
+
+## Étape 168 : Repère Discret « vs Mois Dernier à la Même Date » dans le Détail d'Enveloppe
+
+> **Objectif :** Afficher en haut de `EnvelopeDetailPage` une pilule compacte (ex. *« 📉 −18,00 € vs mois dernier à J+11 »*) permettant de savoir immédiatement si l'on dépense plus vite ou moins vite que d'habitude, sans quitter l'enveloppe et sans bruit si l'enveloppe est nouvelle.
+
+- [x] **1. Service & Endpoint Backend (`envelopePace.service.ts`, `envelope.controller.ts`, `envelope.routes.ts`) :**
+  * Créer `computeEnvelopePaceComparison(period, envelope, now?)` retrouvant l'enveloppe `M−1` via `previousEnvelopeId` (ou par nom insensible à la casse), puis sommant les dépenses nettes (`max(0, amount − reimbursedAmount)`) jusqu'à la même date du cycle (`J+dayOffset`, ou cycle complet pour un mois passé).
+  * Exposer `GET /api/periods/:periodId/envelopes/:id/pace-comparison` protégé par `requireAuth` et `assertPeriodAccess`.
+- [x] **2. Requête React Query & Pilule UI (`envelope.service.ts`, `EnvelopeDetailContainer.tsx`, `EnvelopeDetailPage.tsx`) :**
+  * Ajouter `fetchEnvelopePaceComparison` et la requête React Query `['envelope-pace', periodId, envelopeId, spentOrPaidAmount]` (`staleTime: 60s`) dans `EnvelopeDetailContainer.tsx`.
+  * Afficher la pilule centrée sous `RingGauge` dans `EnvelopeDetailPage.tsx` (vert si `delta < 0`, ambre si `delta > 0`, neutre si `delta === 0`, masquée si `hasComparison === false`), compatible **Mode Discret** (`.privacy-amount tabular-nums`) et modes clair/sombre.
+- [x] **3. Traductions FR/EN & Tests de Non-Régression (`transactionsDomain.ts`, `envelopePace.test.ts`, `envelopePaceBadge.test.tsx`) :**
+  * Ajouter les clés FR/EN (`paceVsPreviousAtDay`, `paceVsPreviousFullPeriod`, `paceSameAtDay`, `paceSameFullPeriod`).
+  * Ajouter les tests backend (`computeEnvelopePaceComparison` avec remboursements et enveloppe sans historique) et frontend (`EnvelopeDetailPage` pilule verte/ambre/masquée).
+
+
+---
+
+## Étape 169 : Simplification de la Sous-Navigation `Budget` & Rattachement du `Patrimoine` à `Épargne` *(100 % Frontend)*
+
+> **Objectif :** Alléger la barre segmentée de l'onglet `Budget` sur mobile (3 sous-vues maximum au lieu de 4), supprimer le bruit visuel du bouton `Outils`, et déplacer `Patrimoine` dans l'onglet `Épargne` aux côtés des objectifs pour une séparation plus claire entre pilotage mensuel (`Budget`) et moyen/long terme (`Épargne`).
+
+- [x] **1. Allègement de `BudgetSubViewSwitcher` & `BudgetTab` (`BudgetSubViewSwitcher.tsx`, `useBudgetTabController.ts`, `BudgetTab.tsx`) :**
+  * Restreindre `visibleSubViews` dans `useBudgetTabController.ts` à `['aujourdhui', 'synthese', 'calendrier']` (retirer `'patrimoine'` des sous-vues de l'onglet `Budget`).
+  * Supprimer le rendu de `BudgetPatrimoineView` dans `BudgetTab.tsx`.
+  * Épurer le point violet (`budget-tools-indicator`) sur le bouton `Outils` de `BudgetSubViewSwitcher.tsx` : ne l'afficher que lorsque `hasRecommendedRitual` est actif (ne plus l'allumer simplement parce que `isCustomLayout` est vrai).
+  * Mettre à jour `BudgetDashboardConfigSheet` pour ne plus proposer de masquer/afficher `patrimoine` dans la configuration de l'onglet `Budget`, tout en conservant la rétrocompatibilité sur les préférences existantes (`defaultBudgetSubView` / `hiddenSubViews`).
+- [x] **2. Rattachement de `Patrimoine` dans `SavingsTab` (`SavingsTab.tsx`, `AppTabContent.tsx`, `BudgetPatrimoineView.tsx`, `App.tsx`) :**
+  * Ajouter une barre segmentée à 2 vues en haut de `SavingsTab.tsx` : **`Objectifs`** (`SavingsGoalsList`) et **`Patrimoine`** (`BudgetPatrimoineView` chargé en `lazy` avec `SectionErrorBoundary` + `Suspense`), toujours visible quel que soit le mode (`Essentiel` ou `Détaillé`).
+  * Transmettre `activeBudget.id`, `activePeriod?.id`, `goals` et `patrimoineAddTrigger` depuis `AppTabContent.tsx` vers `SavingsTab.tsx`.
+  * Conserver le bouton flottant `FAB (+)` sur `Épargne → Patrimoine` (libellé *« Ajouter un compte »*) pour ouvrir directement la création de compte dans `BudgetPatrimoineView`, et retirer le bouton pilule redondant de la carte *Patrimoine Net*.
+- [x] **3. Raccords de Navigation, i18n FR/EN & Tests de Non-Régression (`useAppModalsProps.ts`, `useAppShellController.ts`, `locales/`, `__tests__/`) :**
+  * Mettre à jour l'action `nav-patrimoine` de la palette `⌘K` (`useAppModalsProps.ts`) pour basculer sur l'onglet `epargne` avec la sous-vue `patrimoine`.
+  * Assurer un fallback propre vers `'aujourdhui'` ou `'synthese'` si un utilisateur avait `'patrimoine'` enregistré comme `defaultBudgetSubView`.
+  * Vérifier/ajouter les clés i18n FR/EN pour les sous-vues de l'onglet `Épargne` (`Objectifs` / `Patrimoine`).
+  * Mettre à jour et compléter les tests unitaires (`BudgetSubViewSwitcher`, `BudgetTab`, `SavingsTab`, raccourci `⌘K`) puis valider par `npm run typecheck`, `npm --prefix frontend test` et `npm run build`.
+
+
+---
+
+## Étape 170 : Allègement de la Densité des Vues `Aujourd'hui` et `Synthèse` *(100 % Frontend)*
+
+> **Objectif :** Réduire la charge visuelle des deux écrans les plus consultés (`Aujourd'hui` et `Synthèse`) en unifiant les alertes de `BudgetTodayView` en un seul bandeau prioritaire et en gardant le mode `Essentiel` de `Synthèse` vraiment minimaliste.
+
+- [x] **1. Bandeau d'Alerte Unique dans `BudgetTodayView` (`BudgetTodayView.tsx`) :**
+  * Remplacer les deux bandeaux d'alerte séparés (alerte trésorerie en haut + prochaine charge fixe en bas) par **un seul bandeau prioritaire compact** (au maximum 1 alerte visible à la fois) :
+    1. **Priorité 1 :** Risque de découvert (`hasOverdraftRisk`) → lien *Voir la courbe*.
+    2. **Priorité 2 :** Charge fixe en retard ou imminente (`upcomingFixed`) → bouton `✓` 1-tap pour la pointer.
+    3. **Priorité 3 :** Échéance majeure ≤ 30 j (`upcomingMajorEvent30d`) → lien *Voir calendrier*.
+  * Conserver les **2 blocs principaux** bien distincts : *Budget du jour* (Hero + CTA saisie rapide) et *Favoris 1-Tap & Mes enveloppes du quotidien* (Top 3).
+- [x] **2. Mode `Essentiel` Épuré dans `BudgetSynthesisSection` (`BudgetSynthesisSection.tsx`, `CheckingAccountCard.tsx`) :**
+  * Ajouter une variante `compact` à `CheckingAccountCard` (une seule ligne discrète *« Solde estimé · Mettre à jour »*) utilisée automatiquement lorsque `budgetViewMode === 'essential'`, afin d'éviter la double carte lourde avec *Entrées et sorties*.
+  * Conserver les outils et widgets avancés strictement en mode `Détaillé` ou dans le tiroir `Outils` (`BudgetToolsSheet`).
+- [x] **3. Tests de Non-Régression & Validation (`todayCashFlowAlert.test.tsx`, `typecheck`, `build`) :**
+  * Vérifier la priorité des alertes dans `BudgetTodayView` (jamais deux bandeaux d'alerte simultanés) et le rendu compact de `CheckingAccountCard` en mode `Essentiel`.
+  * Valider par `npm run typecheck`, `npm --prefix frontend test` et `npm run build`.
+
+
+---
+
+## Étape 171 : Saisie de Dépense Pré-datée depuis le Calendrier *(100 % Frontend)*
+
+> **Objectif :** Permettre de saisir une dépense directement à la date d'un jour sélectionné dans le calendrier (`CalendarDaySheet`), sans quitter la vue `Calendrier` et sans perdre la date choisie.
+
+- [x] **1. Câblage Direct vers `AddExpenseSheet` (`AppTabContent.tsx`, `BudgetTab.tsx`, `BudgetCalendarView.tsx`) :**
+  * Remplacer la redirection vers l'onglet `Enveloppes` dans `BudgetTab.tsx` par un callback `onOpenQuickAddForDate(dateKey)` ouvrant `AddExpenseSheet` avec `quickAddPrefill` pré-rempli (`{ source: 'shortcut', date: dateKey }`).
+  * Conserver l'utilisateur sur la vue `Calendrier` avec rafraîchissement automatique du jour après enregistrement.
+- [x] **2. Validation (`typecheck`) :**
+  * Valider par `npm run typecheck` (0 erreur).
+
+
+---
+
+## Étape 172 : Navigation Inférieure à 4 Onglets Symétriques, Bouton `+` Centré & Revenus en « Réservoir » dans `Budget` *(100 % Frontend)*
+
+> **Objectif :** Simplifier la barre de navigation inférieure (`BottomNav`) en passant de 5 à **4 onglets symétriques** autour du bouton central **`+`** (**Budget** · **Enveloppes** · **`(+)`** · **Fixes** · **Épargne**), tout en plaçant les **Revenus** à leur place logique en Budget Base Zéro : en « réservoir de départ » cliquable en 1 tap dans l'onglet `Budget`, sans jamais mélanger revenus et dépenses.
+
+- [x] **1. Refactorisation de `BottomNav` (4 Onglets Symétriques & Bouton `+` Centré) (`BottomNav.tsx`, `MobileShell.tsx`, `QuickAddButton.tsx`) :**
+  * Réorganiser `BOTTOM_NAV_ITEMS` en **4 onglets** équilibrés :
+    * **Gauche (2 onglets) :** `budget` (*Budget*, `PieChart`) et `enveloppes` (*Enveloppes*, `Mail`).
+    * **Centre :** emplacement `actionSlot` dédié au bouton **`(+)`** (arche SVG symétrique, tap court = ajout contextuel, appui long = menu radial *Dicter / Scanner / Transférer*, masqué sur période clôturée).
+    * **Droite (2 onglets) :** `depenses` (*Fixes*, `CreditCard`) et `epargne` (*Épargne*, `PiggyBank`).
+  * Garantir la symétrie exacte (`2 | + | 2`) sur tous les viewports mobiles (`360 px` à `max-w-md`), en modes clair et sombre, avec conservation des pastilles d'alerte (`navBadges` sur `enveloppes` et `depenses`).
+  * Mettre à jour les libellés i18n FR/EN (`nav.depenses` → *Fixes* / *Fixed*) dans `locales/`.
+- [x] **2. Intégration des Revenus en « Réservoir » dans l'Onglet `Budget` (`BudgetTab.tsx`, `BudgetTodayView.tsx`, `BudgetSynthesisSection.tsx`, `RevenuesTab.tsx`) :**
+  * Ajouter une **carte / pilule compacte « Revenus du mois »** en tête de `Budget` (ex. *« 💰 Revenus du mois : 2 850,00 € · 2/2 pointés ✎ »*, compatible **Mode Discret** `.privacy-amount tabular-nums` et modes clair/sombre).
+  * Au tap sur cette carte : ouvrir la gestion complète des revenus (soit via un `BottomSheet` dédié `RevenuesSheet` réutilisant `RevenuesTab`, soit via une vue plein écran avec bouton retour vers `Budget`) permettant d'ajouter, éditer, pointer `✓` ou réordonner les revenus sans perte de fonctionnalité.
+  * Conserver le bandeau *Restant à répartir* (`ZeroBasedBanner`) et le bouton `+` contextuel lorsqu'on est dans la vue Revenus (*« Ajouter un revenu »*).
+- [x] **3. Rétrocompatibilité, Raccourcis & Onboarding (`useAppShellController.ts`, `useAppModalsProps.ts`, `ProfileSheet.tsx`, `OnboardingWizard.tsx`) :**
+  * Assurer un fallback propre vers `'budget'` (avec ouverture optionnelle des revenus) si un utilisateur avait `'revenus'` enregistré dans ses préférences (`defaultTab`).
+  * Mettre à jour la sélection d'onglet par défaut dans `ProfileSheet.tsx` (4 choix : `Budget`, `Enveloppes`, `Fixes`, `Épargne`).
+  * Mettre à jour l'action `nav-revenus` de la palette `⌘K` (`useAppModalsProps.ts`) pour ouvrir directement le réservoir *Revenus* dans `Budget`.
+  * Vérifier que le clic sur les indicateurs de revenus (ex. *Entrées et sorties*, `ZeroBasedBanner`, `BudgetTodayView`) ouvre directement le réservoir *Revenus*.
+- [x] **4. Tests de Non-Régression, Accessibilité & Documentation (`ui-layout.test.tsx`, `commandPalette.test.tsx`, `income-fixed.test.tsx`) :**
+  * Mettre à jour les tests de `BottomNav` pour vérifier les **4 onglets symétriques** + le bouton **`+` centré** (tap court et menu radial) et l'accessibilité (`aria-current="page"`, `aria-label`, zones tactiles `≥ 44×44 px`).
+  * Ajouter un test couvrant l'ouverture du réservoir **Revenus** depuis l'onglet `Budget`, le fallback `defaultTab: 'revenus'` et le raccourci `⌘K`.
+  * Valider par `npm run typecheck`, `npm --prefix frontend test` et `npm run build` (0 erreur, 0 régression), puis synchroniser `SPECIFICATIONS_EPARNIO.md`, `ARCHITECTURE.md` et `USER_GUIDE.md`.
+
+
+---
+
+## Étape 173 : Micro-Coachs Contextuels « Just-in-Time » (Aides Progressives au Bon Moment) *(100 % Frontend)*
+
+> **Objectif :** Accompagner les utilisateurs dans la découverte des fonctionnalités clés d'Eparnio sans tutoriel intrusif, en affichant des conseils d'une seule ligne **uniquement la première fois qu'une situation réelle se produit**, avec persistance par utilisateur, règle stricte d'un seul conseil visible à la fois et réinitialisation dans le profil.
+
+- [x] **1. Moteur & Registre des Micro-Coachs (`microCoachRegistry.ts`, `useMicroCoach.ts`, `MicroCoachTip.tsx`) :**
+  * Créer un registre typé `microCoachRegistry.ts` centralisant les clés d'astuces, leurs priorités et leurs clés i18n FR/EN.
+  * Créer le hook `useMicroCoach(key, enabled, userId)` inspiré de `useGestureHint.ts` :
+    * Persistance `localStorage` scopée par utilisateur (`eparnio_coach_<userId>_<key>`).
+    * Verrou léger en mémoire garantissant **au maximum 1 micro-coach visible simultanément** sur l'écran.
+    * Fonction `resetAllMicroCoaches(userId)` permettant de réinitialiser toutes les astuces.
+  * Créer le composant UI réutilisable `MicroCoachTip.tsx` : pilule/carte compacte non bloquante (modes clair et sombre, icône `💡`, texte sur 1–2 lignes max, bouton d'action rapide optionnel, bouton fermer `✕` ≥ `44×44 px`, respect de `prefers-reduced-motion`).
+- [x] **2. Intégration des Micro-Coachs de Base & Saisie Quotidienne (`BudgetTab.tsx`, `EnvelopesTab.tsx`, `EnvelopeDetailPage.tsx`, `AddExpenseSheet.tsx`, `FixedChargesTab.tsx`, `MobileShell.tsx`) :**
+  * **1re enveloppe dépassée (`first_overspend`) :** *« Pas de panique : en Base Zéro, tu peux piocher dans une autre enveloppe avec Combler. »* + bouton `Combler`.
+  * **1er revenu non réparti (`first_unallocated_income`) :** *« Il reste X € sans mission : place-les dans une enveloppe ou en épargne pour viser 0 €. »* + bouton `Répartir`.
+  * **1re dépense ajoutée via `+` (`fab_long_press`) :** *« Astuce : maintiens le bouton + appuyé pour dicter ou scanner un ticket. »*
+  * **Calculatrice intégrée (`keypad_calculator`) :** *« Besoin d'additionner 2 articles ? Tape directement `12+8` sur le pavé numérique. »* (dans `AddExpenseSheet`).
+  * **Remboursement attendu (`reimbursement_hint`) :** *« Tu avances des frais ? Active "Remboursement attendu" dans les options avancées. »* (1re dépense > 50 €).
+  * **Ticket fractionné (`split_expense_hint`) :** *« Un ticket qui mêle plusieurs catégories ? Utilise "Fractionner" dans les options. »* (1re dépense > 60 €).
+  * **Pointage charge fixe (`fixed_charge_check`) :** *« Tape sur ✓ quand un prélèvement est passé sur ton compte pour garder ton solde juste. »* (dans `FixedChargesTab`).
+- [x] **3. Intégration des Micro-Coachs Pilotage, Épargne, Partage & Confort (`BudgetTab.tsx`, `SavingsTab.tsx`, `PeriodSelector.tsx`, `ProfileSheet.tsx`) :**
+  * **Budget partagé (`shared_budget_split`) :** *« Les pastilles de couleur montrent qui a payé quoi — et tu peux calculer le prorata. »* + action `Voir le prorata`.
+  * **Fin de mois proche (`month_closing_hint`) :** *« Fin de mois proche : tu peux clôturer ton cycle et basculer tes restes en épargne. »* (J-3 avant fin de cycle).
+  * **Report de solde / Rollover (`envelope_rollover_hint`) :** *« Tu veux garder ce qu'il reste dans cette enveloppe pour le mois prochain ? Active le report dans ses réglages. »*
+  * **Transfert Enveloppe → Épargne (`envelope_to_savings_hint`) :** *« Il te reste du budget en fin de mois ? Transfère-le directement vers un objectif d'épargne. »*
+  * **Abonnements (`subscriptions_hint`) :** *« Marque tes charges fixes récurrentes comme "Abonnement" pour voir leur coût annuel. »* (dès ≥ 3 charges fixes).
+  * **Épargne liée au Patrimoine (`goal_asset_link_hint`) :** *« Lie un objectif d'épargne à un compte pour suivre ton patrimoine net sans double comptage. »*
+  * **Mode Discret (`privacy_mode_hint`)**, **Recherche `⌘K` (`command_palette_hint`)**, **Mode Détaillé (`detailed_mode_hint`)**, **Swipe du sélecteur de mois (`period_swipe_hint`)** et **Mode Hors-Ligne (`offline_mode_hint`)**.
+  * Ajouter dans `ProfileSheet.tsx` un bouton discret **« Réafficher les astuces »** appelant `resetAllMicroCoaches(user.id)` avec toast de confirmation.
+- [x] **4. Traductions i18n, Tests de Non-Régression & Validation (`locales/`, `microCoach.test.tsx`) :**
+  * Ajouter toutes les clés FR et EN dans les fichiers de locales (`frontend/src/locales/`).
+  * Écrire les tests unitaires et d'intégration dans `frontend/src/__tests__/microCoach.test.tsx` (affichage 1re fois, persistance `localStorage` par `userId`, règle d'un seul coach visible simultanément, fermeture/action directe, réinitialisation depuis `ProfileSheet`).
+  * Valider par `npm run typecheck`, `npm --prefix frontend test` et `npm run build` (0 erreur, 0 régression).
+ Scénarios « Et si… ? » Enrichis par les Tendances Annuelles *(100 % Frontend)*
+
+> **Objectif :** Enrichir le simulateur `WhatIfSimulatorSheet` avec des **scénarios pré-calculés en 1 tap** exploitant l'API de prédictions existante (`prediction.service.ts` — Étape 184) et la saisonnalité des 12 derniers mois, tout en restant 100 % déterministe, explicable et respectueux du *Cold Start*.
+
+- [ ] **1. Générateur de Scénarios Saisonniers (`frontend/src/features/analytics/whatIfScenarios.ts`) :**
+  * Construire des scénarios rapides en 1 tap à partir des données de `predictions` (lorsque `hasEnoughHistory === true`) :
+    * **Baisse de revenus (`-15 %`)** croisée avec le socle des charges fixes réelles.
+    * **Mois saisonnier** (ex. *Rentrée / Vacances / Fêtes*) lorsque l'historique détecte une hausse saisonnière (`≥ 12` mois).
+    * **Objectif d'épargne renforcé (`+X €/mois`)** avec projection de l'impact sur le *Reste à vivre* et l'horizon de 12 mois.
+  * Retourner pour chaque scénario une explication lisible (`reason`) et le niveau de confiance (`low` / `medium` / `high`).
+- [ ] **2. Intégration dans `WhatIfSimulatorSheet.tsx` :**
+  * Afficher les scénarios en **puces / cartes 1-tap** en haut du tiroir uniquement lorsqu'il y a assez d'historique (*Just-in-Time*), sans modifier ni alourdir l'usage manuel actuel en *Cold Start*.
+  * Permettre de pré-remplir le simulateur en 1 tap, d'ajuster librement les curseurs ensuite, et d'afficher l'impact estimé en `tabular-nums` (compatible **Mode Discret** `.privacy-amount` et modes clair/sombre).
+- [ ] **3. Traductions FR/EN, Tests & Validation (`locales/`, `whatIfScenarios.test.ts`, `typecheck`, `test`, `build`) :**
+  * Tester le *Cold Start* (`hasEnoughHistory: false`), la génération du scénario saisonnier, le scénario de baisse de revenus et la compatibilité avec le simulateur manuel.
+  * Valider par `npm run typecheck`, `npm --prefix frontend test` et `npm run build` (0 erreur, 0 régression).
+ Catégorisation Intelligente Locale (Niveau 1 — Classifieur Lexical & *Fuzzy Matching*) *(100 % Frontend)*
+
+> **Objectif :** Améliorer la catégorisation automatique des dépenses (saisie rapide, dictée vocale, scan OCR et import CSV/OFX) grâce à un **moteur lexical léger 100 % local** (`~5–10 Ko`, zéro appel serveur, zéro dépendance lourde) exécuté en complément des `Payee Rules` existantes.
+
+- [x] **1. Moteur de Catégorisation Locale (`frontend/src/utils/smartCategorizer.ts`) :**
+  * Normaliser les libellés bruts (minuscules, retrait des accents, chiffres de caisse, codes postaux, dates et ponctuation).
+  * Exécuter la cascade déterministe :
+    1. **`Payee Rules` (priorité 1)** : les règles explicites de l'utilisateur gagnent toujours.
+    2. **Historique personnel (priorité 2)** : correspondance exacte ou approchée (*fuzzy matching* sur les mots-clés) à partir des transactions passées.
+    3. **Dictionnaire FR/EN embarqué (priorité 3)** : ~150–250 mots-clés courants mappés aux enveloppes correspondantes de l'utilisateur (ex. *carrefour, leclerc, lidl* → *Courses* ; *sncf, navigo, uber* → *Transport*).
+  * Retourner `{ envelopeId, confidence, source: 'rule' | 'history' | 'dictionary' } | null` avec un seuil de confiance minimum (`≥ 0.65`) pour limiter les faux positifs.
+- [x] **2. Intégration dans `AddExpenseSheet` & Import CSV/OFX :**
+  * Brancher la suggestion dans `AddExpenseSheet` (saisie manuelle, dictée vocale, scan OCR) sous forme de pastille/indicateur discret **« Suggéré »**, modifiable en 1 tap et sans jamais écraser un choix manuel ni une `Payee Rule`.
+  * Réutiliser `smartCategorizer` en fallback lors de l'import CSV/OFX lorsque aucune `Payee Rule` ne correspond.
+- [x] **3. Tests Unitaires du Moteur (`smartCategorizer.test.ts`, `typecheck`) :**
+  * Tester la priorité `rule > history > dictionary`, les libellés OCR bruyants, le *cold start* sans historique, les noms d'enveloppes personnalisés et le seuil anti-faux-positif.
+
+
+---
+
+## Étape 174 : Déclenchement Direct de la Dictée Vocale et du Scan OCR depuis le Menu Radial `(+)` *(100 % Frontend)*
+
+> **Objectif :** Faire en sorte que l'appui long sur le bouton central `(+)` suivi d'un choix **Dicter** ou **Scanner** déclenche immédiatement la dictée vocale ou le sélecteur de scan de ticket dans `AddExpenseSheet`, sans nécessiter un second tap à l'ouverture du tiroir.
+
+- [x] **1. État du mode de capture initial (`useAppModals.ts`, `App.tsx`, `useAppModalsProps.ts`, `TransactionModalsHost.tsx`) :**
+  * Ajouter un état `quickAddCaptureMode: 'voice' | 'scan' | null` dans `useAppModals.ts` (réinitialisé automatiquement à la fermeture du tiroir de saisie rapide).
+  * Mettre à jour `fabRadialActions` dans `App.tsx` pour ouvrir `AddExpenseSheet` avec `quickAddCaptureMode = 'voice'` sur **Dicter** et `'scan'` sur **Scanner**.
+  * Propager `initialCaptureMode` depuis `useAppModalsProps.ts` vers `TransactionModalsHost.tsx` puis `AddExpenseSheet.tsx`.
+- [x] **2. Auto-déclenchement dans `AddExpenseSheet` (`AddExpenseSheet.tsx`, `ExpenseLabelSection.tsx`) :**
+  * Accepter la prop optionnelle `initialCaptureMode?: 'voice' | 'scan' | null`.
+  * À l'ouverture du tiroir (`isOpen === true`), déclencher une seule fois le mode demandé :
+    * `'voice'` → lancer directement la dictée vocale (ou afficher un message clair si le navigateur ne supporte pas la Web Speech API).
+    * `'scan'` → ouvrir directement le sélecteur de fichier / appareil photo OCR (avec repli propre si bloqué par le navigateur).
+  * Nettoyer/consommer le mode initial après déclenchement afin qu'il ne se relance pas lors des re-rendus suivants.
+- [x] **3. Tests de Non-Régression & Validation (`quickAddCaptureMode.test.tsx`, `typecheck`, `build`) :**
+  * Ajouter des tests unitaires vérifiant que `initialCaptureMode="voice"` lance la dictée, `initialCaptureMode="scan"` déclenche l'entrée scan/caméra, et que la fermeture réinitialise bien le mode.
+  * Valider par `npm run typecheck`, `npm --prefix frontend test` et `npm run build` (0 erreur, 0 régression).
+ Scénarios « Et si… ? » Enrichis par les Tendances Annuelles *(100 % Frontend)*
+
+> **Objectif :** Enrichir le simulateur `WhatIfSimulatorSheet` avec des **scénarios pré-calculés en 1 tap** exploitant l'API de prédictions existante (`prediction.service.ts` — Étape 184) et la saisonnalité des 12 derniers mois, tout en restant 100 % déterministe, explicable et respectueux du *Cold Start*.
+
+- [ ] **1. Générateur de Scénarios Saisonniers (`frontend/src/features/analytics/whatIfScenarios.ts`) :**
+  * Construire des scénarios rapides en 1 tap à partir des données de `predictions` (lorsque `hasEnoughHistory === true`) :
+    * **Baisse de revenus (`-15 %`)** croisée avec le socle des charges fixes réelles.
+    * **Mois saisonnier** (ex. *Rentrée / Vacances / Fêtes*) lorsque l'historique détecte une hausse saisonnière (`≥ 12` mois).
+    * **Objectif d'épargne renforcé (`+X €/mois`)** avec projection de l'impact sur le *Reste à vivre* et l'horizon de 12 mois.
+  * Retourner pour chaque scénario une explication lisible (`reason`) et le niveau de confiance (`low` / `medium` / `high`).
+- [ ] **2. Intégration dans `WhatIfSimulatorSheet.tsx` :**
+  * Afficher les scénarios en **puces / cartes 1-tap** en haut du tiroir uniquement lorsqu'il y a assez d'historique (*Just-in-Time*), sans modifier ni alourdir l'usage manuel actuel en *Cold Start*.
+  * Permettre de pré-remplir le simulateur en 1 tap, d'ajuster librement les curseurs ensuite, et d'afficher l'impact estimé en `tabular-nums` (compatible **Mode Discret** `.privacy-amount` et modes clair/sombre).
+- [ ] **3. Traductions FR/EN, Tests & Validation (`locales/`, `whatIfScenarios.test.ts`, `typecheck`, `test`, `build`) :**
+  * Tester le *Cold Start* (`hasEnoughHistory: false`), la génération du scénario saisonnier, le scénario de baisse de revenus et la compatibilité avec le simulateur manuel.
+  * Valider par `npm run typecheck`, `npm --prefix frontend test` et `npm run build` (0 erreur, 0 régression).
+ Catégorisation Intelligente Locale (Niveau 1 — Classifieur Lexical & *Fuzzy Matching*) *(100 % Frontend)*
+
+> **Objectif :** Améliorer la catégorisation automatique des dépenses (saisie rapide, dictée vocale, scan OCR et import CSV/OFX) grâce à un **moteur lexical léger 100 % local** (`~5–10 Ko`, zéro appel serveur, zéro dépendance lourde) exécuté en complément des `Payee Rules` existantes.
+
+- [x] **1. Moteur de Catégorisation Locale (`frontend/src/utils/smartCategorizer.ts`) :**
+  * Normaliser les libellés bruts (minuscules, retrait des accents, chiffres de caisse, codes postaux, dates et ponctuation).
+  * Exécuter la cascade déterministe :
+    1. **`Payee Rules` (priorité 1)** : les règles explicites de l'utilisateur gagnent toujours.
+    2. **Historique personnel (priorité 2)** : correspondance exacte ou approchée (*fuzzy matching* sur les mots-clés) à partir des transactions passées.
+    3. **Dictionnaire FR/EN embarqué (priorité 3)** : ~150–250 mots-clés courants mappés aux enveloppes correspondantes de l'utilisateur (ex. *carrefour, leclerc, lidl* → *Courses* ; *sncf, navigo, uber* → *Transport*).
+  * Retourner `{ envelopeId, confidence, source: 'rule' | 'history' | 'dictionary' } | null` avec un seuil de confiance minimum (`≥ 0.65`) pour limiter les faux positifs.
+- [x] **2. Intégration dans `AddExpenseSheet` & Import CSV/OFX :**
+  * Brancher la suggestion dans `AddExpenseSheet` (saisie manuelle, dictée vocale, scan OCR) sous forme de pastille/indicateur discret **« Suggéré »**, modifiable en 1 tap et sans jamais écraser un choix manuel ni une `Payee Rule`.
+  * Réutiliser `smartCategorizer` en fallback lors de l'import CSV/OFX lorsque aucune `Payee Rule` ne correspond.
+- [x] **3. Tests Unitaires du Moteur (`smartCategorizer.test.ts`, `typecheck`) :**
+  * Tester la priorité `rule > history > dictionary`, les libellés OCR bruyants, le *cold start* sans historique, les noms d'enveloppes personnalisés et le seuil anti-faux-positif.
+
+
+---
+
+## Étape 175 : Tendance par Enveloppe sur 6/12 Mois (Sparkline & Moyenne Mensuelle dans `EnvelopeDetailPage`) *(Backend + Frontend)*
+
+> **Objectif :** Permettre de visualiser en un coup d'œil l'historique des dépenses d'une enveloppe variable (*Courses*, *Restaurants*…) sur les 6 ou 12 derniers mois directement dans `EnvelopeDetailPage`, afin d'aider à calibrer ses plafonds en Budget Base Zéro sans quitter la vue détail.
+
+- [x] **1. Backend — Endpoint d'Historique par Enveloppe (`envelope.routes.ts`, `envelope.controller.ts`, `envelopeHistory.service.ts`) :**
+  * Ajouter `GET /api/periods/:periodId/envelopes/:id/history?months=6` (validation Zod : `months` ∈ `{6, 12}`, défaut `6`, contrôle d'accès membre du budget).
+  * Récupérer les `N` dernières `BudgetPeriod` du budget jusqu'à la période active incluse et retrouver l'enveloppe variable correspondante par nom normalisé (même logique que `pace-comparison`).
+  * Retourner `{ status: 'ok', months, monthsWithData, averageSpent, minSpent, maxSpent, points: [{ year, month, label, allocatedAmount, spentAmount, isCurrent }] }`.
+- [x] **2. Frontend — Service, Requête & Composant `EnvelopeTrendCard` (`envelope.service.ts`, `EnvelopeDetailContainer.tsx`, `EnvelopeTrendCard.tsx`, `EnvelopeDetailPage.tsx`) :**
+  * Ajouter `fetchEnvelopeHistory(periodId, envelopeId, months)` dans `envelope.service.ts` et charger les données via TanStack Query dans `EnvelopeDetailContainer.tsx`.
+  * Créer `EnvelopeTrendCard.tsx` : carte compacte (masquée si `monthsWithData < 2`) avec switch **`6M | 12M`**, moyenne mensuelle (`tabular-nums`, compatible Mode Discret `.privacy-amount`) et **sparkline SVG native** à la couleur de l'enveloppe avec ligne pointillée de moyenne et sélection tactile d'un mois pour voir *Dépensé / Plafond*.
+  * Intégrer `EnvelopeTrendCard` dans `EnvelopeDetailPage.tsx` juste sous la carte synthèse `RingGauge` (modes clair et sombre, i18n FR/EN, `prefers-reduced-motion`).
+- [x] **3. Tests de Non-Régression, Documentation & Validation (`envelopeTrendCard.test.tsx`, `typecheck`, `test:coverage`, `build`) :**
+  * Tests API Backend (`GET /history?months=6|12`, enveloppe absente sur certains mois, contrôle d'accès `403`, moyenne et bornes).
+  * Tests UI Frontend (`EnvelopeTrendCard` : masquage si `< 2` mois, switch `6M`/`12M`, tap sur un mois, affichage moyenne).
+  * Synchroniser la documentation (`SPECIFICATIONS_EPARNIO.md`, `ARCHITECTURE.md`, `ROADMAP.md`) et valider par `npm run typecheck && npm run test:coverage && npm run build`.
+
+
+---
+
+## Étape 176 : Polish UI — Contraste Mode Sombre, Glassmorphism & État Vide Actionnable *(100 % Frontend)*
+
+> **Objectif :** Renforcer la hiérarchie visuelle en mode sombre, donner un rendu « app native » aux barres de navigation et rendre l'état vide de l'historique d'une enveloppe immédiatement actionnable.
+
+- [x] **1. Contraste des surfaces en Mode Sombre (`index.css`, `Card.tsx`) :**
+  * Aligner `--eparnio-bg` sombre sur `#020617` (`slate-950`) et `--eparnio-sheet-bg` sur `#0f172a` (`slate-900`).
+  * Affiner les cartes en `dark:bg-slate-900/95 dark:border-slate-800/80` pour créer un relief net par rapport au fond de page.
+- [x] **2. Effet « App Native » (*glassmorphism*) (`TopHeader.tsx`, `BottomNav.tsx`) :**
+  * Passer `TopHeader` en `sticky top-0 z-20` avec `bg-eparnio-bg/85 dark:bg-slate-950/85 backdrop-blur-md`.
+  * Passer `BottomNav` en `bg-white/85 dark:bg-slate-900/85 backdrop-blur-md`.
+- [x] **3. État vide illustré & actionnable (`TransactionHistory.tsx`, `EnvelopeDetailPage.tsx`) :**
+  * Intégrer `<EmptyStateIllustration variant="envelopes" />` et un bouton CTA direct **« + Ajouter une dépense »** dans `TransactionHistory` lorsqu'une enveloppe ne contient encore aucune transaction.
+
+---
+
+## Étape 177 : Micro-célébration du « Zéro Parfait » *(Budget Base Zéro · 100 % Frontend)*
+
+> **Objectif :** Valoriser le moment clé du Budget Base Zéro — lorsque `Restant à répartir` atteint exactement `0,00 €` pour la première fois du mois — via une micro-célébration tactile et visuelle douce, non intrusive et respectueuse de `prefers-reduced-motion`.
+
+- [x] **1. Détection unique par période (`usePerfectZeroCelebration.ts`) :**
+  * Détecter le passage à `remainingToAllocate === 0` (avec `plannedIncome > 0` et période non clôturée) une seule fois par `periodId` (mémorisation légère en `localStorage`, sans spam au rechargement).
+  * Déclencher `triggerHaptic('success')` au moment exact où l'équilibre est atteint.
+- [x] **2. Rendu visuel doux & accessible (`BudgetTodayView.tsx`, `ZeroBasedBanner.tsx`, `index.css`) :**
+  * Ajouter un léger effet d'éclat / *shimmer* temporaire sur la pastille **« Équilibré »** (et sur le bandeau Base Zéro lorsqu'il passe à `0,00 €`).
+  * Ajouter un micro-confettis discret (CSS/SVG léger, sans dépendance lourde) automatiquement désactivé lorsque `prefers-reduced-motion: reduce` est actif.
+- [x] **3. Tests & Validation (`perfectZeroCelebration.test.tsx`, `typecheck`, `test`, `build`) :**
+  * Vérifier le déclenchement unique par période, l'appel à `triggerHaptic('success')`, le non-déclenchement si `plannedIncome === 0` et le respect de `prefers-reduced-motion`.
+
+---
+
+## Étape 178 : Paliers intermédiaires d'épargne *(25 % · 50 % · 75 % · 100 % Frontend)*
+
+> **Objectif :** Maintenir la motivation sur les objectifs d'épargne longs (fonds d'urgence, vacances, apport) en déclenchant un court message d'encouragement bienveillant et un retour haptique `success` lors du franchissement des paliers `25 %`, `50 %` (*« À mi-chemin ! »*) et `75 %`, en complément de la célébration à `100 %` existante.
+
+- [x] **1. Détection unique par palier (`useSavingsMilestone.ts`) :**
+  * Calculer le palier intermédiaire atteint (`25`, `50`, `75` — hors `100 %` déjà célébré) sur un objectif (`targetAmount > 0`).
+  * Déclencher `triggerHaptic('success')` uniquement lors d'une progression réelle franchissant un nouveau palier, avec mémorisation par `goalId` en `localStorage` pour éviter tout déclenchement intempestif au chargement initial.
+- [x] **2. Micro-bandeau d'encouragement dans `SavingsGoalCard.tsx` (FR/EN, `prefers-reduced-motion`) :**
+  * Afficher un court badge/message d'encouragement temporaire (auto-masqué après quelques secondes) : `25 %` (*« Beau démarrage · 25 % atteints »*), `50 %` (*« À mi-chemin ! 50 % atteints »*), `75 %` (*« Dernière ligne droite · 75 % atteints »*).
+  * Animation douce respectant `prefers-reduced-motion: reduce`, modes clair et sombre.
+- [x] **3. Tests & Validation (`useSavingsMilestone.test.tsx`, `typecheck`, `test`, `build`) :**
+  * Vérifier le déclenchement au franchissement de `25 %`, `50 %` et `75 %`, l'absence de re-déclenchement au rechargement, la non-interférence avec `100 %` et l'appel à `triggerHaptic('success')`.
+
+---
+
+## Étape 179 : Refonte UI/UX & Critères de Montant pour les Règles d'Auto-Catégorisation *(Backend + Frontend)*
+
+> **Objectif :** Rendre la création et la consultation des règles d'auto-catégorisation (`Payee Rules`) nettement plus fluides sur mobile grâce à une présentation visuelle **`SI → ALORS`**, l'édition en place et l'ajout de **critères sur le montant** (combinables avec le libellé ou utilisables seuls).
+
+- [x] **1. Critères de montant & libellé optionnel (`PayeeRule.model.ts`, `payeeRule.controller.ts`, `applyPayeeRules.ts`) :**
+  * Étendre le modèle `PayeeRule` et la validation Zod avec `amountCondition?: 'any' | 'exact' | 'min' | 'max' | 'between'`, `amountMin?: number`, `amountMax?: number` (et rendre `pattern` optionnel dès qu'un critère de montant est défini).
+  * Mettre à jour `applyPayeeRules(rawLabel, transactionType, rules, activeEnvelopes, amount?)` pour évaluer de manière déterministe la combinaison *Libellé* **ET** *Montant* **ET** *Type de transaction*.
+  * Brancher le passage du montant depuis `AddExpenseSheet` et l'import CSV/OFX.
+- [x] **2. Refonte UI/UX de `PayeeRulesSheet.tsx` (Saisie, Édition & Consultation Mobile-First) :**
+  * **Cartes `SI → ALORS` :** afficher chaque règle sous forme de chips lisibles (conditions `Libellé`, `Montant`, `Type` → `Enveloppe`, `Renommage`, `Tags`, `Exclusion`), avec switch d'activation, **bouton Modifier** et suppression.
+  * **Formulaire en 2 blocs (« Quand ? » / « Alors faire… ») :** chips de type de transaction (`Toutes / Dépense / Revenu`), sélecteur de condition montant en 1 tap (`Aucun / Exact / ≥ / ≤ / Entre`), sélecteur visuel d'enveloppe avec emoji, et **options avancées repliées par défaut** (renommage, tags, exclusion import).
+  * **Testeur en direct & recherche :** ajouter un champ **Montant (€)** dans le testeur en direct (avec surlignage de la règle gagnante) et une barre de recherche rapide dans la liste.
+- [x] **3. Traductions FR/EN, Tests & Validation (`payeeRule.test.ts`, `payeeRules.test.tsx`, `typecheck`, `build`) :**
+  * Couvrir les règles par montant seul, libellé + montant, l'édition d'une règle et la rétrocompatibilité des règles existantes.
+
+---
+
+## Étape 180 : Rapprochement bancaire guidé (« Vérifier mon solde ») *(100 % Frontend)*
+
+> **Objectif :** Permettre à l'utilisateur de vérifier en moins de 30 secondes que son **Solde estimé Eparnio** correspond au **solde réel affiché sur son compte bancaire**, d'identifier instantanément l'origine d'un écart (oubli, charge fixe ou revenu non pointé, doublon) et de le résoudre directement depuis un tiroir dédié.
+
+- [x] **1. Moteur de rapprochement & détection de pistes (`reconcileBalance.ts`) :**
+  * Calculer l'écart en temps réel : `gap = roundCurrency(actualBankBalance - (openingBalance + estimatedBankBalance))`.
+  * Implémenter `findReconciliationMatches(gap, unpaidItems, recentTransactions)` pour détecter automatiquement les correspondances exactes (et combinaisons simples de 2 opérations) parmi les revenus/charges fixes non pointés (`isPaid: false`) et les transactions récentes susceptibles d'expliquer l'écart.
+  * Mémoriser par `periodId` en `localStorage` la date du dernier rapprochement réussi (`lastReconciledAt`) et l'éventuel `openingBalance` (solde de départ du mois).
+- [x] **2. Tiroir `ReconcileBalanceSheet.tsx` & points d'entrée (`BudgetToolsSheet`, `GlobalSearchModal`, KPI Solde estimé) :**
+  * **Saisie & diagnostic immédiat :** affichage du solde estimé Eparnio, saisie du solde réel bancaire (et option repliable *Solde de départ*), affichage de l'écart avec code couleur (vert `0,00 €` + `triggerHaptic('success')` lorsque les comptes sont alignés, ambre/rouge sinon) et diagnostic contextuel selon le signe de l'écart.
+  * **Résolution guidée en place :** section *« Piste probable »* mettant en avant toute correspondance exacte, liste compacte des revenus et charges fixes non pointés avec pointage `✓` en 1 tap (recalcul instantané de l'écart), et bouton raccourci **« + Saisir une dépense de X € »** ouvrant `AddExpenseSheet` avec le montant pré-rempli.
+  * **Accès rapides :** brancher l'ouverture depuis le tiroir **Outils & Bilans** (`BudgetToolsSheet`), la palette rapide **`⌘K`** (`GlobalSearchModal`) et un tap sur le KPI **Solde estimé** (avec badge discret *« Vérifié »* si rapproché récemment).
+- [x] **3. Traductions FR/EN, Tests & Validation (`reconcileBalance.test.ts`, `reconcileBalanceSheet.test.tsx`, `typecheck`, `build`) :**
+  * Couvrir le calcul d'écart (positif, négatif, nul avec `openingBalance`), la détection de correspondances exactes, le pointage en direct, le pré-remplissage d'une dépense oubliée et les traductions FR/EN.
+
+---
+
+## Étape 181 : Unification du Dashboard Budget (« Surface calme + Drill-down + Just-in-Time ») *(100 % Frontend)*
+
+> **Objectif :** Supprimer la friction du choix binaire **Essentiel / Détaillé** (et des 3 profils de dashboard) en conciliant simplicité immédiate et profondeur analytique dans une seule interface adaptative : une **surface calme** (3 cartes clés) enrichie par du **drill-down au tap**, des cartes **Just-in-Time** uniquement lorsqu'une action est pertinente, et une section **Analyses & Tendances** repliée par défaut.
+
+- [x] **1. Surface calme + Drill-down au tap (`CashFlowSummaryCard.tsx`, `DailyBudgetCard.tsx`, `BudgetKpiStrip.tsx`, `MonthlyInsights.tsx`) :**
+  * **Entrées & sorties → Drill-down Répartition & Tendances :** rendre `CashFlowSummaryCard` cliquable (avec indicateur discret `›` / *« Répartition »*) pour ouvrir un `BottomSheet` dédié affichant la répartition `50/30/20` (`AllocationDonutCard` + édition des cibles) et `TrendsCard` (dès 2 mois d'historique).
+  * **Budget quotidien → Drill-down Projection fin de mois :** rendre `DailyBudgetCard` cliquable pour ouvrir un `BottomSheet` affichant `PaceProjectionCard` (Burn rate et atterrissage estimé) et `EnvelopeComparisonCard`.
+  * **Ruban KPI compact (`BudgetKpiStrip`) & tiroir Outils 2 colonnes (`BudgetToolsSheet`) :** recentrer `BudgetKpiStrip` sur les 2 indicateurs sans carte dédiée (**Sérénité XX/100** → `SerenityDetailSheet` et **Solde estimé** → Rapprochement), et passer les sections de `BudgetToolsSheet` en grille compacte 2 colonnes.
+- [x] **2. Cartes « Just-in-Time » conditionnelles (`MonthlyInsights.tsx`, `BudgetSynthesisSection.tsx`) :**
+  * Afficher automatiquement (sans configuration manuelle) et **uniquement lorsqu'il y a matière à agir** :
+    * `PendingReimbursementsCard` uniquement s'il existe au moins un remboursement attendu.
+    * `EnvelopesAtRiskCard` uniquement si au moins une enveloppe dépasse `85 %` avant la fin du cycle.
+    * `EnvelopeRecalibrationCard` uniquement dans les 5 derniers jours du cycle (ou sur période clôturable) lorsqu'un écart récurrent sur 3 mois est détecté.
+  * Conserver la règle de sobriété visuelle (pas d'empilement excessif : priorité aux alertes actionnables).
+- [x] **3. Section « Analyses & Tendances » repliée par défaut & suppression du switch Essentiel / Détaillé (`MonthlyInsights.tsx`, `BudgetToolsSheet.tsx`, `dashboardWidgets.ts`, `useBudgetTabController.ts`) :**
+  * Regrouper les analyses de fond occasionnelles (`TrendsCard`, `TagAnalyticsCard`, `WeeklyDigestCard`, `HabitMilestonesCard`) dans une section accordéon **« Analyses & Tendances ⌄ »** repliée par défaut en bas de *Synthèse* (avec mémorisation légère de l'état ouvert/fermé).
+  * Retirer le sélecteur **Essentiel / Détaillé** de `BudgetToolsSheet` et les 3 profils rapides (`Essentiel / Pilotage / Complet`) de `BudgetDashboardConfigSheet.tsx`, tout en masquant les widgets drill-down de la configuration (`hiddenFromConfig: true`) et en garantissant la rétrocompatibilité des préférences `budgetViewMode` / `dashboardLayout` déjà stockées en base.
+- [x] **4. Traductions FR/EN, Tests & Validation (`monthlyInsights.test.tsx`, `dashboardLayout.test.tsx`, `progressiveDisclosure.test.tsx`, `typecheck`, `build`) :**
+  * Vérifier l'ouverture des `BottomSheet` de drill-down au tap, l'affichage conditionnel Just-in-Time (zéro bruit quand tout va bien), le repli/dépli de la section *Analyses & Tendances*, et la rétrocompatibilité des profils utilisateurs existants.
+
+---
+
+## Étape 182 : Passe complète d'élimination des points de friction UX Mobile-First *(100 % Frontend)*
+
+> **Objectif :** Auditer et corriger les frictions résiduelles sur l'ensemble des parcours mobiles (saisie quotidienne, tiroirs `BottomSheet`, périodes clôturées, navigation, épargne, budgets partagés, hors-ligne et onboarding) et verrouiller chaque correctif par une suite de tests de non-régression dédiée.
+
+- [x] **1. Saisie quotidienne, `BottomSheet` & erreurs toujours visibles (`BottomSheet.tsx`, `AddExpenseSheet.tsx`, `useAddExpenseForm.ts`, `CreationFormModal.tsx`, `GoalFormSheet.tsx`, `GoalContributionSheet.tsx`, `GoalWithdrawalSheet.tsx`, `BudgetPatrimoineView.tsx`, `InvitePartnerSheet.tsx`, `ContributionCalculatorSheet.tsx`, `MonthClosingWizard.tsx`, `AllocationTargetSheet.tsx`) :**
+  * **Erreurs toujours visibles harmonisées :** prop `errorMessage` sur `BottomSheet` affichée **toujours en haut** dans l'en-tête fixe juste sous le titre (avec ou sans `footer`), déployée sur toutes les popins de saisie principales (`AddExpenseSheet`, `CreationFormModal`, `GoalFormSheet` avec `noValidate`, `GoalContributionSheet`, `GoalWithdrawalSheet`, `BudgetPatrimoineView` avec ajout des contrôles de validation nom/montant et remontée d'erreurs API, `InvitePartnerSheet`, `ContributionCalculatorSheet`, `MonthClosingWizard`, `AllocationTargetSheet`).
+  * **Clavier mobile & pavé numérique :** `min-h-0` + contrainte `maxHeight: viewportMaxHeight` sur le conteneur interne de `BottomSheet` ; `inputMode="none"` sur `AmountHeroField` avec `useCustomKeypad` et fermeture auto du `NumericKeypad` au focus des options avancées.
+  * **Préservation des remboursements à l'édition :** réinitialisation et conservation de `reimbursementStatus`, `reimbursementExpectedAmount` et `reimbursementFrom` dans `useAddExpenseForm.ts`.
+  * **Boutons collants :** déplacement des boutons Valider / Supprimer dans le `footer` collant de `GoalContributionSheet` et `GoalWithdrawalSheet`.
+- [x] **2. Périodes clôturées, Navigation, Listes & Mode Sombre (`MonthlyInsights.tsx`, `RevenuesTab.tsx`, `FixedChargesTab.tsx`, `SavingsTab.tsx`, `BottomNav.tsx`, `TopHeader.tsx`, `QuickAddButton.tsx`, `GlobalSearchModal.tsx`, `FixedChargesList.tsx`, `TransactionHistory.tsx`, `CheckableListCard.tsx`, `EnvelopeDetailPage.tsx`, `useBudgetActions.ts`) :**
+  * **Périodes clôturées :** bouton *« Rouvrir le mois »* directement dans `MonthlyInsights`, verrouillage lecture seule (`aria-disabled`) sur `RevenuesTab`, `FixedChargesTab` et `SavingsTab`, et maintien de `grid-cols-5` dans `BottomNav` (aucun saut horizontal).
+  * **Navigation & tactiles :** tolérance de `16 px` + retour visuel sur l'appui long du `+` central (`QuickAddButton`), ouverture du sélecteur de budget au tap sur le nom du budget dans `TopHeader`, safe-area iOS + `text-base` + cibles `44 px` dans `GlobalSearchModal`.
+  * **Listes & cohérence :** filtrage réel de l'onglet *Abonnements* et masquage de *Reconduire* hors liste vide / mode gestion dans `FixedChargesList` ; barre d'actions sous la ligne dans `TransactionHistory` ; masquage de `✓` en mode gestion dans `CheckableListCard` ; totaux nets (remboursements) dans `EnvelopeDetailPage` et mise à jour optimiste de la jauge pendant l'Undo 5 s dans `useBudgetActions.ts`.
+- [x] **3. Hors-ligne, Onboarding, Paramètres & i18n (`OfflineQueueSheet.tsx`, `OnboardingStep4Form.tsx`, `ProfileSheet.tsx`, `ZeroBasedBanner.tsx`, `AuthScreen.tsx`, `EnvelopesTab.tsx`, `BudgetTab.tsx`) :**
+  * Confirmation en 2 étapes + cibles `44 px` + retrait des verbes HTTP bruts dans `OfflineQueueSheet` ; saisie numérique sans `0` parasite dans `OnboardingStep4Form` ; restauration du thème non sauvegardé et synchro langue dans `ProfileSheet` ; retour confirmé (`✓ Ajusté à…`) et réinitialisation d'état dans `MonthClosingWizard` ; mode sombre complet sur `AuthScreen`, `InvitePartnerSheet` et `ContributionCalculatorSheet` (avec `type="text" inputMode="decimal"`) ; prise en compte de `rolloverAmount` dans `EnvelopesTab`, suppression du micro-coach obsolète `detailedModeCoach`, et chaînes FR/EN + raccourci *Vérifier les revenus* dans `ZeroBasedBanner`.
+- [x] **4. Tests de non-régression & Validation (`uxFrictionRegressions.test.tsx`, `typecheck`) :**
+  * Ajout de **20 tests de non-régression** couvrant l'ensemble des correctifs UX ci-dessus (`20/20` verts, `0` erreur TypeScript).
+
+---
+
+## Étape 183 : Passe Performance, Ergonomie Mobile & Nettoyage (`v0.22.3`) *(100 % Frontend)*
+* [x] **Astuces de chargement (`AuthSplashFallback` & `splashTips.ts`) :** passage à **40 astuces** FR/EN (mise à jour des références au Dashboard Budget unifié, au Patrimoine dans Épargne, au rapprochement guidé, au menu radial `+` et aux règles par montant) et rotation portée à **9 s**.
+* [x] **Uniformisation `BottomSheet` & espace utile mobile :**
+  * `AddExpenseSheet` utilise désormais la prop `footer` native de `BottomSheet` (avec `form={formId}` et suivi `visualViewport` au-dessus du clavier virtuel).
+  * `WhatIfSimulatorSheet` migré sur `BottomSheet` avec `footer` et `errorMessage` natifs.
+  * `PillarInfoPopover` en mode `compact` intégré à droite sur la même ligne que `PeriodSelector` dans `MobileShell` (~48 px gagnés au-dessus de la ligne de flottaison).
+* [x] **Fluidité & Zéro CLS :**
+  * Tri automatique des **4 premières chips d'enveloppes** par fréquence d'usage et récence (`envelopeUsage.ts`, persistant par budget et nom normalisé).
+  * Préchargement en cache TanStack Query des règles d'auto-catégorisation (`payee-rules`) et de la projection trésorerie 3 mois (`cashflow-forecast`) dans `useBudgetQueries.ts`.
+  * Bandeau d'alerte prioritaire placé sous la carte Hero dans `BudgetTodayView` (zéro décalage visuel au chargement à froid).
+  * Préchargement en temps mort (`scheduleIdlePreload`) des onglets `lazy()` (`AppTabContent`) et des tiroirs d'outils (`BudgetOverlaysHost`).
+* [x] **Qualité & nettoyage :** confirmation en 2 temps avant suppression d'un compte patrimoine (`BudgetPatrimoineView`), correctif contraste dark mode sur `DailyBudgetCard` (`daysRemaining <= 0`), suppression du tiroir mort `isPlaceholderAddOpen`, de la prop inutilisée `isCustomLayout` sur `BudgetSubViewSwitcher`, et de l'alias `QuickAddExpenseSheet.tsx`.
+
+---
+
+## Étape 184 : Module de Prédictions de Dépenses & Revenus (Atterrissage, Calibrage Base Zéro & Revenus Variables) *(Backend + Frontend)*
+
+> **Objectif :** Ajouter un moteur de prédictions **100 % déterministe, local et explicable** (sans API externe ni boîte noire IA) qui exploite l'historique réel de l'utilisateur pour anticiper l'atterrissage de fin de mois, assister le calibrage du Budget Base Zéro du mois suivant et sécuriser les revenus variables — tout en respectant le *Cold Start* (affichage *Just-in-Time* dès 2 mois d'historique complet).
+
+- [x] **1. Moteur statistique & API de prédictions (`prediction.service.ts`, `period.controller.ts`, `period.routes.ts`, OpenAPI) :**
+  * **Agrégation & Cold Start :** analyser les 3 à 12 dernières périodes du budget (montants nets après remboursement, hors transferts internes) et retourner `hasEnoughHistory` (`true` dès `≥ 2` périodes complètes) ainsi que le niveau de confiance (`low` / `medium` / `high`).
+  * **Atterrissage de fin de mois par enveloppe :** croiser les charges fixes restantes (`isPaid: false`), les dépenses variables nettes déjà engagées et la vélocité journalière pondérée pour estimer `projectedSpent`, `projectedDelta`, `estimatedOverrunDate` et le *Reste à vivre* projeté en fin de cycle.
+  * **Calibrage Base Zéro du mois suivant :** calculer un plafond suggéré par enveloppe via **médiane pondérée** (3–6 derniers mois, filtrage des valeurs aberrantes) + ajustement saisonnier si `≥ 12` mois d'historique, accompagné d'une explication lisible (`reason`, ex. *« Médiane sur 5 mois »* ou *« Saisonnalité décembre »*).
+  * **Revenus variables & récurrences cachées :** estimer une fourchette de revenus (`conservative` / `median` / `optimistic`) comparée au socle des charges fixes, et détecter les dépenses périodiques non marquées `isRecurring` (libellé normalisé + montant proche sur `≥ 2` cycles).
+  * **Endpoint REST :** exposer `GET /api/budgets/:budgetId/periods/:periodId/predictions` (validé par Zod, documenté dans OpenAPI `/api/docs`).
+- [x] **2. Tiroir `PredictionsSheet.tsx` & intégration *Just-in-Time* (`BudgetToolsSheet`, `BudgetTodayView`, `GlobalSearchModal`) :**
+  * **Section *Atterrissage* :** projection du reste à vivre fin de mois et liste des enveloppes à risque de dépassement (date estimée, écart projeté) avec raccourci direct vers le rééquilibrage (`Combler`).
+  * **Section *Calibrage mois suivant* :** comparatif *Plafond actuel vs Suggéré* par enveloppe avec justification, sélection individuelle et action **« Appliquer au mois suivant »** (l'utilisateur reste maître de son Base Zéro).
+  * **Section *Revenus & Récurrences* :** jauge 3 scénarios (*Prudent / Médian / Optimiste*) face aux charges fixes, et cartes de récurrences détectées avec conversion en 1 tap (*« Marquer récurrent »*).
+  * **Points d'entrée & ergonomie :** entrée dans `BudgetToolsSheet` (*Prédictions & Calibrage*) et la palette `⌘K` (`buildSearchQuickActions`), carte *Just-in-Time* dans `BudgetTodayView` uniquement en cas de risque de dépassement significatif, raccourci direct `Combler` (`CoverOverspendSheet`), pré-remplissage en 1 tap du calibrage suggéré dans `MonthClosingWizard`, astuce FR/EN dans `splashTips.ts`, `tabular-nums`, Mode Discret (`.privacy-amount`), modes clair/sombre, i18n FR/EN et `SectionErrorBoundary`.
+- [x] **3. Tests & Validation (`prediction.service.test.ts`, `predictions.test.ts`, `PredictionsSheet.test.tsx`, `typecheck`, `test:coverage`, `build`) :**
+  * Couvrir le *Cold Start* (`< 2` mois), le filtrage des valeurs aberrantes, la saisonnalité, les montants nets après remboursement, la détection de récurrences cachées et l'application du calibrage suggéré.
+
+---
+
+## Étape 185 : Barre de Progression Segmentée en 4 Paliers pour les *Sinking Funds* / Objectifs d'Épargne *(100 % Frontend)*
+
+> **Objectif :** Remplacer la simple barre continue dans `SavingsGoalCard.tsx` par une **barre segmentée en 4 paliers (`25 % · 50 % · 75 % · 100 %`)** accompagnée d'un repère concret vers le prochain palier en euros, afin de matérialiser la victoire financière étape par étape sans alourdir la carte sur mobile.
+
+- [x] **1. Composant `MilestoneProgressBar` (`frontend/src/components/ui/MilestoneProgressBar.tsx` ou extension de `ProgressBar.tsx`) :**
+  * Afficher 4 segments égaux séparés par de fins espaces (`gap-1.5`, hauteur compacte `h-2` ou `h-2.5`, bouts arrondis) qui se remplissent progressivement à la couleur de l'objectif (`goal.color`) au sein de chaque tranche de `25 %`.
+  * Conserver la sémantique d'accessibilité (`role="progressbar"`, `aria-valuenow`, `aria-valuemin`, `aria-valuemax`, `aria-label`).
+  * Respecter `prefers-reduced-motion: reduce` et le contraste en modes clair et sombre.
+- [x] **2. Intégration dans `SavingsGoalCard.tsx` & Repère du Prochain Palier :**
+  * Remplacer `ProgressBar` dans `SavingsGoalCard.tsx` par la barre segmentée en 4 paliers (uniquement lorsque `goal.targetAmount > 0`).
+  * Ajouter une micro-ligne discrète sous la barre indiquant le prochain palier concret et le montant restant avant de l'atteindre (ex. *« Prochain palier : 50 % · encore 120,00 € »*), en `tabular-nums` et compatible **Mode Discret** (`.privacy-amount`).
+  * Conserver la célébration éphémère (`useSavingsMilestone`, `savings-milestone-banner`, `animate-eparnio-celebrate`, `triggerHaptic('success')`) au franchissement réel d'un palier.
+- [x] **3. Traductions FR/EN, Tests & Validation (`locales/`, `savingsMilestoneBar.test.tsx`, `typecheck`, `test`, `build`) :**
+  * Ajouter les clés FR/EN pour le libellé du prochain palier.
+  * Tester le remplissage exact des 4 segments (`0 %`, `12 %`, `25 %`, `60 %`, `100 %`), l'affichage/masquage de la ligne *Prochain palier*, le mode discret et l'accessibilité `progressbar`.
+  * Valider par `npm run typecheck`, `npm --prefix frontend test` et `npm run build` (0 erreur, 0 régression).
+
+---
+
+## Étape 187 : Scénarios « Et si… ? » Enrichis par les Tendances Annuelles *(100 % Frontend)*
+
+> **Objectif :** Enrichir le simulateur `WhatIfSimulatorSheet` avec des **scénarios pré-calculés en 1 tap** exploitant l'API de prédictions existante (`prediction.service.ts` — Étape 184) et la saisonnalité des 12 derniers mois, tout en restant 100 % déterministe, explicable et respectueux du *Cold Start*.
+
+- [ ] **1. Générateur de Scénarios Saisonniers (`frontend/src/features/analytics/whatIfScenarios.ts`) :**
+  * Construire des scénarios rapides en 1 tap à partir des données de `predictions` (lorsque `hasEnoughHistory === true`) :
+    * **Baisse de revenus (`-15 %`)** croisée avec le socle des charges fixes réelles.
+    * **Mois saisonnier** (ex. *Rentrée / Vacances / Fêtes*) lorsque l'historique détecte une hausse saisonnière (`≥ 12` mois).
+    * **Objectif d'épargne renforcé (`+X €/mois`)** avec projection de l'impact sur le *Reste à vivre* et l'horizon de 12 mois.
+  * Retourner pour chaque scénario une explication lisible (`reason`) et le niveau de confiance (`low` / `medium` / `high`).
+- [ ] **2. Intégration dans `WhatIfSimulatorSheet.tsx` :**
+  * Afficher les scénarios en **puces / cartes 1-tap** en haut du tiroir uniquement lorsqu'il y a assez d'historique (*Just-in-Time*), sans modifier ni alourdir l'usage manuel actuel en *Cold Start*.
+  * Permettre de pré-remplir le simulateur en 1 tap, d'ajuster librement les curseurs ensuite, et d'afficher l'impact estimé en `tabular-nums` (compatible **Mode Discret** `.privacy-amount` et modes clair/sombre).
+- [ ] **3. Traductions FR/EN, Tests & Validation (`locales/`, `whatIfScenarios.test.ts`, `typecheck`, `test`, `build`) :**
+  * Tester le *Cold Start* (`hasEnoughHistory: false`), la génération du scénario saisonnier, le scénario de baisse de revenus et la compatibilité avec le simulateur manuel.
+  * Valider par `npm run typecheck`, `npm --prefix frontend test` et `npm run build` (0 erreur, 0 régression).
+ Catégorisation Intelligente Locale (Niveau 1 — Classifieur Lexical & *Fuzzy Matching*) *(100 % Frontend)*
+
+> **Objectif :** Améliorer la catégorisation automatique des dépenses (saisie rapide, dictée vocale, scan OCR et import CSV/OFX) grâce à un **moteur lexical léger 100 % local** (`~5–10 Ko`, zéro appel serveur, zéro dépendance lourde) exécuté en complément des `Payee Rules` existantes.
+
+- [x] **1. Moteur de Catégorisation Locale (`frontend/src/utils/smartCategorizer.ts`) :**
+  * Normaliser les libellés bruts (minuscules, retrait des accents, chiffres de caisse, codes postaux, dates et ponctuation).
+  * Exécuter la cascade déterministe :
+    1. **`Payee Rules` (priorité 1)** : les règles explicites de l'utilisateur gagnent toujours.
+    2. **Historique personnel (priorité 2)** : correspondance exacte ou approchée (*fuzzy matching* sur les mots-clés) à partir des transactions passées.
+    3. **Dictionnaire FR/EN embarqué (priorité 3)** : ~150–250 mots-clés courants mappés aux enveloppes correspondantes de l'utilisateur (ex. *carrefour, leclerc, lidl* → *Courses* ; *sncf, navigo, uber* → *Transport*).
+  * Retourner `{ envelopeId, confidence, source: 'rule' | 'history' | 'dictionary' } | null` avec un seuil de confiance minimum (`≥ 0.65`) pour limiter les faux positifs.
+- [x] **2. Intégration dans `AddExpenseSheet` & Import CSV/OFX :**
+  * Brancher la suggestion dans `AddExpenseSheet` (saisie manuelle, dictée vocale, scan OCR) sous forme de pastille/indicateur discret **« Suggéré »**, modifiable en 1 tap et sans jamais écraser un choix manuel ni une `Payee Rule`.
+  * Réutiliser `smartCategorizer` en fallback lors de l'import CSV/OFX lorsque aucune `Payee Rule` ne correspond.
+- [x] **3. Tests Unitaires du Moteur (`smartCategorizer.test.ts`, `typecheck`) :**
+  * Tester la priorité `rule > history > dictionary`, les libellés OCR bruyants, le *cold start* sans historique, les noms d'enveloppes personnalisés et le seuil anti-faux-positif.
+
+---
+
+## Étape 186 : Catégorisation Intelligente Locale (Niveau 1 — Classifieur Lexical & *Fuzzy Matching*) *(100 % Frontend)*
+
+> **Objectif :** Améliorer la catégorisation automatique des dépenses (saisie rapide, dictée vocale, scan OCR et import CSV/OFX) grâce à un **moteur lexical léger 100 % local** (`~5–10 Ko`, zéro appel serveur, zéro dépendance lourde) exécuté en complément des `Payee Rules` existantes.
+
+- [x] **1. Moteur de Catégorisation Locale (`frontend/src/utils/smartCategorizer.ts`) :**
+  * Normaliser les libellés bruts (minuscules, retrait des accents, chiffres de caisse, codes postaux, dates et ponctuation).
+  * Exécuter la cascade déterministe :
+    1. **`Payee Rules` (priorité 1)** : les règles explicites de l'utilisateur gagnent toujours.
+    2. **Historique personnel (priorité 2)** : correspondance exacte ou approchée (*fuzzy matching* sur les mots-clés) à partir des transactions passées.
+    3. **Dictionnaire FR/EN embarqué (priorité 3)** : ~150–250 mots-clés courants mappés aux enveloppes correspondantes de l'utilisateur (ex. *carrefour, leclerc, lidl* → *Courses* ; *sncf, navigo, uber* → *Transport*).
+  * Retourner `{ envelopeId, confidence, source: 'rule' | 'history' | 'dictionary' } | null` avec un seuil de confiance minimum (`≥ 0.65`) pour limiter les faux positifs.
+- [x] **2. Intégration dans `AddExpenseSheet` & Import CSV/OFX :**
+  * Brancher la suggestion dans `AddExpenseSheet` (saisie manuelle, dictée vocale, scan OCR) sous forme de pastille/indicateur discret **« Suggéré »**, modifiable en 1 tap et sans jamais écraser un choix manuel ni une `Payee Rule`.
+  * Réutiliser `smartCategorizer` en fallback lors de l'import CSV/OFX lorsque aucune `Payee Rule` ne correspond.
+- [x] **3. Tests Unitaires du Moteur (`smartCategorizer.test.ts`, `typecheck`) :**
+  * Tester la priorité `rule > history > dictionary`, les libellés OCR bruyants, le *cold start* sans historique, les noms d'enveloppes personnalisés et le seuil anti-faux-positif.
+
+---
+
+## Étape 188 : Optimisation Automatique du Budget Base Zéro — Solveur de « Combler » & Auto-Catégorisation Évolutive *(Backend + Frontend)*
+
+> **Objectif :** Rendre les calculs d'optimisation Base Zéro **100 % côté backend** (MongoDB comme source de vérité) afin qu'ils soient strictement cohérents quel que soit l'appareil ou le membre d'un budget partagé, avec deux moteurs déterministes, explicables et sans dépendance IA externe : un **solveur de rééquilibrage optimal (« Combler »)** et un **classifieur évolutif Naïve Bayes** proposant automatiquement des `Payee Rules`.
+
+- [x] **1. Backend — Solveur de « Combler » (`rebalanceSolver.service.ts`, route & OpenAPI) :**
+  * Calculer pour chaque enveloppe `variable_envelope` candidate (hors enveloppe déficitaire, hors `fixed_charge` et hors `savings` par défaut) sa marge sûre projetée en fin de cycle :
+    * `projectedSpend = spent + (spent / elapsedDays) × remainingDays` (repli linéaire / moyenne historique si `elapsedDays < 3`).
+    * `safeSurplus = max(0, allocated − projectedSpend)`.
+  * Attribuer un score de priorité favorisant les enveloppes flexibles / non essentielles avec un fort ratio `safeSurplus / allocated`, puis exécuter l'algorithme glouton en **2 passes** (Passe 1 : prélèvement dans `safeSurplus` sans risque ; Passe 2 : fallback dans le reste réel marqué *« À surveiller »*), arrondi via `roundCurrency`.
+  * Exposer `GET /api/budgets/:budgetId/periods/:periodId/envelopes/:envelopeId/rebalance-suggestion` protégé par `requireAuth` et contrôle d'accès membre, validé par Zod et documenté dans OpenAPI `/api/docs`.
+- [x] **2. Backend — Auto-Catégorisation Évolutive & Suggestions de `Payee Rules` (`smartCategorizer.service.ts`, routes & OpenAPI) :**
+  * Mettre en place une cascade déterministe côté serveur s'appuyant sur l'historique multi-mois en base :
+    1. **`PayeeRule` explicite** (priorité absolue à `100 %`).
+    2. **Classifieur Naïve Bayes multinomial léger** avec lissage de Laplace (`+1`) sur les tokens normalisés du libellé, la tranche de montant (`amt:xs`..`amt:xl`) et le jour (`day:weekday` / `day:weekend`), avec seuil de confiance strict (`topProb ≥ 0.65` et écart `≥ 0.15` avec la 2e enveloppe).
+  * Détecter les libellés normalisés assignés `2–3` fois consécutives à la même enveloppe sans `PayeeRule` existante pour proposer automatiquement la création d'une règle.
+  * Exposer :
+    * `POST /api/budgets/:budgetId/categorize-suggest` (`{ label, amount, date }` → `{ envelopeId, confidence, source, reason } | null`).
+    * `GET /api/budgets/:budgetId/payee-rules/suggestions` (liste des motifs récurrents sans règle).
+- [x] **3. Frontend — Intégration Fine & Fallback Hors-Ligne (`CoverOverspendSheet.tsx`, `AddExpenseSheet.tsx`, services TanStack Query) :**
+  * **Dans le tiroir « Combler » :** afficher un encart **« Suggestion optimale »** pré-remplissant en 1 tap les transferts proposés par le backend, avec justification lisible par enveloppe (ex. *« Excédent projeté de 62 € »* / *« À surveiller »*), tout en laissant l'utilisateur ajuster avant validation.
+  * **Dans `AddExpenseSheet` :** interroger `categorize-suggest` (avec fallback automatique sur les `PayeeRule` et le `smartCategorizer` local en cache lorsque l'appareil est hors-ligne) et afficher une puce non bloquante *« Toujours classer X dans Y ? [Créer la règle] »* dès qu'un motif se répète.
+  * Respecter `tabular-nums`, le **Mode Discret** (`.privacy-amount`), les modes clair/sombre et la parité i18n **FR / EN**.
+- [x] **4. Tests & Validation (`rebalanceSolver.test.ts`, `smartCategorizer.service.test.ts`, UI tests, `typecheck`, `test:coverage`, `build`) :**
+  * Tester côté backend le solveur (`elapsedDays < 3`, passe 1 sans risque, fallback passe 2, budget sans excédent, contrôle d'accès `403` sur budget tiers) et le classifieur (`PayeeRule > Naïve Bayes`, seuil anti-faux-positif, détection de règle récurrente).
+  * Valider par `npm run typecheck`, `npm run test:coverage` et `npm run build` (0 erreur, 0 régression).
+
+---
+
+## Étape 189 : Détection d’Anomalies & « Dérive Silencieuse » (Effet Latte, Dérive de Prix & Outliers Contextuels) *(Backend + Frontend)*
+
+> **Objectif :** Compléter la détection d’anomalies d’Eparnio avec 3 algorithmes statistiques **100 % côté backend, déterministes et explicables** (sans dépendance IA externe) afin d’alerter discrètement sur les micro-dépenses cumulées, les hausses silencieuses de charges fixes/abonnements et les dépenses inhabituelles dans leur contexte (enveloppe + semaine/week-end).
+
+- [x] **1. Backend — Moteur de Dérive Silencieuse (`silentDrift.service.ts`) :**
+  * **`detectLatteEffectClusters(transactions)` :** filtrer les dépenses `≤ 20 €` sur 30 jours, normaliser les libellés (accents NFD, casse, chiffres/stop-words), puis regrouper par préfixe commun ou similarité de Levenshtein (`≥ 0.78`) / bigrams Jaccard (`≥ 0.5`). Déclencher si `count ≥ 4` et `totalAmount ≥ 40 €` (avec projection annuelle).
+  * **`detectFixedChargePriceDrifts(periodsHistory)` :** analyser les 3–6 dernières périodes pour les charges fixes (`fixed_charge` / `isSubscription`) regroupées par nom normalisé ; comparer le cycle courant à la médiane `M-2..M-4`. Déclencher si `delta ≥ 1,50 €` et `≥ +3 %` (sévérité `high` si confirmé sur `≥ 2` cycles consécutifs, avec impact annuel).
+  * **`detectContextualOutliers(currentTransactions, historyTransactions)` :** comparer chaque dépense au groupe historique (3–6 mois, même enveloppe, `weekday` vs `weekend`, `min 6` transactions) via **IQR** (`upperFence = Q3 + 1.5 × IQR`, fallback médiane si `IQR === 0`).
+- [x] **2. Backend — Endpoint REST & Validation (`silentDrift.controller.ts` ou extension analytics, Zod & OpenAPI) :**
+  * Exposer `GET /api/budgets/:budgetId/periods/:periodId/silent-drifts` protégé par `requireAuth` et `assertBudgetAccess`.
+  * Retourner `{ status: 'ok', latteClusters, priceDrifts, contextualOutliers }`.
+- [x] **3. Frontend — Service & Affichage « Surface Calme / Just-in-Time » :**
+  * Ajouter `fetchSilentDrifts(budgetId, periodId)` avec cache TanStack Query (`staleTime: 60_000`).
+  * Afficher une carte discrète **« Dérives silencieuses »** uniquement s’il existe au moins une alerte (dans `BudgetToolsSheet` / section analytique) et des mini-badges ambre discrets sur les charges fixes en dérive ou les transactions outliers.
+  * Respecter `tabular-nums`, le **Mode Discret** (`.privacy-amount`), les modes clair/sombre et la parité i18n **FR / EN**.
+- [x] **4. Tests & Validation (`silentDrift.service.test.ts`, UI tests, `typecheck`, `build`) :**
+  * Tester les 3 algorithmes (clustering proche / Levenshtein, dérive médiane anti-faux-positif, IQR avec `IQR === 0` et échantillon insuffisant `< 6`).
+  * Valider par `npm run typecheck`, tests backend/frontend et `npm run build` (0 erreur, 0 régression).
+
+---
+
+## Étape 190 : Intelligence Comportementale — Rythme de Dépense, Saisonnalité & Délai de Remboursement *(Backend + Frontend)*
+
+> **Objectif :** Ajouter un moteur d’analyse comportementale **100 % côté backend, déterministe et explicable** (source de vérité multi-appareils, sans dépendance IA externe) qui exploite les habitudes réelles de l’utilisateur pour adapter le budget quotidien, anticiper les mois saisonniers via un *sinking fund* et estimer les délais de remboursement.
+
+- [x] **1. Backend — Service d’Intelligence Comportementale (`behavioralInsights.service.ts`) :**
+  * **`computeSpendingRhythm(transactions, periods)` :** calculer le ratio de dépense par jour de la semaine (`dayRatio ≥ 1.6`, `min 4` transactions) et détecter les enveloppes *front-loaded* (`≥ 45 %` consommés sur `J1–J10` sur au moins 2 cycles).
+  * **`computeSeasonalityAndSinkingFund(monthlyTotals)` :** analyser les 6 à 12 derniers mois, calculer la baseline glissante pondérée / médiane et repérer les mois à tension (`seasonalIndex ≥ 1.20` et écart `≥ 80 €`) pour proposer une mensualité de lissage (`surplusAnnuel / 12`).
+  * **`computeReimbursementDelays(reimbursedTransactions)` :** grouper par `reimbursementFrom` normalisé (`min 2` remboursements terminés) et calculer `averageDays`, `medianDays` et `count` (fallback `updatedAt` si `reimbursedAt` absent).
+- [x] **2. Backend — Endpoint REST & Validation :**
+  * Exposer `GET /api/budgets/:budgetId/periods/:periodId/behavioral-insights` protégé par `requireAuth` et `assertBudgetAccess`, validé par Zod.
+- [x] **3. Frontend — Service & Carte *Just-in-Time* (`BehavioralInsightsCard.tsx`) :**
+  * Ajouter `fetchBehavioralInsights(budgetId, periodId)` dans `analytics.service.ts` (cache TanStack Query `staleTime: 60_000`, `retry: false`).
+  * Afficher une carte discrète masquée en *Cold Start* (respect de la *Surface calme*, `tabular-nums`, `.privacy-amount`, thèmes clair/sombre et FR/EN).
+- [x] **4. Tests & Validation (`behavioralInsights.service.test.ts`, `typecheck`, `test`, `build`) :**
+  * Couvrir les 3 algorithmes et leurs seuils anti-bruit (*Cold Start*, `< 4` transactions/jour, `< 6` mois de saisonnalité, `< 2` remboursements).
+  * Valider par `npm run typecheck`, tests backend et `npm run build`.
+
+````
+
+---
+
+## `SPECIFICATIONS_EPARNIO.md`
+
+````md
+# 📋 Cahier des Charges & Spécifications Produit (PRD) — Eparnio
+
+> **Version :** `0.24.0` (Étapes 1 à 190 réalisées)  
+> **Type :** Application Web Mobile-First (PWA Offline-First) & Android (Capacitor)  
+> **Domaine :** Gestion budgétaire personnelle et partagée — Méthode **Budget Base Zéro**
+
+---
+
+## 📑 Sommaire
+
+1. [Vue d'ensemble & Contexte (Executive Summary)](#1-vue-densemble--contexte-executive-summary)
+2. [Utilisateurs Cibles, Personas & User Stories](#2-utilisateurs-cibles-personas--user-stories)
+3. [Périmètre Fonctionnel & Priorisation (MoSCoW)](#3-périmètre-fonctionnel--priorisation-moscow)
+4. [Règles de Gestion Métier](#4-règles-de-gestion-métier)
+5. [Parcours Utilisateurs (User Flows) & Architecture des Écrans](#5-parcours-utilisateurs-user-flows--architecture-des-écrans)
+6. [Design System & Ergonomie Mobile-First](#6-design-system--ergonomie-mobile-first)
+7. [Modèle de Données (MongoDB / Mongoose)](#7-modèle-de-données-mongodb--mongoose)
+8. [Spécifications Techniques, Sécurité & Conformité](#8-spécifications-techniques-sécurité--conformité)
+9. [Qualité, Recette & Livrables](#9-qualité-recette--livrables)
+
+---
+
+## 1. Vue d'ensemble & Contexte (Executive Summary)
+
+### 1.1. Le Problème
+La majorité des applications de budget sont **passives** : elles agrègent les comptes bancaires et affichent où est parti l'argent *après coup*. Cela génère trois frictions majeures :
+* **Anxiété financière :** impossible de savoir à tout moment combien on peut réellement dépenser sans risquer un découvert.
+* **Frein de confidentialité :** obligation de confier ses identifiants bancaires à un tiers.
+* **Complexité :** tableaux Excel ou jargon comptable dissuasifs, et barrières payantes (« Premium ») bloquant les fonctions de base (récurrences, multi-budgets, partage).
+
+### 1.2. La Solution (Vision)
+**Eparnio** est une application **Mobile-First (PWA)** française qui rend la méthode du **Budget Base Zéro** (*Zero-Based Budgeting*) simple, rapide et bienveillante :
+* **Chaque euro a une mission avant d'être dépensé :**
+  ```text
+  Revenus du mois − Dépenses fixes − Enveloppes variables − Épargne = 0 €
+  ```
+* **Saisie proactive en < 5 secondes :** l'utilisateur saisit ses dépenses au fil de l'eau (pavé tactile, dictée vocale locale, scan OCR local, raccourci Apple Pay) pour garder un contrôle comportemental actif.
+* **100 % gratuit & souverain :** aucune connexion bancaire, aucun paywall, exports/imports complets et suppression RGPD.
+
+### 1.3. Hors-Périmètre Explicite
+* Aucune agrégation bancaire automatique (Open Banking / DSP2).
+* Aucune exécution de virement ou paiement bancaire depuis l'application.
+* Aucun conseil en investissement financier réglementé.
+
+---
+
+## 2. Utilisateurs Cibles, Personas & User Stories
+
+### 2.1. Personas Principaux
+
+| Persona | Profil & Besoin principal | Fréquence d'usage |
+| :--- | :--- | :--- |
+| **Camille (Étudiante / Jeune active)** | Revenus modestes, veut éviter le découvert, déteste Excel, cherche une app visuelle et rapide au pouce. | Quotidienne (saisie express) |
+| **Alex & Sam (Couple / Colocation)** | Veulent séparer budget perso et budget commun, répartir équitablement (50/50 ou prorata) et savoir *qui a payé quoi*. | Quotidienne + bilan mensuel |
+| **Thomas (Indépendant / Famille)** | Revenus variables, charges annuelles à lisser, avance des frais pro/mutuelle à se faire rembourser, suit son patrimoine net. | Hebdomadaire + fin de mois |
+
+### 2.2. User Stories Clés
+* **En tant qu'utilisateur**, je veux attribuer chaque euro de mes revenus jusqu'à `0 €` afin de ne laisser aucun argent « disparaître ».
+* **En tant qu'utilisateur**, je veux saisir une dépense en moins de 5 secondes au pouce (sans champs superflus par défaut) afin de tenir mon budget sans friction.
+* **En tant que membre d'un couple**, je veux basculer en 1 tap entre mon *Budget Perso* et notre *Budget Commun* et voir la contribution équitable au prorata de nos revenus.
+* **En tant qu'utilisateur avançant des frais**, je veux marquer une dépense « Remboursement attendu » et recréditer automatiquement son enveloppe d'origine dès réception, sans fausser mes revenus.
+* **En tant qu'utilisateur mobile**, je veux consulter et saisir mes dépenses hors-ligne (avion, métro) avec synchronisation automatique et gestion des conflits au retour du réseau.
+
+---
+
+## 3. Périmètre Fonctionnel & Priorisation (MoSCoW)
+
+| Priorité | Domaine | Fonctionnalités incluses |
+| :--- | :--- | :--- |
+| **Must Have** | **Socle Base Zéro** | 4 onglets symétriques (`Budget`, `Enveloppes`, `Fixes`, `Épargne`) autour du bouton `+` central + réservoir `Revenus` dans `Budget`, calcul temps réel `Restant à répartir` et `Reste à vivre`, cycle personnalisé (`budgetStartDay`), reconduction mensuelle automatique. |
+| **Must Have** | **Saisie Quotidienne** | Pavé numérique tactile + mini-calculatrice, pointage `✓` (et pointage groupé), rééquilibrage d'enveloppe `Combler` à delta nul, annulation *Undo* 5 s. |
+| **Must Have** | **Multi-Budgets & Partage** | Budgets illimités (`personal` / `shared`), invitation par lien & QR Code SVG local (24 h), rôles (`owner`/`editor`/`viewer`), pastilles membre, calculateur 50/50 & Prorata, temps réel SSE. |
+| **Must Have** | **Sécurité & PWA** | Auth JWT `HttpOnly` + `tokenVersion`, clé de récupération + reset SMTP Gmail, WebAuthn, Mode Hors-Ligne (IndexedDB + file résiliente `OfflineQueueSheet`), Mode Discret (`Alt+H`), i18n FR/EN, thème clair/sombre. |
+| **Should Have** | **Productivité** | Palette unifiée `⌘K` (recherche multi-mois + 21 actions rapides), dictée vocale & OCR 100 % locaux, tickets fractionnés (`Split`), **remboursements attendus**, règles d'auto-catégorisation (`Payee Rules`), scénarios de budget, import CSV/OFX, exports PDF/CSV/JSON v2. |
+| **Should Have** | **Pilotage & Patrimoine** | Dashboard Budget unifié (Surface calme + Drill-down + Just-in-Time) & configurable, Indice de Sérénité, Burn Rate, **Prédictions & Calibrage** (atterrissage fin de mois, calibrage Base Zéro, fourchette de revenus variables et détection de récurrences cachées), Calendrier prévisionnel, Patrimoine Net (`Actifs − Passifs`) lié aux objectifs sans double comptage, vue Abonnements + simulateur de résiliation, Clôture de mois en Stories. |
+| **Could Have** | **Engagement & Mobile** | Simulateur *« Et si… ? »*, Eparnio Wrapped annuel, micro-célébration « Zéro Parfait » (`0,00 €`) et paliers d'épargne (`25 % / 50 % / 75 % / 100 %`), Pull-to-Refresh tactile avec haptique, pastilles d'alerte `BottomNav`, Web Push VAPID, raccourcis Apple Pay / Android Widgets. |
+
+---
+
+## 4. Règles de Gestion Métier
+
+### 4.1. Formules Financières
+Tous les calculs monétaires sont arrondis au centime près (`roundCurrency`, 2 décimales) :
+* **`Restant à répartir` (Base Zéro) :** `Revenus prévus − Dépenses fixes prévues − Plafonds enveloppes − Épargne prévue` (cible `0,00 €`).
+* **`Reste à vivre` :** `Revenus prévus − Dépenses fixes prévues − Épargne prévue − Dépenses variables nettes`.
+* **`Solde estimé en compte` :** `Revenus pointés (✓) − Charges fixes pointées (✓) − Épargne − Dépenses variables nettes`.
+* **`Budget quotidien` :** `Reste à vivre / Jours restants dans le cycle`.
+* **Coût net d'une dépense (Remboursements) :** `max(0, amount − reimbursedAmount)`. Avant remboursement, l'enveloppe consomme 100 % du montant avancé ; à l'encaissement (`expected` → `partial` → `reimbursed`), l'enveloppe d'origine et le reste à vivre sont recrédités sans gonfler les revenus.
+* **Épargne cumulée (`currentAmount`) :** `max(0, initialAmount + Versements − Retraits)`. Liaison optionnelle à un compte patrimonial sans double comptage.
+
+### 4.2. Cycle, Rollover & Clôture
+* **Reconduction :** duplique les `isRecurring: true` (`isPaid: false`) et la structure des enveloppes (`spentOrPaidAmount: 0`).
+* **Rollover :** modes `disabled`, `positive_only`, `positive_and_negative`, avec propagation rétroactive en cas d'édition sur une période antérieure.
+* **Clôture :** verrouille la période en lecture seule (HTTP `423`), réversible en 1 tap (*Rouvrir*).
+
+### 4.3. Alertes & Résilience Hors-Ligne
+* **Badges `BottomNav` :** `enveloppes` = rouge si dépassée, ambre si `≥ 85 %` ; `depenses` = ambre si charge fixe non payée à échéance `≤ 48 h`.
+* **File hors-ligne :** isolée par `userId`, purgée à la déconnexion, verrou anti-doublon + `X-Idempotency-Key` sur `POST`, conflits métier (`400`/`403`/`404`/`409`/`423`) isolés sans bloquer les actions suivantes.
+
+---
+
+## 5. Parcours Utilisateurs (User Flows) & Architecture des Écrans
+
+```mermaid
+flowchart TD
+  Start["Ouverture App / PWA"] --> Auth{"Session JWT valide\nou Cache Hors-Ligne ?"}
+  Auth -- Non --> Login["AuthScreen\n(Email / WebAuthn / Clé récup.)"]
+  Login --> Onb{"Onboarding\nterminé ?"}
+  Auth -- Oui --> Onb
+  Onb -- Non --> Wizard["OnboardingWizard\n(Base Zéro + Jour de paie)"]
+  Onb -- Oui --> Shell["MobileShell\n(TopHeader · PeriodSelector · BottomNav)"]
+  Wizard --> Shell
+  Shell --> T1["Budget (Aujourd'hui / Synthèse / Calendrier)"]
+  T1 --> T1R["Revenus (réservoir)"]
+  Shell --> T2["Enveloppes → Détail → Saisie rapide"]
+  Shell --> T3["Fixes & Abonnements"]
+  Shell --> T4["Épargne (Objectifs / Patrimoine)"]
+  Shell --> K["Palette ⌘K (Recherche + 21 Actions)"]
+```
+
+### Structure commune (`MobileShell`)
+* **`TopHeader` :** Avatar violet + salutation + nom du budget actif à gauche ; boutons `🔍` (Palette `⌘K`), `👁️‍🗨️` (si Mode Discret actif), `🔔` (Activité si budget partagé) et `📚` (Sélecteur d'espace) à droite.
+* **`PeriodSelector` :** Pilule `< Mois Année ⌄ >` swipable avec sélecteur rapide mois/année.
+* **`BottomNav` :** 4 onglets symétriques (`Budget`, `Enveloppes`, `Fixes`, `Épargne`) avec pastilles d'alerte discrètes ; les `Revenus` sont accessibles en 1 tap depuis le réservoir « Revenus du mois » en tête de `Budget` (avec bouton *← Retour au Budget*).
+* **Bouton d'action rapide central `(+)` intégré à `BottomNav` :** bouton circulaire dégradé bleu → violet centré directement dans la barre inférieure entre les 2 onglets de gauche et les 2 de droite (présent sur tous les onglets et le détail d'une enveloppe ; masqué sur une période clôturée). Un **tap court** déclenche l'ajout principal (dépense sur `Budget` / détail d'enveloppe, ou élément de l'onglet actif) ; un **appui long** déploie un **menu radial symétrique** de 3 raccourcis sous le pouce (**Dicter** déclenche directement la dictée vocale, **Scanner** ouvre directement le sélecteur photo/OCR, **Transférer** ouvre le transfert vers l'épargne).
+* **Divulgation progressive :**
+  * Onglet `Budget` : **Dashboard unifié** sans switch de mode — **surface calme** (3 cartes clés cliquables en drill-down vers `50/30/20`, *Burn Rate* et *Tendances* + pastille Sérénité dans `BudgetKpiStrip`), cartes **Just-in-Time** conditionnelles, section **Analyses & Tendances** repliée par défaut, tiroir unifié **Outils & Bilans** (`BudgetToolsSheet`) avec badges contextuels (`Nouveau`, `Recommandé` à J-5, `Annuel` en déc./janv.) et règle d'**un seul bandeau contextuel prioritaire** (`selectTopBudgetBanner`).
+  * **Résilience UI granulaire :** chaque onglet, sous-vue Budget et widget analytique est encapsulé dans un `SectionErrorBoundary` dédié avec bouton *« Réessayer »*, empêchant qu'une erreur ponctuelle sur un graphique ne bloque la saisie d'une dépense.
+  * `AddExpenseSheet` : **Niveau 1** minimal par défaut (Montant, Enveloppe, Libellé, Valider) ; **Options avancées** repliées (Date, Remboursement attendu, Split, Notes & Tags).
+  * **Micro-coachs contextuels « Just-in-Time » (`MicroCoachTip`) :** conseils d'une ligne affichés une seule fois au moment exact où une situation survient (1re enveloppe dépassée, revenu non réparti, calculatrice `12+8`, remboursement attendu, split, pointage `✓`, fin de mois), avec garantie d'un seul conseil visible simultanément et réinitialisation dans `ProfileSheet`.
+
+---
+
+## 6. Design System & Ergonomie Mobile-First
+
+| Élément | Spécification |
+| :--- | :--- |
+| **Couleurs clés** | Violet actif `#7C3AED` (`eparnio-violet`), Bleu action `#1D7DFA` (`eparnio-blue`), Fond clair `#F6F7FB` (`eparnio-bg`), Fond sombre `#020617` (`slate-950`), Succès `#22C55E`, Alerte `#F59E0B`, Danger `#EF4444`. |
+| **Typographie** | **Plus Jakarta Sans** (`font-display`) pour les titres, **Inter** pour le corps (polices auto-hébergées via `@fontsource`, 100 % hors-ligne et sans requête tierce), **`tabular-nums`** obligatoire sur tous les montants. |
+| **Tactile & Mobile** | Zones de tap `≥ 44×44 px`, `viewport-fit=cover` + `safe-area-inset-*`, `overscroll-y-contain`, Pull-to-Refresh, retour haptique complet (`light` / `medium` / `success` / `warning`) sur Budget, Épargne et micro-célébrations, tiroirs `BottomSheet` glissants avec pied de validation collant. |
+| **Accessibilité** | Contraste WCAG AA (clair et sombre), `aria-label` / `aria-live`, navigation clavier sur `BottomSheet` et `⌘K`, respect de `prefers-reduced-motion`. |
+| **Confidentialité visuelle** | Mode Discret (`privacy-mode` / `.privacy-amount`) floutant instantanément tous les montants sans `CLS`. |
+
+---
+
+## 7. Modèle de Données (MongoDB / Mongoose)
+
+```mermaid
+erDiagram
+  USER ||--o{ BUDGET : "membre de"
+  BUDGET ||--o{ BUDGET_PERIOD : "contient"
+  BUDGET ||--o{ SAVINGS_GOAL : "possède"
+  BUDGET ||--o{ ASSET_ACCOUNT : "suit"
+  BUDGET ||--o{ BUDGET_TEMPLATE : "modèles"
+  BUDGET ||--o{ PAYEE_RULE : "règles"
+  BUDGET ||--o{ BUDGET_ACTIVITY : "journal (TTL 90j)"
+  BUDGET_PERIOD ||--o{ ENVELOPE : "regroupe"
+  ENVELOPE ||--o{ TRANSACTION : "enregistre"
+  SAVINGS_GOAL ||--o{ ENVELOPE : "allocations mensuelles"
+  ASSET_ACCOUNT ||--o{ SAVINGS_GOAL : "lié sans double comptage"
+```
+
+* **`User` :** profil, mot de passe haché (`bcryptjs`), `tokenVersion`, `recoveryKeyHash`, préférences (`theme`, `language`, `budgetStartDay`, `dashboardLayout`, `defaultTab`, WebAuthn credentials).
+* **`Budget` :** type (`personal`/`shared`), `members[]` (rôle + couleur), `contributionMode`, `allocationTarget`, `inviteCode` + `inviteExpiresAt` (24 h).
+* **`BudgetPeriod` :** `year`, `month`, `startDate`, `endDate`, `closedAt`, `summary` (agrégats Base Zéro & Reste à vivre).
+* **`Envelope` :** `pillar` (`income` / `fixed_charge` / `variable_envelope` / `savings`), `allocatedAmount`, `spentOrPaidAmount`, `isRecurring`, `isSubscription`, `isPaid`, `rolloverMode`, `rolloverAmount`, `linkedGoalId`.
+* **`Transaction` :** `amount`, `label`, `date`, `type`, `paidByUserId`, `notes`, `tags[]`, `splitGroupId`, `reimbursementStatus`, `reimbursementExpectedAmount`, `reimbursedAmount`, `reimbursementFrom`.
+
+---
+
+## 8. Spécifications Techniques, Sécurité & Conformité
+
+* **Frontend :** React 18, TypeScript strict, Vite, Tailwind CSS, TanStack Query (`offlineFirst` + persistance IndexedDB), Zustand, Lucide React, Recharts, `vite-plugin-pwa`, Capacitor (Android).
+* **Backend :** Node.js ≥ 20, Express, TypeScript strict, Mongoose, Zod v4 (validation + génération OpenAPI 3.1.0 `/api/docs`), compression HTTP Gzip (hors SSE), logging structuré avec `X-Request-Id` et graceful shutdown (`SIGTERM`/`SIGINT`).
+* **Sécurité :**
+  * Cookies `HttpOnly` séparés (`access` / `refresh`), révocation immédiate par `tokenVersion` (avec cache LRU/TTL invalidé sur changement de mot de passe).
+  * Protection anti-CSRF (`Origin`/`Referer`), anti-brute-force (`rateLimit.middleware.ts` borné), Helmet + `CSP`/`HSTS` (Vercel), anti-SSRF sur Web Push, MongoDB local limité à `127.0.0.1:27017`.
+  * Conformité RGPD : export intégral JSON v2 et suppression définitive de compte (`DELETE /api/auth/me`) avec transfert automatique des budgets partagés.
+
+---
+
+## 9. Qualité, Recette & Livrables
+
+### 9.1. Critères d'Acceptation (Definition of Done)
+Chaque évolution fonctionnelle ou technique est validée par :
+1. **`npm run typecheck`** : `0` erreur TypeScript (backend + frontend).
+2. **`npm run test:coverage`** : tests unitaires et d'intégration (Vitest, Supertest + `mongodb-memory-server`, React Testing Library) sans régression.
+3. **`npm run build`** : compilation production backend + bundle PWA frontend sans erreur.
+4. **Tests E2E (`npm run test:e2e`) :** parcours critiques Playwright (inscription/onboarding, saisie enveloppes, reconduction mensuelle, partage).
+
+### 9.2. Livrables & Documentation Vivante
+* Code source monorepo (`frontend/` + `backend/`).
+* Contrat d'API vivant OpenAPI 3.1.0 & Swagger UI (`/api/docs`).
+* Documentation synchronisée : [README.md](./README.md), [USER_GUIDE.md](./USER_GUIDE.md), [ARCHITECTURE.md](./ARCHITECTURE.md), [ROADMAP.md](./ROADMAP.md) et [ANDROID_APK_GUIDE.md](./ANDROID_APK_GUIDE.md).
+
+````
+
+---
+
+## `USER_GUIDE.md`
+
+````md
+# 📖 Guide Utilisateur — Eparnio
+
+Bienvenue dans **Eparnio**, votre application mobile de gestion budgétaire personnelle et partagée. Pensée pour être simple, rapide et sans jargon bancaire, Eparnio repose sur la méthode du **Budget Base Zéro** et la **saisie proactive** — sans jamais avoir besoin de connecter votre compte bancaire.
+
+> 💡 **Comment lire ce guide ?**  
+> Si vous débutez, lisez simplement [**Démarrer en 3 minutes**](#2-démarrer-en-3-minutes). Pour le reste, utilisez le sommaire ci-dessous pour trouver immédiatement la réponse à ce que vous cherchez.
+
+---
+
+## 📑 Sommaire
+
+1. [Comprendre la méthode Eparnio (en 1 minute)](#1-comprendre-la-méthode-eparnio-en-1-minute)
+2. [Démarrer en 3 minutes](#2-démarrer-en-3-minutes)
+3. [Votre routine au quotidien (les 4 onglets d'action)](#3-votre-routine-au-quotidien-les-4-onglets-daction)
+4. [Piloter votre budget (l'onglet « Budget »)](#4-piloter-votre-budget-longlet--budget-)
+5. [Gérer un Budget Commun (Couple, Colocation, Projets)](#5-gérer-un-budget-commun-couple-colocation-projets)
+6. [Outils avancés & Productivité](#6-outils-avancés--productivité)
+7. [Confidentialité, Confort & Installation (PWA)](#7-confidentialité-confort--installation-pwa)
+8. [FAQ & Dépannage rapide](#8-faq--dépannage-rapide)
+9. [Référence complète des Règles de Gestion (Pour aller plus loin)](#9-référence-complète-des-règles-de-gestion-pour-aller-plus-loin)
+
+---
+
+## 1. Comprendre la méthode Eparnio (en 1 minute)
+
+La plupart des applications vous montrent où est parti votre argent *après coup*. Eparnio fait l'inverse : vous donnez un rôle précis à chaque euro gagné **avant** de le dépenser.
+
+```text
+Revenus du mois − Dépenses fixes − Enveloppes variables − Épargne = 0 €
+```
+
+```mermaid
+flowchart LR
+  R["💰 Revenus du mois\n(ex. 2 200 €)"] --> F["🏠 Charges fixes\n(ex. 1 100 €)"]
+  R --> E["🛍️ Enveloppes variables\n(ex. 700 €)"]
+  R --> S["🎯 Épargne\n(ex. 400 €)"]
+  F --> Z["✨ Restant à répartir = 0 €\n(Budget Base Zéro équilibré)"]
+  E --> Z
+  S --> Z
+```
+
+### Les 3 indicateurs clés à connaître
+
+| Indicateur | Ce qu'il signifie concrètement | Où le trouver |
+| :--- | :--- | :--- |
+| **Restant à répartir** | L'argent de vos revenus qui n'a pas encore de mission. Objectif : atteindre **0 €** en le plaçant dans vos enveloppes ou votre épargne. | Bandeau Base Zéro & formulaires d'ajout |
+| **Reste à vivre** | Ce qu'il vous reste réellement pour vivre jusqu'à la fin du cycle (après charges fixes, épargne et dépenses déjà saisies). | Onglet **Fixes** & **Budget** |
+| **Solde estimé en compte** | Estimation de l'argent actuellement présent sur votre compte en banque (`Revenus perçus ✓ − Charges payées ✓ − Épargne − Dépenses variables`). | Onglets **Fixes** & **Budget > Synthèse** |
+
+---
+
+## 2. Démarrer en 3 minutes
+
+### Étape 1 — Installer Eparnio sur votre téléphone (recommandé)
+Eparnio est une **PWA** (application web installable) qui fonctionne comme une application native, même hors-ligne :
+* **Sur iPhone (Safari) :** appuyez sur l'icône **Partager** (`⬆️`) en bas de l'écran, puis sur **Sur l'écran d'accueil**.
+* **Sur Android (Chrome) :** appuyez sur le menu **`⋮`** en haut à droite, puis sur **Ajouter à l'écran d'accueil** (ou **Installer l'application**).
+
+### Étape 2 — Créer votre compte & choisir votre jour de paie
+1. Inscrivez-vous avec votre **prénom**, votre **e-mail** et un **mot de passe**.
+2. Conservez précieusement la **clé de récupération** proposée : elle vous permettra de réinitialiser votre mot de passe même sans accès à votre e-mail.
+3. Choisissez votre **jour de début de cycle** (`1` à `31`, par exemple le `25` ou le `28`) pour que votre mois budgétaire commence le jour de votre salaire.
+
+### Étape 3 — Configurer votre premier mois à `0 €`
+1. **Ajoutez vos revenus** depuis la carte **Revenus du mois** en haut de l'onglet **Budget** (bouton central **`+`**) et cochez **Récurrent** pour vos salaires.
+2. **Ajoutez vos charges fixes** dans l'onglet **Fixes** (loyer, factures, abonnements, crédits) en cochant **Récurrent**.
+3. **Créez vos enveloppes** dans l'onglet **Enveloppes** (*Courses*, *Carburant*, *Sorties*, *Imprévus*…) et répartissez votre budget jusqu'à ce que **Restant à répartir** affiche **`0 €`**.
+4. **Définissez vos objectifs** dans l'onglet **Épargne** (*Matelas de sécurité*, *Vacances*…).
+
+> 💡 **Astuce :** Eparnio démarre en **Mode essentiel** pour rester simple et épuré. Lorsque vous serez à l'aise, vous pourrez activer le **Mode détaillé** depuis le tiroir **Outils & Bilans** (icône **`🎛️`** en haut à droite de l'onglet **Budget**) pour débloquer tous les outils d'analyse avancés.
+
+---
+
+## 3. Votre routine au quotidien (les 4 onglets d'action)
+
+```mermaid
+flowchart TD
+  Bar["Barre de navigation inférieure"] --> B["📊 Budget\n(Aujourd'hui · Synthèse · Calendrier)"]
+  B --> Rev["💰 Revenus du mois\n(accès 1-tap en tête de Budget)"]
+  Bar --> Env["🛍️ Enveloppes\n(dépenses variables)"]
+  Bar --> Plus["➕ Bouton central (+)"]
+  Bar --> Fix["📅 Fixes\n(charges & abonnements)"]
+  Bar --> Ep["🎯 Épargne\n(Objectifs · Patrimoine)"]
+  Plus -- "Tap court" --> Quick["⚡ Saisie rapide (< 5 s)"]
+  Plus -- "Appui long" --> Radial["🎛️ Menu radial\n🎤 Dicter · 📷 Scanner · 🔁 Transférer"]
+```
+
+### 3.1. Enregistrer une dépense en moins de 5 secondes (Onglet « Enveloppes »)
+
+Chaque fois que vous faites un achat, saisissez-le dans l'enveloppe correspondante :
+
+1. Appuyez sur le bouton central **`+`** intégré à la barre du bas (accessible depuis tous les onglets, y compris **Budget** et le détail d'une enveloppe) ou touchez directement la tuile pastel d'une enveloppe. Un **appui long** sur ce bouton **`+`** déploie un **menu radial** de 3 raccourcis sous le pouce : **🎤 Dicter**, **📷 Scanner** et **🔁 Transférer**.
+2. Sélectionnez l'enveloppe en 1 tap grâce aux **pastilles pastel** (le solde affiché inclut l'éventuel report du mois précédent) et visualisez en direct la **pastille colorée + mini barre de progression** du restant.
+3. Saisissez le montant avec le **pavé numérique tactile repliable** (qui se replie automatiquement au focus du libellé et intègre une **mini-calculatrice** `+`, `−`, `×`, `÷`, `=`), puis choisissez la date en 1 tap (`Aujourd'hui`, `Hier`, `📅 Autre`).
+4. Ajoutez un libellé et appuyez sur le bouton sticky **`Ajouter · X €`**.
+
+* **Affichage `Grille | Liste compacte` & Tri rapide :** en haut à droite de la liste *Les enveloppes*, basculez à tout moment entre la **Grille pastel** (2 colonnes) et la **Liste compacte** (1 ligne par enveloppe avec barre de progression, `Dépensé / Disponible`, `% consommé` et bouton `Couvrir` si dépassée). Votre choix est mémorisé, et les **4 chips de tri** (`Ordre`, `Restant`, `% utilisé`, `Budget`) fonctionnent dans les 2 modes.
+
+#### ⚡ 4 raccourcis pour aller encore plus vite
+* **Favoris 1-Tap & Auto-complétion :** tapez les premières lettres d'une dépense habituelle pour la pré-remplir, ou appuyez sur **`☆ Enregistrer en favori`** pour la retrouver en 1 tap en haut du tiroir.
+* **Dictée vocale & langage naturel (`🎤`) :** dictez ou tapez librement *« 42,50 € Carrefour courses hier #promo »*. Tout est analysé **100 % en local** pour pré-remplir montant, libellé, enveloppe, date, tag et payeur.
+* **Scan de ticket de caisse (`📷`) & Dictée vocale (`🎤`) :** accessibles en 1 tap dans l'en-tête du champ *Nom* du tiroir d'ajout. Le montant, le marchand, la date et l'enveloppe sont détectés **100 % en local** (aucune image n'est envoyée sur un serveur), avec des propositions de montants alternatifs en 1 tap.
+* **Fractionner un ticket (`✂️ Répartir sur plusieurs enveloppes`) :** idéal pour un ticket de supermarché qui mélange *Courses* et *Maison*. Activez l'option, répartissez les parts jusqu'à `0,00 €` restant (avec le bouton **Compléter**), et retrouvez le badge **`✂️ Ticket partagé`** dans l'historique.
+* **Dupliquer une dépense aujourd'hui (`📋`) :** dans l'historique d'une enveloppe, touchez (ou glissez vers la gauche) une dépense existante puis appuyez sur **`📋`** pour la recréer en 1 tap à la date du jour (avec annulation possible et compatibilité hors-ligne).
+* **Repère « vs mois dernier à la même date » :** en haut du détail d'une enveloppe, une pilule discrète (ex. *« 📉 −18,00 € vs mois dernier à J+11 »*) compare automatiquement votre rythme de dépense au mois précédent à la même date du cycle.
+* **Retour rapide en haut de page :** touchez à nouveau l'onglet déjà actif dans la barre de navigation inférieure pour remonter instantanément en haut de la liste.
+
+#### 🚨 Que faire si une enveloppe passe dans le rouge ?
+Pas de panique : la méthode Base Zéro est flexible.
+* Appuyez sur le bouton **`Combler`** directement sur la tuile de l'enveloppe (ou sur le bandeau **Combler le dépassement** dans son détail).
+* Eparnio vous propose de transférer automatiquement le montant exact depuis votre enveloppe *Imprévus* (ou une autre enveloppe excédentaire) pour revenir à l'équilibre sans casser votre budget à `0 €`.
+
+---
+
+### 3.2. Suivre vos Revenus (Carte « Revenus du mois » dans « Budget »)
+* **Ajouter un revenu :** appuyez sur **`+`**, saisissez le montant, le nom et cochez **Récurrent** s'il revient chaque mois.
+* **Pointer un revenu reçu :** touchez la pastille **`✓`** à droite de la ligne dès que l'argent est arrivé sur votre compte.
+* **Visualiser la répartition :** utilisez le switch **`€ | %`** en haut du graphique Donut pour voir la part de chaque source de revenu.
+
+---
+
+### 3.3. Gérer vos Dépenses fixes & Abonnements (Onglet « Fixes »)
+Enregistrez ici tout ce qui tombe chaque mois : loyer, énergie, assurances, abonnements, mensualités de crédit.
+
+* **Pointer vos prélèvements :** touchez **`✓`** pour passer une charge de *À venir* à *Payée*.
+* **Pointage groupé :** dès que 2 charges ou plus ont une date passée sans être pointées, un bouton **« Pointer X charges échues »** apparaît pour tout valider en 1 tap (avec aperçu du nouveau *Solde estimé en compte* et annulation possible pendant 5 s).
+* **Gérer rapidement la liste :** appuyez sur **`⚙️`** pour supprimer ou réorganiser vos charges.
+* **Reconduction automatique :** vos revenus et charges marqués **Récurrent** sont propagés automatiquement aux mois suivants. Vous pouvez aussi utiliser **« Reconduire le mois précédent »** pour rattraper en 1 tap d'éventuels oublis.
+
+#### 📺 Vue « Abonnements » & Simulateur de résiliation
+1. Lors de la création ou l'édition d'une charge fixe, cochez **« Abonnement (streaming, télécom, sport…) »** (suggéré automatiquement pour Netflix, Spotify, Basic-Fit, Free, Orange, iCloud…).
+2. Basculez sur l'onglet **Abonnements (N)** pour voir votre **coût annuel projeté**, l'équivalent mensuel et la part de vos revenus.
+3. **Simulateur de résiliation :** touchez un ou plusieurs abonnements pour visualiser instantanément l'économie mensuelle et annuelle réalisée si vous les résiliiez — sans rien supprimer.
+
+---
+
+### 3.4. Faire grandir votre Épargne (Onglet « Épargne »)
+* **Créer un objectif :** appuyez sur **`+`** pour définir une cagnotte (*Matelas de sécurité*, *Vacances*, *Apport*…) et son montant cible.
+* **Verser ou retirer :** appuyez sur le **`+`** pastel d'une carte pour ajouter un versement, ou enregistrez un retrait en cas de besoin sans fausser vos dépenses du mois.
+* **Date d'atteinte estimée & Simulateur :** chaque objectif affiche automatiquement sa date projetée selon votre rythme réel des 3 derniers mois (*« À ton rythme actuel : objectif atteint en mars 2028 »*). Appuyez sur **`Simuler`** pour déplacer le curseur et voir combien de mois vous gagnez en épargnant un peu plus chaque mois.
+* **Lier à un compte patrimonial (sans double comptage) :** dans l'édition d'un objectif, choisissez **« Placé sur le compte (optionnel) »** (ex. *Livret A*). Chaque versement ou retrait met alors automatiquement à jour le solde du compte lié, sans jamais compter la somme deux fois dans votre patrimoine.
+
+---
+
+## 4. Piloter votre budget (l'onglet « Budget »)
+
+L'onglet **Budget** est votre tour de contrôle. Il s'organise en sous-vues claires et personnalisables.
+
+### 4.1. Vue « Aujourd'hui » (votre écran d'action rapide)
+Idéale pour un coup d'œil de 10 secondes chaque matin :
+* Votre **budget disponible du jour** et votre statut Base Zéro.
+* **Alerte préventive de trésorerie :** affichée uniquement si nécessaire (risque de découvert sur les 3 prochains mois ou grosse échéance périodique dans les 30 jours), avec un bouton 1-tap **`Voir la courbe →`** vers l'onglet Calendrier.
+* Vos **3 enveloppes du quotidien** (personnalisables via le bouton **`Épingler`**).
+* Votre **prochaine charge fixe** à échéance sous 5 jours (pointable en 1 tap `✓`).
+* Un bouton **`+ Saisir une dépense`** accessible immédiatement.
+* **Point du dimanche & Jalons de régularité :** chaque semaine, faites le point en 30 secondes au format **3 Stories swipables** (*1. Cap de la semaine*, *2. Charges des 7 prochains jours* pointables en 1 tap `✓`, *3. Enveloppes à surveiller*) et cumulez vos jalons de régularité sans remise à zéro punitive.
+
+### 4.2. Vue « Synthèse » (bilan du mois)
+* **Ruban KPI horizontal & 3 piliers :** un bandeau horizontal en tête affiche vos indicateurs clés en 2 secondes (*Reste à vivre*, *Budget/jour*, *Base Zéro*, + *Sérénité* et *Solde estimé* en Mode détaillé). En Mode détaillé, les cartes sont organisées en **3 piliers** (*Essentiel*, *Santé* avec badge d'alerte, *Tendances*) pour passer d'un thème à l'autre en 1 tap sans scroller.
+* **Comparateur libre de 2 mois (`⇄ Comparer 2 mois`) :** accessible depuis le tiroir **Outils & Bilans** (icône **`🎛️`** en haut à droite de l'onglet **Budget**), il compare librement n'importe quels 2 mois (*Mois A* vs *Mois B*, avec bouton d'inversion `⇄` et raccourcis *Mois dernier*, *Il y a 3 mois*, *An dernier*) poste par poste et enveloppe par enveloppe avec les écarts en `€` et `%` et filtres `Toutes | Hausses | Baisses`.
+* **Vérifier mon solde (Rapprochement bancaire guidé) :** accessible depuis le tiroir **Outils & Bilans** (`🎛️`), il compare le solde réel affiché par votre banque au *Solde estimé Eparnio*, met en avant les pistes exactes (charges fixes ou revenus non pointés, doublons récents), permet de pointer `✓` en 1 tap, de saisir une dépense oubliée avec le montant de l'écart pré-rempli, ou de mettre à jour directement le solde du compte courant.
+* **Prédictions & Calibrage :** accessible depuis le tiroir **Outils & Bilans** (`🎛️`) ou la palette **`⌘K`**, ce module statistique 100 % local (activé dès 2 mois complets d'historique) propose trois vues : **Atterrissage** (projection du reste à vivre fin de mois, enveloppes à risque de dépassement avec date estimée, raccourci **Combler** en 1 tap et alerte discrète *Just-in-Time* dans `Aujourd'hui`), **Calibrage** (plafonds Base Zéro suggérés sur la médiane pondérée et la saisonnalité, applicables en 1 tap directement ou lors de la **Clôture du mois**) et **Revenus & Récurrences** (fourchette *Prudent / Médian / Optimiste* face aux charges fixes + détection des dépenses récurrentes non déclarées).
+* **Entrées et sorties d'argent & Budget quotidien :** résumé complet du mois + phrase dynamique *« Il reste X jours avant la fin du mois & Y € à dépenser par jour ! »*.
+* **Indice de Sérénité (sur 100) :** score transparent basé sur 5 piliers, avec évolution sur 6 mois et conseils chiffrés pour progresser.
+* **Ma Répartition Cible (Fixes / Variables / Épargne) :** comparez votre répartition réelle à votre objectif. Appuyez sur **`Cible`** pour choisir un profil (`Classique 50/30/20`, `Loyer élevé 65/25/10`, `Épargne forte 50/20/30`) ou régler vos propres pourcentages à `100 %`.
+* **Dépenses atypiques :** Eparnio repère les montants inhabituels (pic par rapport à vos habitudes ou impact `> 50 %` sur une enveloppe) et vous alerte à la saisie comme dans l'onglet Budget (acquittable en 1 tap via **« C'est normal »**).
+* **Compte courant & Réconciliation unifiés :** mettez à jour votre solde bancaire réel depuis la carte *Compte courant* — dès la saisie, Eparnio affiche **en direct** l'écart avec votre suivi théorique (*Solde aligné* ou *Écart détecté*), puis met à jour votre solde (ainsi que votre patrimoine et votre courbe de projection) après confirmation.
+
+### 4.3. Vue « Calendrier » & Trésorerie prévisionnelle
+* **Carte de chaleur :** plus une journée concentre de dépenses, plus sa couleur est intense ; des repères signalent les revenus, les échéances à venir et les retards.
+* **Filtres & détail du jour :** filtrez par catégorie (**Tout**, **Revenus**, **Fixes**, **Variables**, **Épargne**, **Patrimoine**) ou par membre, revenez au jour actuel via **« Aujourd'hui »**, et touchez n'importe quelle date pour voir ses opérations, pointer (`✓`) ou ouvrir directement la popin de saisie de dépense **pré-remplie sur la date du jour sélectionné**.
+* **Courbe de trésorerie (Cycle & Multi-mois `3 / 6 / 12 mois`) :** visualisez votre solde réalisé et projeté jusqu'à la fin du cycle, ou basculez en 1 tap sur **3 mois**, **6 mois** ou **12 mois** pour anticiper vos grosses échéances (assurances annuelles, impôts, fins de crédits) et détecter à l'avance tout **risque de découvert** (date et montant du point bas).
+  * **Revenus variables / salaires non récurrents :** si vous ne cochez pas *récurrent* sur votre salaire, Eparnio estime automatiquement votre revenu mensuel à partir de la **moyenne de vos 3 derniers mois** et vous permet de le **Modifier** en 1 tap pour tester un scénario plus prudent (sans modifier votre budget réel).
+  * **Simuler un impact (« Et si… ? ») :** dépliez le panneau de simulation sous la courbe `3 / 6 / 12 mois` pour tester un **achat ponctuel**, un **crédit/abonnement mensuel** ou un **revenu mensuel** et superposer en direct la courbe pointillée **« Avec simulation »** (avec verdict immédiat en cas de découvert).
+
+### 4.4. Vue « Patrimoine » (Patrimoine Net — dans l'onglet Épargne)
+* Suivez l'ensemble de vos comptes : **Liquidités**, **Placements**, **Immobilier**, **Crypto** et **Crédits**.
+* Ajoutez ou retirez des montants en précisant le libellé et la provenance/destination (autre compte, objectif d'épargne ou restant à répartir).
+* **Corriger une erreur :** ouvrez l'historique plein écran d'un compte et appuyez sur **`🗑️`** sur une ligne pour recalculer automatiquement le solde.
+* **Matelas d'urgence (`Budget > Pilotage`) :** calcule automatiquement combien de mois de charges fixes vous pouvez couvrir grâce à vos *Liquidités* et vos *Objectifs d'épargne* non liés (sans double comptage).
+
+### 4.5. Outils, Mode d'affichage & Personnalisation (`🎛️`)
+Appuyez sur le bouton **`🎛️`** (à droite des sous-vues dans l'onglet **Budget**) pour ouvrir le tiroir **Outils & Bilans** et :
+* Basculer entre le mode **Essentiel** et le mode **Détaillé**.
+* Ouvrir **Personnaliser le tableau de bord** pour masquer ou réordonner vos cartes (`↑` / `↓` ou glisser-déposer), afficher ou masquer le sous-onglet *Calendrier*, ou réinitialiser la disposition par défaut. (*Patrimoine* est toujours accessible dans l'onglet **Épargne**, avec le bouton central `+` pour ajouter un compte.)
+* Accéder au **Simulateur « Et si… ? »**, au **Comparateur de mois**, aux **Bilans** (*Point du dimanche*, *Wrapped*) et à la **Clôture du mois**.
+
+---
+
+## 5. Gérer un Budget Commun (Couple, Colocation, Projets)
+
+Eparnio sépare totalement votre **Budget Perso** de vos espaces partagés (*Budget Commun*, *Vacances*, *Travaux*…), en illimité et gratuitement.
+
+```mermaid
+flowchart LR
+  I["🔗 Invitation\n(Lien ou QR Code 24 h)"] --> R["⚖️ Répartition\n(50/50 ou Prorata)"]
+  R --> S["🏷️ Saisie quotidienne\n(pastille membre + payeur)"]
+  S --> T["🔄 Synchro temps réel\n(fil d'activité 🔔 & bilan)"]
+```
+
+### Changer ou créer un espace
+1. Appuyez sur l'icône **Espaces** (calques empilés) en haut à droite de l'en-tête.
+2. **Swipez** horizontalement pour changer d'espace, ou créez-en un nouveau depuis les options (**`•••`**).
+
+### Inviter un partenaire
+1. Ouvrez le sélecteur d'**Espaces** (calques empilés en haut à droite) puis appuyez sur l'icône **Partager** sur la carte de l'espace.
+2. Choisissez **Envoyer par SMS**, **Scanner le QR Code** ou **Copier l'URL d'invitation**.
+3. Les transactions et le budget se synchronisent alors **en temps réel** entre tous les membres.
+
+### Répartir équitablement & suivre qui a payé
+* **Calculateur 50/50 & Prorata :** accessible dans les options de l'espace (`•••`), il calcule automatiquement l'apport idéal de chaque membre (partage égalitaire ou proportionnel aux revenus).
+* **Suivi « Payé par » :** chaque dépense ou apport porte la pastille colorée du membre concerné. L'onglet **Budget** affiche le bilan comparatif (*qui doit à qui*).
+* **Fil d'activité (`🔔`) :** en budget partagé, la cloche en haut à droite affiche le prénom réel de chaque membre pour les dépenses, enveloppes, pointages `✓`, rééquilibrages et versements d'épargne (historique 90 jours), avec **filtres 1-tap** (`Tout`, `Dépenses`, `Enveloppes`, `Épargne`) et **repli automatique** des activités plus anciennes au-delà de 10 entrées.
+
+---
+
+## 6. Outils avancés & Productivité
+
+Ces outils sont disponibles selon vos besoins (notamment via le tiroir **Outils & Bilans** `🎛️` dans l'onglet **Budget**, ou dans *Paramètres de l'espace → `•••`*) :
+
+* **Palette de Recherche & Actions Rapides (`🔍` ou `⌘K` / `Ctrl+K`) :** depuis la loupe en haut à droite (ou `⌘K` / `Ctrl+K` sur ordinateur), accédez dès l'ouverture à vos **6 raccourcis d'actions rapides** (*Ajouter une dépense*, *Ajouter un revenu*, *Ajouter une enveloppe*, *Simulateur What-If*, *Export PDF*, *Clôturer le mois*…) ainsi qu'au **hub d'exploration 1-tap** (*Ce mois-ci*, `> 50 €`, `> 100 €`, *3 derniers mois*, *Par membre* en budget commun et recherches récentes). Pendant la saisie, les **21 actions & outils contextuels** (création, exports PDF/CSV/JSON, mode discret, changement d'espace, calculateur 50/50, calendrier, patrimoine…) sont filtrés instantanément au-dessus des résultats de transactions, avec navigation clavier (`↑`/`↓`/`Entrée`/`Échap`). Ouvrez le bouton **Filtres (`SlidersHorizontal`)** à droite du champ pour combiner dates, plage de montants (`Min € / Max €`) et `#tag`, retirez chaque filtre actif en 1 tap via sa pilule `×`, **triez les résultats** (*Plus récent*, *Montant ↓*, *Montant ↑*), repérez le terme recherché grâce au **surlignage** et consultez le **sous-total instantané**.
+* **Remboursements & Dépenses avancées :** lors de la saisie d'une dépense (frais pro, restaurant entre amis, mutuelle), ouvrez **Options avancées** (les champs restent masqués par défaut pour préserver la saisie rapide) et cochez **« Remboursement attendu »** en précisant le montant attendu et de qui. L'enveloppe consomme d'abord 100 % de la somme avancée (reste à vivre prudent), puis dès que vous appuyez sur **« Reçu »** dans la carte **Remboursements en attente** (configurable dans le paramétrage du tableau de bord et compatible **mode discret**), l'enveloppe d'origine et le reste à vivre sont automatiquement recrédités — sans fausser vos revenus.
+
+```mermaid
+flowchart LR
+  A["💳 Avance de frais\n(ex. 60 € dans Restos)"] --> B["📉 Enveloppe débitée à 100 %\n(Reste à vivre prudent)"]
+  B --> C["⏳ Badge En attente\n(suivi du montant attendu)"]
+  C -- "Tap sur Reçu" --> D["✅ Enveloppe recréditée\n(sans gonfler vos revenus)"]
+```
+* **Clôture de fin de mois (`Budget`) :** en fin de cycle, parcourez votre bilan en **4 Stories guidées** (*1. Ce qui a bien marché*, *2. Enveloppe à ajuster*, *3. Décision sur le surplus*, *4. Prêt pour le mois suivant*) — ou basculez en 1 tap vers le *Mode détaillé* pour régler chaque enveloppe ligne par ligne. Une fois clôturé, le mois passe automatiquement en **lecture seule** (bandeau `🔒 Mois clôturé` et bouton `+` masqué) pour protéger votre historique ; vous pouvez le déverrouiller à tout moment en 1 tap via le bouton **« Rouvrir »**.
+* **Import manuel de relevé CSV / OFX (`Budget`) :** appuyez sur **« Importer un relevé CSV »** pour trier vos opérations **100 % localement dans votre navigateur** (zéro connexion bancaire), avec détection des doublons et affectation rapide aux enveloppes.
+* **Règles d'auto-catégorisation (`Paramètres de l'espace → Général`) :** créez des règles simples (ex. *SI contient "CARREFOUR" → Enveloppe Courses + `#alimentation`*) ou des exclusions automatiques pour vos imports CSV, et testez-les en direct.
+* **Scénarios de budget (`Paramètres de l'espace → Général`) :** enregistrez des modèles (*Mois Normal*, *Mois Serré*, *Vacances*) à partir de votre mois actuel et appliquez-les en 1 tap avec aperçu Avant/Après.
+* **Pilotage & Comparaison (`Budget > Pilotage`) :**
+  * **Comparaison par enveloppe :** comparez vos dépenses du mois face à votre **moyenne sur 3 mois** ou au **mois précédent**.
+  * **Recalibrage intelligent :** Eparnio repère les plafonds d'enveloppes décalés par rapport à vos 3 derniers mois et vous propose de les ajuster en **1 tap** (*Appliquer*).
+  * **Âge de l'Argent :** dans la carte *Santé de l'épargne*, suivez depuis combien de jours l'argent que vous dépensez aujourd'hui est arrivé sur votre compte (objectif : **30 jours**).
+* **Simulateur « Et si… ? » (`Budget`) :** testez l'impact d'un achat ponctuel, mensuel ou en `Nx` sur votre budget avant de vous décider.
+* **Eparnio Wrapped (`Budget`) :** revivez votre année financière en 5 slides synthétiques.
+* **Exports & Sauvegardes (`Outils & Bilans 🎛️` & `Paramètres de l'espace → Données`) :**
+  * **Bilan PDF mensuel & annuel** *(accès direct dans `Outils & Bilans`)* : rapports complets générés localement dans votre langue active (`Français` ou `English`) — revenus, charges fixes, enveloppes (avec report), versements d'épargne, remboursements/tags/payeur, patrimoine, et pour l'annuel : année civile, graphique d'évolution, moyenne mensuelle, top enveloppes/tags, abonnements annualisés et bilan par membre.
+  * **Export CSV (Excel)** *(accès direct dans `Outils & Bilans`)* : inclut désormais `Remboursé (EUR)`, `Coût net (EUR)`, `Statut remboursement`, `Tags` et `Abonnement`.
+  * **Sauvegarde / Restauration JSON v2** *(dans `Paramètres de l'espace → Données`)* : sauvegarde intégrale incluant également les règles d'auto-catégorisation (`payeeRules`) et les modèles/scénarios de budget (`templates`).
+* **Automatisation Apple Pay, Raccourcis iOS & Partage SMS Android (`Paramètres de l'espace → Général → Apple Pay & Raccourcis`) :** copiez votre lien `/quick-add?amount=&label=` et suivez le guide en 4 étapes pour ouvrir Eparnio déjà pré-rempli après chaque paiement Apple Pay, ou partagez un SMS bancaire vers Eparnio sur Android.
+
+---
+
+## 7. Confidentialité, Confort & Installation (PWA)
+
+* **Mode Discret (`Mon profil` ou `Alt + H`) :** activez-le depuis le switch rapide en haut de votre **Profil** (tap sur votre avatar) ou via `Alt + H` sur ordinateur pour flouter instantanément tous les montants, jauges et graphiques. Lorsqu'il est actif, un badge violet **`👁️‍🗨️`** apparaît en haut à droite pour le désactiver en 1 tap.
+* **Annulation rapide (*Undo* 5 secondes) :** après une suppression ou un pointage (`✓`), un bandeau en bas d'écran vous permet d'**Annuler en 1 tap** pendant 5 secondes.
+* **Mode Hors-Ligne complet & Gestion des conflits :** consultez votre budget et saisissez vos dépenses même sans réseau (avion, métro) ; tout se synchronise automatiquement dès le retour de la connexion. En cas d'action en attente ou de conflit (ex. période clôturée entre-temps), touchez le bandeau hors-ligne pour ouvrir le **tiroir de file de synchronisation** et choisir en 1 tap de **Réessayer** ou **Supprimer** chaque opération.
+* **Pull-to-Refresh tactile & Badges discrets `BottomNav` :** tirez l'écran vers le bas en haut d'une liste pour actualiser instantanément vos données (avec léger retour haptique, idéal en budget partagé). De fines pastilles sur la barre de navigation vous alertent discrètement dès qu'une enveloppe est dépassée (pastille rouge) ou proche du plafond, ou qu'une charge fixe non payée arrive à échéance dans les 48 h (pastille ambre).
+* **Feedback haptique :** de légères vibrations sur mobile confirment vos actions (boutons, bouton central `+` et son menu radial, pavé numérique, pointages `✓` et fermeture de tiroirs) avec une intensité adaptée.
+* **Navigation rapide & Gestes tactiles natifs (Swipe) :** glissez une ligne de revenu ou de dépense fixe **vers la droite** pour la pointer `✓` en un geste, glissez **à gauche ou à droite** sur la pilule du mois (`< Mois Année >`) pour changer de période au pouce, ou **touchez le nom du mois** (`⌄`) pour ouvrir le sélecteur rapide mois/année et revenir au mois actuel en 1 tap.
+* **Tiroirs & popins au ressenti natif :** chaque fenêtre modale s'ouvre en glissant du bas vers le haut et se replie en douceur du haut vers le bas à la fermeture (par bouton `✕`, clic à l'extérieur, touche `Échap` ou glissement vers le bas), avec pied de validation collant accessible même lorsque le clavier mobile est ouvert.
+* **Langue & Thème (`Mon profil`, avatar en haut à gauche) :**
+  * Basculez entre **Français** et **English** en 1 tap (interface, dates, montants, dictée vocale, PDF et e-mails s'adaptent instantanément).
+  * Choisissez le thème **Clair** ou **Sombre** et votre **onglet d'ouverture par défaut**.
+* **Alertes Web Push intelligentes (`Mon profil → Alertes`) :** définissez votre seuil d'alerte d'enveloppe (**75 %**, **80 %** ou **90 %**), activez le rappel des charges fixes à J-2 et le rappel du **Point du dimanche**.
+* **Sécurité & RGPD (`Mon profil → Sécurité`) :**
+  * Activez la **connexion biométrique** (Face ID / Empreinte digitale) pour vous connecter en 1 tap.
+  * **Supprimer mon compte :** suppression définitive de votre compte et de vos budgets personnels après confirmation par mot de passe et saisie de `SUPPRIMER` (les budgets partagés avec d'autres membres leur sont automatiquement transférés).
+
+---
+
+## 8. FAQ & Dépannage rapide
+
+**Dois-je connecter mon compte bancaire à Eparnio ?**  
+Non, jamais. Eparnio fonctionne par saisie manuelle rapide (avec dictée vocale, scan de ticket local et import CSV local). Vos identifiants bancaires restent 100 % privés.
+
+**Je viens de supprimer une dépense ou de pointer une charge par erreur, comment revenir en arrière ?**  
+Appuyez immédiatement sur **Annuler** dans le bandeau qui s'affiche en bas de l'écran pendant 5 secondes.
+
+**Mon enveloppe « Courses » est dans le rouge, est-ce grave ?**  
+Non ! Touchez le bouton **`Combler`** sur l'enveloppe pour transférer la différence depuis *Imprévus* ou une autre enveloppe. Votre budget Base Zéro reste équilibré à `0 €`.
+
+**Pourquoi mon « Solde estimé en compte » est différent de mon « Reste à vivre » ?**  
+Le **Reste à vivre** anticipe déjà toutes vos charges fixes du mois (même celles pas encore prélevées). Le **Solde estimé en compte** ne déduit que ce qui est déjà pointé **`✓`** — il reflète donc ce que vous voyez sur votre application bancaire aujourd'hui.
+
+**Mes charges fixes du mois dernier n'apparaissent pas sur le nouveau mois, que faire ?**  
+Vérifiez que la case **Récurrent** est bien cochée sur vos charges fixes. Vous pouvez aussi appuyer sur **« Reconduire le mois précédent »** dans l'onglet **Fixes** pour les importer en 1 tap.
+
+**Je suis dans les transports et je ne veux pas qu'on voie mes montants.**  
+Touchez votre **avatar** en haut à gauche et activez le switch **Mode discret** (ou appuyez sur `Alt + H` sur ordinateur) pour flouter instantanément tous les chiffres et graphiques. Un badge violet **`👁️‍🗨️`** s'affiche alors en haut à droite pour le désactiver en 1 tap.
+
+---
+
+### Dashboard Budget unifié & Premier Lancement
+* **Démarrage en 1 tap :** à la fin de l'assistant de bienvenue, vous pouvez **créer directement votre premier mois avec les montants simulés** (revenu, charges fixes, enveloppes et épargne déjà équilibrés à `0 €`) ou partir d'un budget vide avec des suggestions 1-tap (`Courses`, `Loyer`, etc.).
+* **Surface calme + Drill-down au tap :** `Budget → Synthèse` affiche par défaut les 3 cartes clés (*Entrées et sorties*, *Budget quotidien*, *Équilibre Base Zéro*) ainsi que la pastille **Sérénité** dans le ruban KPI. Touchez **Répartition ›** sur *Entrées et sorties* (50/30/20 + tendances), **Projection ›** sur *Budget quotidien* (Burn Rate) ou la pastille **Sérénité** pour ouvrir le détail en 1 tap. Les cartes d'action (*Remboursements en attente*, *Enveloppes sous tension*, *Recalibrage*) apparaissent automatiquement uniquement lorsqu'il y a matière à agir, et les analyses de fond vivent dans la section repliable **Analyses & Tendances ⌄**.
+* **Personnaliser & Outils & Bilans :** en haut à droite de l'onglet `Budget` (à droite des sous-vues), appuyez sur le bouton unique **`🎛️`** pour ouvrir le tiroir **Outils & Bilans** : il regroupe **Personnaliser le tableau de bord**, le *Simulateur « Et si… ? »*, le *Comparateur de mois*, le *Rapprochement bancaire*, les *Prédictions & Calibrage*, les *Bilans (hebdomadaire avec badge `Nouveau`, Wrapped avec badge `Annuel` en déc./janv.)*, la *Clôture du mois* (avec badge `Recommandé` à J-5 et pastille discrète sur le bouton **`🎛️`**) ainsi que la section dédiée **Exporter & Rapports** (*Bilan PDF du mois*, *Bilan PDF annuel*, *Export CSV*) — la sauvegarde complète JSON et les imports CSV/OFX restent dans *Paramètres de l'espace → Données*.
+* **Résilience par module :** si un graphique ou un widget rencontre une erreur ponctuelle, un encart local avec bouton **« Réessayer »** l'isole sans bloquer le reste de votre budget ni la saisie d'une dépense.
+* **Cockpit « Aujourd'hui » ultra-épuré :** affiche uniquement l'essentiel du quotidien en 3 blocs — *Reste du jour* (avec bouton `+ Ajouter une dépense` intégré), *Favoris 1-tap & Top 3 enveloppes* et *Prochaine échéance fixe* (plus une alerte préventive uniquement en cas de risque de découvert ou de grosse échéance à moins de 30 jours).
+* **Saisie rapide allégée (`+`) & Revenus 1-tap :**
+  * La fenêtre **Ajouter une dépense** affiche par défaut uniquement le *Montant*, les *Enveloppes en chips horizontaux*, le *Libellé* (avec les 2 icônes compactes **📷 OCR** et **🎤 Dictée vocale** dans son en-tête) et le bouton *Ajouter*. Les outils avancés (Date, Remboursement, Split, Favoris, Notes & Tags) restent repliés dans *Options avancées*.
+  * **Jauge Enveloppes avec report (`Rollover`) :** lorsque vos enveloppes disposent d'un report positif du mois précédent, la jauge globale prend en compte le budget disponible total (*alloué + reporté*) et affiche un micro-badge **`+ X € reportés`**.
+  * La fenêtre **Ajouter un revenu** propose des suggestions 1-tap (*Salaire*, *Prime*, *Aides / CAF*, *Freelance*, *Remboursement*, *Loyer perçu*), un sélecteur rapide *Mensuel / Ponctuel* et un bloc repliable *Plus d'options* (Date, fréquence, membre).
+  * **Saisie directe sur une enveloppe (1-Tap ou appui long) :** sur l'onglet `Enveloppes`, appuyez sur le petit **`+`** dans le coin d'une tuile (ou faites un **appui long** sur la tuile) pour saisir immédiatement une dépense dans cette enveloppe sans ouvrir son détail.
+  * **Tri à la demande sur l'onglet Enveloppes :** dès que vous avez au moins **4 enveloppes**, un bouton discret **`Trier`** apparaît dans l'en-tête *Les enveloppes* pour déplier les options de tri (`Ordre`, `Restant`, `% utilisé`, `Budget`) sans encombrer l'écran au quotidien.
+  * **En-tête allégé & Mode discret :** le **Mode discret** (floutage des montants à l'écran) s'active depuis le switch rapide en haut de votre **Profil** (tap sur votre avatar). Lorsqu'il est actif, un badge violet **`👁️‍🗨️`** apparaît dans l'en-tête pour le désactiver en 1 tap. Un seul bandeau d'information système s'affiche à la fois en haut d'écran (hors-ligne, mois clôturé, premiers pas ou installation) pour garder vos chiffres toujours visibles.
+  * **Retour haptique généralisé :** les boutons d'action, le bouton central `+` (appui court & menu radial sur appui long) et la fermeture des tiroirs déclenchent un léger retour tactile (vibration subtile adaptée au type d'action : navigation, validation ou suppression) sur les appareils compatibles.
+  * **Onglet « Budget » épuré & tiroir Outils :** la personnalisation du tableau de bord et les outils avancés sont regroupés dans le tiroir **Outils & Bilans** (icône **`🎛️`** à droite des sous-vues), libérant davantage d'espace en haut d'écran pour vos chiffres clés.
+  * **Icône d'espace budgétaire clarifiée :** en haut à droite de l'en-tête, le bouton de changement d'espace budgétaire (Budget Perso / Budget Commun) utilise désormais une icône de **calques empilés**, bien distincte de l'icône carte bancaire de l'onglet « Fixes ».
+  * **Sélecteur rapide de mois et d'année :** touchez directement le nom du mois dans la barre de période (ex. `Décembre 2025 ⌄`) pour ouvrir une grille des 12 mois, changer d'année en un tap ou revenir immédiatement au mois en cours grâce au bouton **« Revenir au mois actuel »**.
+  * **Paramètres de l'espace repensés (`•••`) :** un bandeau d'identité résume l'espace actif (type, membres, cycle) en haut de la popin ; le jour de début de cycle propose des raccourcis rapides (`1er`, `25`, `27`, `28`) avec aperçu dynamique, la suppression est isolée dans une **Zone de danger**, le **Calculateur 50/50 & Prorata** est regroupé dans l'onglet **Membres (N)** et l'onglet **Données** sépare clairement *Rapports & Exports* et *Sauvegarde & Restauration*.
+  * **Tiroir « Profil » réorganisé en 3 onglets :** touchez votre avatar pour retrouver un bandeau d'identité (prénom, e-mail, version) suivi de 3 onglets clairs — **Profil** (mode discret, avatar, prénom, déconnexion), **Préférences** (thème, langue `FR`/`EN`, onglet par défaut, notifications et rappels) et **Sécurité** (mot de passe, clé de récupération, Face ID / Empreinte et *Zone de danger*).
+  * **Micro-interactions & accessibilité :** les montants clés (*Reste à dépenser*, *Reste dans les enveloppes*, *Restant à répartir*) s'animent en douceur à chaque mise à jour, une micro-célébration discrète souligne l'atteinte de **`0 €`** (Budget Base Zéro) ou d'un objectif d'épargne complété, et l'interface respecte `prefers-reduced-motion`, le contraste renforcé de la barre de navigation et les cibles tactiles `44×44 px` en haut d'écran.
+  * **Écran de démarrage & astuces :** si le serveur met quelques secondes à se réveiller, l'écran de chargement affiche le logo Eparnio (enveloppe + coche verte), un message de statut progressif et une carte d'astuces (« Le saviez-vous ? », 30 conseils en FR/EN) cliquable pour découvrir les fonctionnalités pendant l'attente.
+  * **Astuces contextuelles « Just-in-Time » :** Eparnio affiche discrètement un conseil d'une ligne la première fois que tu rencontres une situation clé (1re enveloppe dépassée → bouton *Combler*, revenu non réparti → *Répartir*, calculatrice `12+8`, remboursement attendu, ticket fractionné, pointage `✓`, fin de mois). Un seul conseil s'affiche à la fois, disparaît définitivement une fois fermé ou utilisé, et peut être réinitialisé à tout moment via **Mon profil → Réafficher les astuces**.
+
+---
+
+## 9. Référence complète des Règles de Gestion (Pour aller plus loin)
+
+Cette section détaille de façon exhaustive les règles de calcul, comportements automatiques et garde-fous appliqués par **Eparnio**.
+
+### 9.1. Formules financières & Moteur Budget Base Zéro
+
+Tous les montants sont arrondis au centime près (`2` décimales) afin d'éviter toute dérive d'arrondi flottant.
+
+| Indicateur | Formule exacte | Règle métier |
+| :--- | :--- | :--- |
+| **Restant à répartir** *(Base Zéro)* | `Revenus prévus − Dépenses fixes prévues − Plafonds des enveloppes − Épargne prévue` | Objectif : **`0,00 €`**. Un montant positif signifie que des euros n'ont pas encore de mission ; un montant négatif indique un budget sur-alloué. |
+| **Reste à vivre** *(Reste à dépenser)* | `Revenus prévus − Dépenses fixes prévues − Épargne prévue − Dépenses variables nettes saisies` | Déduit dès le début du cycle les charges fixes et l'épargne pour protéger contre le découvert. |
+| **Reste dans les enveloppes** | `Somme(Plafond alloué + Rollover) − Somme(Dépenses variables nettes)` | Mesure ce qu'il reste à dépenser spécifiquement dans les enveloppes du quotidien. |
+| **Solde estimé en compte** | `Revenus pointés (✓) − Charges fixes pointées (✓) − Épargne du mois − Dépenses variables nettes` | Reflète au plus près le solde réel visible sur votre compte bancaire à l'instant T. |
+| **Budget quotidien** | `Reste à vivre / Nombre de jours restants dans le cycle` | Recalculé chaque jour selon la date de fin de période (`budgetStartDay`). |
+| **Répartition `%`** | `Fixe = Fixes / Revenus` · `Variable = Variables / Revenus` · `Épargne = Épargne / Revenus` | Comparée à la cible configurée sur le budget (`50/30/20`, `65/25/10`, `50/20/30` ou personnalisée à `100 %`). |
+
+* **Projection de fin de mois (*Burn Rate*) :** estime le rythme moyen de dépense journalier depuis le début du cycle (`Dépenses variables / Jours écoulés`) pour projeter l'atterrissage de fin de mois et détecter une éventuelle date de passage en négatif.
+* **Indice de Sérénité (0 à 100) :** agrège `5` piliers notés sur `20` points chacun (équilibre Base Zéro, tenue des enveloppes, taux d'épargne, matelas de sécurité, régularité de saisie) avec suivi du delta mensuel.
+* **Âge de l'Argent :** estime depuis combien de jours l'argent dépensé aujourd'hui a été perçu sur votre compte (objectif pédagogique : **30 jours**).
+
+---
+
+### 9.2. Cycles budgétaires, Reconduction, Rollover & Clôture
+
+* **Cycle personnalisé (`budgetStartDay`) :** configurable du `1` au `31` par espace budgétaire. Si un mois comporte moins de jours que `budgetStartDay` (ex. `31` en février), la date de début est automatiquement bornée au dernier jour valide du mois.
+* **Reconduction automatique au changement de mois :** lorsqu'une nouvelle période est ouverte :
+  * Les **revenus** et **dépenses fixes** marqués `Récurrent` (`isRecurring: true`) sont dupliqués avec leur montant prévu et `isPaid` remis à `false` (les abonnements `isSubscription: true` conservent leur marquage et leur fréquence).
+  * Les **enveloppes variables** sont reconduites avec leur nom, icône, couleur et plafond, avec `spentOrPaidAmount` remis à `0,00 €`.
+* **Report d'enveloppe (*Rollover*) :**
+  * **Désactivé :** chaque mois repart strictement à `0 €` de report.
+  * **Positif uniquement :** un surplus en fin de mois (`alloué − dépensé > 0`) s'ajoute au budget disponible du mois suivant (`+ X € reportés`). Un dépassement n'est pas reporté.
+  * **Positif et négatif :** un surplus augmente le mois suivant et un dépassement le réduit.
+  * **Propagation rétroactive :** modifier une dépense sur un mois précédent recalcule automatiquement le report chaîné sur les périodes suivantes.
+* **Clôture de période :**
+  * Une période clôturée (`closedAt` défini) passe en **lecture seule** (toute tentative de création/modification/suppression renvoie une erreur de verrouillage `423`).
+  * La réouverture en 1 tap lève immédiatement le verrou sans perte de données.
+
+---
+
+### 9.3. Transactions, Remboursements & Tickets partagés
+
+* **Dépenses avancées & Remboursements :**
+  * Une dépense peut être marquée **« Remboursement attendu »** dans *Options avancées* (masqué par défaut pour préserver la saisie rapide) avec un statut `expected`, un montant attendu (par défaut 100 % de la dépense) et un émetteur optionnel (*Mutuelle*, *Alex*, *Frais pro*…).
+  * **Règle comptable :** avant réception du remboursement, l'enveloppe consomme **100 % du montant avancé** afin que le *Reste à vivre* reste prudent.
+  * **À l'encaissement** (partiel ou total via `✓ Reçu`) :
+    ```text
+    Coût net de la transaction = max(0, Montant initial − Montant remboursé)
+    ```
+  * Si `reimbursedAmount < reimbursementExpectedAmount`, le statut passe à `partial` ; dès que `reimbursedAmount >= reimbursementExpectedAmount`, il passe à `reimbursed`.
+  * Le montant remboursé **recrédite directement l'enveloppe d'origine et le Reste à vivre**, sans jamais créer de faux revenu ni fausser les statistiques de dépenses.
+  * Le suivi dans `Budget → Synthèse` (`Remboursements en attente`, configurable dans le paramétrage du dashboard) agrège les remboursements attendus **tous mois confondus**.
+* **Tickets fractionnés (*Split*) :** un ticket réparti sur plusieurs enveloppes crée des transactions liées par un même `splitGroupId` dont la somme est égale au total du ticket. Lors de la suppression, vous pouvez supprimer une seule part ou l'ensemble du groupe.
+* **Règles d'auto-catégorisation (*Payee Rules*) :** évaluées dans l'ordre défini lors de la saisie ou de l'import CSV ; la première règle correspondante applique l'enveloppe, le renommage, les `#tags` ou l'exclusion CSV.
+* **Rééquilibrage d'enveloppe (`Combler`) :** transfère un montant exact d'une ou plusieurs enveloppes excédentaires vers une enveloppe dépassée à **delta net nul** (le *Restant à répartir* reste inchangé à `0 €`).
+
+---
+
+### 9.4. Épargne, Objectifs & Patrimoine Net
+
+* **Calcul de l'épargne cumulée d'un objectif :**
+  ```text
+  Total épargné (currentAmount) = max(0, Montant initial + Somme des versements mensuels − Somme des retraits)
+  ```
+* **Projection de date d'atteinte :** calculée à partir de la moyenne réelle des versements effectués sur les **3 derniers mois** ; le simulateur permet de tester un versement mensuel supérieur ou inférieur sans modifier le budget.
+* **Liaison Objectif ↔ Compte patrimonial (zéro double comptage) :** lorsqu'un objectif d'épargne est lié à un compte patrimonial (ex. *Livret A*), chaque versement ou retrait ajuste automatiquement le solde du compte lié, et les liquidités ne sont comptées qu'une seule fois dans le **Patrimoine Net** et le **Matelas de sécurité**.
+* **Patrimoine Net :** `Somme des actifs (liquidités, placements, immobilier, crypto, autres) − Somme des passifs (crédits, dettes)`.
+
+---
+
+### 9.5. Budget Commun, Rôles & Partage
+
+* **Isolation stricte :** chaque espace budgétaire (*Budget Perso*, *Budget Commun*, *Vacances*…) possède ses propres périodes, enveloppes, transactions, objectifs et règles.
+* **Rôles & Permissions :**
+
+| Rôle | Lecture | Saisie / Modification | Gestion des membres & Invitations | Suppression de l'espace |
+| :--- | :---: | :---: | :---: | :---: |
+| **Propriétaire (`owner`)** | ✅ | ✅ | ✅ | ✅ |
+| **Éditeur (`editor`)** | ✅ | ✅ | ❌ | ❌ |
+| **Lecteur (`viewer`)** | ✅ | ❌ | ❌ | ❌ |
+
+* **Calculateur d'apport :**
+  * **50 / 50 :** chaque membre contribue à parts égales au total des dépenses communes.
+  * **Prorata des revenus :** la quote-part de chaque membre est proportionnelle à son revenu net saisi (`Revenu membre / Somme des revenus`).
+  * **Libre (`custom`) :** montants définis manuellement.
+* **Invitations :** les liens et QR codes d'invitation expirent automatiquement après **24 heures** (HTTP `410` au-delà) et peuvent être régénérés à tout moment.
+* **Suppression de compte RGPD :** supprime définitivement le compte et les budgets personnels ; les budgets partagés contenant d'autres membres leur sont automatiquement transférés (un autre membre devient `owner`).
+
+---
+
+### 9.6. Alertes, Badges, Mode Hors-Ligne & Confidentialité
+
+* **Pastilles intelligentes sur la `BottomNav` (0 appel réseau) :**
+  * Onglet **Enveloppes** : pastille **rouge** si au moins une enveloppe variable est dépassée (`dépensé > alloué`), sinon pastille **ambre** si au moins une enveloppe atteint **`≥ 85 %`** de son plafond.
+  * Onglet **Fixes** : pastille **ambre** si au moins une charge fixe non payée (`isPaid: false`) a une date d'échéance dans les **prochaines 48 heures** (ou déjà dépassée).
+* **Détection d'anomalies :** compare chaque dépense à l'historique médian de son enveloppe pour signaler préventivement un montant inhabituellement élevé (alerte ignorable par transaction).
+* **Mode Hors-Ligne PWA (Lecture & Écriture) :**
+  * **Lecture à froid :** le cache React Query est persisté dans IndexedDB (TTL **7 jours**) et purgé automatiquement à la déconnexion.
+  * **File d'écriture résiliente :** chaque mutation hors-ligne est isolée par `userId`, envoyée avec un verrou anti-doublon et un en-tête `X-Idempotency-Key` sur les créations (`POST`).
+  * **Gestion des conflits :** une erreur réseau ou `5xx` met en pause la file pour reprise ultérieure ; une erreur métier définitive (`400`, `403`, `404`, `409`, `423` période clôturée) passe l'action en statut `conflict`/`failed` **sans bloquer les actions suivantes**, et peut être réessayée ou supprimée depuis le tiroir **File de synchronisation**.
+* **Mode Discret (`privacy-mode`) :** floute instantanément tous les montants (listes, jauges, graphiques, remboursements attendus) sans décalage de mise en page (`CLS = 0`), tout en laissant les champs de saisie lisibles pendant l'édition.
+
+---
+
+## 10. Nouveautés récentes (Étapes 185 à 187)
+
+* **Paliers d’épargne visuels (Étape 185) :** chaque objectif d’épargne / *sinking fund* affiche une **barre segmentée en 4 paliers (`25 % · 50 % · 75 % · 100 %`)** accompagnée d’un repère *« Prochain palier : X % · encore Y € »* (`tabular-nums`, compatible Mode Discret).
+* **Catégorisation intelligente locale (Étape 186) :** en complément des *Payee Rules*, Eparnio normalise les libellés (accents, dates, chiffres, `*`, `'`) et propose automatiquement une enveloppe (`Sparkles`) selon la cascade **`Payee Rules` → Historique personnel (vote pondéré par fréquence) → Nom d’enveloppe exact → Dictionnaire FR/EN** (utilisée dans la saisie rapide et en fallback lors de l’import CSV/OFX). Un choix manuel verrouille toujours l’enveloppe sélectionnée.
+* **Simulateur « Et si… ? » & Comparateur de 2 mois :**
+  * Le simulateur **« Et si… ? »** intègre des raccourcis (`+50 € / +100 € / +300 €`), un stepper personnalisé `Nx` (`2x` à `60x`), une **barre d’absorption** du *Reste à vivre*, les badges `% des revenus` / `Soit X €/an`, l’aperçu d’impact sur l’enveloppe ciblée et la validation obligatoire du libellé.
+  * Le générateur **`whatIfScenarios.ts`** (Étape 187) prépare des scénarios annuels en 1 tap à partir des prédictions (`−15 %` de revenus, hausse saisonnière, épargne renforcée).
+  * Le **Comparateur de 2 mois** affiche désormais des pastilles d’écart colorées, des **mini-barres proportionnelles** comparant Mois A et Mois B pour chaque enveloppe et une micro-légende dédiée.
+
+````
+
+---
+
+## `docker-compose.yml`
+
+```yaml
+services:
+  mongodb:
+    image: mongo:7
+    container_name: eparnio-mongodb
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:27017:27017"
+    volumes:
+      - mongodb_data:/data/db
+
+volumes:
+  mongodb_data:
+
+```
+
+---
+
+## `docs/roadmap-archive/ROADMAP_ETAPES_1_164.md`
+
+````md
 # Roadmap de Développement — Eparnio
 
 > Suivi séquentiel du projet **Eparnio** (développement piloté par l'IA).
@@ -2556,7 +4104,7 @@ Toutes les commandes s'exécutent depuis la racine `Eparnio/` :
   * Appliquer et normaliser `payload.tags` dans `updateTransaction` avant `transaction.save()`.
 - [x] **Prise en compte de `rolloverAmount` dans la jauge « Reste dans les enveloppes » (`frontend/src/features/budget/EnvelopesList.tsx`) :**
   * Inclure la somme des `rolloverAmount` des enveloppes dans `remainingInEnvelopes` pour correspondre exactement à la somme des restants des tuiles `PastelEnvelopeCard`.
-- [x] **Invalidations TanStack Query complètes (`frontend/src/App.tsx`, `frontend/src/features/budget/patrimoine/BudgetPatrimoineView.tsx`) :**
+- [x] **Invalidations TanStack Query complètes (`frontend/src/App.tsx`, `frontend/src/features/budget/BudgetPatrimoineView.tsx`) :**
   * Invalider `['period']` et `['transactions', periodId]` lors du déplacement d'une transaction entre enveloppes (`updateTransactionMutation`), `['net-worth']` dans `deleteGoalMutation`, `['calendar']` dans `BudgetPatrimoineView`, ainsi que `['calendar']`, `['trends']`, `['tags-summary']`, `['period-anomalies']`, `['weekly-habit']` et `['transaction-suggestions']`.
 - [x] **Alignement des contrats TypeScript (`backend/src/models/User.model.ts`, `frontend/src/types/budget.types.ts`) :**
   * Ajouter `notificationPreferences` dans `UserResponse` et `sharedActivityAlertEnabled` / `weeklyDigest*` dans `UserProfile.notificationPreferences`.
@@ -4805,1071 +6353,17 @@ Toutes les commandes s'exécutent depuis la racine `Eparnio/` :
 
 ---
 
-## Étape 165 : Modularisation Frontend, Audit de Bundle / Lazy-Loading & Polish UI
 
-> **Objectif :** Alléger les 3 fichiers frontend les plus denses (`BudgetSwitcher.tsx`, `AddExpenseSheet.tsx`, `App.tsx`), éliminer les derniers imports statiques alourdissant le bundle initial et les onglets principaux, et affiner l'UI de `TopHeader` et de la popin *« Nouveau scénario »*.
-
-- [x] **1. Découpage des Fichiers Denses (`BudgetSwitcher.tsx`, `AddExpenseSheet.tsx`, `App.tsx`) :**
-  * Extraire `ShareBudgetModal` dans `frontend/src/components/layout/ShareBudgetModal.tsx` (ré-exporté depuis `BudgetSwitcher.tsx` pour compatibilité).
-  * Extraire la logique de formulaire de `AddExpenseSheet.tsx` dans `frontend/src/features/transactions/add-expense/useAddExpenseForm.ts` et ses sous-composants `EnvelopeChipsSelector.tsx` et `ExpenseSheetFooter.tsx` (`645 → 209` lignes).
-  * Extraire le contrôleur d'orchestration et l'hôte de transfert d'épargne hors de `App.tsx` vers `frontend/src/features/app/useAppShellController.ts` et `frontend/src/features/app/EnvelopeSavingsTransferHost.tsx` (`477 → 166` lignes).
-- [x] **2. Audit de Taille de Bundle & Lazy-Loading (`AppTabContent.tsx`, `BudgetOverlaysHost.tsx`, `ShareBudgetModal.tsx`, `utils/emergencyFund.ts`) :**
-  * Extraire `computeEmergencyFundAmount` dans `frontend/src/utils/emergencyFund.ts` pour ne plus embarquer `SavingsHealthCard.tsx` dans le chunk d'entrée (`index` : `303.18 kB → 297.66 kB`).
-  * Passer `BudgetToolsSheet` (`6.74 kB`) et `BudgetDashboardConfigSheet` (`8.35 kB`) en `lazy()` dans `BudgetOverlaysHost.tsx` (`BudgetTab` : `57.26 kB → 43.08 kB`, soit `−25 %`).
-  * Passer `QrCodeModal` (`5.74 kB`) en `lazy()` dans `ShareBudgetModal.tsx` (`BudgetSwitcher` : `14.11 kB → 9.01 kB`, soit `−36 %`).
-- [x] **3. Polish UI (`TopHeader.tsx`, `BudgetTemplatesSheet.tsx`) & Tests :**
-  * Retirer le badge visuel `⌘K` à côté de l'icône de recherche dans `TopHeader.tsx` (bouton rond `h-11 w-11` harmonisé, raccourci clavier `⌘K` et infobulle conservés) et mettre à jour `gestureHints.test.tsx`.
-  * Remplacer le `<datalist>` natif du navigateur dans `BudgetTemplatesSheet.tsx` (*« Nouveau scénario »*) par un composant `TemplateEnvelopeCombobox` aligné sur le style de `DropdownSelect` (menu flottant `rounded-2xl shadow-xl`, icônes, coche violette, thème sombre).
-  * Valider par `npm run typecheck`, `npm --prefix frontend run build` et les tests ciblés (`gestureHints.test.tsx`, `budgetTemplates.test.tsx`).
-
-
----
-
-## Étape 166 : Écran de Chargement Enrichi (`AuthSplashFallback`) — Logo Eparnio, Statut Progressif & 30 Astuces Interactives *(100 % Frontend — Zéro Recompilation Android)*
-
-> **Objectif :** Transformer le temps d'attente au démarrage (notamment lors du *cold start* d'un hébergement serveur gratuit) en un moment rassurant et utile, en remplaçant l'icône `€` générique par le vrai logo Eparnio (enveloppe + coche verte) et en affichant progressivement des astuces / « Le saviez-vous ? » interactives.
-
-- [x] **1. Logo Eparnio & Micro-Animation (`frontend/src/features/app/AuthSplashFallback.tsx`) :**
-  * Remplacer le carré dégradé affichant `€` par un composant SVG fidèle au logo de `frontend/public/icon.svg` (fond dégradé violet `#7C3AED` → bleu `#1D7DFA`, enveloppe blanche et pastille vert émeraude `#22C55E` avec coche) en format `64×64 px` ou `72×72 px`, accompagné du nom **Eparnio**.
-  * Ajouter une micro-animation douce (respiration subtile du halo ou léger *pulse* sur la pastille verte) + une barre de progression indéterminée fine, entièrement désactivée si `prefers-reduced-motion: reduce` est actif.
-- [x] **2. Affichage Progressif Anti-Flash & Messages de Statut (`AuthSplashFallback.tsx`) :**
-  * **De `0` à `1,5 s` :** afficher uniquement le logo et le titre **Eparnio** pour éviter tout effet de flash lorsque le serveur est déjà chaud.
-  * **Après `1,5 s` :** faire apparaître en fondu doux le statut *« Connexion à votre espace… »* ainsi que la carte d'astuce interactive.
-  * **Après `6 s` :** faire évoluer le statut vers un message rassurant (*« Le serveur se réveille, encore quelques secondes… »*) pour indiquer clairement à l'utilisateur que l'application n'est pas bloquée.
-- [x] **3. Catalogue de 30 Astuces & « Le saviez-vous ? » Interactives (`frontend/src/features/app/splashTips.ts`, `locales/fr.ts`, `locales/en.ts`) :**
-  * Créer un catalogue de **30 astuces** courtes (2–3 lignes max sur mobile), classées par badges colorés (`🎯 Base Zéro`, `⚡ Productivité`, `📊 Pilotage`, `🔄 Automatisation`, `🔒 Confidentialité`, `👥 Partage`, `🔐 Sécurité`) avec parité complète **i18n `FR` / `EN`** et support **modes clair et sombre** :
-    1. **Budget Base Zéro** (attribuer chaque euro jusqu'à `0 €` restant).
-    2. **Mode Essentiel / Détaillé** (basculer entre 3 cartes clés et vue détaillée personnalisable dans l'onglet Budget).
-    3. **Clôture de fin de mois** (bilan en mode Stories + verrouillage rouvrable en 1 tap).
-    4. **Bilan annuel / Eparnio Wrapped** (rétrospective et extraction annuelle dans *Outils & Bilans*).
-    5. **Simulateur « Et si… ? »** (tester l'impact d'un achat, revenu ou charge avant de modifier son budget).
-    6. **Pointage bancaire (`✓`)** (suivre son solde estimé réel en compte).
-    7. **Palette rapide (`⌘K` / 🔍)** (recherche multi-mois et 21 actions rapides).
-    8. **Dictée vocale & Scan OCR** (saisie rapide 100 % locale sur l'appareil).
-    9. **Tickets fractionnés (Split)** (répartir un ticket entre plusieurs enveloppes dans les options avancées).
-    10. **Remboursements attendus** (recréditer l'enveloppe d'origine dès réception sans fausser les revenus).
-    11. **Règles d'auto-catégorisation** (pré-sélection automatique d'enveloppe par commerçant).
-    12. **Combler une enveloppe** (transférer du budget entre enveloppes sans casser le Base Zéro).
-    13. **Abonnements & simulateur de résiliation** (repérer ses charges récurrentes et économies annuelles).
-    14. **Reconduction & Rollover** (reconduction auto des récurrents + report de solde d'enveloppe).
-    15. **Scénarios de budget** (modèles mois normal, vacances, mois serré applicables en 1 tap).
-    16. **Patrimoine Net** (actifs/passifs liés aux objectifs d'épargne sans double comptage).
-    17. **Budget partagé** (bascule perso/commun en 1 tap, invitation QR Code, calcul 50/50 ou prorata).
-    18. **Cycle sur mesure** (personnaliser le jour de début de cycle budgétaire dans les paramètres).
-    19. **Mode Discret** (activer le floutage des montants depuis les paramètres du profil ou `Alt+H` sur ordinateur).
-    20. **Hors-ligne & Souveraineté** (saisie sans réseau avec synchro auto + exports JSON/CSV/PDF à tout moment).
-    21. **Mini-calculatrice intégrée** (touches `+` / `−` directement sur le pavé numérique tactile).
-    22. **Annulation express (Undo)** (bandeau *Annuler* disponible 5 secondes après suppression/modification).
-    23. **Notes & Tags (`#`)** (ajouter des `#tags` dans les options avancées pour filtrer ses frais liés).
-    24. **Navigation rapide entre les mois** (tap sur le mois dans `PeriodSelector` pour sauter à n'importe quelle période).
-    25. **Actualisation au geste** (Pull-to-Refresh sur mobile pour rafraîchir budget et enveloppes).
-    26. **Burn Rate & Budget quotidien** (suivre son rythme de dépense et son budget par jour restant).
-    27. **Calendrier prévisionnel** (visualiser les prochaines échéances de charges fixes).
-    28. **Surplus d'enveloppe vers Épargne** (transférer le restant d'une enveloppe vers un objectif).
-    29. **Import CSV / OFX** (importer un relevé bancaire depuis les outils du budget).
-    30. **Biométrie & Clé de récupération** (Face ID / empreinte dans le profil + clé de récupération).
-  * **Interaction & persistance :** rotation automatique toutes les `5–6 s` (en fondu doux), **tap sur la carte** (avec indicateur discret *« Toucher pour une autre astuce »*) pour passer immédiatement à la suivante, et mémorisation du dernier index affiché dans `localStorage` (`eparnio:lastSplashTipIndex`) pour varier l'astuce à chaque ouverture.
-- [x] **4. Tests, Accessibilité & Validation (`authSplashFallback.test.tsx`) :**
-  * Vérifier le rendu du logo SVG (enveloppe + coche), l'absence de carte d'astuce avant `1,5 s`, son apparition après `1,5 s`, le changement de message rassurant après `6 s`, le passage à l'astuce suivante au clic/tap, la rotation automatique, la persistance `localStorage` et la parité i18n `FR` / `EN`.
-  * Valider par `npm run typecheck`, `npm --prefix frontend test` et `npm run build` (0 erreur, 0 régression).
-
-
----
-
-## Étape 167 : Action Rapide « Dupliquer aujourd'hui » sur une Transaction *(100 % Frontend)*
-
-> **Objectif :** Permettre de recréer en 1 tap une dépense identique (même enveloppe, libellé, montant, notes et tags) à la date du jour depuis l'historique d'une enveloppe (`TransactionHistory`), sans alourdir l'affichage par défaut et avec annulation express (*Undo*).
-
-- [x] **1. Bouton d'Action Rapide dans `TransactionHistory` (`frontend/src/features/transactions/TransactionHistory.tsx`) :**
-  * Ajouter les props optionnelles `onDuplicateTransaction?: (transaction: TransactionItem) => Promise<void> | void` et `isDuplicating?: boolean`.
-  * Dans le bloc d'actions révélé au tap ou au swipe gauche (`isSelected && !isConfirming`), afficher un bouton tactile `44×44 px` avec l'icône `Copy` (teinte violette douce `bg-violet-50 text-eparnio-violet`, compatible mode sombre) à côté de *Modifier* et *Supprimer* lorsque `onDuplicateTransaction` est fourni.
-  * Au clic : déclencher `triggerHaptic('light')`, appeler `onDuplicateTransaction(tx)` et refermer la barre d'actions (`setSelectedId(null)`).
-- [x] **2. Câblage Métier, Sécurité Comptable & Undo (`EnvelopeDetailPage.tsx`, `EnvelopeDetailContainer.tsx`) :**
-  * Masquer l'action sur une période clôturée (`isPeriodClosed`).
-  * Créer la copie via la mutation `createTransaction` existante (compatible mode hors-ligne / `OfflineQueue`) en recopiant `envelopeId`, `amount`, `label`, `type`, `notes` et `tags` à la **date du jour** (bornée à la période si période passée) avec `paidByUserId` = utilisateur courant.
-  * Réinitialiser volontairement `splitGroupId` (omis) et les champs de remboursement (`reimbursementStatus: 'none'`, `reimbursedAmount: 0`) pour éviter toute incohérence comptable.
-  * Afficher un toast de confirmation (*« Dépense dupliquée aujourd'hui »*) avec action **« Annuler »** (5 s) permettant de supprimer la copie en 1 tap.
-- [x] **3. Traductions FR/EN & Tests de Non-Régression (`locales/domains/transactionsDomain.ts`, `frontend/src/__tests__/transactionDuplicate.test.tsx`) :**
-  * Ajouter les clés FR/EN (`duplicateItemAria`, `transactionDuplicatedToast`).
-  * Tester l'affichage conditionnel du bouton `Copy`, le déclenchement du callback `onDuplicateTransaction`, l'état `disabled` pendant `isDuplicating` et la fermeture de la sélection après clic.
-  * Valider par `npm run typecheck`, `npm --prefix frontend test` et `npm run build`.
-
-
----
-
-## Étape 168 : Repère Discret « vs Mois Dernier à la Même Date » dans le Détail d'Enveloppe
-
-> **Objectif :** Afficher en haut de `EnvelopeDetailPage` une pilule compacte (ex. *« 📉 −18,00 € vs mois dernier à J+11 »*) permettant de savoir immédiatement si l'on dépense plus vite ou moins vite que d'habitude, sans quitter l'enveloppe et sans bruit si l'enveloppe est nouvelle.
-
-- [x] **1. Service & Endpoint Backend (`envelopePace.service.ts`, `envelope.controller.ts`, `envelope.routes.ts`) :**
-  * Créer `computeEnvelopePaceComparison(period, envelope, now?)` retrouvant l'enveloppe `M−1` via `previousEnvelopeId` (ou par nom insensible à la casse), puis sommant les dépenses nettes (`max(0, amount − reimbursedAmount)`) jusqu'à la même date du cycle (`J+dayOffset`, ou cycle complet pour un mois passé).
-  * Exposer `GET /api/periods/:periodId/envelopes/:id/pace-comparison` protégé par `requireAuth` et `assertPeriodAccess`.
-- [x] **2. Requête React Query & Pilule UI (`envelope.service.ts`, `EnvelopeDetailContainer.tsx`, `EnvelopeDetailPage.tsx`) :**
-  * Ajouter `fetchEnvelopePaceComparison` et la requête React Query `['envelope-pace', periodId, envelopeId, spentOrPaidAmount]` (`staleTime: 60s`) dans `EnvelopeDetailContainer.tsx`.
-  * Afficher la pilule centrée sous `RingGauge` dans `EnvelopeDetailPage.tsx` (vert si `delta < 0`, ambre si `delta > 0`, neutre si `delta === 0`, masquée si `hasComparison === false`), compatible **Mode Discret** (`.privacy-amount tabular-nums`) et modes clair/sombre.
-- [x] **3. Traductions FR/EN & Tests de Non-Régression (`transactionsDomain.ts`, `envelopePace.test.ts`, `envelopePaceBadge.test.tsx`) :**
-  * Ajouter les clés FR/EN (`paceVsPreviousAtDay`, `paceVsPreviousFullPeriod`, `paceSameAtDay`, `paceSameFullPeriod`).
-  * Ajouter les tests backend (`computeEnvelopePaceComparison` avec remboursements et enveloppe sans historique) et frontend (`EnvelopeDetailPage` pilule verte/ambre/masquée).
-
-
----
-
-## Étape 169 : Simplification de la Sous-Navigation `Budget` & Rattachement du `Patrimoine` à `Épargne` *(100 % Frontend)*
-
-> **Objectif :** Alléger la barre segmentée de l'onglet `Budget` sur mobile (3 sous-vues maximum au lieu de 4), supprimer le bruit visuel du bouton `Outils`, et déplacer `Patrimoine` dans l'onglet `Épargne` aux côtés des objectifs pour une séparation plus claire entre pilotage mensuel (`Budget`) et moyen/long terme (`Épargne`).
-
-- [x] **1. Allègement de `BudgetSubViewSwitcher` & `BudgetTab` (`BudgetSubViewSwitcher.tsx`, `useBudgetTabController.ts`, `BudgetTab.tsx`) :**
-  * Restreindre `visibleSubViews` dans `useBudgetTabController.ts` à `['aujourdhui', 'synthese', 'calendrier']` (retirer `'patrimoine'` des sous-vues de l'onglet `Budget`).
-  * Supprimer le rendu de `BudgetPatrimoineView` dans `BudgetTab.tsx`.
-  * Épurer le point violet (`budget-tools-indicator`) sur le bouton `Outils` de `BudgetSubViewSwitcher.tsx` : ne l'afficher que lorsque `hasRecommendedRitual` est actif (ne plus l'allumer simplement parce que `isCustomLayout` est vrai).
-  * Mettre à jour `BudgetDashboardConfigSheet` pour ne plus proposer de masquer/afficher `patrimoine` dans la configuration de l'onglet `Budget`, tout en conservant la rétrocompatibilité sur les préférences existantes (`defaultBudgetSubView` / `hiddenSubViews`).
-- [x] **2. Rattachement de `Patrimoine` dans `SavingsTab` (`SavingsTab.tsx`, `AppTabContent.tsx`, `BudgetPatrimoineView.tsx`, `App.tsx`) :**
-  * Ajouter une barre segmentée à 2 vues en haut de `SavingsTab.tsx` : **`Objectifs`** (`SavingsGoalsList`) et **`Patrimoine`** (`BudgetPatrimoineView` chargé en `lazy` avec `SectionErrorBoundary` + `Suspense`), toujours visible quel que soit le mode (`Essentiel` ou `Détaillé`).
-  * Transmettre `activeBudget.id`, `activePeriod?.id`, `goals` et `patrimoineAddTrigger` depuis `AppTabContent.tsx` vers `SavingsTab.tsx`.
-  * Conserver le bouton flottant `FAB (+)` sur `Épargne → Patrimoine` (libellé *« Ajouter un compte »*) pour ouvrir directement la création de compte dans `BudgetPatrimoineView`, et retirer le bouton pilule redondant de la carte *Patrimoine Net*.
-- [x] **3. Raccords de Navigation, i18n FR/EN & Tests de Non-Régression (`useAppModalsProps.ts`, `useAppShellController.ts`, `locales/`, `__tests__/`) :**
-  * Mettre à jour l'action `nav-patrimoine` de la palette `⌘K` (`useAppModalsProps.ts`) pour basculer sur l'onglet `epargne` avec la sous-vue `patrimoine`.
-  * Assurer un fallback propre vers `'aujourdhui'` ou `'synthese'` si un utilisateur avait `'patrimoine'` enregistré comme `defaultBudgetSubView`.
-  * Vérifier/ajouter les clés i18n FR/EN pour les sous-vues de l'onglet `Épargne` (`Objectifs` / `Patrimoine`).
-  * Mettre à jour et compléter les tests unitaires (`BudgetSubViewSwitcher`, `BudgetTab`, `SavingsTab`, raccourci `⌘K`) puis valider par `npm run typecheck`, `npm --prefix frontend test` et `npm run build`.
-
-
----
-
-## Étape 170 : Allègement de la Densité des Vues `Aujourd'hui` et `Synthèse` *(100 % Frontend)*
-
-> **Objectif :** Réduire la charge visuelle des deux écrans les plus consultés (`Aujourd'hui` et `Synthèse`) en unifiant les alertes de `BudgetTodayView` en un seul bandeau prioritaire et en gardant le mode `Essentiel` de `Synthèse` vraiment minimaliste.
-
-- [x] **1. Bandeau d'Alerte Unique dans `BudgetTodayView` (`BudgetTodayView.tsx`) :**
-  * Remplacer les deux bandeaux d'alerte séparés (alerte trésorerie en haut + prochaine charge fixe en bas) par **un seul bandeau prioritaire compact** (au maximum 1 alerte visible à la fois) :
-    1. **Priorité 1 :** Risque de découvert (`hasOverdraftRisk`) → lien *Voir la courbe*.
-    2. **Priorité 2 :** Charge fixe en retard ou imminente (`upcomingFixed`) → bouton `✓` 1-tap pour la pointer.
-    3. **Priorité 3 :** Échéance majeure ≤ 30 j (`upcomingMajorEvent30d`) → lien *Voir calendrier*.
-  * Conserver les **2 blocs principaux** bien distincts : *Budget du jour* (Hero + CTA saisie rapide) et *Favoris 1-Tap & Mes enveloppes du quotidien* (Top 3).
-- [x] **2. Mode `Essentiel` Épuré dans `BudgetSynthesisSection` (`BudgetSynthesisSection.tsx`, `CheckingAccountCard.tsx`) :**
-  * Ajouter une variante `compact` à `CheckingAccountCard` (une seule ligne discrète *« Solde estimé · Mettre à jour »*) utilisée automatiquement lorsque `budgetViewMode === 'essential'`, afin d'éviter la double carte lourde avec *Entrées et sorties*.
-  * Conserver les outils et widgets avancés strictement en mode `Détaillé` ou dans le tiroir `Outils` (`BudgetToolsSheet`).
-- [x] **3. Tests de Non-Régression & Validation (`todayCashFlowAlert.test.tsx`, `typecheck`, `build`) :**
-  * Vérifier la priorité des alertes dans `BudgetTodayView` (jamais deux bandeaux d'alerte simultanés) et le rendu compact de `CheckingAccountCard` en mode `Essentiel`.
-  * Valider par `npm run typecheck`, `npm --prefix frontend test` et `npm run build`.
-
-
----
-
-## Étape 171 : Saisie de Dépense Pré-datée depuis le Calendrier *(100 % Frontend)*
-
-> **Objectif :** Permettre de saisir une dépense directement à la date d'un jour sélectionné dans le calendrier (`CalendarDaySheet`), sans quitter la vue `Calendrier` et sans perdre la date choisie.
-
-- [x] **1. Câblage Direct vers `AddExpenseSheet` (`AppTabContent.tsx`, `BudgetTab.tsx`, `BudgetCalendarView.tsx`) :**
-  * Remplacer la redirection vers l'onglet `Enveloppes` dans `BudgetTab.tsx` par un callback `onOpenQuickAddForDate(dateKey)` ouvrant `AddExpenseSheet` avec `quickAddPrefill` pré-rempli (`{ source: 'shortcut', date: dateKey }`).
-  * Conserver l'utilisateur sur la vue `Calendrier` avec rafraîchissement automatique du jour après enregistrement.
-- [x] **2. Validation (`typecheck`) :**
-  * Valider par `npm run typecheck` (0 erreur).
-
-
----
-
-## Étape 172 : Navigation Inférieure à 4 Onglets Symétriques, Bouton `+` Centré & Revenus en « Réservoir » dans `Budget` *(100 % Frontend)*
-
-> **Objectif :** Simplifier la barre de navigation inférieure (`BottomNav`) en passant de 5 à **4 onglets symétriques** autour du bouton central **`+`** (**Budget** · **Enveloppes** · **`(+)`** · **Fixes** · **Épargne**), tout en plaçant les **Revenus** à leur place logique en Budget Base Zéro : en « réservoir de départ » cliquable en 1 tap dans l'onglet `Budget`, sans jamais mélanger revenus et dépenses.
-
-- [x] **1. Refactorisation de `BottomNav` (4 Onglets Symétriques & Bouton `+` Centré) (`BottomNav.tsx`, `MobileShell.tsx`, `QuickAddButton.tsx`) :**
-  * Réorganiser `BOTTOM_NAV_ITEMS` en **4 onglets** équilibrés :
-    * **Gauche (2 onglets) :** `budget` (*Budget*, `PieChart`) et `enveloppes` (*Enveloppes*, `Mail`).
-    * **Centre :** emplacement `actionSlot` dédié au bouton **`(+)`** (arche SVG symétrique, tap court = ajout contextuel, appui long = menu radial *Dicter / Scanner / Transférer*, masqué sur période clôturée).
-    * **Droite (2 onglets) :** `depenses` (*Fixes*, `CreditCard`) et `epargne` (*Épargne*, `PiggyBank`).
-  * Garantir la symétrie exacte (`2 | + | 2`) sur tous les viewports mobiles (`360 px` à `max-w-md`), en modes clair et sombre, avec conservation des pastilles d'alerte (`navBadges` sur `enveloppes` et `depenses`).
-  * Mettre à jour les libellés i18n FR/EN (`nav.depenses` → *Fixes* / *Fixed*) dans `locales/`.
-- [x] **2. Intégration des Revenus en « Réservoir » dans l'Onglet `Budget` (`BudgetTab.tsx`, `BudgetTodayView.tsx`, `BudgetSynthesisSection.tsx`, `RevenuesTab.tsx`) :**
-  * Ajouter une **carte / pilule compacte « Revenus du mois »** en tête de `Budget` (ex. *« 💰 Revenus du mois : 2 850,00 € · 2/2 pointés ✎ »*, compatible **Mode Discret** `.privacy-amount tabular-nums` et modes clair/sombre).
-  * Au tap sur cette carte : ouvrir la gestion complète des revenus (soit via un `BottomSheet` dédié `RevenuesSheet` réutilisant `RevenuesTab`, soit via une vue plein écran avec bouton retour vers `Budget`) permettant d'ajouter, éditer, pointer `✓` ou réordonner les revenus sans perte de fonctionnalité.
-  * Conserver le bandeau *Restant à répartir* (`ZeroBasedBanner`) et le bouton `+` contextuel lorsqu'on est dans la vue Revenus (*« Ajouter un revenu »*).
-- [x] **3. Rétrocompatibilité, Raccourcis & Onboarding (`useAppShellController.ts`, `useAppModalsProps.ts`, `ProfileSheet.tsx`, `OnboardingWizard.tsx`) :**
-  * Assurer un fallback propre vers `'budget'` (avec ouverture optionnelle des revenus) si un utilisateur avait `'revenus'` enregistré dans ses préférences (`defaultTab`).
-  * Mettre à jour la sélection d'onglet par défaut dans `ProfileSheet.tsx` (4 choix : `Budget`, `Enveloppes`, `Fixes`, `Épargne`).
-  * Mettre à jour l'action `nav-revenus` de la palette `⌘K` (`useAppModalsProps.ts`) pour ouvrir directement le réservoir *Revenus* dans `Budget`.
-  * Vérifier que le clic sur les indicateurs de revenus (ex. *Entrées et sorties*, `ZeroBasedBanner`, `BudgetTodayView`) ouvre directement le réservoir *Revenus*.
-- [x] **4. Tests de Non-Régression, Accessibilité & Documentation (`ui-layout.test.tsx`, `commandPalette.test.tsx`, `income-fixed.test.tsx`) :**
-  * Mettre à jour les tests de `BottomNav` pour vérifier les **4 onglets symétriques** + le bouton **`+` centré** (tap court et menu radial) et l'accessibilité (`aria-current="page"`, `aria-label`, zones tactiles `≥ 44×44 px`).
-  * Ajouter un test couvrant l'ouverture du réservoir **Revenus** depuis l'onglet `Budget`, le fallback `defaultTab: 'revenus'` et le raccourci `⌘K`.
-  * Valider par `npm run typecheck`, `npm --prefix frontend test` et `npm run build` (0 erreur, 0 régression), puis synchroniser `SPECIFICATIONS_EPARNIO.md`, `ARCHITECTURE.md` et `USER_GUIDE.md`.
-
-
----
-
-## Étape 173 : Micro-Coachs Contextuels « Just-in-Time » (Aides Progressives au Bon Moment) *(100 % Frontend)*
-
-> **Objectif :** Accompagner les utilisateurs dans la découverte des fonctionnalités clés d'Eparnio sans tutoriel intrusif, en affichant des conseils d'une seule ligne **uniquement la première fois qu'une situation réelle se produit**, avec persistance par utilisateur, règle stricte d'un seul conseil visible à la fois et réinitialisation dans le profil.
-
-- [x] **1. Moteur & Registre des Micro-Coachs (`microCoachRegistry.ts`, `useMicroCoach.ts`, `MicroCoachTip.tsx`) :**
-  * Créer un registre typé `microCoachRegistry.ts` centralisant les clés d'astuces, leurs priorités et leurs clés i18n FR/EN.
-  * Créer le hook `useMicroCoach(key, enabled, userId)` inspiré de `useGestureHint.ts` :
-    * Persistance `localStorage` scopée par utilisateur (`eparnio_coach_<userId>_<key>`).
-    * Verrou léger en mémoire garantissant **au maximum 1 micro-coach visible simultanément** sur l'écran.
-    * Fonction `resetAllMicroCoaches(userId)` permettant de réinitialiser toutes les astuces.
-  * Créer le composant UI réutilisable `MicroCoachTip.tsx` : pilule/carte compacte non bloquante (modes clair et sombre, icône `💡`, texte sur 1–2 lignes max, bouton d'action rapide optionnel, bouton fermer `✕` ≥ `44×44 px`, respect de `prefers-reduced-motion`).
-- [x] **2. Intégration des Micro-Coachs de Base & Saisie Quotidienne (`BudgetTab.tsx`, `EnvelopesTab.tsx`, `EnvelopeDetailPage.tsx`, `AddExpenseSheet.tsx`, `FixedChargesTab.tsx`, `MobileShell.tsx`) :**
-  * **1re enveloppe dépassée (`first_overspend`) :** *« Pas de panique : en Base Zéro, tu peux piocher dans une autre enveloppe avec Combler. »* + bouton `Combler`.
-  * **1er revenu non réparti (`first_unallocated_income`) :** *« Il reste X € sans mission : place-les dans une enveloppe ou en épargne pour viser 0 €. »* + bouton `Répartir`.
-  * **1re dépense ajoutée via `+` (`fab_long_press`) :** *« Astuce : maintiens le bouton + appuyé pour dicter ou scanner un ticket. »*
-  * **Calculatrice intégrée (`keypad_calculator`) :** *« Besoin d'additionner 2 articles ? Tape directement `12+8` sur le pavé numérique. »* (dans `AddExpenseSheet`).
-  * **Remboursement attendu (`reimbursement_hint`) :** *« Tu avances des frais ? Active "Remboursement attendu" dans les options avancées. »* (1re dépense > 50 €).
-  * **Ticket fractionné (`split_expense_hint`) :** *« Un ticket qui mêle plusieurs catégories ? Utilise "Fractionner" dans les options. »* (1re dépense > 60 €).
-  * **Pointage charge fixe (`fixed_charge_check`) :** *« Tape sur ✓ quand un prélèvement est passé sur ton compte pour garder ton solde juste. »* (dans `FixedChargesTab`).
-- [x] **3. Intégration des Micro-Coachs Pilotage, Épargne, Partage & Confort (`BudgetTab.tsx`, `SavingsTab.tsx`, `PeriodSelector.tsx`, `ProfileSheet.tsx`) :**
-  * **Budget partagé (`shared_budget_split`) :** *« Les pastilles de couleur montrent qui a payé quoi — et tu peux calculer le prorata. »* + action `Voir le prorata`.
-  * **Fin de mois proche (`month_closing_hint`) :** *« Fin de mois proche : tu peux clôturer ton cycle et basculer tes restes en épargne. »* (J-3 avant fin de cycle).
-  * **Report de solde / Rollover (`envelope_rollover_hint`) :** *« Tu veux garder ce qu'il reste dans cette enveloppe pour le mois prochain ? Active le report dans ses réglages. »*
-  * **Transfert Enveloppe → Épargne (`envelope_to_savings_hint`) :** *« Il te reste du budget en fin de mois ? Transfère-le directement vers un objectif d'épargne. »*
-  * **Abonnements (`subscriptions_hint`) :** *« Marque tes charges fixes récurrentes comme "Abonnement" pour voir leur coût annuel. »* (dès ≥ 3 charges fixes).
-  * **Épargne liée au Patrimoine (`goal_asset_link_hint`) :** *« Lie un objectif d'épargne à un compte pour suivre ton patrimoine net sans double comptage. »*
-  * **Mode Discret (`privacy_mode_hint`)**, **Recherche `⌘K` (`command_palette_hint`)**, **Mode Détaillé (`detailed_mode_hint`)**, **Swipe du sélecteur de mois (`period_swipe_hint`)** et **Mode Hors-Ligne (`offline_mode_hint`)**.
-  * Ajouter dans `ProfileSheet.tsx` un bouton discret **« Réafficher les astuces »** appelant `resetAllMicroCoaches(user.id)` avec toast de confirmation.
-- [x] **4. Traductions i18n, Tests de Non-Régression & Validation (`locales/`, `microCoach.test.tsx`) :**
-  * Ajouter toutes les clés FR et EN dans les fichiers de locales (`frontend/src/locales/`).
-  * Écrire les tests unitaires et d'intégration dans `frontend/src/__tests__/microCoach.test.tsx` (affichage 1re fois, persistance `localStorage` par `userId`, règle d'un seul coach visible simultanément, fermeture/action directe, réinitialisation depuis `ProfileSheet`).
-  * Valider par `npm run typecheck`, `npm --prefix frontend test` et `npm run build` (0 erreur, 0 régression).
-
-
----
-
-## Étape 174 : Déclenchement Direct de la Dictée Vocale et du Scan OCR depuis le Menu Radial `(+)` *(100 % Frontend)*
-
-> **Objectif :** Faire en sorte que l'appui long sur le bouton central `(+)` suivi d'un choix **Dicter** ou **Scanner** déclenche immédiatement la dictée vocale ou le sélecteur de scan de ticket dans `AddExpenseSheet`, sans nécessiter un second tap à l'ouverture du tiroir.
-
-- [x] **1. État du mode de capture initial (`useAppModals.ts`, `App.tsx`, `useAppModalsProps.ts`, `TransactionModalsHost.tsx`) :**
-  * Ajouter un état `quickAddCaptureMode: 'voice' | 'scan' | null` dans `useAppModals.ts` (réinitialisé automatiquement à la fermeture du tiroir de saisie rapide).
-  * Mettre à jour `fabRadialActions` dans `App.tsx` pour ouvrir `AddExpenseSheet` avec `quickAddCaptureMode = 'voice'` sur **Dicter** et `'scan'` sur **Scanner**.
-  * Propager `initialCaptureMode` depuis `useAppModalsProps.ts` vers `TransactionModalsHost.tsx` puis `AddExpenseSheet.tsx`.
-- [x] **2. Auto-déclenchement dans `AddExpenseSheet` (`AddExpenseSheet.tsx`, `ExpenseLabelSection.tsx`) :**
-  * Accepter la prop optionnelle `initialCaptureMode?: 'voice' | 'scan' | null`.
-  * À l'ouverture du tiroir (`isOpen === true`), déclencher une seule fois le mode demandé :
-    * `'voice'` → lancer directement la dictée vocale (ou afficher un message clair si le navigateur ne supporte pas la Web Speech API).
-    * `'scan'` → ouvrir directement le sélecteur de fichier / appareil photo OCR (avec repli propre si bloqué par le navigateur).
-  * Nettoyer/consommer le mode initial après déclenchement afin qu'il ne se relance pas lors des re-rendus suivants.
-- [x] **3. Tests de Non-Régression & Validation (`quickAddCaptureMode.test.tsx`, `typecheck`, `build`) :**
-  * Ajouter des tests unitaires vérifiant que `initialCaptureMode="voice"` lance la dictée, `initialCaptureMode="scan"` déclenche l'entrée scan/caméra, et que la fermeture réinitialise bien le mode.
-  * Valider par `npm run typecheck`, `npm --prefix frontend test` et `npm run build` (0 erreur, 0 régression).
-
-
----
-
-## Étape 175 : Tendance par Enveloppe sur 6/12 Mois (Sparkline & Moyenne Mensuelle dans `EnvelopeDetailPage`) *(Backend + Frontend)*
-
-> **Objectif :** Permettre de visualiser en un coup d'œil l'historique des dépenses d'une enveloppe variable (*Courses*, *Restaurants*…) sur les 6 ou 12 derniers mois directement dans `EnvelopeDetailPage`, afin d'aider à calibrer ses plafonds en Budget Base Zéro sans quitter la vue détail.
-
-- [x] **1. Backend — Endpoint d'Historique par Enveloppe (`envelope.routes.ts`, `envelope.controller.ts`, `envelopeHistory.service.ts`) :**
-  * Ajouter `GET /api/periods/:periodId/envelopes/:id/history?months=6` (validation Zod : `months` ∈ `{6, 12}`, défaut `6`, contrôle d'accès membre du budget).
-  * Récupérer les `N` dernières `BudgetPeriod` du budget jusqu'à la période active incluse et retrouver l'enveloppe variable correspondante par nom normalisé (même logique que `pace-comparison`).
-  * Retourner `{ status: 'ok', months, monthsWithData, averageSpent, minSpent, maxSpent, points: [{ year, month, label, allocatedAmount, spentAmount, isCurrent }] }`.
-- [x] **2. Frontend — Service, Requête & Composant `EnvelopeTrendCard` (`envelope.service.ts`, `EnvelopeDetailContainer.tsx`, `EnvelopeTrendCard.tsx`, `EnvelopeDetailPage.tsx`) :**
-  * Ajouter `fetchEnvelopeHistory(periodId, envelopeId, months)` dans `envelope.service.ts` et charger les données via TanStack Query dans `EnvelopeDetailContainer.tsx`.
-  * Créer `EnvelopeTrendCard.tsx` : carte compacte (masquée si `monthsWithData < 2`) avec switch **`6M | 12M`**, moyenne mensuelle (`tabular-nums`, compatible Mode Discret `.privacy-amount`) et **sparkline SVG native** à la couleur de l'enveloppe avec ligne pointillée de moyenne et sélection tactile d'un mois pour voir *Dépensé / Plafond*.
-  * Intégrer `EnvelopeTrendCard` dans `EnvelopeDetailPage.tsx` juste sous la carte synthèse `RingGauge` (modes clair et sombre, i18n FR/EN, `prefers-reduced-motion`).
-- [x] **3. Tests de Non-Régression, Documentation & Validation (`envelopeTrendCard.test.tsx`, `typecheck`, `test:coverage`, `build`) :**
-  * Tests API Backend (`GET /history?months=6|12`, enveloppe absente sur certains mois, contrôle d'accès `403`, moyenne et bornes).
-  * Tests UI Frontend (`EnvelopeTrendCard` : masquage si `< 2` mois, switch `6M`/`12M`, tap sur un mois, affichage moyenne).
-  * Synchroniser la documentation (`SPECIFICATIONS_EPARNIO.md`, `ARCHITECTURE.md`, `ROADMAP.md`) et valider par `npm run typecheck && npm run test:coverage && npm run build`.
-
-
----
-
-## Étape 176 : Polish UI — Contraste Mode Sombre, Glassmorphism & État Vide Actionnable *(100 % Frontend)*
-
-> **Objectif :** Renforcer la hiérarchie visuelle en mode sombre, donner un rendu « app native » aux barres de navigation et rendre l'état vide de l'historique d'une enveloppe immédiatement actionnable.
-
-- [x] **1. Contraste des surfaces en Mode Sombre (`index.css`, `Card.tsx`) :**
-  * Aligner `--eparnio-bg` sombre sur `#020617` (`slate-950`) et `--eparnio-sheet-bg` sur `#0f172a` (`slate-900`).
-  * Affiner les cartes en `dark:bg-slate-900/95 dark:border-slate-800/80` pour créer un relief net par rapport au fond de page.
-- [x] **2. Effet « App Native » (*glassmorphism*) (`TopHeader.tsx`, `BottomNav.tsx`) :**
-  * Passer `TopHeader` en `sticky top-0 z-20` avec `bg-eparnio-bg/85 dark:bg-slate-950/85 backdrop-blur-md`.
-  * Passer `BottomNav` en `bg-white/85 dark:bg-slate-900/85 backdrop-blur-md`.
-- [x] **3. État vide illustré & actionnable (`TransactionHistory.tsx`, `EnvelopeDetailPage.tsx`) :**
-  * Intégrer `<EmptyStateIllustration variant="envelopes" />` et un bouton CTA direct **« + Ajouter une dépense »** dans `TransactionHistory` lorsqu'une enveloppe ne contient encore aucune transaction.
-
----
-
-## Étape 177 : Micro-célébration du « Zéro Parfait » *(Budget Base Zéro · 100 % Frontend)*
-
-> **Objectif :** Valoriser le moment clé du Budget Base Zéro — lorsque `Restant à répartir` atteint exactement `0,00 €` pour la première fois du mois — via une micro-célébration tactile et visuelle douce, non intrusive et respectueuse de `prefers-reduced-motion`.
-
-- [x] **1. Détection unique par période (`usePerfectZeroCelebration.ts`) :**
-  * Détecter le passage à `remainingToAllocate === 0` (avec `plannedIncome > 0` et période non clôturée) une seule fois par `periodId` (mémorisation légère en `localStorage`, sans spam au rechargement).
-  * Déclencher `triggerHaptic('success')` au moment exact où l'équilibre est atteint.
-- [x] **2. Rendu visuel doux & accessible (`BudgetTodayView.tsx`, `ZeroBasedBanner.tsx`, `index.css`) :**
-  * Ajouter un léger effet d'éclat / *shimmer* temporaire sur la pastille **« Équilibré »** (et sur le bandeau Base Zéro lorsqu'il passe à `0,00 €`).
-  * Ajouter un micro-confettis discret (CSS/SVG léger, sans dépendance lourde) automatiquement désactivé lorsque `prefers-reduced-motion: reduce` est actif.
-- [x] **3. Tests & Validation (`perfectZeroCelebration.test.tsx`, `typecheck`, `test`, `build`) :**
-  * Vérifier le déclenchement unique par période, l'appel à `triggerHaptic('success')`, le non-déclenchement si `plannedIncome === 0` et le respect de `prefers-reduced-motion`.
-
----
-
-## Étape 178 : Paliers intermédiaires d'épargne *(25 % · 50 % · 75 % · 100 % Frontend)*
-
-> **Objectif :** Maintenir la motivation sur les objectifs d'épargne longs (fonds d'urgence, vacances, apport) en déclenchant un court message d'encouragement bienveillant et un retour haptique `success` lors du franchissement des paliers `25 %`, `50 %` (*« À mi-chemin ! »*) et `75 %`, en complément de la célébration à `100 %` existante.
-
-- [x] **1. Détection unique par palier (`useSavingsMilestone.ts`) :**
-  * Calculer le palier intermédiaire atteint (`25`, `50`, `75` — hors `100 %` déjà célébré) sur un objectif (`targetAmount > 0`).
-  * Déclencher `triggerHaptic('success')` uniquement lors d'une progression réelle franchissant un nouveau palier, avec mémorisation par `goalId` en `localStorage` pour éviter tout déclenchement intempestif au chargement initial.
-- [x] **2. Micro-bandeau d'encouragement dans `SavingsGoalCard.tsx` (FR/EN, `prefers-reduced-motion`) :**
-  * Afficher un court badge/message d'encouragement temporaire (auto-masqué après quelques secondes) : `25 %` (*« Beau démarrage · 25 % atteints »*), `50 %` (*« À mi-chemin ! 50 % atteints »*), `75 %` (*« Dernière ligne droite · 75 % atteints »*).
-  * Animation douce respectant `prefers-reduced-motion: reduce`, modes clair et sombre.
-- [x] **3. Tests & Validation (`useSavingsMilestone.test.tsx`, `typecheck`, `test`, `build`) :**
-  * Vérifier le déclenchement au franchissement de `25 %`, `50 %` et `75 %`, l'absence de re-déclenchement au rechargement, la non-interférence avec `100 %` et l'appel à `triggerHaptic('success')`.
-
----
-
-## Étape 179 : Refonte UI/UX & Critères de Montant pour les Règles d'Auto-Catégorisation *(Backend + Frontend)*
-
-> **Objectif :** Rendre la création et la consultation des règles d'auto-catégorisation (`Payee Rules`) nettement plus fluides sur mobile grâce à une présentation visuelle **`SI → ALORS`**, l'édition en place et l'ajout de **critères sur le montant** (combinables avec le libellé ou utilisables seuls).
-
-- [x] **1. Critères de montant & libellé optionnel (`PayeeRule.model.ts`, `payeeRule.controller.ts`, `applyPayeeRules.ts`) :**
-  * Étendre le modèle `PayeeRule` et la validation Zod avec `amountCondition?: 'any' | 'exact' | 'min' | 'max' | 'between'`, `amountMin?: number`, `amountMax?: number` (et rendre `pattern` optionnel dès qu'un critère de montant est défini).
-  * Mettre à jour `applyPayeeRules(rawLabel, transactionType, rules, activeEnvelopes, amount?)` pour évaluer de manière déterministe la combinaison *Libellé* **ET** *Montant* **ET** *Type de transaction*.
-  * Brancher le passage du montant depuis `AddExpenseSheet` et l'import CSV/OFX.
-- [x] **2. Refonte UI/UX de `PayeeRulesSheet.tsx` (Saisie, Édition & Consultation Mobile-First) :**
-  * **Cartes `SI → ALORS` :** afficher chaque règle sous forme de chips lisibles (conditions `Libellé`, `Montant`, `Type` → `Enveloppe`, `Renommage`, `Tags`, `Exclusion`), avec switch d'activation, **bouton Modifier** et suppression.
-  * **Formulaire en 2 blocs (« Quand ? » / « Alors faire… ») :** chips de type de transaction (`Toutes / Dépense / Revenu`), sélecteur de condition montant en 1 tap (`Aucun / Exact / ≥ / ≤ / Entre`), sélecteur visuel d'enveloppe avec emoji, et **options avancées repliées par défaut** (renommage, tags, exclusion import).
-  * **Testeur en direct & recherche :** ajouter un champ **Montant (€)** dans le testeur en direct (avec surlignage de la règle gagnante) et une barre de recherche rapide dans la liste.
-- [x] **3. Traductions FR/EN, Tests & Validation (`payeeRule.test.ts`, `payeeRules.test.tsx`, `typecheck`, `build`) :**
-  * Couvrir les règles par montant seul, libellé + montant, l'édition d'une règle et la rétrocompatibilité des règles existantes.
-
----
-
-## Étape 180 : Rapprochement bancaire guidé (« Vérifier mon solde ») *(100 % Frontend)*
-
-> **Objectif :** Permettre à l'utilisateur de vérifier en moins de 30 secondes que son **Solde estimé Eparnio** correspond au **solde réel affiché sur son compte bancaire**, d'identifier instantanément l'origine d'un écart (oubli, charge fixe ou revenu non pointé, doublon) et de le résoudre directement depuis un tiroir dédié.
-
-- [x] **1. Moteur de rapprochement & détection de pistes (`reconcileBalance.ts`) :**
-  * Calculer l'écart en temps réel : `gap = roundCurrency(actualBankBalance - (openingBalance + estimatedBankBalance))`.
-  * Implémenter `findReconciliationMatches(gap, unpaidItems, recentTransactions)` pour détecter automatiquement les correspondances exactes (et combinaisons simples de 2 opérations) parmi les revenus/charges fixes non pointés (`isPaid: false`) et les transactions récentes susceptibles d'expliquer l'écart.
-  * Mémoriser par `periodId` en `localStorage` la date du dernier rapprochement réussi (`lastReconciledAt`) et l'éventuel `openingBalance` (solde de départ du mois).
-- [x] **2. Tiroir `ReconcileBalanceSheet.tsx` & points d'entrée (`BudgetToolsSheet`, `GlobalSearchModal`, KPI Solde estimé) :**
-  * **Saisie & diagnostic immédiat :** affichage du solde estimé Eparnio, saisie du solde réel bancaire (et option repliable *Solde de départ*), affichage de l'écart avec code couleur (vert `0,00 €` + `triggerHaptic('success')` lorsque les comptes sont alignés, ambre/rouge sinon) et diagnostic contextuel selon le signe de l'écart.
-  * **Résolution guidée en place :** section *« Piste probable »* mettant en avant toute correspondance exacte, liste compacte des revenus et charges fixes non pointés avec pointage `✓` en 1 tap (recalcul instantané de l'écart), et bouton raccourci **« + Saisir une dépense de X € »** ouvrant `AddExpenseSheet` avec le montant pré-rempli.
-  * **Accès rapides :** brancher l'ouverture depuis le tiroir **Outils & Bilans** (`BudgetToolsSheet`), la palette rapide **`⌘K`** (`GlobalSearchModal`) et un tap sur le KPI **Solde estimé** (avec badge discret *« Vérifié »* si rapproché récemment).
-- [x] **3. Traductions FR/EN, Tests & Validation (`reconcileBalance.test.ts`, `reconcileBalanceSheet.test.tsx`, `typecheck`, `build`) :**
-  * Couvrir le calcul d'écart (positif, négatif, nul avec `openingBalance`), la détection de correspondances exactes, le pointage en direct, le pré-remplissage d'une dépense oubliée et les traductions FR/EN.
-
----
-
-## Étape 181 : Unification du Dashboard Budget (« Surface calme + Drill-down + Just-in-Time ») *(100 % Frontend)*
-
-> **Objectif :** Supprimer la friction du choix binaire **Essentiel / Détaillé** (et des 3 profils de dashboard) en conciliant simplicité immédiate et profondeur analytique dans une seule interface adaptative : une **surface calme** (3 cartes clés) enrichie par du **drill-down au tap**, des cartes **Just-in-Time** uniquement lorsqu'une action est pertinente, et une section **Analyses & Tendances** repliée par défaut.
-
-- [x] **1. Surface calme + Drill-down au tap (`CashFlowSummaryCard.tsx`, `DailyBudgetCard.tsx`, `BudgetKpiStrip.tsx`, `MonthlyInsights.tsx`) :**
-  * **Entrées & sorties → Drill-down Répartition & Tendances :** rendre `CashFlowSummaryCard` cliquable (avec indicateur discret `›` / *« Répartition »*) pour ouvrir un `BottomSheet` dédié affichant la répartition `50/30/20` (`AllocationDonutCard` + édition des cibles) et `TrendsCard` (dès 2 mois d'historique).
-  * **Budget quotidien → Drill-down Projection fin de mois :** rendre `DailyBudgetCard` cliquable pour ouvrir un `BottomSheet` affichant `PaceProjectionCard` (Burn rate et atterrissage estimé) et `EnvelopeComparisonCard`.
-  * **Ruban KPI compact (`BudgetKpiStrip`) & tiroir Outils 2 colonnes (`BudgetToolsSheet`) :** recentrer `BudgetKpiStrip` sur les 2 indicateurs sans carte dédiée (**Sérénité XX/100** → `SerenityDetailSheet` et **Solde estimé** → Rapprochement), et passer les sections de `BudgetToolsSheet` en grille compacte 2 colonnes.
-- [x] **2. Cartes « Just-in-Time » conditionnelles (`MonthlyInsights.tsx`, `BudgetSynthesisSection.tsx`) :**
-  * Afficher automatiquement (sans configuration manuelle) et **uniquement lorsqu'il y a matière à agir** :
-    * `PendingReimbursementsCard` uniquement s'il existe au moins un remboursement attendu.
-    * `EnvelopesAtRiskCard` uniquement si au moins une enveloppe dépasse `85 %` avant la fin du cycle.
-    * `EnvelopeRecalibrationCard` uniquement dans les 5 derniers jours du cycle (ou sur période clôturable) lorsqu'un écart récurrent sur 3 mois est détecté.
-  * Conserver la règle de sobriété visuelle (pas d'empilement excessif : priorité aux alertes actionnables).
-- [x] **3. Section « Analyses & Tendances » repliée par défaut & suppression du switch Essentiel / Détaillé (`MonthlyInsights.tsx`, `BudgetToolsSheet.tsx`, `dashboardWidgets.ts`, `useBudgetTabController.ts`) :**
-  * Regrouper les analyses de fond occasionnelles (`TrendsCard`, `TagAnalyticsCard`, `WeeklyDigestCard`, `HabitMilestonesCard`) dans une section accordéon **« Analyses & Tendances ⌄ »** repliée par défaut en bas de *Synthèse* (avec mémorisation légère de l'état ouvert/fermé).
-  * Retirer le sélecteur **Essentiel / Détaillé** de `BudgetToolsSheet` et les 3 profils rapides (`Essentiel / Pilotage / Complet`) de `BudgetDashboardConfigSheet.tsx`, tout en masquant les widgets drill-down de la configuration (`hiddenFromConfig: true`) et en garantissant la rétrocompatibilité des préférences `budgetViewMode` / `dashboardLayout` déjà stockées en base.
-- [x] **4. Traductions FR/EN, Tests & Validation (`monthlyInsights.test.tsx`, `dashboardLayout.test.tsx`, `progressiveDisclosure.test.tsx`, `typecheck`, `build`) :**
-  * Vérifier l'ouverture des `BottomSheet` de drill-down au tap, l'affichage conditionnel Just-in-Time (zéro bruit quand tout va bien), le repli/dépli de la section *Analyses & Tendances*, et la rétrocompatibilité des profils utilisateurs existants.
-
----
-
-## Étape 182 : Passe complète d'élimination des points de friction UX Mobile-First *(100 % Frontend)*
-
-> **Objectif :** Auditer et corriger les frictions résiduelles sur l'ensemble des parcours mobiles (saisie quotidienne, tiroirs `BottomSheet`, périodes clôturées, navigation, épargne, budgets partagés, hors-ligne et onboarding) et verrouiller chaque correctif par une suite de tests de non-régression dédiée.
-
-- [x] **1. Saisie quotidienne, `BottomSheet` & erreurs toujours visibles (`BottomSheet.tsx`, `AddExpenseSheet.tsx`, `useAddExpenseForm.ts`, `CreationFormModal.tsx`, `GoalFormSheet.tsx`, `GoalContributionSheet.tsx`, `GoalWithdrawalSheet.tsx`, `BudgetPatrimoineView.tsx`, `InvitePartnerSheet.tsx`, `ContributionCalculatorSheet.tsx`, `MonthClosingWizard.tsx`, `AllocationTargetSheet.tsx`) :**
-  * **Erreurs toujours visibles harmonisées :** prop `errorMessage` sur `BottomSheet` affichée **toujours en haut** dans l'en-tête fixe juste sous le titre (avec ou sans `footer`), déployée sur toutes les popins de saisie principales (`AddExpenseSheet`, `CreationFormModal`, `GoalFormSheet` avec `noValidate`, `GoalContributionSheet`, `GoalWithdrawalSheet`, `BudgetPatrimoineView` avec ajout des contrôles de validation nom/montant et remontée d'erreurs API, `InvitePartnerSheet`, `ContributionCalculatorSheet`, `MonthClosingWizard`, `AllocationTargetSheet`).
-  * **Clavier mobile & pavé numérique :** `min-h-0` + contrainte `maxHeight: viewportMaxHeight` sur le conteneur interne de `BottomSheet` ; `inputMode="none"` sur `AmountHeroField` avec `useCustomKeypad` et fermeture auto du `NumericKeypad` au focus des options avancées.
-  * **Préservation des remboursements à l'édition :** réinitialisation et conservation de `reimbursementStatus`, `reimbursementExpectedAmount` et `reimbursementFrom` dans `useAddExpenseForm.ts`.
-  * **Boutons collants :** déplacement des boutons Valider / Supprimer dans le `footer` collant de `GoalContributionSheet` et `GoalWithdrawalSheet`.
-- [x] **2. Périodes clôturées, Navigation, Listes & Mode Sombre (`MonthlyInsights.tsx`, `RevenuesTab.tsx`, `FixedChargesTab.tsx`, `SavingsTab.tsx`, `BottomNav.tsx`, `TopHeader.tsx`, `QuickAddButton.tsx`, `GlobalSearchModal.tsx`, `FixedChargesList.tsx`, `TransactionHistory.tsx`, `CheckableListCard.tsx`, `EnvelopeDetailPage.tsx`, `useBudgetActions.ts`) :**
-  * **Périodes clôturées :** bouton *« Rouvrir le mois »* directement dans `MonthlyInsights`, verrouillage lecture seule (`aria-disabled`) sur `RevenuesTab`, `FixedChargesTab` et `SavingsTab`, et maintien de `grid-cols-5` dans `BottomNav` (aucun saut horizontal).
-  * **Navigation & tactiles :** tolérance de `16 px` + retour visuel sur l'appui long du `+` central (`QuickAddButton`), ouverture du sélecteur de budget au tap sur le nom du budget dans `TopHeader`, safe-area iOS + `text-base` + cibles `44 px` dans `GlobalSearchModal`.
-  * **Listes & cohérence :** filtrage réel de l'onglet *Abonnements* et masquage de *Reconduire* hors liste vide / mode gestion dans `FixedChargesList` ; barre d'actions sous la ligne dans `TransactionHistory` ; masquage de `✓` en mode gestion dans `CheckableListCard` ; totaux nets (remboursements) dans `EnvelopeDetailPage` et mise à jour optimiste de la jauge pendant l'Undo 5 s dans `useBudgetActions.ts`.
-- [x] **3. Hors-ligne, Onboarding, Paramètres & i18n (`OfflineQueueSheet.tsx`, `OnboardingStep4Form.tsx`, `ProfileSheet.tsx`, `ZeroBasedBanner.tsx`, `AuthScreen.tsx`, `EnvelopesTab.tsx`, `BudgetTab.tsx`) :**
-  * Confirmation en 2 étapes + cibles `44 px` + retrait des verbes HTTP bruts dans `OfflineQueueSheet` ; saisie numérique sans `0` parasite dans `OnboardingStep4Form` ; restauration du thème non sauvegardé et synchro langue dans `ProfileSheet` ; retour confirmé (`✓ Ajusté à…`) et réinitialisation d'état dans `MonthClosingWizard` ; mode sombre complet sur `AuthScreen`, `InvitePartnerSheet` et `ContributionCalculatorSheet` (avec `type="text" inputMode="decimal"`) ; prise en compte de `rolloverAmount` dans `EnvelopesTab`, suppression du micro-coach obsolète `detailedModeCoach`, et chaînes FR/EN + raccourci *Vérifier les revenus* dans `ZeroBasedBanner`.
-- [x] **4. Tests de non-régression & Validation (`uxFrictionRegressions.test.tsx`, `typecheck`) :**
-  * Ajout de **20 tests de non-régression** couvrant l'ensemble des correctifs UX ci-dessus (`20/20` verts, `0` erreur TypeScript).
-
----
-
-## Étape 183 : Passe Performance, Ergonomie Mobile & Nettoyage (`v0.22.3`) *(100 % Frontend)*
-* [x] **Astuces de chargement (`AuthSplashFallback` & `splashTips.ts`) :** passage à **40 astuces** FR/EN (mise à jour des références au Dashboard Budget unifié, au Patrimoine dans Épargne, au rapprochement guidé, au menu radial `+` et aux règles par montant) et rotation portée à **9 s**.
-* [x] **Uniformisation `BottomSheet` & espace utile mobile :**
-  * `AddExpenseSheet` utilise désormais la prop `footer` native de `BottomSheet` (avec `form={formId}` et suivi `visualViewport` au-dessus du clavier virtuel).
-  * `WhatIfSimulatorSheet` migré sur `BottomSheet` avec `footer` et `errorMessage` natifs.
-  * `PillarInfoPopover` en mode `compact` intégré à droite sur la même ligne que `PeriodSelector` dans `MobileShell` (~48 px gagnés au-dessus de la ligne de flottaison).
-* [x] **Fluidité & Zéro CLS :**
-  * Tri automatique des **4 premières chips d'enveloppes** par fréquence d'usage et récence (`envelopeUsage.ts`, persistant par budget et nom normalisé).
-  * Préchargement en cache TanStack Query des règles d'auto-catégorisation (`payee-rules`) et de la projection trésorerie 3 mois (`cashflow-forecast`) dans `useBudgetQueries.ts`.
-  * Bandeau d'alerte prioritaire placé sous la carte Hero dans `BudgetTodayView` (zéro décalage visuel au chargement à froid).
-  * Préchargement en temps mort (`scheduleIdlePreload`) des onglets `lazy()` (`AppTabContent`) et des tiroirs d'outils (`BudgetOverlaysHost`).
-* [x] **Qualité & nettoyage :** confirmation en 2 temps avant suppression d'un compte patrimoine (`BudgetPatrimoineView`), correctif contraste dark mode sur `DailyBudgetCard` (`daysRemaining <= 0`), suppression du tiroir mort `isPlaceholderAddOpen`, de la prop inutilisée `isCustomLayout` sur `BudgetSubViewSwitcher`, et de l'alias `QuickAddExpenseSheet.tsx`.
-
----
-
-## Étape 184 : Module de Prédictions de Dépenses & Revenus (Atterrissage, Calibrage Base Zéro & Revenus Variables) *(Backend + Frontend)*
-
-> **Objectif :** Ajouter un moteur de prédictions **100 % déterministe, local et explicable** (sans API externe ni boîte noire IA) qui exploite l'historique réel de l'utilisateur pour anticiper l'atterrissage de fin de mois, assister le calibrage du Budget Base Zéro du mois suivant et sécuriser les revenus variables — tout en respectant le *Cold Start* (affichage *Just-in-Time* dès 2 mois d'historique complet).
-
-- [x] **1. Moteur statistique & API de prédictions (`prediction.service.ts`, `period.controller.ts`, `period.routes.ts`, OpenAPI) :**
-  * **Agrégation & Cold Start :** analyser les 3 à 12 dernières périodes du budget (montants nets après remboursement, hors transferts internes) et retourner `hasEnoughHistory` (`true` dès `≥ 2` périodes complètes) ainsi que le niveau de confiance (`low` / `medium` / `high`).
-  * **Atterrissage de fin de mois par enveloppe :** croiser les charges fixes restantes (`isPaid: false`), les dépenses variables nettes déjà engagées et la vélocité journalière pondérée pour estimer `projectedSpent`, `projectedDelta`, `estimatedOverrunDate` et le *Reste à vivre* projeté en fin de cycle.
-  * **Calibrage Base Zéro du mois suivant :** calculer un plafond suggéré par enveloppe via **médiane pondérée** (3–6 derniers mois, filtrage des valeurs aberrantes) + ajustement saisonnier si `≥ 12` mois d'historique, accompagné d'une explication lisible (`reason`, ex. *« Médiane sur 5 mois »* ou *« Saisonnalité décembre »*).
-  * **Revenus variables & récurrences cachées :** estimer une fourchette de revenus (`conservative` / `median` / `optimistic`) comparée au socle des charges fixes, et détecter les dépenses périodiques non marquées `isRecurring` (libellé normalisé + montant proche sur `≥ 2` cycles).
-  * **Endpoint REST :** exposer `GET /api/budgets/:budgetId/periods/:periodId/predictions` (validé par Zod, documenté dans OpenAPI `/api/docs`).
-- [x] **2. Tiroir `PredictionsSheet.tsx` & intégration *Just-in-Time* (`BudgetToolsSheet`, `BudgetTodayView`, `GlobalSearchModal`) :**
-  * **Section *Atterrissage* :** projection du reste à vivre fin de mois et liste des enveloppes à risque de dépassement (date estimée, écart projeté) avec raccourci direct vers le rééquilibrage (`Combler`).
-  * **Section *Calibrage mois suivant* :** comparatif *Plafond actuel vs Suggéré* par enveloppe avec justification, sélection individuelle et action **« Appliquer au mois suivant »** (l'utilisateur reste maître de son Base Zéro).
-  * **Section *Revenus & Récurrences* :** jauge 3 scénarios (*Prudent / Médian / Optimiste*) face aux charges fixes, et cartes de récurrences détectées avec conversion en 1 tap (*« Marquer récurrent »*).
-  * **Points d'entrée & ergonomie :** entrée dans `BudgetToolsSheet` (*Prédictions & Calibrage*) et la palette `⌘K` (`buildSearchQuickActions`), carte *Just-in-Time* dans `BudgetTodayView` uniquement en cas de risque de dépassement significatif, raccourci direct `Combler` (`CoverOverspendSheet`), pré-remplissage en 1 tap du calibrage suggéré dans `MonthClosingWizard`, astuce FR/EN dans `splashTips.ts`, `tabular-nums`, Mode Discret (`.privacy-amount`), modes clair/sombre, i18n FR/EN et `SectionErrorBoundary`.
-- [x] **3. Tests & Validation (`prediction.service.test.ts`, `predictions.test.ts`, `PredictionsSheet.test.tsx`, `typecheck`, `test:coverage`, `build`) :**
-  * Couvrir le *Cold Start* (`< 2` mois), le filtrage des valeurs aberrantes, la saisonnalité, les montants nets après remboursement, la détection de récurrences cachées et l'application du calibrage suggéré.
-```
-
-## `SPECIFICATIONS_EPARNIO.md`
-
-````markdown
-# 📋 Cahier des Charges & Spécifications Produit (PRD) — Eparnio
-
-> **Version :** `0.23.0` (Étapes 1 à 184 réalisées)  
-> **Type :** Application Web Mobile-First (PWA Offline-First) & Android (Capacitor)  
-> **Domaine :** Gestion budgétaire personnelle et partagée — Méthode **Budget Base Zéro**
-
----
-
-## 📑 Sommaire
-
-1. [Vue d'ensemble & Contexte (Executive Summary)](#1-vue-densemble--contexte-executive-summary)
-2. [Utilisateurs Cibles, Personas & User Stories](#2-utilisateurs-cibles-personas--user-stories)
-3. [Périmètre Fonctionnel & Priorisation (MoSCoW)](#3-périmètre-fonctionnel--priorisation-moscow)
-4. [Règles de Gestion Métier](#4-règles-de-gestion-métier)
-5. [Parcours Utilisateurs (User Flows) & Architecture des Écrans](#5-parcours-utilisateurs-user-flows--architecture-des-écrans)
-6. [Design System & Ergonomie Mobile-First](#6-design-system--ergonomie-mobile-first)
-7. [Modèle de Données (MongoDB / Mongoose)](#7-modèle-de-données-mongodb--mongoose)
-8. [Spécifications Techniques, Sécurité & Conformité](#8-spécifications-techniques-sécurité--conformité)
-9. [Qualité, Recette & Livrables](#9-qualité-recette--livrables)
-
----
-
-## 1. Vue d'ensemble & Contexte (Executive Summary)
-
-### 1.1. Le Problème
-La majorité des applications de budget sont **passives** : elles agrègent les comptes bancaires et affichent où est parti l'argent *après coup*. Cela génère trois frictions majeures :
-* **Anxiété financière :** impossible de savoir à tout moment combien on peut réellement dépenser sans risquer un découvert.
-* **Frein de confidentialité :** obligation de confier ses identifiants bancaires à un tiers.
-* **Complexité :** tableaux Excel ou jargon comptable dissuasifs, et barrières payantes (« Premium ») bloquant les fonctions de base (récurrences, multi-budgets, partage).
-
-### 1.2. La Solution (Vision)
-**Eparnio** est une application **Mobile-First (PWA)** française qui rend la méthode du **Budget Base Zéro** (*Zero-Based Budgeting*) simple, rapide et bienveillante :
-* **Chaque euro a une mission avant d'être dépensé :**
-  ```text
-  Revenus du mois − Dépenses fixes − Enveloppes variables − Épargne = 0 €
-  ```
-* **Saisie proactive en < 5 secondes :** l'utilisateur saisit ses dépenses au fil de l'eau (pavé tactile, dictée vocale locale, scan OCR local, raccourci Apple Pay) pour garder un contrôle comportemental actif.
-* **100 % gratuit & souverain :** aucune connexion bancaire, aucun paywall, exports/imports complets et suppression RGPD.
-
-### 1.3. Hors-Périmètre Explicite
-* Aucune agrégation bancaire automatique (Open Banking / DSP2).
-* Aucune exécution de virement ou paiement bancaire depuis l'application.
-* Aucun conseil en investissement financier réglementé.
-
----
-
-## 2. Utilisateurs Cibles, Personas & User Stories
-
-### 2.1. Personas Principaux
-
-| Persona | Profil & Besoin principal | Fréquence d'usage |
-| :--- | :--- | :--- |
-| **Camille (Étudiante / Jeune active)** | Revenus modestes, veut éviter le découvert, déteste Excel, cherche une app visuelle et rapide au pouce. | Quotidienne (saisie express) |
-| **Alex & Sam (Couple / Colocation)** | Veulent séparer budget perso et budget commun, répartir équitablement (50/50 ou prorata) et savoir *qui a payé quoi*. | Quotidienne + bilan mensuel |
-| **Thomas (Indépendant / Famille)** | Revenus variables, charges annuelles à lisser, avance des frais pro/mutuelle à se faire rembourser, suit son patrimoine net. | Hebdomadaire + fin de mois |
-
-### 2.2. User Stories Clés
-* **En tant qu'utilisateur**, je veux attribuer chaque euro de mes revenus jusqu'à `0 €` afin de ne laisser aucun argent « disparaître ».
-* **En tant qu'utilisateur**, je veux saisir une dépense en moins de 5 secondes au pouce (sans champs superflus par défaut) afin de tenir mon budget sans friction.
-* **En tant que membre d'un couple**, je veux basculer en 1 tap entre mon *Budget Perso* et notre *Budget Commun* et voir la contribution équitable au prorata de nos revenus.
-* **En tant qu'utilisateur avançant des frais**, je veux marquer une dépense « Remboursement attendu » et recréditer automatiquement son enveloppe d'origine dès réception, sans fausser mes revenus.
-* **En tant qu'utilisateur mobile**, je veux consulter et saisir mes dépenses hors-ligne (avion, métro) avec synchronisation automatique et gestion des conflits au retour du réseau.
-
----
-
-## 3. Périmètre Fonctionnel & Priorisation (MoSCoW)
-
-| Priorité | Domaine | Fonctionnalités incluses |
-| :--- | :--- | :--- |
-| **Must Have** | **Socle Base Zéro** | 4 onglets symétriques (`Budget`, `Enveloppes`, `Fixes`, `Épargne`) autour du bouton `+` central + réservoir `Revenus` dans `Budget`, calcul temps réel `Restant à répartir` et `Reste à vivre`, cycle personnalisé (`budgetStartDay`), reconduction mensuelle automatique. |
-| **Must Have** | **Saisie Quotidienne** | Pavé numérique tactile + mini-calculatrice, pointage `✓` (et pointage groupé), rééquilibrage d'enveloppe `Combler` à delta nul, annulation *Undo* 5 s. |
-| **Must Have** | **Multi-Budgets & Partage** | Budgets illimités (`personal` / `shared`), invitation par lien & QR Code SVG local (24 h), rôles (`owner`/`editor`/`viewer`), pastilles membre, calculateur 50/50 & Prorata, temps réel SSE. |
-| **Must Have** | **Sécurité & PWA** | Auth JWT `HttpOnly` + `tokenVersion`, clé de récupération + reset SMTP Gmail, WebAuthn, Mode Hors-Ligne (IndexedDB + file résiliente `OfflineQueueSheet`), Mode Discret (`Alt+H`), i18n FR/EN, thème clair/sombre. |
-| **Should Have** | **Productivité** | Palette unifiée `⌘K` (recherche multi-mois + 21 actions rapides), dictée vocale & OCR 100 % locaux, tickets fractionnés (`Split`), **remboursements attendus**, règles d'auto-catégorisation (`Payee Rules`), scénarios de budget, import CSV/OFX, exports PDF/CSV/JSON v2. |
-| **Should Have** | **Pilotage & Patrimoine** | Dashboard Budget unifié (Surface calme + Drill-down + Just-in-Time) & configurable, Indice de Sérénité, Burn Rate, **Prédictions & Calibrage** (atterrissage fin de mois, calibrage Base Zéro, fourchette de revenus variables et détection de récurrences cachées), Calendrier prévisionnel, Patrimoine Net (`Actifs − Passifs`) lié aux objectifs sans double comptage, vue Abonnements + simulateur de résiliation, Clôture de mois en Stories. |
-| **Could Have** | **Engagement & Mobile** | Simulateur *« Et si… ? »*, Eparnio Wrapped annuel, micro-célébration « Zéro Parfait » (`0,00 €`) et paliers d'épargne (`25 % / 50 % / 75 % / 100 %`), Pull-to-Refresh tactile avec haptique, pastilles d'alerte `BottomNav`, Web Push VAPID, raccourcis Apple Pay / Android Widgets. |
-
----
-
-## 4. Règles de Gestion Métier
-
-### 4.1. Formules Financières
-Tous les calculs monétaires sont arrondis au centime près (`roundCurrency`, 2 décimales) :
-* **`Restant à répartir` (Base Zéro) :** `Revenus prévus − Dépenses fixes prévues − Plafonds enveloppes − Épargne prévue` (cible `0,00 €`).
-* **`Reste à vivre` :** `Revenus prévus − Dépenses fixes prévues − Épargne prévue − Dépenses variables nettes`.
-* **`Solde estimé en compte` :** `Revenus pointés (✓) − Charges fixes pointées (✓) − Épargne − Dépenses variables nettes`.
-* **`Budget quotidien` :** `Reste à vivre / Jours restants dans le cycle`.
-* **Coût net d'une dépense (Remboursements) :** `max(0, amount − reimbursedAmount)`. Avant remboursement, l'enveloppe consomme 100 % du montant avancé ; à l'encaissement (`expected` → `partial` → `reimbursed`), l'enveloppe d'origine et le reste à vivre sont recrédités sans gonfler les revenus.
-* **Épargne cumulée (`currentAmount`) :** `max(0, initialAmount + Versements − Retraits)`. Liaison optionnelle à un compte patrimonial sans double comptage.
-
-### 4.2. Cycle, Rollover & Clôture
-* **Reconduction :** duplique les `isRecurring: true` (`isPaid: false`) et la structure des enveloppes (`spentOrPaidAmount: 0`).
-* **Rollover :** modes `disabled`, `positive_only`, `positive_and_negative`, avec propagation rétroactive en cas d'édition sur une période antérieure.
-* **Clôture :** verrouille la période en lecture seule (HTTP `423`), réversible en 1 tap (*Rouvrir*).
-
-### 4.3. Alertes & Résilience Hors-Ligne
-* **Badges `BottomNav` :** `enveloppes` = rouge si dépassée, ambre si `≥ 85 %` ; `depenses` = ambre si charge fixe non payée à échéance `≤ 48 h`.
-* **File hors-ligne :** isolée par `userId`, purgée à la déconnexion, verrou anti-doublon + `X-Idempotency-Key` sur `POST`, conflits métier (`400`/`403`/`404`/`409`/`423`) isolés sans bloquer les actions suivantes.
-
----
-
-## 5. Parcours Utilisateurs (User Flows) & Architecture des Écrans
-
-```mermaid
-flowchart TD
-  Start["Ouverture App / PWA"] --> Auth{"Session JWT valide\nou Cache Hors-Ligne ?"}
-  Auth -- Non --> Login["AuthScreen\n(Email / WebAuthn / Clé récup.)"]
-  Login --> Onb{"Onboarding\nterminé ?"}
-  Auth -- Oui --> Onb
-  Onb -- Non --> Wizard["OnboardingWizard\n(Base Zéro + Jour de paie)"]
-  Onb -- Oui --> Shell["MobileShell\n(TopHeader · PeriodSelector · BottomNav)"]
-  Wizard --> Shell
-  Shell --> T1["Budget (Aujourd'hui / Synthèse / Calendrier)"]
-  T1 --> T1R["Revenus (réservoir)"]
-  Shell --> T2["Enveloppes → Détail → Saisie rapide"]
-  Shell --> T3["Fixes & Abonnements"]
-  Shell --> T4["Épargne (Objectifs / Patrimoine)"]
-  Shell --> K["Palette ⌘K (Recherche + 21 Actions)"]
-```
-
-### Structure commune (`MobileShell`)
-* **`TopHeader` :** Avatar violet + salutation + nom du budget actif à gauche ; boutons `🔍` (Palette `⌘K`), `👁️‍🗨️` (si Mode Discret actif), `🔔` (Activité si budget partagé) et `📚` (Sélecteur d'espace) à droite.
-* **`PeriodSelector` :** Pilule `< Mois Année ⌄ >` swipable avec sélecteur rapide mois/année.
-* **`BottomNav` :** 4 onglets symétriques (`Budget`, `Enveloppes`, `Fixes`, `Épargne`) avec pastilles d'alerte discrètes ; les `Revenus` sont accessibles en 1 tap depuis le réservoir « Revenus du mois » en tête de `Budget` (avec bouton *← Retour au Budget*).
-* **Bouton d'action rapide central `(+)` intégré à `BottomNav` :** bouton circulaire dégradé bleu → violet centré directement dans la barre inférieure entre les 2 onglets de gauche et les 2 de droite (présent sur tous les onglets et le détail d'une enveloppe ; masqué sur une période clôturée). Un **tap court** déclenche l'ajout principal (dépense sur `Budget` / détail d'enveloppe, ou élément de l'onglet actif) ; un **appui long** déploie un **menu radial symétrique** de 3 raccourcis sous le pouce (**Dicter** déclenche directement la dictée vocale, **Scanner** ouvre directement le sélecteur photo/OCR, **Transférer** ouvre le transfert vers l'épargne).
-* **Divulgation progressive :**
-  * Onglet `Budget` : **Dashboard unifié** sans switch de mode — **surface calme** (3 cartes clés cliquables en drill-down vers `50/30/20`, *Burn Rate* et *Tendances* + pastille Sérénité dans `BudgetKpiStrip`), cartes **Just-in-Time** conditionnelles, section **Analyses & Tendances** repliée par défaut, tiroir unifié **Outils & Bilans** (`BudgetToolsSheet`) avec badges contextuels (`Nouveau`, `Recommandé` à J-5, `Annuel` en déc./janv.) et règle d'**un seul bandeau contextuel prioritaire** (`selectTopBudgetBanner`).
-  * **Résilience UI granulaire :** chaque onglet, sous-vue Budget et widget analytique est encapsulé dans un `SectionErrorBoundary` dédié avec bouton *« Réessayer »*, empêchant qu'une erreur ponctuelle sur un graphique ne bloque la saisie d'une dépense.
-  * `AddExpenseSheet` : **Niveau 1** minimal par défaut (Montant, Enveloppe, Libellé, Valider) ; **Options avancées** repliées (Date, Remboursement attendu, Split, Notes & Tags).
-  * **Micro-coachs contextuels « Just-in-Time » (`MicroCoachTip`) :** conseils d'une ligne affichés une seule fois au moment exact où une situation survient (1re enveloppe dépassée, revenu non réparti, calculatrice `12+8`, remboursement attendu, split, pointage `✓`, fin de mois), avec garantie d'un seul conseil visible simultanément et réinitialisation dans `ProfileSheet`.
-
----
-
-## 6. Design System & Ergonomie Mobile-First
-
-| Élément | Spécification |
-| :--- | :--- |
-| **Couleurs clés** | Violet actif `#7C3AED` (`eparnio-violet`), Bleu action `#1D7DFA` (`eparnio-blue`), Fond clair `#F6F7FB` (`eparnio-bg`), Fond sombre `#020617` (`slate-950`), Succès `#22C55E`, Alerte `#F59E0B`, Danger `#EF4444`. |
-| **Typographie** | **Plus Jakarta Sans** (`font-display`) pour les titres, **Inter** pour le corps (polices auto-hébergées via `@fontsource`, 100 % hors-ligne et sans requête tierce), **`tabular-nums`** obligatoire sur tous les montants. |
-| **Tactile & Mobile** | Zones de tap `≥ 44×44 px`, `viewport-fit=cover` + `safe-area-inset-*`, `overscroll-y-contain`, Pull-to-Refresh, retour haptique complet (`light` / `medium` / `success` / `warning`) sur Budget, Épargne et micro-célébrations, tiroirs `BottomSheet` glissants avec pied de validation collant. |
-| **Accessibilité** | Contraste WCAG AA (clair et sombre), `aria-label` / `aria-live`, navigation clavier sur `BottomSheet` et `⌘K`, respect de `prefers-reduced-motion`. |
-| **Confidentialité visuelle** | Mode Discret (`privacy-mode` / `.privacy-amount`) floutant instantanément tous les montants sans `CLS`. |
-
----
-
-## 7. Modèle de Données (MongoDB / Mongoose)
-
-```mermaid
-erDiagram
-  USER ||--o{ BUDGET : "membre de"
-  BUDGET ||--o{ BUDGET_PERIOD : "contient"
-  BUDGET ||--o{ SAVINGS_GOAL : "possède"
-  BUDGET ||--o{ ASSET_ACCOUNT : "suit"
-  BUDGET ||--o{ BUDGET_TEMPLATE : "modèles"
-  BUDGET ||--o{ PAYEE_RULE : "règles"
-  BUDGET ||--o{ BUDGET_ACTIVITY : "journal (TTL 90j)"
-  BUDGET_PERIOD ||--o{ ENVELOPE : "regroupe"
-  ENVELOPE ||--o{ TRANSACTION : "enregistre"
-  SAVINGS_GOAL ||--o{ ENVELOPE : "allocations mensuelles"
-  ASSET_ACCOUNT ||--o{ SAVINGS_GOAL : "lié sans double comptage"
-```
-
-* **`User` :** profil, mot de passe haché (`bcryptjs`), `tokenVersion`, `recoveryKeyHash`, préférences (`theme`, `language`, `budgetStartDay`, `dashboardLayout`, `defaultTab`, WebAuthn credentials).
-* **`Budget` :** type (`personal`/`shared`), `members[]` (rôle + couleur), `contributionMode`, `allocationTarget`, `inviteCode` + `inviteExpiresAt` (24 h).
-* **`BudgetPeriod` :** `year`, `month`, `startDate`, `endDate`, `closedAt`, `summary` (agrégats Base Zéro & Reste à vivre).
-* **`Envelope` :** `pillar` (`income` / `fixed_charge` / `variable_envelope` / `savings`), `allocatedAmount`, `spentOrPaidAmount`, `isRecurring`, `isSubscription`, `isPaid`, `rolloverMode`, `rolloverAmount`, `linkedGoalId`.
-* **`Transaction` :** `amount`, `label`, `date`, `type`, `paidByUserId`, `notes`, `tags[]`, `splitGroupId`, `reimbursementStatus`, `reimbursementExpectedAmount`, `reimbursedAmount`, `reimbursementFrom`.
-
----
-
-## 8. Spécifications Techniques, Sécurité & Conformité
-
-* **Frontend :** React 18, TypeScript strict, Vite, Tailwind CSS, TanStack Query (`offlineFirst` + persistance IndexedDB), Zustand, Lucide React, Recharts, `vite-plugin-pwa`, Capacitor (Android).
-* **Backend :** Node.js ≥ 20, Express, TypeScript strict, Mongoose, Zod v4 (validation + génération OpenAPI 3.1.0 `/api/docs`), compression HTTP Gzip (hors SSE), logging structuré avec `X-Request-Id` et graceful shutdown (`SIGTERM`/`SIGINT`).
-* **Sécurité :**
-  * Cookies `HttpOnly` séparés (`access` / `refresh`), révocation immédiate par `tokenVersion` (avec cache LRU/TTL invalidé sur changement de mot de passe).
-  * Protection anti-CSRF (`Origin`/`Referer`), anti-brute-force (`rateLimit.middleware.ts` borné), Helmet + `CSP`/`HSTS` (Vercel), anti-SSRF sur Web Push, MongoDB local limité à `127.0.0.1:27017`.
-  * Conformité RGPD : export intégral JSON v2 et suppression définitive de compte (`DELETE /api/auth/me`) avec transfert automatique des budgets partagés.
-
----
-
-## 9. Qualité, Recette & Livrables
-
-### 9.1. Critères d'Acceptation (Definition of Done)
-Chaque évolution fonctionnelle ou technique est validée par :
-1. **`npm run typecheck`** : `0` erreur TypeScript (backend + frontend).
-2. **`npm run test:coverage`** : tests unitaires et d'intégration (Vitest, Supertest + `mongodb-memory-server`, React Testing Library) sans régression.
-3. **`npm run build`** : compilation production backend + bundle PWA frontend sans erreur.
-4. **Tests E2E (`npm run test:e2e`) :** parcours critiques Playwright (inscription/onboarding, saisie enveloppes, reconduction mensuelle, partage).
-
-### 9.2. Livrables & Documentation Vivante
-* Code source monorepo (`frontend/` + `backend/`).
-* Contrat d'API vivant OpenAPI 3.1.0 & Swagger UI (`/api/docs`).
-* Documentation synchronisée : [README.md](./README.md), [USER_GUIDE.md](./USER_GUIDE.md), [ARCHITECTURE.md](./ARCHITECTURE.md), [ROADMAP.md](./ROADMAP.md) et [ANDROID_APK_GUIDE.md](./ANDROID_APK_GUIDE.md).
 ````
 
-## `USER_GUIDE.md`
-
-````markdown
-# 📖 Guide Utilisateur — Eparnio
-
-Bienvenue dans **Eparnio**, votre application mobile de gestion budgétaire personnelle et partagée. Pensée pour être simple, rapide et sans jargon bancaire, Eparnio repose sur la méthode du **Budget Base Zéro** et la **saisie proactive** — sans jamais avoir besoin de connecter votre compte bancaire.
-
-> 💡 **Comment lire ce guide ?**  
-> Si vous débutez, lisez simplement [**Démarrer en 3 minutes**](#2-démarrer-en-3-minutes). Pour le reste, utilisez le sommaire ci-dessous pour trouver immédiatement la réponse à ce que vous cherchez.
-
 ---
-
-## 📑 Sommaire
-
-1. [Comprendre la méthode Eparnio (en 1 minute)](#1-comprendre-la-méthode-eparnio-en-1-minute)
-2. [Démarrer en 3 minutes](#2-démarrer-en-3-minutes)
-3. [Votre routine au quotidien (les 4 onglets d'action)](#3-votre-routine-au-quotidien-les-4-onglets-daction)
-4. [Piloter votre budget (l'onglet « Budget »)](#4-piloter-votre-budget-longlet--budget-)
-5. [Gérer un Budget Commun (Couple, Colocation, Projets)](#5-gérer-un-budget-commun-couple-colocation-projets)
-6. [Outils avancés & Productivité](#6-outils-avancés--productivité)
-7. [Confidentialité, Confort & Installation (PWA)](#7-confidentialité-confort--installation-pwa)
-8. [FAQ & Dépannage rapide](#8-faq--dépannage-rapide)
-9. [Référence complète des Règles de Gestion (Pour aller plus loin)](#9-référence-complète-des-règles-de-gestion-pour-aller-plus-loin)
-
----
-
-## 1. Comprendre la méthode Eparnio (en 1 minute)
-
-La plupart des applications vous montrent où est parti votre argent *après coup*. Eparnio fait l'inverse : vous donnez un rôle précis à chaque euro gagné **avant** de le dépenser.
-
-```text
-Revenus du mois − Dépenses fixes − Enveloppes variables − Épargne = 0 €
-```
-
-```mermaid
-flowchart LR
-  R["💰 Revenus du mois\n(ex. 2 200 €)"] --> F["🏠 Charges fixes\n(ex. 1 100 €)"]
-  R --> E["🛍️ Enveloppes variables\n(ex. 700 €)"]
-  R --> S["🎯 Épargne\n(ex. 400 €)"]
-  F --> Z["✨ Restant à répartir = 0 €\n(Budget Base Zéro équilibré)"]
-  E --> Z
-  S --> Z
-```
-
-### Les 3 indicateurs clés à connaître
-
-| Indicateur | Ce qu'il signifie concrètement | Où le trouver |
-| :--- | :--- | :--- |
-| **Restant à répartir** | L'argent de vos revenus qui n'a pas encore de mission. Objectif : atteindre **0 €** en le plaçant dans vos enveloppes ou votre épargne. | Bandeau Base Zéro & formulaires d'ajout |
-| **Reste à vivre** | Ce qu'il vous reste réellement pour vivre jusqu'à la fin du cycle (après charges fixes, épargne et dépenses déjà saisies). | Onglet **Fixes** & **Budget** |
-| **Solde estimé en compte** | Estimation de l'argent actuellement présent sur votre compte en banque (`Revenus perçus ✓ − Charges payées ✓ − Épargne − Dépenses variables`). | Onglets **Fixes** & **Budget > Synthèse** |
-
----
-
-## 2. Démarrer en 3 minutes
-
-### Étape 1 — Installer Eparnio sur votre téléphone (recommandé)
-Eparnio est une **PWA** (application web installable) qui fonctionne comme une application native, même hors-ligne :
-* **Sur iPhone (Safari) :** appuyez sur l'icône **Partager** (`⬆️`) en bas de l'écran, puis sur **Sur l'écran d'accueil**.
-* **Sur Android (Chrome) :** appuyez sur le menu **`⋮`** en haut à droite, puis sur **Ajouter à l'écran d'accueil** (ou **Installer l'application**).
-
-### Étape 2 — Créer votre compte & choisir votre jour de paie
-1. Inscrivez-vous avec votre **prénom**, votre **e-mail** et un **mot de passe**.
-2. Conservez précieusement la **clé de récupération** proposée : elle vous permettra de réinitialiser votre mot de passe même sans accès à votre e-mail.
-3. Choisissez votre **jour de début de cycle** (`1` à `31`, par exemple le `25` ou le `28`) pour que votre mois budgétaire commence le jour de votre salaire.
-
-### Étape 3 — Configurer votre premier mois à `0 €`
-1. **Ajoutez vos revenus** depuis la carte **Revenus du mois** en haut de l'onglet **Budget** (bouton central **`+`**) et cochez **Récurrent** pour vos salaires.
-2. **Ajoutez vos charges fixes** dans l'onglet **Fixes** (loyer, factures, abonnements, crédits) en cochant **Récurrent**.
-3. **Créez vos enveloppes** dans l'onglet **Enveloppes** (*Courses*, *Carburant*, *Sorties*, *Imprévus*…) et répartissez votre budget jusqu'à ce que **Restant à répartir** affiche **`0 €`**.
-4. **Définissez vos objectifs** dans l'onglet **Épargne** (*Matelas de sécurité*, *Vacances*…).
-
-> 💡 **Astuce :** Eparnio démarre en **Mode essentiel** pour rester simple et épuré. Lorsque vous serez à l'aise, vous pourrez activer le **Mode détaillé** depuis le tiroir **Outils & Bilans** (icône **`🎛️`** en haut à droite de l'onglet **Budget**) pour débloquer tous les outils d'analyse avancés.
-
----
-
-## 3. Votre routine au quotidien (les 4 onglets d'action)
-
-```mermaid
-flowchart TD
-  Bar["Barre de navigation inférieure"] --> B["📊 Budget\n(Aujourd'hui · Synthèse · Calendrier)"]
-  B --> Rev["💰 Revenus du mois\n(accès 1-tap en tête de Budget)"]
-  Bar --> Env["🛍️ Enveloppes\n(dépenses variables)"]
-  Bar --> Plus["➕ Bouton central (+)"]
-  Bar --> Fix["📅 Fixes\n(charges & abonnements)"]
-  Bar --> Ep["🎯 Épargne\n(Objectifs · Patrimoine)"]
-  Plus -- "Tap court" --> Quick["⚡ Saisie rapide (< 5 s)"]
-  Plus -- "Appui long" --> Radial["🎛️ Menu radial\n🎤 Dicter · 📷 Scanner · 🔁 Transférer"]
-```
-
-### 3.1. Enregistrer une dépense en moins de 5 secondes (Onglet « Enveloppes »)
-
-Chaque fois que vous faites un achat, saisissez-le dans l'enveloppe correspondante :
-
-1. Appuyez sur le bouton central **`+`** intégré à la barre du bas (accessible depuis tous les onglets, y compris **Budget** et le détail d'une enveloppe) ou touchez directement la tuile pastel d'une enveloppe. Un **appui long** sur ce bouton **`+`** déploie un **menu radial** de 3 raccourcis sous le pouce : **🎤 Dicter**, **📷 Scanner** et **🔁 Transférer**.
-2. Sélectionnez l'enveloppe en 1 tap grâce aux **pastilles pastel** (le solde affiché inclut l'éventuel report du mois précédent) et visualisez en direct la **pastille colorée + mini barre de progression** du restant.
-3. Saisissez le montant avec le **pavé numérique tactile repliable** (qui se replie automatiquement au focus du libellé et intègre une **mini-calculatrice** `+`, `−`, `×`, `÷`, `=`), puis choisissez la date en 1 tap (`Aujourd'hui`, `Hier`, `📅 Autre`).
-4. Ajoutez un libellé et appuyez sur le bouton sticky **`Ajouter · X €`**.
-
-* **Affichage `Grille | Liste compacte` & Tri rapide :** en haut à droite de la liste *Les enveloppes*, basculez à tout moment entre la **Grille pastel** (2 colonnes) et la **Liste compacte** (1 ligne par enveloppe avec barre de progression, `Dépensé / Disponible`, `% consommé` et bouton `Couvrir` si dépassée). Votre choix est mémorisé, et les **4 chips de tri** (`Ordre`, `Restant`, `% utilisé`, `Budget`) fonctionnent dans les 2 modes.
-
-#### ⚡ 4 raccourcis pour aller encore plus vite
-* **Favoris 1-Tap & Auto-complétion :** tapez les premières lettres d'une dépense habituelle pour la pré-remplir, ou appuyez sur **`☆ Enregistrer en favori`** pour la retrouver en 1 tap en haut du tiroir.
-* **Dictée vocale & langage naturel (`🎤`) :** dictez ou tapez librement *« 42,50 € Carrefour courses hier #promo »*. Tout est analysé **100 % en local** pour pré-remplir montant, libellé, enveloppe, date, tag et payeur.
-* **Scan de ticket de caisse (`📷`) & Dictée vocale (`🎤`) :** accessibles en 1 tap dans l'en-tête du champ *Nom* du tiroir d'ajout. Le montant, le marchand, la date et l'enveloppe sont détectés **100 % en local** (aucune image n'est envoyée sur un serveur), avec des propositions de montants alternatifs en 1 tap.
-* **Fractionner un ticket (`✂️ Répartir sur plusieurs enveloppes`) :** idéal pour un ticket de supermarché qui mélange *Courses* et *Maison*. Activez l'option, répartissez les parts jusqu'à `0,00 €` restant (avec le bouton **Compléter**), et retrouvez le badge **`✂️ Ticket partagé`** dans l'historique.
-* **Dupliquer une dépense aujourd'hui (`📋`) :** dans l'historique d'une enveloppe, touchez (ou glissez vers la gauche) une dépense existante puis appuyez sur **`📋`** pour la recréer en 1 tap à la date du jour (avec annulation possible et compatibilité hors-ligne).
-* **Repère « vs mois dernier à la même date » :** en haut du détail d'une enveloppe, une pilule discrète (ex. *« 📉 −18,00 € vs mois dernier à J+11 »*) compare automatiquement votre rythme de dépense au mois précédent à la même date du cycle.
-* **Retour rapide en haut de page :** touchez à nouveau l'onglet déjà actif dans la barre de navigation inférieure pour remonter instantanément en haut de la liste.
-
-#### 🚨 Que faire si une enveloppe passe dans le rouge ?
-Pas de panique : la méthode Base Zéro est flexible.
-* Appuyez sur le bouton **`Combler`** directement sur la tuile de l'enveloppe (ou sur le bandeau **Combler le dépassement** dans son détail).
-* Eparnio vous propose de transférer automatiquement le montant exact depuis votre enveloppe *Imprévus* (ou une autre enveloppe excédentaire) pour revenir à l'équilibre sans casser votre budget à `0 €`.
-
----
-
-### 3.2. Suivre vos Revenus (Carte « Revenus du mois » dans « Budget »)
-* **Ajouter un revenu :** appuyez sur **`+`**, saisissez le montant, le nom et cochez **Récurrent** s'il revient chaque mois.
-* **Pointer un revenu reçu :** touchez la pastille **`✓`** à droite de la ligne dès que l'argent est arrivé sur votre compte.
-* **Visualiser la répartition :** utilisez le switch **`€ | %`** en haut du graphique Donut pour voir la part de chaque source de revenu.
-
----
-
-### 3.3. Gérer vos Dépenses fixes & Abonnements (Onglet « Fixes »)
-Enregistrez ici tout ce qui tombe chaque mois : loyer, énergie, assurances, abonnements, mensualités de crédit.
-
-* **Pointer vos prélèvements :** touchez **`✓`** pour passer une charge de *À venir* à *Payée*.
-* **Pointage groupé :** dès que 2 charges ou plus ont une date passée sans être pointées, un bouton **« Pointer X charges échues »** apparaît pour tout valider en 1 tap (avec aperçu du nouveau *Solde estimé en compte* et annulation possible pendant 5 s).
-* **Gérer rapidement la liste :** appuyez sur **`⚙️`** pour supprimer ou réorganiser vos charges.
-* **Reconduction automatique :** vos revenus et charges marqués **Récurrent** sont propagés automatiquement aux mois suivants. Vous pouvez aussi utiliser **« Reconduire le mois précédent »** pour rattraper en 1 tap d'éventuels oublis.
-
-#### 📺 Vue « Abonnements » & Simulateur de résiliation
-1. Lors de la création ou l'édition d'une charge fixe, cochez **« Abonnement (streaming, télécom, sport…) »** (suggéré automatiquement pour Netflix, Spotify, Basic-Fit, Free, Orange, iCloud…).
-2. Basculez sur l'onglet **Abonnements (N)** pour voir votre **coût annuel projeté**, l'équivalent mensuel et la part de vos revenus.
-3. **Simulateur de résiliation :** touchez un ou plusieurs abonnements pour visualiser instantanément l'économie mensuelle et annuelle réalisée si vous les résiliiez — sans rien supprimer.
-
----
-
-### 3.4. Faire grandir votre Épargne (Onglet « Épargne »)
-* **Créer un objectif :** appuyez sur **`+`** pour définir une cagnotte (*Matelas de sécurité*, *Vacances*, *Apport*…) et son montant cible.
-* **Verser ou retirer :** appuyez sur le **`+`** pastel d'une carte pour ajouter un versement, ou enregistrez un retrait en cas de besoin sans fausser vos dépenses du mois.
-* **Date d'atteinte estimée & Simulateur :** chaque objectif affiche automatiquement sa date projetée selon votre rythme réel des 3 derniers mois (*« À ton rythme actuel : objectif atteint en mars 2028 »*). Appuyez sur **`Simuler`** pour déplacer le curseur et voir combien de mois vous gagnez en épargnant un peu plus chaque mois.
-* **Lier à un compte patrimonial (sans double comptage) :** dans l'édition d'un objectif, choisissez **« Placé sur le compte (optionnel) »** (ex. *Livret A*). Chaque versement ou retrait met alors automatiquement à jour le solde du compte lié, sans jamais compter la somme deux fois dans votre patrimoine.
-
----
-
-## 4. Piloter votre budget (l'onglet « Budget »)
-
-L'onglet **Budget** est votre tour de contrôle. Il s'organise en sous-vues claires et personnalisables.
-
-### 4.1. Vue « Aujourd'hui » (votre écran d'action rapide)
-Idéale pour un coup d'œil de 10 secondes chaque matin :
-* Votre **budget disponible du jour** et votre statut Base Zéro.
-* **Alerte préventive de trésorerie :** affichée uniquement si nécessaire (risque de découvert sur les 3 prochains mois ou grosse échéance périodique dans les 30 jours), avec un bouton 1-tap **`Voir la courbe →`** vers l'onglet Calendrier.
-* Vos **3 enveloppes du quotidien** (personnalisables via le bouton **`Épingler`**).
-* Votre **prochaine charge fixe** à échéance sous 5 jours (pointable en 1 tap `✓`).
-* Un bouton **`+ Saisir une dépense`** accessible immédiatement.
-* **Point du dimanche & Jalons de régularité :** chaque semaine, faites le point en 30 secondes au format **3 Stories swipables** (*1. Cap de la semaine*, *2. Charges des 7 prochains jours* pointables en 1 tap `✓`, *3. Enveloppes à surveiller*) et cumulez vos jalons de régularité sans remise à zéro punitive.
-
-### 4.2. Vue « Synthèse » (bilan du mois)
-* **Ruban KPI horizontal & 3 piliers :** un bandeau horizontal en tête affiche vos indicateurs clés en 2 secondes (*Reste à vivre*, *Budget/jour*, *Base Zéro*, + *Sérénité* et *Solde estimé* en Mode détaillé). En Mode détaillé, les cartes sont organisées en **3 piliers** (*Essentiel*, *Santé* avec badge d'alerte, *Tendances*) pour passer d'un thème à l'autre en 1 tap sans scroller.
-* **Comparateur libre de 2 mois (`⇄ Comparer 2 mois`) :** accessible depuis le tiroir **Outils & Bilans** (icône **`🎛️`** en haut à droite de l'onglet **Budget**), il compare librement n'importe quels 2 mois (*Mois A* vs *Mois B*, avec bouton d'inversion `⇄` et raccourcis *Mois dernier*, *Il y a 3 mois*, *An dernier*) poste par poste et enveloppe par enveloppe avec les écarts en `€` et `%` et filtres `Toutes | Hausses | Baisses`.
-* **Vérifier mon solde (Rapprochement bancaire guidé) :** accessible depuis le tiroir **Outils & Bilans** (`🎛️`), il compare le solde réel affiché par votre banque au *Solde estimé Eparnio*, met en avant les pistes exactes (charges fixes ou revenus non pointés, doublons récents), permet de pointer `✓` en 1 tap, de saisir une dépense oubliée avec le montant de l'écart pré-rempli, ou de mettre à jour directement le solde du compte courant.
-* **Prédictions & Calibrage :** accessible depuis le tiroir **Outils & Bilans** (`🎛️`) ou la palette **`⌘K`**, ce module statistique 100 % local (activé dès 2 mois complets d'historique) propose trois vues : **Atterrissage** (projection du reste à vivre fin de mois, enveloppes à risque de dépassement avec date estimée, raccourci **Combler** en 1 tap et alerte discrète *Just-in-Time* dans `Aujourd'hui`), **Calibrage** (plafonds Base Zéro suggérés sur la médiane pondérée et la saisonnalité, applicables en 1 tap directement ou lors de la **Clôture du mois**) et **Revenus & Récurrences** (fourchette *Prudent / Médian / Optimiste* face aux charges fixes + détection des dépenses récurrentes non déclarées).
-* **Entrées et sorties d'argent & Budget quotidien :** résumé complet du mois + phrase dynamique *« Il reste X jours avant la fin du mois & Y € à dépenser par jour ! »*.
-* **Indice de Sérénité (sur 100) :** score transparent basé sur 5 piliers, avec évolution sur 6 mois et conseils chiffrés pour progresser.
-* **Ma Répartition Cible (Fixes / Variables / Épargne) :** comparez votre répartition réelle à votre objectif. Appuyez sur **`Cible`** pour choisir un profil (`Classique 50/30/20`, `Loyer élevé 65/25/10`, `Épargne forte 50/20/30`) ou régler vos propres pourcentages à `100 %`.
-* **Dépenses atypiques :** Eparnio repère les montants inhabituels (pic par rapport à vos habitudes ou impact `> 50 %` sur une enveloppe) et vous alerte à la saisie comme dans l'onglet Budget (acquittable en 1 tap via **« C'est normal »**).
-* **Compte courant & Réconciliation unifiés :** mettez à jour votre solde bancaire réel depuis la carte *Compte courant* — dès la saisie, Eparnio affiche **en direct** l'écart avec votre suivi théorique (*Solde aligné* ou *Écart détecté*), puis met à jour votre solde (ainsi que votre patrimoine et votre courbe de projection) après confirmation.
-
-### 4.3. Vue « Calendrier » & Trésorerie prévisionnelle
-* **Carte de chaleur :** plus une journée concentre de dépenses, plus sa couleur est intense ; des repères signalent les revenus, les échéances à venir et les retards.
-* **Filtres & détail du jour :** filtrez par catégorie (**Tout**, **Revenus**, **Fixes**, **Variables**, **Épargne**, **Patrimoine**) ou par membre, revenez au jour actuel via **« Aujourd'hui »**, et touchez n'importe quelle date pour voir ses opérations, pointer (`✓`) ou ouvrir directement la popin de saisie de dépense **pré-remplie sur la date du jour sélectionné**.
-* **Courbe de trésorerie (Cycle & Multi-mois `3 / 6 / 12 mois`) :** visualisez votre solde réalisé et projeté jusqu'à la fin du cycle, ou basculez en 1 tap sur **3 mois**, **6 mois** ou **12 mois** pour anticiper vos grosses échéances (assurances annuelles, impôts, fins de crédits) et détecter à l'avance tout **risque de découvert** (date et montant du point bas).
-  * **Revenus variables / salaires non récurrents :** si vous ne cochez pas *récurrent* sur votre salaire, Eparnio estime automatiquement votre revenu mensuel à partir de la **moyenne de vos 3 derniers mois** et vous permet de le **Modifier** en 1 tap pour tester un scénario plus prudent (sans modifier votre budget réel).
-  * **Simuler un impact (« Et si… ? ») :** dépliez le panneau de simulation sous la courbe `3 / 6 / 12 mois` pour tester un **achat ponctuel**, un **crédit/abonnement mensuel** ou un **revenu mensuel** et superposer en direct la courbe pointillée **« Avec simulation »** (avec verdict immédiat en cas de découvert).
-
-### 4.4. Vue « Patrimoine » (Patrimoine Net — dans l'onglet Épargne)
-* Suivez l'ensemble de vos comptes : **Liquidités**, **Placements**, **Immobilier**, **Crypto** et **Crédits**.
-* Ajoutez ou retirez des montants en précisant le libellé et la provenance/destination (autre compte, objectif d'épargne ou restant à répartir).
-* **Corriger une erreur :** ouvrez l'historique plein écran d'un compte et appuyez sur **`🗑️`** sur une ligne pour recalculer automatiquement le solde.
-* **Matelas d'urgence (`Budget > Pilotage`) :** calcule automatiquement combien de mois de charges fixes vous pouvez couvrir grâce à vos *Liquidités* et vos *Objectifs d'épargne* non liés (sans double comptage).
-
-### 4.5. Outils, Mode d'affichage & Personnalisation (`🎛️`)
-Appuyez sur le bouton **`🎛️`** (à droite des sous-vues dans l'onglet **Budget**) pour ouvrir le tiroir **Outils & Bilans** et :
-* Basculer entre le mode **Essentiel** et le mode **Détaillé**.
-* Ouvrir **Personnaliser le tableau de bord** pour masquer ou réordonner vos cartes (`↑` / `↓` ou glisser-déposer), afficher ou masquer le sous-onglet *Calendrier*, ou réinitialiser la disposition par défaut. (*Patrimoine* est toujours accessible dans l'onglet **Épargne**, avec le bouton central `+` pour ajouter un compte.)
-* Accéder au **Simulateur « Et si… ? »**, au **Comparateur de mois**, aux **Bilans** (*Point du dimanche*, *Wrapped*) et à la **Clôture du mois**.
-
----
-
-## 5. Gérer un Budget Commun (Couple, Colocation, Projets)
-
-Eparnio sépare totalement votre **Budget Perso** de vos espaces partagés (*Budget Commun*, *Vacances*, *Travaux*…), en illimité et gratuitement.
-
-```mermaid
-flowchart LR
-  I["🔗 Invitation\n(Lien ou QR Code 24 h)"] --> R["⚖️ Répartition\n(50/50 ou Prorata)"]
-  R --> S["🏷️ Saisie quotidienne\n(pastille membre + payeur)"]
-  S --> T["🔄 Synchro temps réel\n(fil d'activité 🔔 & bilan)"]
-```
-
-### Changer ou créer un espace
-1. Appuyez sur l'icône **Espaces** (calques empilés) en haut à droite de l'en-tête.
-2. **Swipez** horizontalement pour changer d'espace, ou créez-en un nouveau depuis les options (**`•••`**).
-
-### Inviter un partenaire
-1. Ouvrez le sélecteur d'**Espaces** (calques empilés en haut à droite) puis appuyez sur l'icône **Partager** sur la carte de l'espace.
-2. Choisissez **Envoyer par SMS**, **Scanner le QR Code** ou **Copier l'URL d'invitation**.
-3. Les transactions et le budget se synchronisent alors **en temps réel** entre tous les membres.
-
-### Répartir équitablement & suivre qui a payé
-* **Calculateur 50/50 & Prorata :** accessible dans les options de l'espace (`•••`), il calcule automatiquement l'apport idéal de chaque membre (partage égalitaire ou proportionnel aux revenus).
-* **Suivi « Payé par » :** chaque dépense ou apport porte la pastille colorée du membre concerné. L'onglet **Budget** affiche le bilan comparatif (*qui doit à qui*).
-* **Fil d'activité (`🔔`) :** en budget partagé, la cloche en haut à droite affiche le prénom réel de chaque membre pour les dépenses, enveloppes, pointages `✓`, rééquilibrages et versements d'épargne (historique 90 jours), avec **filtres 1-tap** (`Tout`, `Dépenses`, `Enveloppes`, `Épargne`) et **repli automatique** des activités plus anciennes au-delà de 10 entrées.
-
----
-
-## 6. Outils avancés & Productivité
-
-Ces outils sont disponibles selon vos besoins (notamment via le tiroir **Outils & Bilans** `🎛️` dans l'onglet **Budget**, ou dans *Paramètres de l'espace → `•••`*) :
-
-* **Palette de Recherche & Actions Rapides (`🔍` ou `⌘K` / `Ctrl+K`) :** depuis la loupe en haut à droite (ou `⌘K` / `Ctrl+K` sur ordinateur), accédez dès l'ouverture à vos **6 raccourcis d'actions rapides** (*Ajouter une dépense*, *Ajouter un revenu*, *Ajouter une enveloppe*, *Simulateur What-If*, *Export PDF*, *Clôturer le mois*…) ainsi qu'au **hub d'exploration 1-tap** (*Ce mois-ci*, `> 50 €`, `> 100 €`, *3 derniers mois*, *Par membre* en budget commun et recherches récentes). Pendant la saisie, les **21 actions & outils contextuels** (création, exports PDF/CSV/JSON, mode discret, changement d'espace, calculateur 50/50, calendrier, patrimoine…) sont filtrés instantanément au-dessus des résultats de transactions, avec navigation clavier (`↑`/`↓`/`Entrée`/`Échap`). Ouvrez le bouton **Filtres (`SlidersHorizontal`)** à droite du champ pour combiner dates, plage de montants (`Min € / Max €`) et `#tag`, retirez chaque filtre actif en 1 tap via sa pilule `×`, **triez les résultats** (*Plus récent*, *Montant ↓*, *Montant ↑*), repérez le terme recherché grâce au **surlignage** et consultez le **sous-total instantané**.
-* **Remboursements & Dépenses avancées :** lors de la saisie d'une dépense (frais pro, restaurant entre amis, mutuelle), ouvrez **Options avancées** (les champs restent masqués par défaut pour préserver la saisie rapide) et cochez **« Remboursement attendu »** en précisant le montant attendu et de qui. L'enveloppe consomme d'abord 100 % de la somme avancée (reste à vivre prudent), puis dès que vous appuyez sur **« Reçu »** dans la carte **Remboursements en attente** (configurable dans le paramétrage du tableau de bord et compatible **mode discret**), l'enveloppe d'origine et le reste à vivre sont automatiquement recrédités — sans fausser vos revenus.
-
-```mermaid
-flowchart LR
-  A["💳 Avance de frais\n(ex. 60 € dans Restos)"] --> B["📉 Enveloppe débitée à 100 %\n(Reste à vivre prudent)"]
-  B --> C["⏳ Badge En attente\n(suivi du montant attendu)"]
-  C -- "Tap sur Reçu" --> D["✅ Enveloppe recréditée\n(sans gonfler vos revenus)"]
-```
-* **Clôture de fin de mois (`Budget`) :** en fin de cycle, parcourez votre bilan en **4 Stories guidées** (*1. Ce qui a bien marché*, *2. Enveloppe à ajuster*, *3. Décision sur le surplus*, *4. Prêt pour le mois suivant*) — ou basculez en 1 tap vers le *Mode détaillé* pour régler chaque enveloppe ligne par ligne. Une fois clôturé, le mois passe automatiquement en **lecture seule** (bandeau `🔒 Mois clôturé` et bouton `+` masqué) pour protéger votre historique ; vous pouvez le déverrouiller à tout moment en 1 tap via le bouton **« Rouvrir »**.
-* **Import manuel de relevé CSV / OFX (`Budget`) :** appuyez sur **« Importer un relevé CSV »** pour trier vos opérations **100 % localement dans votre navigateur** (zéro connexion bancaire), avec détection des doublons et affectation rapide aux enveloppes.
-* **Règles d'auto-catégorisation (`Paramètres de l'espace → Général`) :** créez des règles simples (ex. *SI contient "CARREFOUR" → Enveloppe Courses + `#alimentation`*) ou des exclusions automatiques pour vos imports CSV, et testez-les en direct.
-* **Scénarios de budget (`Paramètres de l'espace → Général`) :** enregistrez des modèles (*Mois Normal*, *Mois Serré*, *Vacances*) à partir de votre mois actuel et appliquez-les en 1 tap avec aperçu Avant/Après.
-* **Pilotage & Comparaison (`Budget > Pilotage`) :**
-  * **Comparaison par enveloppe :** comparez vos dépenses du mois face à votre **moyenne sur 3 mois** ou au **mois précédent**.
-  * **Recalibrage intelligent :** Eparnio repère les plafonds d'enveloppes décalés par rapport à vos 3 derniers mois et vous propose de les ajuster en **1 tap** (*Appliquer*).
-  * **Âge de l'Argent :** dans la carte *Santé de l'épargne*, suivez depuis combien de jours l'argent que vous dépensez aujourd'hui est arrivé sur votre compte (objectif : **30 jours**).
-* **Simulateur « Et si… ? » (`Budget`) :** testez l'impact d'un achat ponctuel, mensuel ou en `Nx` sur votre budget avant de vous décider.
-* **Eparnio Wrapped (`Budget`) :** revivez votre année financière en 5 slides synthétiques.
-* **Exports & Sauvegardes (`Outils & Bilans 🎛️` & `Paramètres de l'espace → Données`) :**
-  * **Bilan PDF mensuel & annuel** *(accès direct dans `Outils & Bilans`)* : rapports complets générés localement dans votre langue active (`Français` ou `English`) — revenus, charges fixes, enveloppes (avec report), versements d'épargne, remboursements/tags/payeur, patrimoine, et pour l'annuel : année civile, graphique d'évolution, moyenne mensuelle, top enveloppes/tags, abonnements annualisés et bilan par membre.
-  * **Export CSV (Excel)** *(accès direct dans `Outils & Bilans`)* : inclut désormais `Remboursé (EUR)`, `Coût net (EUR)`, `Statut remboursement`, `Tags` et `Abonnement`.
-  * **Sauvegarde / Restauration JSON v2** *(dans `Paramètres de l'espace → Données`)* : sauvegarde intégrale incluant également les règles d'auto-catégorisation (`payeeRules`) et les modèles/scénarios de budget (`templates`).
-* **Automatisation Apple Pay, Raccourcis iOS & Partage SMS Android (`Paramètres de l'espace → Général → Apple Pay & Raccourcis`) :** copiez votre lien `/quick-add?amount=&label=` et suivez le guide en 4 étapes pour ouvrir Eparnio déjà pré-rempli après chaque paiement Apple Pay, ou partagez un SMS bancaire vers Eparnio sur Android.
-
----
-
-## 7. Confidentialité, Confort & Installation (PWA)
-
-* **Mode Discret (`Mon profil` ou `Alt + H`) :** activez-le depuis le switch rapide en haut de votre **Profil** (tap sur votre avatar) ou via `Alt + H` sur ordinateur pour flouter instantanément tous les montants, jauges et graphiques. Lorsqu'il est actif, un badge violet **`👁️‍🗨️`** apparaît en haut à droite pour le désactiver en 1 tap.
-* **Annulation rapide (*Undo* 5 secondes) :** après une suppression ou un pointage (`✓`), un bandeau en bas d'écran vous permet d'**Annuler en 1 tap** pendant 5 secondes.
-* **Mode Hors-Ligne complet & Gestion des conflits :** consultez votre budget et saisissez vos dépenses même sans réseau (avion, métro) ; tout se synchronise automatiquement dès le retour de la connexion. En cas d'action en attente ou de conflit (ex. période clôturée entre-temps), touchez le bandeau hors-ligne pour ouvrir le **tiroir de file de synchronisation** et choisir en 1 tap de **Réessayer** ou **Supprimer** chaque opération.
-* **Pull-to-Refresh tactile & Badges discrets `BottomNav` :** tirez l'écran vers le bas en haut d'une liste pour actualiser instantanément vos données (avec léger retour haptique, idéal en budget partagé). De fines pastilles sur la barre de navigation vous alertent discrètement dès qu'une enveloppe est dépassée (pastille rouge) ou proche du plafond, ou qu'une charge fixe non payée arrive à échéance dans les 48 h (pastille ambre).
-* **Feedback haptique :** de légères vibrations sur mobile confirment vos actions (boutons, bouton central `+` et son menu radial, pavé numérique, pointages `✓` et fermeture de tiroirs) avec une intensité adaptée.
-* **Navigation rapide & Gestes tactiles natifs (Swipe) :** glissez une ligne de revenu ou de dépense fixe **vers la droite** pour la pointer `✓` en un geste, glissez **à gauche ou à droite** sur la pilule du mois (`< Mois Année >`) pour changer de période au pouce, ou **touchez le nom du mois** (`⌄`) pour ouvrir le sélecteur rapide mois/année et revenir au mois actuel en 1 tap.
-* **Tiroirs & popins au ressenti natif :** chaque fenêtre modale s'ouvre en glissant du bas vers le haut et se replie en douceur du haut vers le bas à la fermeture (par bouton `✕`, clic à l'extérieur, touche `Échap` ou glissement vers le bas), avec pied de validation collant accessible même lorsque le clavier mobile est ouvert.
-* **Langue & Thème (`Mon profil`, avatar en haut à gauche) :**
-  * Basculez entre **Français** et **English** en 1 tap (interface, dates, montants, dictée vocale, PDF et e-mails s'adaptent instantanément).
-  * Choisissez le thème **Clair** ou **Sombre** et votre **onglet d'ouverture par défaut**.
-* **Alertes Web Push intelligentes (`Mon profil → Alertes`) :** définissez votre seuil d'alerte d'enveloppe (**75 %**, **80 %** ou **90 %**), activez le rappel des charges fixes à J-2 et le rappel du **Point du dimanche**.
-* **Sécurité & RGPD (`Mon profil → Sécurité`) :**
-  * Activez la **connexion biométrique** (Face ID / Empreinte digitale) pour vous connecter en 1 tap.
-  * **Supprimer mon compte :** suppression définitive de votre compte et de vos budgets personnels après confirmation par mot de passe et saisie de `SUPPRIMER` (les budgets partagés avec d'autres membres leur sont automatiquement transférés).
-
----
-
-## 8. FAQ & Dépannage rapide
-
-**Dois-je connecter mon compte bancaire à Eparnio ?**  
-Non, jamais. Eparnio fonctionne par saisie manuelle rapide (avec dictée vocale, scan de ticket local et import CSV local). Vos identifiants bancaires restent 100 % privés.
-
-**Je viens de supprimer une dépense ou de pointer une charge par erreur, comment revenir en arrière ?**  
-Appuyez immédiatement sur **Annuler** dans le bandeau qui s'affiche en bas de l'écran pendant 5 secondes.
-
-**Mon enveloppe « Courses » est dans le rouge, est-ce grave ?**  
-Non ! Touchez le bouton **`Combler`** sur l'enveloppe pour transférer la différence depuis *Imprévus* ou une autre enveloppe. Votre budget Base Zéro reste équilibré à `0 €`.
-
-**Pourquoi mon « Solde estimé en compte » est différent de mon « Reste à vivre » ?**  
-Le **Reste à vivre** anticipe déjà toutes vos charges fixes du mois (même celles pas encore prélevées). Le **Solde estimé en compte** ne déduit que ce qui est déjà pointé **`✓`** — il reflète donc ce que vous voyez sur votre application bancaire aujourd'hui.
-
-**Mes charges fixes du mois dernier n'apparaissent pas sur le nouveau mois, que faire ?**  
-Vérifiez que la case **Récurrent** est bien cochée sur vos charges fixes. Vous pouvez aussi appuyer sur **« Reconduire le mois précédent »** dans l'onglet **Fixes** pour les importer en 1 tap.
-
-**Je suis dans les transports et je ne veux pas qu'on voie mes montants.**  
-Touchez votre **avatar** en haut à gauche et activez le switch **Mode discret** (ou appuyez sur `Alt + H` sur ordinateur) pour flouter instantanément tous les chiffres et graphiques. Un badge violet **`👁️‍🗨️`** s'affiche alors en haut à droite pour le désactiver en 1 tap.
-
----
-
-### Dashboard Budget unifié & Premier Lancement
-* **Démarrage en 1 tap :** à la fin de l'assistant de bienvenue, vous pouvez **créer directement votre premier mois avec les montants simulés** (revenu, charges fixes, enveloppes et épargne déjà équilibrés à `0 €`) ou partir d'un budget vide avec des suggestions 1-tap (`Courses`, `Loyer`, etc.).
-* **Surface calme + Drill-down au tap :** `Budget → Synthèse` affiche par défaut les 3 cartes clés (*Entrées et sorties*, *Budget quotidien*, *Équilibre Base Zéro*) ainsi que la pastille **Sérénité** dans le ruban KPI. Touchez **Répartition ›** sur *Entrées et sorties* (50/30/20 + tendances), **Projection ›** sur *Budget quotidien* (Burn Rate) ou la pastille **Sérénité** pour ouvrir le détail en 1 tap. Les cartes d'action (*Remboursements en attente*, *Enveloppes sous tension*, *Recalibrage*) apparaissent automatiquement uniquement lorsqu'il y a matière à agir, et les analyses de fond vivent dans la section repliable **Analyses & Tendances ⌄**.
-* **Personnaliser & Outils & Bilans :** en haut à droite de l'onglet `Budget` (à droite des sous-vues), appuyez sur le bouton unique **`🎛️`** pour ouvrir le tiroir **Outils & Bilans** : il regroupe **Personnaliser le tableau de bord**, le *Simulateur « Et si… ? »*, le *Comparateur de mois*, le *Rapprochement bancaire*, les *Prédictions & Calibrage*, les *Bilans (hebdomadaire avec badge `Nouveau`, Wrapped avec badge `Annuel` en déc./janv.)*, la *Clôture du mois* (avec badge `Recommandé` à J-5 et pastille discrète sur le bouton **`🎛️`**) ainsi que la section dédiée **Exporter & Rapports** (*Bilan PDF du mois*, *Bilan PDF annuel*, *Export CSV*) — la sauvegarde complète JSON et les imports CSV/OFX restent dans *Paramètres de l'espace → Données*.
-* **Résilience par module :** si un graphique ou un widget rencontre une erreur ponctuelle, un encart local avec bouton **« Réessayer »** l'isole sans bloquer le reste de votre budget ni la saisie d'une dépense.
-* **Cockpit « Aujourd'hui » ultra-épuré :** affiche uniquement l'essentiel du quotidien en 3 blocs — *Reste du jour* (avec bouton `+ Ajouter une dépense` intégré), *Favoris 1-tap & Top 3 enveloppes* et *Prochaine échéance fixe* (plus une alerte préventive uniquement en cas de risque de découvert ou de grosse échéance à moins de 30 jours).
-* **Saisie rapide allégée (`+`) & Revenus 1-tap :**
-  * La fenêtre **Ajouter une dépense** affiche par défaut uniquement le *Montant*, les *Enveloppes en chips horizontaux*, le *Libellé* (avec les 2 icônes compactes **📷 OCR** et **🎤 Dictée vocale** dans son en-tête) et le bouton *Ajouter*. Les outils avancés (Date, Remboursement, Split, Favoris, Notes & Tags) restent repliés dans *Options avancées*.
-  * **Jauge Enveloppes avec report (`Rollover`) :** lorsque vos enveloppes disposent d'un report positif du mois précédent, la jauge globale prend en compte le budget disponible total (*alloué + reporté*) et affiche un micro-badge **`+ X € reportés`**.
-  * La fenêtre **Ajouter un revenu** propose des suggestions 1-tap (*Salaire*, *Prime*, *Aides / CAF*, *Freelance*, *Remboursement*, *Loyer perçu*), un sélecteur rapide *Mensuel / Ponctuel* et un bloc repliable *Plus d'options* (Date, fréquence, membre).
-  * **Saisie directe sur une enveloppe (1-Tap ou appui long) :** sur l'onglet `Enveloppes`, appuyez sur le petit **`+`** dans le coin d'une tuile (ou faites un **appui long** sur la tuile) pour saisir immédiatement une dépense dans cette enveloppe sans ouvrir son détail.
-  * **Tri à la demande sur l'onglet Enveloppes :** dès que vous avez au moins **4 enveloppes**, un bouton discret **`Trier`** apparaît dans l'en-tête *Les enveloppes* pour déplier les options de tri (`Ordre`, `Restant`, `% utilisé`, `Budget`) sans encombrer l'écran au quotidien.
-  * **En-tête allégé & Mode discret :** le **Mode discret** (floutage des montants à l'écran) s'active depuis le switch rapide en haut de votre **Profil** (tap sur votre avatar). Lorsqu'il est actif, un badge violet **`👁️‍🗨️`** apparaît dans l'en-tête pour le désactiver en 1 tap. Un seul bandeau d'information système s'affiche à la fois en haut d'écran (hors-ligne, mois clôturé, premiers pas ou installation) pour garder vos chiffres toujours visibles.
-  * **Retour haptique généralisé :** les boutons d'action, le bouton central `+` (appui court & menu radial sur appui long) et la fermeture des tiroirs déclenchent un léger retour tactile (vibration subtile adaptée au type d'action : navigation, validation ou suppression) sur les appareils compatibles.
-  * **Onglet « Budget » épuré & tiroir Outils :** la personnalisation du tableau de bord et les outils avancés sont regroupés dans le tiroir **Outils & Bilans** (icône **`🎛️`** à droite des sous-vues), libérant davantage d'espace en haut d'écran pour vos chiffres clés.
-  * **Icône d'espace budgétaire clarifiée :** en haut à droite de l'en-tête, le bouton de changement d'espace budgétaire (Budget Perso / Budget Commun) utilise désormais une icône de **calques empilés**, bien distincte de l'icône carte bancaire de l'onglet « Fixes ».
-  * **Sélecteur rapide de mois et d'année :** touchez directement le nom du mois dans la barre de période (ex. `Décembre 2025 ⌄`) pour ouvrir une grille des 12 mois, changer d'année en un tap ou revenir immédiatement au mois en cours grâce au bouton **« Revenir au mois actuel »**.
-  * **Paramètres de l'espace repensés (`•••`) :** un bandeau d'identité résume l'espace actif (type, membres, cycle) en haut de la popin ; le jour de début de cycle propose des raccourcis rapides (`1er`, `25`, `27`, `28`) avec aperçu dynamique, la suppression est isolée dans une **Zone de danger**, le **Calculateur 50/50 & Prorata** est regroupé dans l'onglet **Membres (N)** et l'onglet **Données** sépare clairement *Rapports & Exports* et *Sauvegarde & Restauration*.
-  * **Tiroir « Profil » réorganisé en 3 onglets :** touchez votre avatar pour retrouver un bandeau d'identité (prénom, e-mail, version) suivi de 3 onglets clairs — **Profil** (mode discret, avatar, prénom, déconnexion), **Préférences** (thème, langue `FR`/`EN`, onglet par défaut, notifications et rappels) et **Sécurité** (mot de passe, clé de récupération, Face ID / Empreinte et *Zone de danger*).
-  * **Micro-interactions & accessibilité :** les montants clés (*Reste à dépenser*, *Reste dans les enveloppes*, *Restant à répartir*) s'animent en douceur à chaque mise à jour, une micro-célébration discrète souligne l'atteinte de **`0 €`** (Budget Base Zéro) ou d'un objectif d'épargne complété, et l'interface respecte `prefers-reduced-motion`, le contraste renforcé de la barre de navigation et les cibles tactiles `44×44 px` en haut d'écran.
-  * **Écran de démarrage & astuces :** si le serveur met quelques secondes à se réveiller, l'écran de chargement affiche le logo Eparnio (enveloppe + coche verte), un message de statut progressif et une carte d'astuces (« Le saviez-vous ? », 30 conseils en FR/EN) cliquable pour découvrir les fonctionnalités pendant l'attente.
-  * **Astuces contextuelles « Just-in-Time » :** Eparnio affiche discrètement un conseil d'une ligne la première fois que tu rencontres une situation clé (1re enveloppe dépassée → bouton *Combler*, revenu non réparti → *Répartir*, calculatrice `12+8`, remboursement attendu, ticket fractionné, pointage `✓`, fin de mois). Un seul conseil s'affiche à la fois, disparaît définitivement une fois fermé ou utilisé, et peut être réinitialisé à tout moment via **Mon profil → Réafficher les astuces**.
-
----
-
-## 9. Référence complète des Règles de Gestion (Pour aller plus loin)
-
-Cette section détaille de façon exhaustive les règles de calcul, comportements automatiques et garde-fous appliqués par **Eparnio**.
-
-### 9.1. Formules financières & Moteur Budget Base Zéro
-
-Tous les montants sont arrondis au centime près (`2` décimales) afin d'éviter toute dérive d'arrondi flottant.
-
-| Indicateur | Formule exacte | Règle métier |
-| :--- | :--- | :--- |
-| **Restant à répartir** *(Base Zéro)* | `Revenus prévus − Dépenses fixes prévues − Plafonds des enveloppes − Épargne prévue` | Objectif : **`0,00 €`**. Un montant positif signifie que des euros n'ont pas encore de mission ; un montant négatif indique un budget sur-alloué. |
-| **Reste à vivre** *(Reste à dépenser)* | `Revenus prévus − Dépenses fixes prévues − Épargne prévue − Dépenses variables nettes saisies` | Déduit dès le début du cycle les charges fixes et l'épargne pour protéger contre le découvert. |
-| **Reste dans les enveloppes** | `Somme(Plafond alloué + Rollover) − Somme(Dépenses variables nettes)` | Mesure ce qu'il reste à dépenser spécifiquement dans les enveloppes du quotidien. |
-| **Solde estimé en compte** | `Revenus pointés (✓) − Charges fixes pointées (✓) − Épargne du mois − Dépenses variables nettes` | Reflète au plus près le solde réel visible sur votre compte bancaire à l'instant T. |
-| **Budget quotidien** | `Reste à vivre / Nombre de jours restants dans le cycle` | Recalculé chaque jour selon la date de fin de période (`budgetStartDay`). |
-| **Répartition `%`** | `Fixe = Fixes / Revenus` · `Variable = Variables / Revenus` · `Épargne = Épargne / Revenus` | Comparée à la cible configurée sur le budget (`50/30/20`, `65/25/10`, `50/20/30` ou personnalisée à `100 %`). |
-
-* **Projection de fin de mois (*Burn Rate*) :** estime le rythme moyen de dépense journalier depuis le début du cycle (`Dépenses variables / Jours écoulés`) pour projeter l'atterrissage de fin de mois et détecter une éventuelle date de passage en négatif.
-* **Indice de Sérénité (0 à 100) :** agrège `5` piliers notés sur `20` points chacun (équilibre Base Zéro, tenue des enveloppes, taux d'épargne, matelas de sécurité, régularité de saisie) avec suivi du delta mensuel.
-* **Âge de l'Argent :** estime depuis combien de jours l'argent dépensé aujourd'hui a été perçu sur votre compte (objectif pédagogique : **30 jours**).
-
----
-
-### 9.2. Cycles budgétaires, Reconduction, Rollover & Clôture
-
-* **Cycle personnalisé (`budgetStartDay`) :** configurable du `1` au `31` par espace budgétaire. Si un mois comporte moins de jours que `budgetStartDay` (ex. `31` en février), la date de début est automatiquement bornée au dernier jour valide du mois.
-* **Reconduction automatique au changement de mois :** lorsqu'une nouvelle période est ouverte :
-  * Les **revenus** et **dépenses fixes** marqués `Récurrent` (`isRecurring: true`) sont dupliqués avec leur montant prévu et `isPaid` remis à `false` (les abonnements `isSubscription: true` conservent leur marquage et leur fréquence).
-  * Les **enveloppes variables** sont reconduites avec leur nom, icône, couleur et plafond, avec `spentOrPaidAmount` remis à `0,00 €`.
-* **Report d'enveloppe (*Rollover*) :**
-  * **Désactivé :** chaque mois repart strictement à `0 €` de report.
-  * **Positif uniquement :** un surplus en fin de mois (`alloué − dépensé > 0`) s'ajoute au budget disponible du mois suivant (`+ X € reportés`). Un dépassement n'est pas reporté.
-  * **Positif et négatif :** un surplus augmente le mois suivant et un dépassement le réduit.
-  * **Propagation rétroactive :** modifier une dépense sur un mois précédent recalcule automatiquement le report chaîné sur les périodes suivantes.
-* **Clôture de période :**
-  * Une période clôturée (`closedAt` défini) passe en **lecture seule** (toute tentative de création/modification/suppression renvoie une erreur de verrouillage `423`).
-  * La réouverture en 1 tap lève immédiatement le verrou sans perte de données.
-
----
-
-### 9.3. Transactions, Remboursements & Tickets partagés
-
-* **Dépenses avancées & Remboursements :**
-  * Une dépense peut être marquée **« Remboursement attendu »** dans *Options avancées* (masqué par défaut pour préserver la saisie rapide) avec un statut `expected`, un montant attendu (par défaut 100 % de la dépense) et un émetteur optionnel (*Mutuelle*, *Alex*, *Frais pro*…).
-  * **Règle comptable :** avant réception du remboursement, l'enveloppe consomme **100 % du montant avancé** afin que le *Reste à vivre* reste prudent.
-  * **À l'encaissement** (partiel ou total via `✓ Reçu`) :
-    ```text
-    Coût net de la transaction = max(0, Montant initial − Montant remboursé)
-    ```
-  * Si `reimbursedAmount < reimbursementExpectedAmount`, le statut passe à `partial` ; dès que `reimbursedAmount >= reimbursementExpectedAmount`, il passe à `reimbursed`.
-  * Le montant remboursé **recrédite directement l'enveloppe d'origine et le Reste à vivre**, sans jamais créer de faux revenu ni fausser les statistiques de dépenses.
-  * Le suivi dans `Budget → Synthèse` (`Remboursements en attente`, configurable dans le paramétrage du dashboard) agrège les remboursements attendus **tous mois confondus**.
-* **Tickets fractionnés (*Split*) :** un ticket réparti sur plusieurs enveloppes crée des transactions liées par un même `splitGroupId` dont la somme est égale au total du ticket. Lors de la suppression, vous pouvez supprimer une seule part ou l'ensemble du groupe.
-* **Règles d'auto-catégorisation (*Payee Rules*) :** évaluées dans l'ordre défini lors de la saisie ou de l'import CSV ; la première règle correspondante applique l'enveloppe, le renommage, les `#tags` ou l'exclusion CSV.
-* **Rééquilibrage d'enveloppe (`Combler`) :** transfère un montant exact d'une ou plusieurs enveloppes excédentaires vers une enveloppe dépassée à **delta net nul** (le *Restant à répartir* reste inchangé à `0 €`).
-
----
-
-### 9.4. Épargne, Objectifs & Patrimoine Net
-
-* **Calcul de l'épargne cumulée d'un objectif :**
-  ```text
-  Total épargné (currentAmount) = max(0, Montant initial + Somme des versements mensuels − Somme des retraits)
-  ```
-* **Projection de date d'atteinte :** calculée à partir de la moyenne réelle des versements effectués sur les **3 derniers mois** ; le simulateur permet de tester un versement mensuel supérieur ou inférieur sans modifier le budget.
-* **Liaison Objectif ↔ Compte patrimonial (zéro double comptage) :** lorsqu'un objectif d'épargne est lié à un compte patrimonial (ex. *Livret A*), chaque versement ou retrait ajuste automatiquement le solde du compte lié, et les liquidités ne sont comptées qu'une seule fois dans le **Patrimoine Net** et le **Matelas de sécurité**.
-* **Patrimoine Net :** `Somme des actifs (liquidités, placements, immobilier, crypto, autres) − Somme des passifs (crédits, dettes)`.
-
----
-
-### 9.5. Budget Commun, Rôles & Partage
-
-* **Isolation stricte :** chaque espace budgétaire (*Budget Perso*, *Budget Commun*, *Vacances*…) possède ses propres périodes, enveloppes, transactions, objectifs et règles.
-* **Rôles & Permissions :**
-
-| Rôle | Lecture | Saisie / Modification | Gestion des membres & Invitations | Suppression de l'espace |
-| :--- | :---: | :---: | :---: | :---: |
-| **Propriétaire (`owner`)** | ✅ | ✅ | ✅ | ✅ |
-| **Éditeur (`editor`)** | ✅ | ✅ | ❌ | ❌ |
-| **Lecteur (`viewer`)** | ✅ | ❌ | ❌ | ❌ |
-
-* **Calculateur d'apport :**
-  * **50 / 50 :** chaque membre contribue à parts égales au total des dépenses communes.
-  * **Prorata des revenus :** la quote-part de chaque membre est proportionnelle à son revenu net saisi (`Revenu membre / Somme des revenus`).
-  * **Libre (`custom`) :** montants définis manuellement.
-* **Invitations :** les liens et QR codes d'invitation expirent automatiquement après **24 heures** (HTTP `410` au-delà) et peuvent être régénérés à tout moment.
-* **Suppression de compte RGPD :** supprime définitivement le compte et les budgets personnels ; les budgets partagés contenant d'autres membres leur sont automatiquement transférés (un autre membre devient `owner`).
-
----
-
-### 9.6. Alertes, Badges, Mode Hors-Ligne & Confidentialité
-
-* **Pastilles intelligentes sur la `BottomNav` (0 appel réseau) :**
-  * Onglet **Enveloppes** : pastille **rouge** si au moins une enveloppe variable est dépassée (`dépensé > alloué`), sinon pastille **ambre** si au moins une enveloppe atteint **`≥ 85 %`** de son plafond.
-  * Onglet **Fixes** : pastille **ambre** si au moins une charge fixe non payée (`isPaid: false`) a une date d'échéance dans les **prochaines 48 heures** (ou déjà dépassée).
-* **Détection d'anomalies :** compare chaque dépense à l'historique médian de son enveloppe pour signaler préventivement un montant inhabituellement élevé (alerte ignorable par transaction).
-* **Mode Hors-Ligne PWA (Lecture & Écriture) :**
-  * **Lecture à froid :** le cache React Query est persisté dans IndexedDB (TTL **7 jours**) et purgé automatiquement à la déconnexion.
-  * **File d'écriture résiliente :** chaque mutation hors-ligne est isolée par `userId`, envoyée avec un verrou anti-doublon et un en-tête `X-Idempotency-Key` sur les créations (`POST`).
-  * **Gestion des conflits :** une erreur réseau ou `5xx` met en pause la file pour reprise ultérieure ; une erreur métier définitive (`400`, `403`, `404`, `409`, `423` période clôturée) passe l'action en statut `conflict`/`failed` **sans bloquer les actions suivantes**, et peut être réessayée ou supprimée depuis le tiroir **File de synchronisation**.
-* **Mode Discret (`privacy-mode`) :** floute instantanément tous les montants (listes, jauges, graphiques, remboursements attendus) sans décalage de mise en page (`CLS = 0`), tout en laissant les champs de saisie lisibles pendant l'édition.
-````
-
-## `docker-compose.yml`
-
-```yaml
-services:
-  mongodb:
-    image: mongo:7
-    container_name: eparnio-mongodb
-    restart: unless-stopped
-    ports:
-      - "127.0.0.1:27017:27017"
-    volumes:
-      - mongodb_data:/data/db
-
-volumes:
-  mongodb_data:
-```
 
 ## `package.json`
 
 ```json
 {
   "name": "eparnio",
-  "version": "0.23.0",
+  "version": "0.24.0",
   "private": true,
   "description": "Orchestrateur racine pour l'application Eparnio (Frontend React + Backend Express/MongoDB)",
   "scripts": {
@@ -5887,6 +6381,8 @@ volumes:
   }
 }
 ```
+
+---
 
 ## `playwright.config.ts`
 
@@ -5933,22 +6429,5 @@ export default defineConfig({
     },
   ],
 });
+
 ```
-
-
----
-
-## Mise à jour — Étapes 185 à 187 (Décembre 2026)
-
-* **Étape 185 — Barre segmentée en 4 paliers (`MilestoneProgressBar.tsx`, `SavingsGoalCard.tsx`) :**
-  * Remplacement de la barre linéaire continue par 4 segments égaux (`25 % · 50 % · 75 % · 100 %`) avec repère concret *« Prochain palier : X % · encore Y € »* (`tabular-nums`, `.privacy-amount`, accessibilité `progressbar`, `motion-reduce`).
-  * Tests : `frontend/src/__tests__/savingsMilestoneBar.test.tsx`.
-* **Étape 186 — Catégorisation intelligente locale (`smartCategorizer.ts`, `useAddExpenseForm.ts`, `CsvImportSheet.tsx`, `EnvelopeChipsSelector.tsx`) :**
-  * Cascade déterministe 100 % locale : `Payee Rules` → historique personnel (vote pondéré par fréquence) → correspondance directe sur le nom d'enveloppe (`\b...\b`) → dictionnaire FR/EN.
-  * Normalisation des libellés bancaires (`*`, `'`, accents, dates, chiffres) et protection contre les faux positifs courts.
-  * Badge `Sparkles` sur la chip suggérée dans `AddExpenseSheet`, verrouillage du choix manuel et du choix issu de l'autocomplétion (`handleSelectSuggestion`), et correctif du reset intempestif lors du refresh de `envelopes` (`initializedKeyRef`).
-  * Tests : `frontend/src/__tests__/smartCategorizer.test.ts`.
-* **Étape 187 & Polish UI (`whatIfScenarios.ts`, `WhatIfSimulatorSheet.tsx`, `MonthComparatorSheet.tsx`) :**
-  * Générateur de scénarios annuels 1-tap basé sur `PeriodPredictionsResult` (`−15 %` revenus, mois saisonnier, épargne renforcée), tests dans `frontend/src/__tests__/whatIfScenarios.test.ts`.
-  * Refonte UI/UX de `WhatIfSimulatorSheet` (accroche rassurante, carte Hero + raccourcis `+50/+100/+300 €`, stepper `Nx` `2x–60x`, barre d'absorption du reste à vivre, badges `% revenus` et `Soit X €/an`, impact sur l'enveloppe ciblée, validation obligatoire du libellé).
-  * Refonte UI/UX de `MonthComparatorSheet` (pastilles d'écart colorées, mini-barres comparatives proportionnelles, micro-légende `Mois A / Mois B`, Mode Discret `.privacy-amount`).

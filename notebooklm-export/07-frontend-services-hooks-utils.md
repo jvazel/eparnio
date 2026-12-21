@@ -1,6 +1,6 @@
-# Eparnio — Frontend : Services, Hooks & Utilitaires
+# Eparnio — Frontend Services, Hooks & Utils
 
-> Export généré automatiquement pour NotebookLM — **89 fichiers**.
+> Export généré automatiquement pour NotebookLM — **88 fichiers**.
 
 ## Table des matières
 
@@ -58,7 +58,6 @@
 - `frontend/src/services/transaction.service.ts`
 - `frontend/src/services/weeklyHabit.service.ts`
 - `frontend/src/services/wrapped.service.ts`
-- `frontend/src/types/prediction.types.ts`
 - `frontend/src/utils/activeBalance.ts`
 - `frontend/src/utils/androidWidgetBridge.ts`
 - `frontend/src/utils/applyPayeeRules.ts`
@@ -211,6 +210,7 @@ describe('usePerfectZeroCelebration', () => {
     expect(result.current.showConfetti).toBe(false);
   });
 });
+
 ```
 
 ---
@@ -317,6 +317,7 @@ describe('useSavingsMilestone', () => {
     expect(triggerHapticSpy).toHaveBeenCalledTimes(1);
   });
 });
+
 ```
 
 ---
@@ -367,6 +368,7 @@ export function buildSavingsModalsProps({
     onDeleteWithdrawal: actions.handleDeleteWithdrawal
   };
 }
+
 ```
 
 ---
@@ -673,6 +675,7 @@ export function buildSearchQuickActions({
     }
   ];
 }
+
 ```
 
 ---
@@ -821,6 +824,7 @@ export function buildTransactionModalsProps({
     showToastMessage
   };
 }
+
 ```
 
 ---
@@ -999,6 +1003,7 @@ export function buildWorkspaceModalsProps({
     showToastMessage
   };
 }
+
 ```
 
 ---
@@ -1128,6 +1133,7 @@ export function useGoalMutations({ goalsQueryKey, syncGoalCache }: UseGoalMutati
     deleteGoalWithdrawalMutation
   };
 }
+
 ```
 
 ---
@@ -1183,6 +1189,7 @@ export function useAndroidWidgetSync({
     });
   }, [canLoadApp, activeBudget, activePeriod, analyticsDaily, remainingToLive, variableEnvelopes]);
 }
+
 ```
 
 ---
@@ -1286,6 +1293,7 @@ export function useAppActivityFeed({
     handleLoadMoreActivity
   };
 }
+
 ```
 
 ---
@@ -1434,6 +1442,7 @@ export function useAppExportHandlers({
     onExportJson
   };
 }
+
 ```
 
 ---
@@ -1610,6 +1619,7 @@ export function useAppModals() {
     closeAllOverlays
   };
 }
+
 ```
 
 ---
@@ -1760,6 +1770,7 @@ export function useAppModalsProps({
     }
   };
 }
+
 ```
 
 ---
@@ -1792,6 +1803,7 @@ export function useAppThemeSync(theme?: 'light' | 'dark', language?: string) {
     }
   }, [language]);
 }
+
 ```
 
 ---
@@ -2120,8 +2132,11 @@ export function useBudgetActions({
   };
 
   const handleAutoBalanceToEnvelope = async (envelope: EnvelopeItem, amount: number) => {
-    if (!activePeriod || amount <= 0) return;
-    const nextAllocatedAmount = Math.round((envelope.allocatedAmount + amount) * 100) / 100;
+    if (!activePeriod || Math.abs(amount) < 0.01) return;
+    const nextAllocatedAmount = Math.max(
+      0,
+      Math.round((envelope.allocatedAmount + amount) * 100) / 100
+    );
     await updateEnvelopeMutation.mutateAsync({
       periodId: activePeriod.id,
       envelopeId: envelope.id,
@@ -2166,6 +2181,7 @@ export function useBudgetActions({
     handleAutoBalanceToGoal
   };
 }
+
 ```
 
 ---
@@ -2753,6 +2769,7 @@ export function useBudgetMutations({
     closePeriodMutation
   };
 }
+
 ```
 
 ---
@@ -3029,6 +3046,7 @@ export function useBudgetQueries({
     envelopeTransactions
   };
 }
+
 ```
 
 ---
@@ -3232,6 +3250,7 @@ export function useBudgetRealtimeSync({
     };
   }, [budgetId, token, currentUserId, enabled, queryClient]);
 }
+
 ```
 
 ---
@@ -3260,6 +3279,7 @@ export function useDelayedUnmount(isOpen: boolean, delayMs = 320): boolean {
 
   return isOpen || shouldMount;
 }
+
 ```
 
 ---
@@ -3331,6 +3351,7 @@ export function useGestureHint(key: GestureHintKey, enabled: boolean): boolean {
 
   return shouldPeek;
 }
+
 ```
 
 ---
@@ -3396,6 +3417,7 @@ export function useInviteDeepLink({
 
   return { handleCloseJoinSheet };
 }
+
 ```
 
 ---
@@ -3544,6 +3566,7 @@ export function useMicroCoach(
 
   return { isVisible, dismiss };
 }
+
 ```
 
 ---
@@ -3761,6 +3784,7 @@ export function useOfflineSync() {
     refreshCount: refreshQueue
   };
 }
+
 ```
 
 ---
@@ -3853,6 +3877,7 @@ export function usePerfectZeroCelebration({
 
   return state;
 }
+
 ```
 
 ---
@@ -3925,6 +3950,7 @@ export function usePrivacyMode() {
     togglePrivacyMode
   };
 }
+
 ```
 
 ---
@@ -4068,6 +4094,7 @@ export function usePullToRefresh({
     }
   };
 }
+
 ```
 
 ---
@@ -4174,6 +4201,7 @@ export function usePwaInstall() {
     dismiss
   };
 }
+
 ```
 
 ---
@@ -4257,6 +4285,7 @@ export function useQuickAddDeepLink({
     });
   }, [canLoadApp, availableBudgetIds, onSelectBudget, onOpenQuickAdd]);
 }
+
 ```
 
 ---
@@ -4368,6 +4397,7 @@ export function useReceiptScanner(): UseReceiptScannerReturn {
     lastResult
   };
 }
+
 ```
 
 ---
@@ -4457,6 +4487,7 @@ export function useReminders() {
     setFrequency
   };
 }
+
 ```
 
 ---
@@ -4564,6 +4595,7 @@ export function useSavingsMilestone({
 
   return activeMilestone;
 }
+
 ```
 
 ---
@@ -4627,6 +4659,7 @@ export function useSessionRestore(params: {
     canLoadApp
   };
 }
+
 ```
 
 ---
@@ -4844,6 +4877,7 @@ export function useSpeechRecognition(
     resetTranscript
   };
 }
+
 ```
 
 ---
@@ -5094,6 +5128,7 @@ export function useTouchDragReorder({
     [dragOffset, draggingId, getHandleProps, isDragging, overId, registerItemRef]
   );
 }
+
 ```
 
 ---
@@ -5211,6 +5246,7 @@ export function useUndoableAction() {
     dismiss
   };
 }
+
 ```
 
 ---
@@ -5248,6 +5284,7 @@ export async function listBudgetActivity(
   });
   return data;
 }
+
 ```
 
 ---
@@ -5534,6 +5571,116 @@ export async function getTagDetailAnalytics(
   );
   return data.analytics;
 }
+
+export interface LatteEffectCluster {
+  clusterKey: string;
+  displayLabel: string;
+  count: number;
+  averageAmount: number;
+  totalAmount: number;
+  projectedAnnual: number;
+  sampleLabels: string[];
+}
+
+export interface FixedChargePriceDrift {
+  envelopeId: string;
+  name: string;
+  baselineAmount: number;
+  currentAmount: number;
+  delta: number;
+  deltaPercent: number;
+  consecutiveCycles: number;
+  annualImpact: number;
+  severity: 'medium' | 'high';
+}
+
+export interface ContextualOutlier {
+  transactionId: string;
+  label: string;
+  amount: number;
+  envelopeId: string;
+  envelopeName: string;
+  context: 'weekday' | 'weekend';
+  typicalRange: { q1: number; q3: number };
+  ratioToMedian: number;
+  reason: string;
+}
+
+export interface SilentDriftsResponse {
+  status: 'ok';
+  latteClusters: LatteEffectCluster[];
+  priceDrifts: FixedChargePriceDrift[];
+  contextualOutliers: ContextualOutlier[];
+}
+
+export async function fetchSilentDrifts(
+  budgetId: string,
+  periodId: string
+): Promise<SilentDriftsResponse> {
+  const { data } = await apiClient.get<SilentDriftsResponse>(
+    `/budgets/${budgetId}/periods/${periodId}/silent-drifts`
+  );
+  return data;
+}
+
+export interface PeakDayInsight {
+  dayOfWeek: number;
+  dayName: string;
+  averageAmount: number;
+  ratioToAverage: number;
+  transactionCount: number;
+}
+
+export interface FrontLoadedEnvelopeInsight {
+  envelopeName: string;
+  earlySharePercent: number;
+  cyclesObserved: number;
+}
+
+export interface SeasonalPeakMonth {
+  year: number;
+  month: number;
+  totalSpent: number;
+  baselineAmount: number;
+  surplusAmount: number;
+  seasonalIndex: number;
+}
+
+export interface ReimbursementDelayInsight {
+  sourceKey: string;
+  sourceLabel: string;
+  count: number;
+  averageDays: number;
+  medianDays: number;
+}
+
+export interface BehavioralInsightsResponse {
+  status: 'ok';
+  spendingRhythm: {
+    peakDays: PeakDayInsight[];
+    frontLoadedEnvelopes: FrontLoadedEnvelopeInsight[];
+  };
+  seasonality: {
+    hasEnoughHistory: boolean;
+    monthsAnalyzed: number;
+    baselineMonthly: number;
+    peakMonths: SeasonalPeakMonth[];
+    suggestedMonthlySinkingFund: number;
+    annualSurplusTotal: number;
+  };
+  reimbursementDelays: ReimbursementDelayInsight[];
+}
+
+export async function fetchBehavioralInsights(
+  budgetId: string,
+  periodId: string
+): Promise<BehavioralInsightsResponse> {
+  const { data } = await apiClient.get<BehavioralInsightsResponse>(
+    `/budgets/${budgetId}/periods/${periodId}/behavioral-insights`
+  );
+  return data;
+}
+
 ```
 
 ---
@@ -5638,6 +5785,7 @@ export function getApiErrorMessage(
   }
   return fallback;
 }
+
 ```
 
 ---
@@ -5817,6 +5965,7 @@ export async function deleteMyAccount(payload: {
   }>('/auth/me', { data: payload });
   return { message: data.message, summary: data.summary };
 }
+
 ```
 
 ---
@@ -5867,6 +6016,7 @@ export async function applyAutoBalance(
     deltaAmount,
   });
 }
+
 ```
 
 ---
@@ -6024,6 +6174,7 @@ export async function deleteQuickTemplate(
   }>(`/budgets/${budgetId}/quick-templates/${templateId}`);
   return data.quickTemplates;
 }
+
 ```
 
 ---
@@ -6165,6 +6316,7 @@ export async function applyBudgetTemplate(
     warnings: data.warnings
   };
 }
+
 ```
 
 ---
@@ -6354,6 +6506,7 @@ export async function fetchCashFlowForecast(
   );
   return data.forecast;
 }
+
 ```
 
 ---
@@ -6557,6 +6710,42 @@ export async function fetchEnvelopeHistory(
   );
   return data;
 }
+
+export interface RebalanceSuggestionItem {
+  sourceEnvelopeId: string;
+  sourceEnvelopeName: string;
+  amount: number;
+  safeSurplus: number;
+  remainingAvailable: number;
+  tier: 'safe' | 'watch';
+  reasonKey: 'projected_surplus' | 'flexible_surplus' | 'tight_fallback';
+  reason: string;
+}
+
+export interface EnvelopeRebalanceSuggestionResponse {
+  status: 'ok';
+  targetEnvelopeId: string;
+  targetEnvelopeName: string;
+  deficitAmount: number;
+  coveredAmount: number;
+  uncoveredAmount: number;
+  isFullyCovered: boolean;
+  elapsedDays: number;
+  remainingDays: number;
+  totalDays: number;
+  suggestions: RebalanceSuggestionItem[];
+}
+
+export async function fetchEnvelopeRebalanceSuggestion(
+  periodId: string,
+  envelopeId: string
+): Promise<EnvelopeRebalanceSuggestionResponse> {
+  const { data } = await apiClient.get<EnvelopeRebalanceSuggestionResponse>(
+    `/periods/${periodId}/envelopes/${envelopeId}/rebalance-suggestion`
+  );
+  return data;
+}
+
 ```
 
 ---
@@ -6598,6 +6787,7 @@ export async function transferEnvelopeSavings(
   );
   return response.data.transfer;
 }
+
 ```
 
 ---
@@ -6691,6 +6881,7 @@ export async function importJsonBackupReplaceExisting(
     summary: data.summary
   };
 }
+
 ```
 
 ---
@@ -6832,6 +7023,7 @@ export async function deleteGoalWithdrawal(
   );
   return data;
 }
+
 ```
 
 ---
@@ -6981,6 +7173,7 @@ export async function deleteAssetOperation(
   );
   return data.asset;
 }
+
 ```
 
 ---
@@ -7088,6 +7281,7 @@ export async function sendTestPushNotification(): Promise<{ sent: number }> {
   );
   return { sent: data.sent };
 }
+
 ```
 
 ---
@@ -7171,6 +7365,44 @@ export async function reorderPayeeRules(
   );
   return data.rules;
 }
+
+export interface ServerCategorySuggestion {
+  envelopeId: string;
+  envelopeName: string;
+  confidence: number;
+  source: 'payee_rule' | 'naive_bayes';
+  reason: string;
+}
+
+export interface PayeeRuleSuggestion {
+  pattern: string;
+  targetEnvelopeName: string;
+  targetEnvelopeId?: string;
+  occurrences: number;
+  reason: string;
+}
+
+export async function suggestCategoryServer(
+  budgetId: string,
+  payload: { label: string; amount?: number; date?: string }
+): Promise<ServerCategorySuggestion | null> {
+  const { data } = await apiClient.post<{
+    status: string;
+    suggestion: ServerCategorySuggestion | null;
+  }>(`/budgets/${budgetId}/categorize-suggest`, payload);
+  return data.suggestion;
+}
+
+export async function fetchPayeeRuleSuggestions(
+  budgetId: string
+): Promise<PayeeRuleSuggestion[]> {
+  const { data } = await apiClient.get<{
+    status: string;
+    suggestions: PayeeRuleSuggestion[];
+  }>(`/budgets/${budgetId}/payee-rules/suggestions`);
+  return data.suggestions;
+}
+
 ```
 
 ---
@@ -7315,6 +7547,7 @@ export async function syncRecurringFromPrevious(
   );
   return data;
 }
+
 ```
 
 ---
@@ -7389,6 +7622,7 @@ export async function searchBudgetItems(
   });
   return data;
 }
+
 ```
 
 ---
@@ -7645,6 +7879,7 @@ export async function dismissTransactionAnomaly(
 ): Promise<void> {
   await apiClient.patch(`/periods/${periodId}/transactions/${transactionId}/dismiss-anomaly`);
 }
+
 ```
 
 ---
@@ -7718,6 +7953,7 @@ export async function fetchBudgetWeeklyHabit(budgetId: string): Promise<WeeklyHa
   const { data } = await apiClient.get<WeeklyHabitResponse>(`/budgets/${budgetId}/weekly-digest`);
   return data;
 }
+
 ```
 
 ---
@@ -7798,96 +8034,7 @@ export async function fetchAnnualWrapped(
   );
   return data.wrapped;
 }
-```
 
----
-
-## `frontend/src/types/prediction.types.ts`
-
-```ts
-export type PredictionConfidence = 'low' | 'medium' | 'high';
-
-export interface EnvelopeLandingPrediction {
-  envelopeId: string;
-  name: string;
-  icon: string;
-  color: string;
-  allocatedAmount: number;
-  rolloverAmount: number;
-  effectiveBudget: number;
-  currentSpent: number;
-  projectedSpent: number;
-  projectedDelta: number;
-  willOverrun: boolean;
-  estimatedOverrunDate: string | null;
-  confidence: PredictionConfidence;
-}
-
-export interface EndOfMonthLanding {
-  daysElapsed: number;
-  daysTotal: number;
-  daysRemaining: number;
-  unpaidFixedChargesRemaining: number;
-  currentRemainingToLive: number;
-  projectedRemainingToLive: number;
-  atRiskEnvelopesCount: number;
-  envelopes: EnvelopeLandingPrediction[];
-}
-
-export interface NextMonthCalibrationItem {
-  envelopeId: string;
-  name: string;
-  icon: string;
-  color: string;
-  currentAllocated: number;
-  suggestedAllocated: number;
-  delta: number;
-  monthsUsed: number;
-  seasonalAdjusted: boolean;
-  reasonCode: 'weighted_median' | 'seasonal_match' | 'insufficient_history';
-  confidence: PredictionConfidence;
-}
-
-export interface IncomeRangePrediction {
-  hasVariableIncome: boolean;
-  monthsUsed: number;
-  conservative: number;
-  median: number;
-  optimistic: number;
-  plannedFixedCharges: number;
-  coversFixedCharges: boolean;
-  safetyMargin: number;
-}
-
-export interface HiddenRecurringCandidate {
-  key: string;
-  label: string;
-  envelopeId: string | null;
-  envelopeName: string | null;
-  averageAmount: number;
-  occurrences: number;
-  monthsSpan: number;
-  estimatedDayOfMonth: number;
-  lastDate: string;
-  pillar: 'fixed_charge' | 'variable_envelope';
-}
-
-export interface PeriodPredictionsResult {
-  periodId: string;
-  budgetId: string;
-  hasEnoughHistory: boolean;
-  completedMonthsCount: number;
-  confidence: PredictionConfidence;
-  landing: EndOfMonthLanding;
-  nextMonthCalibration: NextMonthCalibrationItem[];
-  incomeRange: IncomeRangePrediction;
-  hiddenRecurring: HiddenRecurringCandidate[];
-}
-
-export interface PeriodPredictionsResponse {
-  status: string;
-  predictions: PeriodPredictionsResult;
-}
 ```
 
 ---
@@ -7945,6 +8092,7 @@ export function computeActiveAccountBalance(
     activeBalance
   };
 }
+
 ```
 
 ---
@@ -8141,6 +8289,7 @@ export function subscribeNativeAppUrlOpen(
     }
   };
 }
+
 ```
 
 ---
@@ -8306,6 +8455,7 @@ export function applyPayeeRules(
 
   return null;
 }
+
 ```
 
 ---
@@ -8554,6 +8704,7 @@ export function parseBankStatement(
 
   return operations;
 }
+
 ```
 
 ---
@@ -8580,6 +8731,7 @@ export function sumCurrency(values: number[]): number {
     values.reduce((acc, item) => acc + (Number.isFinite(item) ? item : 0), 0)
   );
 }
+
 ```
 
 ---
@@ -8619,6 +8771,7 @@ export function computeEmergencyFundAmount(
     liquidAssetsTotal
   };
 }
+
 ```
 
 ---
@@ -8726,6 +8879,7 @@ export function sortEnvelopesByUsage(envelopes: EnvelopeItem[], topCount = 4): E
 
   return [...topEnvelopes, ...remaining];
 }
+
 ```
 
 ---
@@ -8793,6 +8947,8 @@ export async function downloadBudgetJsonBackup(
   triggerBlobDownload(blob, filename);
   return filename;
 }
+
+
 ```
 
 ---
@@ -8916,6 +9072,7 @@ export function downloadRecoveryKeyFile(recoveryKey: string, email?: string): vo
     URL.revokeObjectURL(href);
   }
 }
+
 ```
 
 ---
@@ -9075,6 +9232,7 @@ export function computeGoalForecast(input: GoalForecastInput): GoalForecastResul
     deadlineStatus
   };
 }
+
 ```
 
 ---
@@ -9106,6 +9264,7 @@ export function triggerHaptic(pattern: HapticPattern = 'light'): void {
     // Ignore les environnements où navigator.vibrate est bloqué
   }
 }
+
 ```
 
 ---
@@ -9148,6 +9307,7 @@ export function scheduleIdlePreload(
     window.clearTimeout(timerId);
   };
 }
+
 ```
 
 ---
@@ -9242,6 +9402,7 @@ export const LIGHT_THEME_TOKENS = {
     remaining: 'bg-emerald-50 text-emerald-600'
   }
 } as const;
+
 ```
 
 ---
@@ -9376,6 +9537,7 @@ export const MICRO_COACH_REGISTRY: Record<MicroCoachKey, MicroCoachDefinition> =
 };
 
 export const ALL_MICRO_COACH_KEYS = Object.keys(MICRO_COACH_REGISTRY) as MicroCoachKey[];
+
 ```
 
 ---
@@ -9450,6 +9612,7 @@ export function computeNavBadges({
 
   return badges;
 }
+
 ```
 
 ---
@@ -9598,6 +9761,7 @@ export function clearOfflineQueue(): void {
   window.localStorage.removeItem(OFFLINE_QUEUE_KEY);
   notifyQueueChange();
 }
+
 ```
 
 ---
@@ -9922,6 +10086,7 @@ function cleanRemainingLabel(raw: string): string {
 
   return tokens.join(' ').trim();
 }
+
 ```
 
 ---
@@ -10234,6 +10399,7 @@ export function parseReceiptText(
     confidence
   };
 }
+
 ```
 
 ---
@@ -10731,6 +10897,7 @@ export function downloadAnnualPdfReport(input: AnnualPdfReportInput): string {
   triggerBlobDownload(blob, filename);
   return filename;
 }
+
 ```
 
 ---
@@ -11492,6 +11659,7 @@ export function assemblePdfDocument(specs: PdfLineSpec[], banner: PdfBannerOptio
 
   return new Uint8Array(pdfBytes);
 }
+
 ```
 
 ---
@@ -12285,6 +12453,7 @@ export function downloadPeriodPdfReport(input: PeriodPdfReportInput): string {
   triggerBlobDownload(blob, filename);
   return filename;
 }
+
 ```
 
 ---
@@ -12378,6 +12547,7 @@ function loadImage(src: string): Promise<HTMLImageElement> {
     img.src = src;
   });
 }
+
 ```
 
 ---
@@ -12580,6 +12750,7 @@ export function hasRecommendedBudgetRitual(input: {
   const isWrappedSeason = input.periodMonth === 12 || input.periodMonth === 1;
   return isClosingWindow || isWrappedSeason;
 }
+
 ```
 
 ---
@@ -12848,6 +13019,7 @@ export function buildAnonymizedDiagnosticReport(snapshot: PwaDiagnosticsSnapshot
     2
   );
 }
+
 ```
 
 ---
@@ -13116,6 +13288,7 @@ export function buildQrMatrix(content: string): boolean[][] {
 
   return modules;
 }
+
 ```
 
 ---
@@ -13163,6 +13336,7 @@ export async function invalidateBudgetCaches(
   const keys = SCOPE_KEYS[scope];
   await Promise.all(keys.map((key) => queryClient.invalidateQueries({ queryKey: [key] })));
 }
+
 ```
 
 ---
@@ -13356,6 +13530,7 @@ export function clearQuickAddUrl(): void {
     window.history.replaceState({}, '', '/');
   }
 }
+
 ```
 
 ---
@@ -13517,6 +13692,7 @@ export function computeRebalancePlan(
     candidates
   };
 }
+
 ```
 
 ---
@@ -13607,6 +13783,7 @@ export async function scanReceiptFile(
     }
   }
 }
+
 ```
 
 ---
@@ -13897,6 +14074,7 @@ export function isRecentlyReconciled(
   const diffMs = now.getTime() - date.getTime();
   return diffMs >= 0 && diffMs <= 7 * 24 * 60 * 60 * 1000;
 }
+
 ```
 
 ---
@@ -14418,6 +14596,7 @@ export function suggestEnvelope({
 
   return null;
 }
+
 ```
 
 ---
@@ -14560,6 +14739,7 @@ export function summarizeSubscriptions(
     incomeSharePercentage
   };
 }
+
 ```
 
 ---
@@ -14669,6 +14849,7 @@ export function getNextUpcomingFixedCharge(
 
   return best;
 }
+
 ```
 
 ---
@@ -14705,4 +14886,5 @@ export function runViewTransition(update: () => void): void {
 
   update();
 }
+
 ```

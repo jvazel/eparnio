@@ -7,7 +7,7 @@ import {
 import { useReceiptScanner } from '../../../hooks/useReceiptScanner';
 import { useSpeechRecognition } from '../../../hooks/useSpeechRecognition';
 import { useTranslation } from '../../../i18n';
-import { fetchPayeeRules } from '../../../services/payeeRule.service';
+import { fetchPayeeRules, suggestCategoryServer } from '../../../services/payeeRule.service';
 import type {
   EnvelopeAnomalyThreshold,
   SplitTransactionPayload,
@@ -176,6 +176,69 @@ export function useAddExpenseForm({
     label,
     amountInput,
     transactionType,
+    envelopes
+  ]);
+
+  // Suggestion évolutive côté backend (Naïve Bayes multi-mois, source de vérité multi-appareils)
+  // avec fallback silencieux sur les règles et le moteur local en mode hors-ligne.
+  useEffect(() => {
+    if (
+      !queryClient ||
+      !isOpen ||
+      isEditing ||
+      envelope ||
+      manualEnvelopeLockRef.current ||
+      !activeBudgetId ||
+      transactionType !== 'expense'
+    ) {
+      return;
+    }
+
+    const trimmed = label.trim();
+    if (trimmed.length < 3) return;
+
+    const numericAmount = parseAmountString(amountInput);
+    const amountForRule =
+      Number.isFinite(numericAmount) && numericAmount > 0 ? numericAmount : undefined;
+
+    let cancelled = false;
+    const timer = window.setTimeout(() => {
+      void suggestCategoryServer(activeBudgetId, {
+        label: trimmed,
+        amount: amountForRule,
+        date: dateValue
+      })
+        .then((suggestion) => {
+          if (cancelled || !suggestion || manualEnvelopeLockRef.current) return;
+          const exists = envelopes.some((env) => env.id === suggestion.envelopeId);
+          if (!exists) return;
+
+          const serverKey = `server:${suggestion.source}:${suggestion.envelopeId}`;
+          if (lastAutoRuleKeyRef.current === serverKey) return;
+          lastAutoRuleKeyRef.current = serverKey;
+
+          setSelectedEnvelopeId(suggestion.envelopeId);
+          setSuggestedEnvelopeId(suggestion.envelopeId);
+        })
+        .catch(() => {
+          // Mode hors-ligne ou erreur transitoire : le fallback local reste actif.
+        });
+    }, 300);
+
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [
+    queryClient,
+    isOpen,
+    isEditing,
+    envelope,
+    activeBudgetId,
+    transactionType,
+    label,
+    amountInput,
+    dateValue,
     envelopes
   ]);
   const [showAdvancedOptions, setShowAdvancedOptions] = useState(false);

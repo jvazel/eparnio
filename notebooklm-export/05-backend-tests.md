@@ -1,6 +1,6 @@
-# Eparnio — Backend : Tests Unitaires & Intégration
+# Eparnio — Backend Tests
 
-> Export généré automatiquement pour NotebookLM — **57 fichiers**.
+> Export généré automatiquement pour NotebookLM — **61 fichiers**.
 
 ## Table des matières
 
@@ -10,6 +10,7 @@
 - `backend/src/__tests__/anomalyDetection.test.ts`
 - `backend/src/__tests__/appObservability.test.ts`
 - `backend/src/__tests__/auth-budget.test.ts`
+- `backend/src/__tests__/behavioralInsights.service.test.ts`
 - `backend/src/__tests__/budgetActivity.test.ts`
 - `backend/src/__tests__/budgetTemplate.test.ts`
 - `backend/src/__tests__/bulkPaidEnvelopes.test.ts`
@@ -44,6 +45,7 @@
 - `backend/src/__tests__/predictions.test.ts`
 - `backend/src/__tests__/quickTemplatesAndSuggestions.test.ts`
 - `backend/src/__tests__/realtime.test.ts`
+- `backend/src/__tests__/rebalanceSolver.test.ts`
 - `backend/src/__tests__/registrationInvite.test.ts`
 - `backend/src/__tests__/reimbursements.test.ts`
 - `backend/src/__tests__/savingsAssetSync.test.ts`
@@ -51,6 +53,8 @@
 - `backend/src/__tests__/securityHardening.test.ts`
 - `backend/src/__tests__/serenityScore.test.ts`
 - `backend/src/__tests__/sharedBudgetAndRollover.test.ts`
+- `backend/src/__tests__/silentDrift.service.test.ts`
+- `backend/src/__tests__/smartCategorizer.service.test.ts`
 - `backend/src/__tests__/splitTransaction.test.ts`
 - `backend/src/__tests__/step156.unit.test.ts`
 - `backend/src/__tests__/subscriptionsRollover.test.ts`
@@ -195,7 +199,10 @@ describe('Suppression de compte RGPD — DELETE /api/auth/me (Étape 56)', () =>
     expect(updatedShared?.members[0].role).toBe('owner');
   });
 });
+
 ```
+
+---
 
 ## `backend/src/__tests__/ageOfMoney.test.ts`
 
@@ -396,7 +403,10 @@ describe('API /api/periods/:periodId/analytics — exposition de ageOfMoney', ()
     });
   });
 });
+
 ```
+
+---
 
 ## `backend/src/__tests__/analytics.test.ts`
 
@@ -906,7 +916,10 @@ describe('API Analyses & Budget Quotidien (/api/periods/:periodId/analytics)', (
     });
   });
 });
+
 ```
+
+---
 
 ## `backend/src/__tests__/anomalyDetection.test.ts`
 
@@ -1005,7 +1018,10 @@ describe('Étape 34 — Détection des Dépenses Atypiques (Backend)', () => {
     ).toBe(false);
   });
 });
+
 ```
+
+---
 
 ## `backend/src/__tests__/appObservability.test.ts`
 
@@ -1114,7 +1130,10 @@ describe('Observabilité, Compression HTTP & Services extraits (Étape 78)', () 
     expect((filter.envelopeId as Types.ObjectId).toString()).toBe(memberId.toString());
   });
 });
+
 ```
+
+---
 
 ## `backend/src/__tests__/auth-budget.test.ts`
 
@@ -1834,7 +1853,106 @@ describe('API Authentification JWT & Multi-Budgets (/api/auth & /api/budgets)', 
     });
   });
 });
+
 ```
+
+---
+
+## `backend/src/__tests__/behavioralInsights.service.test.ts`
+
+```ts
+import { describe, expect, it } from 'vitest';
+import {
+  computeReimbursementDelays,
+  computeSeasonalityAndSinkingFund,
+  computeSpendingRhythm,
+  type RhythmPeriodInput,
+  type RhythmTransactionInput
+} from '../services/behavioralInsights.service';
+
+describe('behavioralInsights.service', () => {
+  it('détecte les jours de pic et les enveloppes front-loaded (J1–J10)', () => {
+    const periods: RhythmPeriodInput[] = [
+      { id: 'p1', startDate: new Date('2026-10-01'), endDate: new Date('2026-11-01') },
+      { id: 'p2', startDate: new Date('2026-11-01'), endDate: new Date('2026-12-01') }
+    ];
+
+    const txs: RhythmTransactionInput[] = [
+      // 4 samedis à 100€ -> gros pic par rapport aux mardis à 10€
+      { id: '1', amount: 100, date: new Date('2026-10-03'), envelopeName: 'Loisirs', periodId: 'p1' },
+      { id: '2', amount: 100, date: new Date('2026-10-10'), envelopeName: 'Loisirs', periodId: 'p1' },
+      { id: '3', amount: 100, date: new Date('2026-11-07'), envelopeName: 'Loisirs', periodId: 'p2' },
+      { id: '4', amount: 100, date: new Date('2026-11-14'), envelopeName: 'Loisirs', periodId: 'p2' },
+      // Petites dépenses mardi en fin de cycle
+      { id: '5', amount: 10, date: new Date('2026-10-20'), envelopeName: 'Loisirs', periodId: 'p1' },
+      { id: '6', amount: 10, date: new Date('2026-10-27'), envelopeName: 'Loisirs', periodId: 'p1' },
+      { id: '7', amount: 10, date: new Date('2026-11-17'), envelopeName: 'Loisirs', periodId: 'p2' },
+      { id: '8', amount: 10, date: new Date('2026-11-24'), envelopeName: 'Loisirs', periodId: 'p2' }
+    ];
+
+    const rhythm = computeSpendingRhythm(txs, periods);
+    expect(rhythm.peakDays.some((d) => d.dayOfWeek === 6 && d.ratioToAverage >= 1.6)).toBe(true);
+    expect(rhythm.frontLoadedEnvelopes).toHaveLength(1);
+    expect(rhythm.frontLoadedEnvelopes[0].envelopeName).toBe('Loisirs');
+    expect(rhythm.frontLoadedEnvelopes[0].earlySharePercent).toBeGreaterThanOrEqual(45);
+  });
+
+  it('calcule la saisonnalité et le sinking fund mensuel', () => {
+    const monthly = [
+      { year: 2026, month: 1, totalSpent: 400 },
+      { year: 2026, month: 2, totalSpent: 400 },
+      { year: 2026, month: 3, totalSpent: 400 },
+      { year: 2026, month: 4, totalSpent: 400 },
+      { year: 2026, month: 5, totalSpent: 400 },
+      { year: 2026, month: 9, totalSpent: 640 } // +240€ (index 1.6)
+    ];
+
+    const res = computeSeasonalityAndSinkingFund(monthly);
+    expect(res.hasEnoughHistory).toBe(true);
+    expect(res.baselineMonthly).toBe(400);
+    expect(res.peakMonths).toHaveLength(1);
+    expect(res.annualSurplusTotal).toBe(240);
+    expect(res.suggestedMonthlySinkingFund).toBe(20);
+  });
+
+  it('retourne hasEnoughHistory=false si moins de 6 mois', () => {
+    const res = computeSeasonalityAndSinkingFund([
+      { year: 2026, month: 1, totalSpent: 400 },
+      { year: 2026, month: 2, totalSpent: 500 }
+    ]);
+    expect(res.hasEnoughHistory).toBe(false);
+    expect(res.suggestedMonthlySinkingFund).toBe(0);
+  });
+
+  it('calcule le délai médian de remboursement (min 2 occurrences)', () => {
+    const delays = computeReimbursementDelays([
+      {
+        reimbursementFrom: 'Mutuelle',
+        expenseDate: new Date('2026-10-01'),
+        reimbursedAt: new Date('2026-10-05')
+      },
+      {
+        reimbursementFrom: 'mutuelle',
+        expenseDate: new Date('2026-11-01'),
+        reimbursedAt: new Date('2026-11-07')
+      },
+      {
+        reimbursementFrom: 'Ami',
+        expenseDate: new Date('2026-11-01'),
+        reimbursedAt: new Date('2026-11-15')
+      }
+    ]);
+
+    expect(delays).toHaveLength(1);
+    expect(delays[0].sourceKey).toBe('mutuelle');
+    expect(delays[0].medianDays).toBe(5);
+    expect(delays[0].count).toBe(2);
+  });
+});
+
+```
+
+---
 
 ## `backend/src/__tests__/budgetActivity.test.ts`
 
@@ -1856,7 +1974,10 @@ describe('activity.service — Fil d’activité Budget Commun (Étape 80)', () 
     expect(mapEventTypeToActivityAction('unknown.event')).toBe('other');
   });
 });
+
 ```
+
+---
 
 ## `backend/src/__tests__/budgetTemplate.test.ts`
 
@@ -2163,7 +2284,10 @@ describe('Scénarios & Modèles de Budget (Étape 52)', () => {
     expect(updatedPeriod?.summary.remainingToAllocate).toBe(790);
   });
 });
+
 ```
+
+---
 
 ## `backend/src/__tests__/bulkPaidEnvelopes.test.ts`
 
@@ -2292,7 +2416,10 @@ describe('Étape 74 — Pointage groupé des charges fixes & Cron Push sécuris�
     expect(typeof res200.body.weeklyDigests).toBe('number');
   });
 });
+
 ```
+
+---
 
 ## `backend/src/__tests__/calendar.test.ts`
 
@@ -2520,7 +2647,10 @@ describe('Vue Calendrier & Trésorerie Prévisionnelle (/api/periods/:periodId/c
     await expect(getPeriodCalendar(String(period._id), String(user2._id))).rejects.toThrow();
   });
 });
+
 ```
+
+---
 
 ## `backend/src/__tests__/cashFlowForecast.test.ts`
 
@@ -2783,7 +2913,10 @@ describe('CashFlow Forecast (3 / 6 / 12 mois)', () => {
     expect(res.body.forecast.autoEstimatedNonRecurringIncome).toBe(2416.67);
   });
 });
+
 ```
+
+---
 
 ## `backend/src/__tests__/checkingBalance.test.ts`
 
@@ -2886,7 +3019,10 @@ describe('Compte Courant Principal — PUT /api/budgets/:budgetId/checking-balan
     expect(accounts[0].operations).toHaveLength(2);
   });
 });
+
 ```
+
+---
 
 ## `backend/src/__tests__/csvImport.test.ts`
 
@@ -3044,7 +3180,10 @@ describe('Étape 30 — Import CSV & Réconciliation de solde (Backend)', () => 
     });
   });
 });
+
 ```
+
+---
 
 ## `backend/src/__tests__/dashboardLayout.test.ts`
 
@@ -3148,7 +3287,10 @@ describe('Étape 90 — Dashboard modulable (preferences.dashboardLayout)', () =
     expect(invalidSubViewRes.status).toBe(400);
   });
 });
+
 ```
+
+---
 
 ## `backend/src/__tests__/defaultTabPreference.test.ts`
 
@@ -3194,7 +3336,10 @@ describe('Étape 31 — Préférence defaultTab (PATCH /api/auth/me)', () => {
     expect(patchRes.body.user.preferences.defaultTab).toBe('enveloppes');
   });
 });
+
 ```
+
+---
 
 ## `backend/src/__tests__/displayModePreferences.test.ts`
 
@@ -3250,7 +3395,10 @@ describe('Préférence budgetViewMode (Essentiel vs Avancé — Étape 46)', () 
     expect(patchInvalid.status).toBe(400);
   });
 });
+
 ```
+
+---
 
 ## `backend/src/__tests__/envelopeComparison.test.ts`
 
@@ -3320,7 +3468,10 @@ describe('Étape 77 — Comparaison par enveloppe (envelopeComparison.service)',
     expect(zeroRes.percentVsAverage3m).toBeNull();
   });
 });
+
 ```
+
+---
 
 ## `backend/src/__tests__/envelopePace.test.ts`
 
@@ -3465,7 +3616,10 @@ describe('computeEnvelopePaceComparison', () => {
     expect(result.hasComparison).toBe(false);
   });
 });
+
 ```
+
+---
 
 ## `backend/src/__tests__/envelopeRebalance.test.ts`
 
@@ -3516,7 +3670,10 @@ describe('envelopeRebalance.service — validateTransferAmounts (Étape 79)', ()
     ).toThrow('strictement positif');
   });
 });
+
 ```
+
+---
 
 ## `backend/src/__tests__/envelopeRecalibration.test.ts`
 
@@ -3641,7 +3798,10 @@ describe('Étape 88 — computeEnvelopeRecalibrationSuggestions', () => {
     expect(result[2].suggestedAllocated).toBe(160);
   });
 });
+
 ```
+
+---
 
 ## `backend/src/__tests__/envelopeRollover.test.ts`
 
@@ -3819,7 +3979,10 @@ describe('Rollover des Enveloppes Variables (Positif & Négatif)', () => {
     expect(vacFebAfter?.rolloverAmount).toBe(50);
   });
 });
+
 ```
+
+---
 
 ## `backend/src/__tests__/envelopeSavingsTransfer.test.ts`
 
@@ -3985,7 +4148,10 @@ describe('Étape 162 — Transferts transverses Enveloppe ↔ Épargne', () => {
     expect(res.status).toBe(423);
   });
 });
+
 ```
+
+---
 
 ## `backend/src/__tests__/export.test.ts`
 
@@ -4232,7 +4398,10 @@ describe('Étape 29 — Export CSV / JSON & Sécurité', () => {
     expect(missingPeriodCsv.status).toBe(404);
   });
 });
+
 ```
+
+---
 
 ## `backend/src/__tests__/fixedChargeVariance.test.ts`
 
@@ -4359,7 +4528,10 @@ describe('Détecteur d écarts & Hausses d abonnements', () => {
     expect(analyticsRes.body.analytics.fixedChargesVarianceSummary.increasesCount).toBe(1);
   });
 });
+
 ```
+
+---
 
 ## `backend/src/__tests__/goal.test.ts`
 
@@ -4800,7 +4972,10 @@ describe('API Objectifs d’Épargne & Synchronisation (/api/budgets/:budgetId/g
     expect(missingWithdrawalDelete.status).toBe(404);
   });
 });
+
 ```
+
+---
 
 ## `backend/src/__tests__/goalProjection.test.ts`
 
@@ -4865,7 +5040,10 @@ describe('Étape 75 — Projection réelle d’atteinte des objectifs d’éparg
     expect(res.estimatedCompletionDate).toBe('2027-02-01');
   });
 });
+
 ```
+
+---
 
 ## `backend/src/__tests__/health.test.ts`
 
@@ -4981,7 +5159,10 @@ describe('Socle Backend Eparnio — Santé, Validation & Erreurs', () => {
     consoleSpy.mockRestore();
   });
 });
+
 ```
+
+---
 
 ## `backend/src/__tests__/i18nPreferences.test.ts`
 
@@ -5012,7 +5193,10 @@ describe('Étape 92 — Internationalisation Backend (e-mails FR / EN)', () => {
     expect(enMail.text).toContain('654321');
   });
 });
+
 ```
+
+---
 
 ## `backend/src/__tests__/jsonImport.test.ts`
 
@@ -5404,7 +5588,10 @@ describe('JSON Backup Import & Restore (Étape 51)', () => {
     expect(okRes.body.summary.periodsCount).toBe(1);
   });
 });
+
 ```
+
+---
 
 ## `backend/src/__tests__/monthClosing.test.ts`
 
@@ -5668,7 +5855,10 @@ describe('Étape 28 — Rituel de clôture de fin de mois (POST /periods/:period
     expect(forbiddenRes.status).toBe(403);
   });
 });
+
 ```
+
+---
 
 ## `backend/src/__tests__/netWorth.test.ts`
 
@@ -5878,7 +6068,10 @@ describe('Patrimoine Net & Comptes Actifs/Passifs', () => {
     expect(periodEnvelopes.some((e) => e.pillar === 'savings' && e.allocatedAmount === 200)).toBe(true);
   });
 });
+
 ```
+
+---
 
 ## `backend/src/__tests__/notifications.test.ts`
 
@@ -6074,7 +6267,10 @@ describe('Notifications Push PWA (/api/notifications/*)', () => {
     expect(sendSpy).toHaveBeenCalledTimes(2);
   });
 });
+
 ```
+
+---
 
 ## `backend/src/__tests__/onboardingBootstrap.test.ts`
 
@@ -6242,7 +6438,10 @@ describe('POST /api/budgets/:budgetId/periods/current/bootstrap (Étape 100)', (
     expect(res.status).toBe(404);
   });
 });
+
 ```
+
+---
 
 ## `backend/src/__tests__/openapi.test.ts`
 
@@ -6288,7 +6487,10 @@ describe('OpenAPI / Swagger documentation (Zod v4)', () => {
     expect(htmlRes.text).toContain('/api/docs/openapi.json');
   });
 });
+
 ```
+
+---
 
 ## `backend/src/__tests__/payeeRule.test.ts`
 
@@ -6420,7 +6622,10 @@ describe('Règles d’Auto-Catégorisation / Payee Rules (Étape 54)', () => {
     expect(delRes.status).toBe(200);
   });
 });
+
 ```
+
+---
 
 ## `backend/src/__tests__/period-envelope.test.ts`
 
@@ -6973,7 +7178,10 @@ describe('API Cycles Budgétaires & Enveloppes (/periods & /envelopes)', () => {
     expect(jan27Envs.find((e) => e.name === 'Prime annuelle')).toBeDefined();
   });
 });
+
 ```
+
+---
 
 ## `backend/src/__tests__/periodLock.test.ts`
 
@@ -7098,7 +7306,10 @@ describe('Period Lock (Mois clôturé en lecture seule & Réouverture)', () => {
     expect(allowedEnvRes.status).toBe(201);
   });
 });
+
 ```
+
+---
 
 ## `backend/src/__tests__/predictions.test.ts`
 
@@ -7359,7 +7570,10 @@ describe('Module de prédictions (API & intégration MongoDB)', () => {
     expect(spotify?.estimatedDayOfMonth).toBe(12);
   });
 });
+
 ```
+
+---
 
 ## `backend/src/__tests__/quickTemplatesAndSuggestions.test.ts`
 
@@ -7454,7 +7668,10 @@ describe('Étape 32 — Auto-complétion & Favoris (quickTemplates & suggestions
     expect(deleteTplRes.body.quickTemplates).toHaveLength(0);
   });
 });
+
 ```
+
+---
 
 ## `backend/src/__tests__/realtime.test.ts`
 
@@ -7625,7 +7842,214 @@ describe('Synchronisation Temps Réel SSE & Notifications Partagées (Étape 53)
     );
   });
 });
+
 ```
+
+---
+
+## `backend/src/__tests__/rebalanceSolver.test.ts`
+
+```ts
+import { describe, expect, it } from 'vitest';
+import {
+  computeRebalanceSuggestion,
+  type RebalanceCandidateInput
+} from '../services/rebalanceSolver.service';
+
+const PERIOD_START = new Date('2026-11-01T00:00:00.000Z');
+const PERIOD_END = new Date('2026-12-01T00:00:00.000Z');
+
+describe('computeRebalanceSuggestion', () => {
+  it('retourne un déficit nul et aucune suggestion si l’enveloppe n’est pas dépassée', () => {
+    const target: RebalanceCandidateInput = {
+      id: 'target',
+      name: 'Restaurants',
+      pillar: 'variable_envelope',
+      allocatedAmount: 100,
+      spentOrPaidAmount: 80
+    };
+
+    const result = computeRebalanceSuggestion({
+      target,
+      envelopes: [target],
+      periodStart: PERIOD_START,
+      periodEnd: PERIOD_END,
+      now: new Date('2026-11-15T12:00:00.000Z')
+    });
+
+    expect(result.deficitAmount).toBe(0);
+    expect(result.isFullyCovered).toBe(true);
+    expect(result.suggestions).toHaveLength(0);
+  });
+
+  it('couvre le déficit en passe 1 avec safeSurplus en excluant fixed_charge et savings', () => {
+    const target: RebalanceCandidateInput = {
+      id: 'target',
+      name: 'Restaurants',
+      pillar: 'variable_envelope',
+      allocatedAmount: 100,
+      spentOrPaidAmount: 140
+    };
+    const envelopes: RebalanceCandidateInput[] = [
+      target,
+      {
+        id: 'fixed',
+        name: 'Loyer',
+        pillar: 'fixed_charge',
+        allocatedAmount: 800,
+        spentOrPaidAmount: 0
+      },
+      {
+        id: 'savings',
+        name: 'Livret A',
+        pillar: 'savings',
+        allocatedAmount: 300,
+        spentOrPaidAmount: 0
+      },
+      {
+        id: 'loisirs',
+        name: 'Loisirs',
+        pillar: 'variable_envelope',
+        allocatedAmount: 200,
+        spentOrPaidAmount: 30,
+        allocationCategory: 'wants'
+      },
+      {
+        id: 'courses',
+        name: 'Courses',
+        pillar: 'variable_envelope',
+        allocatedAmount: 400,
+        spentOrPaidAmount: 200,
+        allocationCategory: 'needs'
+      }
+    ];
+
+    const result = computeRebalanceSuggestion({
+      target,
+      envelopes,
+      periodStart: PERIOD_START,
+      periodEnd: PERIOD_END,
+      now: new Date('2026-11-15T12:00:00.000Z')
+    });
+
+    expect(result.deficitAmount).toBe(40);
+    expect(result.coveredAmount).toBe(40);
+    expect(result.uncoveredAmount).toBe(0);
+    expect(result.isFullyCovered).toBe(true);
+    expect(result.suggestions).toHaveLength(1);
+    expect(result.suggestions[0].sourceEnvelopeId).toBe('loisirs');
+    expect(result.suggestions[0].tier).toBe('safe');
+    expect(result.suggestions[0].amount).toBe(40);
+  });
+
+  it('bascule en passe 2 (watch) lorsque safeSurplus est insuffisant', () => {
+    const target: RebalanceCandidateInput = {
+      id: 'target',
+      name: 'Imprévus',
+      pillar: 'variable_envelope',
+      allocatedAmount: 50,
+      spentOrPaidAmount: 130
+    };
+    const envelopes: RebalanceCandidateInput[] = [
+      target,
+      {
+        id: 'courses',
+        name: 'Courses',
+        pillar: 'variable_envelope',
+        allocatedAmount: 300,
+        spentOrPaidAmount: 200,
+        allocationCategory: 'needs'
+      }
+    ];
+
+    const result = computeRebalanceSuggestion({
+      target,
+      envelopes,
+      periodStart: PERIOD_START,
+      periodEnd: PERIOD_END,
+      now: new Date('2026-11-15T12:00:00.000Z')
+    });
+
+    expect(result.deficitAmount).toBe(80);
+    expect(result.coveredAmount).toBe(80);
+    expect(result.isFullyCovered).toBe(true);
+    expect(result.suggestions).toHaveLength(1);
+    expect(result.suggestions[0].tier).toBe('watch');
+    expect(result.suggestions[0].amount).toBe(80);
+  });
+
+  it('gère le début de cycle (elapsedDays < 3) sans pic de vélocité artificiel', () => {
+    const target: RebalanceCandidateInput = {
+      id: 'target',
+      name: 'Sorties',
+      pillar: 'variable_envelope',
+      allocatedAmount: 50,
+      spentOrPaidAmount: 70
+    };
+    const envelopes: RebalanceCandidateInput[] = [
+      target,
+      {
+        id: 'shopping',
+        name: 'Shopping',
+        pillar: 'variable_envelope',
+        allocatedAmount: 200,
+        spentOrPaidAmount: 20,
+        allocationCategory: 'wants'
+      }
+    ];
+
+    const result = computeRebalanceSuggestion({
+      target,
+      envelopes,
+      periodStart: PERIOD_START,
+      periodEnd: PERIOD_END,
+      now: new Date('2026-11-01T10:00:00.000Z')
+    });
+
+    expect(result.elapsedDays).toBe(1);
+    expect(result.deficitAmount).toBe(20);
+    expect(result.coveredAmount).toBe(20);
+    expect(result.suggestions[0].tier).toBe('safe');
+  });
+
+  it('retourne uncoveredAmount si aucune enveloppe n’a de reste disponible', () => {
+    const target: RebalanceCandidateInput = {
+      id: 'target',
+      name: 'Sorties',
+      pillar: 'variable_envelope',
+      allocatedAmount: 50,
+      spentOrPaidAmount: 90
+    };
+    const envelopes: RebalanceCandidateInput[] = [
+      target,
+      {
+        id: 'courses',
+        name: 'Courses',
+        pillar: 'variable_envelope',
+        allocatedAmount: 200,
+        spentOrPaidAmount: 220
+      }
+    ];
+
+    const result = computeRebalanceSuggestion({
+      target,
+      envelopes,
+      periodStart: PERIOD_START,
+      periodEnd: PERIOD_END,
+      now: new Date('2026-11-15T12:00:00.000Z')
+    });
+
+    expect(result.deficitAmount).toBe(40);
+    expect(result.coveredAmount).toBe(0);
+    expect(result.uncoveredAmount).toBe(40);
+    expect(result.isFullyCovered).toBe(false);
+    expect(result.suggestions).toHaveLength(0);
+  });
+});
+
+```
+
+---
 
 ## `backend/src/__tests__/registrationInvite.test.ts`
 
@@ -7675,7 +8099,10 @@ describe('Verrouillage d’inscription (REGISTRATION_INVITE_CODE)', () => {
     expect(wrongCodeRes.status).toBe(403);
   });
 });
+
 ```
+
+---
 
 ## `backend/src/__tests__/reimbursements.test.ts`
 
@@ -7824,7 +8251,10 @@ describe('Étape 160 — API Remboursements & Dépenses avancées', () => {
     expect(afterRes.body.totalPending).toBe(0);
   });
 });
+
 ```
+
+---
 
 ## `backend/src/__tests__/savingsAssetSync.test.ts`
 
@@ -7962,7 +8392,10 @@ describe('Synchronisation Épargne liée <-> Compte Patrimonial (zéro double co
     expect(nwRes.body.netWorth.netWorth).toBe(900);
   });
 });
+
 ```
+
+---
 
 ## `backend/src/__tests__/search.test.ts`
 
@@ -8130,7 +8563,10 @@ describe('GET /api/budgets/:id/search', () => {
     expect(fixedRes.body.items[0].month).toBe(8);
   });
 });
+
 ```
+
+---
 
 ## `backend/src/__tests__/securityHardening.test.ts`
 
@@ -8509,7 +8945,10 @@ describe('Durcissement Sécurité Production (Étape 58)', () => {
     expect(res.status).toBe(401);
   });
 });
+
 ```
+
+---
 
 ## `backend/src/__tests__/serenityScore.test.ts`
 
@@ -8654,7 +9093,10 @@ describe('Étape 87 — allocationTargetSchema & computeSerenityScore', () => {
     expect(result.tips[0].potentialGain).toBeGreaterThanOrEqual(result.tips[1].potentialGain);
   });
 });
+
 ```
+
+---
 
 ## `backend/src/__tests__/sharedBudgetAndRollover.test.ts`
 
@@ -9185,7 +9627,241 @@ describe('Étape 7 — API Partage Complet, Calculateur 50/50 & Prorata, Membres
     expect(blockedRes.headers['retry-after']).toBeDefined();
   });
 });
+
 ```
+
+---
+
+## `backend/src/__tests__/silentDrift.service.test.ts`
+
+```ts
+import { describe, expect, it } from 'vitest';
+import {
+  detectContextualOutliers,
+  detectFixedChargePriceDrifts,
+  detectLatteEffectClusters,
+  levenshteinSimilarity,
+  type DriftTransactionInput,
+  type FixedChargeHistoryPoint
+} from '../services/silentDrift.service';
+
+describe('silentDrift.service', () => {
+  it('calcule correctement la similarité de Levenshtein', () => {
+    expect(levenshteinSimilarity('boulangerie', 'boulangerie')).toBe(1);
+    expect(levenshteinSimilarity('boulangerie', 'boulangere')).toBeGreaterThanOrEqual(0.9);
+    expect(levenshteinSimilarity('cafe', 'loyer')).toBeLessThan(0.5);
+  });
+
+  it('détecte un cluster Effet Latte avec fautes/variantes et ignore les remboursements', () => {
+    const txs: DriftTransactionInput[] = [
+      { id: '1', label: 'Boulangerie Paul', amount: 11, date: new Date('2026-11-02'), envelopeId: 'e1', envelopeName: 'Courses' },
+      { id: '2', label: 'Boulangere Gare', amount: 12, date: new Date('2026-11-04'), envelopeId: 'e1', envelopeName: 'Courses' },
+      { id: '3', label: 'Boulangerie Centre', amount: 10, date: new Date('2026-11-06'), envelopeId: 'e1', envelopeName: 'Courses' },
+      { id: '4', label: 'Boulangerie Midi', amount: 12, date: new Date('2026-11-08'), envelopeId: 'e1', envelopeName: 'Courses' },
+      // Remboursée intégralement -> ne doit pas compter
+      { id: '5', label: 'Boulangerie Pro', amount: 15, reimbursedAmount: 15, date: new Date('2026-11-09'), envelopeId: 'e1', envelopeName: 'Courses' }
+    ];
+
+    const clusters = detectLatteEffectClusters(txs);
+    expect(clusters).toHaveLength(1);
+    expect(clusters[0].count).toBe(4);
+    expect(clusters[0].totalAmount).toBe(45);
+    expect(clusters[0].projectedAnnual).toBe(540);
+  });
+
+  it('détecte une dérive de prix confirmée sur 2 cycles consécutifs', () => {
+    const history: FixedChargeHistoryPoint[] = [
+      { periodId: 'p1', endDate: new Date('2026-08-01'), envelopeId: 'f1', name: 'Forfait Internet', amount: 29.99, isSubscription: true },
+      { periodId: 'p2', endDate: new Date('2026-09-01'), envelopeId: 'f2', name: 'Forfait Internet', amount: 29.99, isSubscription: true },
+      { periodId: 'p3', endDate: new Date('2026-10-01'), envelopeId: 'f3', name: 'Forfait Internet', amount: 34.99, isSubscription: true },
+      { periodId: 'p4', endDate: new Date('2026-11-01'), envelopeId: 'f4', name: 'Forfait Internet', amount: 34.99, isSubscription: true }
+    ];
+
+    const drifts = detectFixedChargePriceDrifts(history);
+    expect(drifts).toHaveLength(1);
+    expect(drifts[0].baselineAmount).toBe(29.99);
+    expect(drifts[0].currentAmount).toBe(34.99);
+    expect(drifts[0].delta).toBe(5);
+    expect(drifts[0].consecutiveCycles).toBe(2);
+    expect(drifts[0].severity).toBe('high');
+  });
+
+  it('ignore les charges fixes sans historique suffisant (< 3 cycles)', () => {
+    const history: FixedChargeHistoryPoint[] = [
+      { periodId: 'p1', endDate: new Date('2026-10-01'), envelopeId: 'f1', name: 'Streaming', amount: 10 },
+      { periodId: 'p2', endDate: new Date('2026-11-01'), envelopeId: 'f2', name: 'Streaming', amount: 15 }
+    ];
+    expect(detectFixedChargePriceDrifts(history)).toHaveLength(0);
+  });
+
+  it('détecte un outlier contextuel IQR (y compris fallback quand IQR === 0)', () => {
+    const history: DriftTransactionInput[] = [10, 10, 10, 10, 10, 10].map((amount, idx) => ({
+      id: `h-${idx}`,
+      label: 'Snack',
+      amount,
+      date: new Date('2026-10-05T12:00:00.000Z'), // lundi (weekday)
+      envelopeId: 'e1',
+      envelopeName: 'Courses'
+    }));
+
+    const current: DriftTransactionInput[] = [
+      {
+        id: 'c-1',
+        label: 'Super U',
+        amount: 35,
+        date: new Date('2026-11-02T12:00:00.000Z'), // lundi (weekday)
+        envelopeId: 'e1',
+        envelopeName: 'Courses'
+      }
+    ];
+
+    const outliers = detectContextualOutliers(current, history);
+    expect(outliers).toHaveLength(1);
+    expect(outliers[0].transactionId).toBe('c-1');
+    expect(outliers[0].context).toBe('weekday');
+    expect(outliers[0].ratioToMedian).toBe(3.5);
+  });
+
+  it('ne signale pas d’outlier si l’historique contextuel a moins de 6 transactions', () => {
+    const history: DriftTransactionInput[] = [10, 12, 11].map((amount, idx) => ({
+      id: `h-${idx}`,
+      label: 'Snack',
+      amount,
+      date: new Date('2026-10-05T12:00:00.000Z'),
+      envelopeId: 'e1',
+      envelopeName: 'Courses'
+    }));
+    const current: DriftTransactionInput[] = [
+      {
+        id: 'c-1',
+        label: 'Super U',
+        amount: 95,
+        date: new Date('2026-11-02T12:00:00.000Z'),
+        envelopeId: 'e1',
+        envelopeName: 'Courses'
+      }
+    ];
+    expect(detectContextualOutliers(current, history)).toHaveLength(0);
+  });
+});
+
+```
+
+---
+
+## `backend/src/__tests__/smartCategorizer.service.test.ts`
+
+```ts
+import { describe, expect, it } from 'vitest';
+import {
+  detectRecurringRuleSuggestions,
+  normalizeLabel,
+  predictEnvelopeWithNaiveBayes,
+  type TrainingSample
+} from '../services/smartCategorizer.service';
+
+const baseSamples: TrainingSample[] = [
+  {
+    label: 'Carrefour Market #124',
+    amount: 42.5,
+    date: new Date('2026-11-03T10:00:00.000Z'),
+    envelopeId: 'env-courses',
+    envelopeName: 'Courses'
+  },
+  {
+    label: 'Carrefour City',
+    amount: 18.2,
+    date: new Date('2026-11-06T12:00:00.000Z'),
+    envelopeId: 'env-courses',
+    envelopeName: 'Courses'
+  },
+  {
+    label: 'Leclerc Drive',
+    amount: 65.0,
+    date: new Date('2026-11-10T18:00:00.000Z'),
+    envelopeId: 'env-courses',
+    envelopeName: 'Courses'
+  },
+  {
+    label: 'SNCF TGV Paris',
+    amount: 55.0,
+    date: new Date('2026-11-04T08:00:00.000Z'),
+    envelopeId: 'env-transport',
+    envelopeName: 'Transport'
+  },
+  {
+    label: 'Uber Trip',
+    amount: 19.0,
+    date: new Date('2026-11-08T22:00:00.000Z'),
+    envelopeId: 'env-transport',
+    envelopeName: 'Transport'
+  },
+  {
+    label: 'SNCF Billet',
+    amount: 32.0,
+    date: new Date('2026-11-12T07:30:00.000Z'),
+    envelopeId: 'env-transport',
+    envelopeName: 'Transport'
+  }
+];
+
+describe('smartCategorizer.service', () => {
+  it('normalise les libellés (accents, casse, ponctuation, chiffres isolés)', () => {
+    expect(normalizeLabel('CARREFOUR MARKET #124 — École')).toBe('carrefour market ecole');
+  });
+
+  it('prédit la bonne enveloppe via Naïve Bayes sur un libellé connu', () => {
+    const prediction = predictEnvelopeWithNaiveBayes(
+      { label: 'CARREFOUR MARKET', amount: 45, date: '2026-11-16' },
+      baseSamples
+    );
+
+    expect(prediction).not.toBeNull();
+    expect(prediction?.envelopeId).toBe('env-courses');
+    expect(prediction?.source).toBe('naive_bayes');
+    expect(prediction?.confidence).toBeGreaterThanOrEqual(0.65);
+  });
+
+  it('retourne null si la confiance est insuffisante (anti-faux-positif)', () => {
+    const prediction = predictEnvelopeWithNaiveBayes(
+      { label: 'libelle inconnu xyz', amount: 25, date: '2026-11-15' },
+      baseSamples
+    );
+
+    expect(prediction).toBeNull();
+  });
+
+  it('détecte les motifs répétés sans règle PayeeRule existante', () => {
+    const samples: TrainingSample[] = [
+      ...baseSamples,
+      {
+        label: 'Boulangerie Paul',
+        amount: 4.5,
+        date: new Date('2026-11-02T08:00:00.000Z'),
+        envelopeId: 'env-courses',
+        envelopeName: 'Courses'
+      },
+      {
+        label: 'Boulangerie Paul',
+        amount: 5.2,
+        date: new Date('2026-11-05T08:00:00.000Z'),
+        envelopeId: 'env-courses',
+        envelopeName: 'Courses'
+      }
+    ];
+
+    const suggestions = detectRecurringRuleSuggestions(samples, [
+      { pattern: 'Carrefour', isActive: true }
+    ]);
+
+    expect(suggestions.some((s) => s.pattern.toLowerCase().includes('boulangerie'))).toBe(true);
+    expect(suggestions.some((s) => s.pattern.toLowerCase().includes('carrefour'))).toBe(false);
+  });
+});
+
+```
+
+---
 
 ## `backend/src/__tests__/splitTransaction.test.ts`
 
@@ -9302,7 +9978,10 @@ describe('Étape 33 — Fractionnement de Ticket (Split Transaction)', () => {
     expect(delGroupRes.body.period.summary.remainingToLive).toBe(1970);
   });
 });
+
 ```
+
+---
 
 ## `backend/src/__tests__/step156.unit.test.ts`
 
@@ -9352,7 +10031,10 @@ describe('Étape 156 — Tests unitaires Backend (normalizeTags, cache tokenVers
     });
   });
 });
+
 ```
+
+---
 
 ## `backend/src/__tests__/subscriptionsRollover.test.ts`
 
@@ -9482,7 +10164,10 @@ describe('Reconduction & synchronisation de isSubscription (Étape 95)', () => {
     expect(febSpotify.isSubscription).toBe(true);
   });
 });
+
 ```
+
+---
 
 ## `backend/src/__tests__/tags.test.ts`
 
@@ -9617,7 +10302,10 @@ describe('Étape 36 — Tags Transversaux & Suivi Visuel (Backend)', () => {
     expect(detailRes.body.analytics.byMonth).toHaveLength(1);
   });
 });
+
 ```
+
+---
 
 ## `backend/src/__tests__/todayViewPreferences.test.ts`
 
@@ -9693,7 +10381,10 @@ describe("Étape 91 — Préférences Vue Aujourd'hui (pinnedEnvelopeNames & def
     expect(invalidSubViewRes.status).toBe(400);
   });
 });
+
 ```
+
+---
 
 ## `backend/src/__tests__/transaction.test.ts`
 
@@ -10093,7 +10784,10 @@ describe('API Transactions dans les Enveloppes (/api/periods/:periodId/transacti
     expect(santeDecAfter?.rolloverAmount).toBe(250);
   });
 });
+
 ```
+
+---
 
 ## `backend/src/__tests__/webauthn.test.ts`
 
@@ -10161,7 +10855,10 @@ describe('WebAuthn / Connexion Biométrique', () => {
     expect(deleteRes.body.user.hasBiometrics).toBe(false);
   });
 });
+
 ```
+
+---
 
 ## `backend/src/__tests__/weeklyHabit.test.ts`
 
@@ -10271,7 +10968,10 @@ describe('weeklyHabit.service (Étape 64)', () => {
     expect(byId['aom-30']?.unlocked).toBe(true);
   });
 });
+
 ```
+
+---
 
 ## `backend/src/__tests__/wrapped.test.ts`
 
@@ -10407,7 +11107,10 @@ describe('Bilan Annuel Eparnio Wrapped (/api/budgets/:budgetId/wrapped)', () => 
     expect(res2024.body.wrapped.periodsCount).toBe(0);
   });
 });
+
 ```
+
+---
 
 ## `backend/src/__tests__/zeroBasedAutoBalance.test.ts`
 
@@ -10538,4 +11241,5 @@ describe('Assistant d équilibrage Base Zéro en 1 Tap', () => {
     expect(applyRes.body.result.summary.remainingToAllocate).toBe(0);
   });
 });
+
 ```

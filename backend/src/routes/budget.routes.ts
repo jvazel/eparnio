@@ -21,6 +21,8 @@ import {
   getTagDetailAnalytics,
   getTagsSummary
 } from '../controllers/analytics.controller';
+import { getBehavioralInsightsForPeriod } from '../services/behavioralInsights.service';
+import { computeSilentDriftsForPeriod } from '../services/silentDrift.service';
 import { getWeeklyDigestHandler } from '../controllers/weeklyHabit.controller';
 import {
   searchBudget,
@@ -63,14 +65,17 @@ import {
   updateBudgetTemplateBodySchema
 } from '../controllers/budgetTemplate.controller';
 import {
+  categorizeSuggestBodySchema,
   createPayeeRule,
   createPayeeRuleBodySchema,
   deletePayeeRule,
   listPayeeRules,
+  listPayeeRuleSuggestionsHandler,
   payeeRuleBudgetParamsSchema,
   payeeRuleItemParamsSchema,
   reorderPayeeRules,
   reorderPayeeRulesBodySchema,
+  suggestCategoryHandler,
   updatePayeeRule,
   updatePayeeRuleBodySchema
 } from '../controllers/payeeRule.controller';
@@ -151,7 +156,48 @@ const tagDetailAnalyticsParamsSchema = z.object({
   tag: z.string().trim().min(1, 'Le tag est requis').max(64)
 });
 
+const budgetPeriodParamsSchema = z.object({
+  budgetId: budgetParamObjectIdSchema,
+  periodId: z
+    .string()
+    .refine((value) => Types.ObjectId.isValid(value), 'Identifiant de période invalide')
+});
+
 budgetRouter.get('/:budgetId/trends', validate({ params: budgetIdParamSchema }), getBudgetTrends);
+budgetRouter.get(
+  '/:budgetId/periods/:periodId/silent-drifts',
+  validate({ params: budgetPeriodParamsSchema }),
+  async (req, res, next) => {
+    try {
+      const { budgetId, periodId } = req.params as z.infer<typeof budgetPeriodParamsSchema>;
+      const result = await computeSilentDriftsForPeriod({
+        budgetId,
+        periodId,
+        userId: req.user?.id
+      });
+      res.status(200).json({ status: 'ok', ...result });
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+budgetRouter.get(
+  '/:budgetId/periods/:periodId/behavioral-insights',
+  validate({ params: budgetPeriodParamsSchema }),
+  async (req, res, next) => {
+    try {
+      const { budgetId, periodId } = req.params as z.infer<typeof budgetPeriodParamsSchema>;
+      const result = await getBehavioralInsightsForPeriod({
+        budgetId,
+        periodId,
+        userId: req.user?.id
+      });
+      res.status(200).json({ status: 'ok', ...result });
+    } catch (err) {
+      next(err);
+    }
+  }
+);
 budgetRouter.get(
   '/:budgetId/weekly-digest',
   validate({ params: budgetIdParamSchema }),
@@ -266,6 +312,16 @@ budgetRouter.delete(
   deleteBudgetTemplate
 );
 
+budgetRouter.post(
+  '/:budgetId/categorize-suggest',
+  validate({ params: payeeRuleBudgetParamsSchema, body: categorizeSuggestBodySchema }),
+  suggestCategoryHandler
+);
+budgetRouter.get(
+  '/:budgetId/payee-rules/suggestions',
+  validate({ params: payeeRuleBudgetParamsSchema }),
+  listPayeeRuleSuggestionsHandler
+);
 budgetRouter.get(
   '/:budgetId/payee-rules',
   validate({ params: payeeRuleBudgetParamsSchema }),

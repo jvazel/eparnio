@@ -305,6 +305,64 @@ export function buildOpenApiSpec(serverUrl = '/api'): JsonSchemaObject {
           ],
           responses: { '200': { description: 'Archive JSON v2' } }
         }
+      },
+      '/periods/{periodId}/envelopes/{id}/rebalance-suggestion': {
+        get: {
+          tags: ['Envelopes'],
+          summary: 'Suggérer un plan optimal de rééquilibrage (solveur Combler)',
+          security: authSecurity,
+          parameters: [
+            { name: 'periodId', in: 'path', required: true, schema: { type: 'string' } },
+            { name: 'id', in: 'path', required: true, schema: { type: 'string' } }
+          ],
+          responses: { '200': { description: 'Plan de rééquilibrage optimal' } }
+        }
+      },
+      '/budgets/{budgetId}/categorize-suggest': {
+        post: {
+          tags: ['Payee Rules'],
+          summary: 'Suggérer une enveloppe (PayeeRule ou classifieur Naïve Bayes)',
+          security: authSecurity,
+          parameters: [
+            { name: 'budgetId', in: 'path', required: true, schema: { type: 'string' } }
+          ],
+          responses: { '200': { description: 'Suggestion de catégorie' } }
+        }
+      },
+      '/budgets/{budgetId}/payee-rules/suggestions': {
+        get: {
+          tags: ['Payee Rules'],
+          summary: 'Lister les règles d’auto-catégorisation suggérées',
+          security: authSecurity,
+          parameters: [
+            { name: 'budgetId', in: 'path', required: true, schema: { type: 'string' } }
+          ],
+          responses: { '200': { description: 'Liste des motifs récurrents sans règle' } }
+        }
+      },
+      '/budgets/{budgetId}/periods/{periodId}/silent-drifts': {
+        get: {
+          tags: ['Analytics'],
+          summary: 'Détecter les dérives silencieuses (Effet Latte, prix, outliers IQR)',
+          security: authSecurity,
+          parameters: [
+            { name: 'budgetId', in: 'path', required: true, schema: { type: 'string' } },
+            { name: 'periodId', in: 'path', required: true, schema: { type: 'string' } }
+          ],
+          responses: { '200': { description: 'Alertes de dérive silencieuse' } }
+        }
+      },
+      '/budgets/{budgetId}/periods/{periodId}/behavioral-insights': {
+        get: {
+          tags: ['Analytics'],
+          summary: 'Analyser le rythme de dépense, la saisonnalité et les délais de remboursement',
+          security: authSecurity,
+          parameters: [
+            { name: 'budgetId', in: 'path', required: true, schema: { type: 'string' } },
+            { name: 'periodId', in: 'path', required: true, schema: { type: 'string' } }
+          ],
+          responses: { '200': { description: 'Insights comportementaux' } }
+        }
       }
     }
   };

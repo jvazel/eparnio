@@ -239,9 +239,19 @@ export async function updatePeriodTransaction(params: {
     if (payload.reimbursementStatus === 'none') {
       transaction.reimbursementExpectedAmount = undefined;
       transaction.reimbursedAmount = 0;
+      transaction.reimbursedAt = undefined;
       transaction.reimbursementFrom = undefined;
-    } else if (transaction.reimbursementExpectedAmount === undefined) {
-      transaction.reimbursementExpectedAmount = transaction.amount;
+    } else {
+      if (transaction.reimbursementExpectedAmount === undefined) {
+        transaction.reimbursementExpectedAmount = transaction.amount;
+      }
+      if (
+        (payload.reimbursementStatus === 'reimbursed' ||
+          payload.reimbursementStatus === 'partial') &&
+        !transaction.reimbursedAt
+      ) {
+        transaction.reimbursedAt = new Date();
+      }
     }
   }
   if (payload.reimbursementExpectedAmount !== undefined) {
@@ -538,6 +548,7 @@ export async function reimbursePeriodTransaction(params: {
   transaction.reimbursementExpectedAmount = expected;
   transaction.reimbursedAmount = nextReimbursed;
   transaction.reimbursementStatus = nextReimbursed >= expected ? 'reimbursed' : 'partial';
+  transaction.reimbursedAt = new Date();
 
   await transaction.save();
 

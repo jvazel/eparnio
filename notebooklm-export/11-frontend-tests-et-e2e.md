@@ -1,6 +1,6 @@
-# Eparnio — Frontend : Tests & E2E
+# Eparnio — Frontend Tests & E2E
 
-> Export généré automatiquement pour NotebookLM — **117 fichiers**.
+> Export généré automatiquement pour NotebookLM — **118 fichiers**.
 
 ## Table des matières
 
@@ -121,6 +121,7 @@
 - `frontend/src/__tests__/weeklyHabit.test.tsx`
 - `frontend/src/__tests__/whatIfForecast.test.tsx`
 - `frontend/src/__tests__/whatIfScenarios.test.ts`
+- `frontend/src/__tests__/zeroBasedBannerDeficit.test.tsx`
 
 ---
 
@@ -396,6 +397,7 @@ test.describe('Eparnio — Parcours Critiques E2E', () => {
     await expect(page.getByText('Budget Couple E2E')).toBeVisible({ timeout: 10_000 });
   });
 });
+
 ```
 
 ---
@@ -477,6 +479,7 @@ describe('AutoBalanceSheet', () => {
     });
   });
 });
+
 ```
 
 ---
@@ -655,6 +658,7 @@ describe('BudgetCalendarView & CalendarDaySheet', () => {
     });
   });
 });
+
 ```
 
 ---
@@ -738,6 +742,7 @@ describe('BudgetPatrimoineView', () => {
     });
   });
 });
+
 ```
 
 ---
@@ -792,6 +797,7 @@ describe('FixedChargesVarianceCard & VariancePill', () => {
     expect(screen.getByText('Mois précédent : 13.99 €')).toBeInTheDocument();
   });
 });
+
 ```
 
 ---
@@ -851,6 +857,7 @@ describe('NotificationsSettingsSection', () => {
     expect(await screen.findByText('Notification test envoyée !')).toBeInTheDocument();
   });
 });
+
 ```
 
 ---
@@ -1020,6 +1027,7 @@ describe('PredictionsSheet', () => {
     expect(await screen.findByText(/Apprentissage en cours \(1\/2 mois complets\)/i)).toBeInTheDocument();
   });
 });
+
 ```
 
 ---
@@ -1146,6 +1154,7 @@ describe('Simulateur Et si... ?', () => {
     expect(envSpy).not.toHaveBeenCalled();
   });
 });
+
 ```
 
 ---
@@ -1226,6 +1235,7 @@ describe('WrappedModal (Eparnio Wrapped)', () => {
     expect(fetchSpy).toHaveBeenCalledWith('b1', 2025);
   });
 });
+
 ```
 
 ---
@@ -1320,6 +1330,7 @@ describe('Suppression de compte RGPD dans ProfileSheet (Étape 56)', () => {
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 });
+
 ```
 
 ---
@@ -1399,6 +1410,7 @@ describe('Fil d’activité récente en Budget Commun — Étape 80', () => {
     expect(onActivityClick).toHaveBeenCalledTimes(1);
   });
 });
+
 ```
 
 ---
@@ -1459,6 +1471,7 @@ describe('Étape 110 — ActivityFeedSheet (filtres & anti-surcharge)', () => {
     expect(screen.queryByText(/a ajouté Carrefour/)).not.toBeInTheDocument();
   });
 });
+
 ```
 
 ---
@@ -1571,6 +1584,7 @@ describe('Étape 22 — Indicateurs Avancés de Pilotage (Onglet Budget)', () =>
     expect(screen.queryByText('Sorties')).not.toBeInTheDocument();
   });
 });
+
 ```
 
 ---
@@ -1712,6 +1726,7 @@ describe('SavingsHealthCard — Indicateur Âge de l’Argent (Étape 60)', () =
     document.documentElement.classList.remove('dark');
   });
 });
+
 ```
 
 ---
@@ -2991,6 +3006,7 @@ describe('Intégration App — Onglet Budget (sans FAB +, analyses API & Bilan M
     );
   }, 15000);
 });
+
 ```
 
 ---
@@ -3096,6 +3112,7 @@ describe('androidWidgetBridge & Deep-Link natif Android', () => {
     expect(result[3]).toMatchObject({ id: '1', remaining: 80, percentUsed: 20 });
   });
 });
+
 ```
 
 ---
@@ -3180,6 +3197,7 @@ describe('Étape 34 — Détection des Dépenses Atypiques (Frontend)', () => {
     expect(onDismiss).toHaveBeenCalledWith('tx-1');
   });
 });
+
 ```
 
 ---
@@ -3325,6 +3343,7 @@ describe('AssetHistoryView', () => {
     expect(onDeleteOperation).toHaveBeenCalledWith('asset-1', 'op-1');
   });
 });
+
 ```
 
 ---
@@ -3783,6 +3802,7 @@ describe('Étape 2 — Auth, Création de compte, Mot de passe, Onboarding & Mul
     });
   }, 15000);
 });
+
 ```
 
 ---
@@ -3896,6 +3916,7 @@ describe('AuthSplashFallback (Étape 166)', () => {
     expect(screen.getByText('Tap for another tip')).toBeInTheDocument();
   });
 });
+
 ```
 
 ---
@@ -3996,6 +4017,7 @@ describe('Étape 172 — BottomNav 4 onglets symétriques, + centré & Retour Bu
     expect(onBackToBudget).toHaveBeenCalledTimes(1);
   });
 });
+
 ```
 
 ---
@@ -4215,6 +4237,7 @@ describe('Étape 103 — BudgetKpiStrip & CollapsibleSection', () => {
     expect(onOpenWrapped).toHaveBeenCalledTimes(1);
   });
 });
+
 ```
 
 ---
@@ -4302,6 +4325,7 @@ describe('Étape 169 — Simplification sous-navigation Budget & Patrimoine dans
     );
   });
 });
+
 ```
 
 ---
@@ -4412,6 +4436,7 @@ describe('BudgetSettingsSheet — Refonte UI/UX (Étape 131)', () => {
     expect(screen.getByText('Sauvegarde & Restauration')).toBeInTheDocument();
   });
 });
+
 ```
 
 ---
@@ -4619,6 +4644,7 @@ describe('BudgetTemplatesSheet (Étape 52)', () => {
     });
   });
 });
+
 ```
 
 ---
@@ -4774,6 +4800,7 @@ describe('BudgetToolsSheet & ViewModePillBar (Étape 119)', () => {
     expect(screen.getByText('Recommandé')).toBeInTheDocument();
   });
 });
+
 ```
 
 ---
@@ -4971,6 +4998,7 @@ describe('CashFlowProjectionChart (Multi-mois 3 / 6 / 12 mois)', () => {
     });
   });
 });
+
 ```
 
 ---
@@ -5029,6 +5057,7 @@ describe('CheckingAccountCard (Étape 59)', () => {
     });
   });
 });
+
 ```
 
 ---
@@ -5186,6 +5215,7 @@ describe('Étape 158 — Palette de Recherche & Actions Rapides Unifiée', () =>
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 });
+
 ```
 
 ---
@@ -5273,6 +5303,7 @@ describe('Rééquilibrage d’enveloppe en 1 tap — Étape 79', () => {
     });
   });
 });
+
 ```
 
 ---
@@ -5435,6 +5466,7 @@ describe('Étape 30 — Parseur CSV/OFX, Boîte de tri & Réconciliation (Fronte
   });
 
 });
+
 ```
 
 ---
@@ -5542,6 +5574,7 @@ describe('Étape 90 — Dashboard modulable (dashboardWidgets & BudgetDashboardC
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 });
+
 ```
 
 ---
@@ -5779,6 +5812,7 @@ describe('Mode essentiel / Mode détaillé (Étape 63)', () => {
     expect(screen.getByText(/reporter le solde au mois suivant/i)).toBeInTheDocument();
   });
 });
+
 ```
 
 ---
@@ -5888,6 +5922,7 @@ describe('Étape 104 — États vides illustrés (EmptyStateIllustration)', () =
     expect(screen.getByTestId('empty-illustration-savings')).toBeInTheDocument();
   });
 });
+
 ```
 
 ---
@@ -5946,6 +5981,7 @@ describe('Étape 109 — Refonte UI/UX de la création d’une enveloppe variabl
     );
   });
 });
+
 ```
 
 ---
@@ -6043,6 +6079,7 @@ describe('EnvelopeDetailPage — repère discret vs mois dernier', () => {
     expect(screen.queryByTestId('envelope-pace-badge')).not.toBeInTheDocument();
   });
 });
+
 ```
 
 ---
@@ -6129,6 +6166,7 @@ describe('PastelEnvelopeCard — Saisie directe 1-tap & appui long (Étape 122)'
     expect(onSelect).not.toHaveBeenCalled();
   });
 });
+
 ```
 
 ---
@@ -6176,6 +6214,7 @@ describe('Étape 88 — EnvelopeRecalibrationCard', () => {
     expect(screen.getByText('Appliqué')).toBeInTheDocument();
   });
 });
+
 ```
 
 ---
@@ -6281,6 +6320,7 @@ describe('Étape 162 — EnvelopeSavingsTransferSheet', () => {
     });
   });
 });
+
 ```
 
 ---
@@ -6343,6 +6383,7 @@ describe('EnvelopeTrendCard (Étape 175)', () => {
     expect(onChangeMonths).toHaveBeenCalledWith(12);
   });
 });
+
 ```
 
 ---
@@ -6443,6 +6484,7 @@ describe('envelopeUsage — Tri des chips par fréquence d’usage', () => {
     ]);
   });
 });
+
 ```
 
 ---
@@ -7243,6 +7285,7 @@ describe('Intégration App — Onglet Enveloppes & Saisie complète', () => {
     expect(screen.queryByTestId('envelopes-rollover-badge')).not.toBeInTheDocument();
   });
 });
+
 ```
 
 ---
@@ -7444,6 +7487,7 @@ describe('Étapes 111 & 126 — EnvelopesList : Grille | Liste compacte & Tri à
     expect(headingsAfterBudget[0]).toBe('Courses');
   });
 });
+
 ```
 
 ---
@@ -7569,6 +7613,7 @@ describe('Étape 108 — Refonte UI/UX QuickAddExpenseSheet & AddExpenseSheet', 
     );
   });
 });
+
 ```
 
 ---
@@ -8026,6 +8071,7 @@ describe('Étape 29 — Exports CSV / Bilan PDF & Sauvegarde JSON', () => {
     expect(annualText).toContain('Johann');
   });
 });
+
 ```
 
 ---
@@ -8124,6 +8170,7 @@ describe('Étape 106 — Refonte UI/UX de l’ajout d’une dépense fixe', () =
     );
   });
 });
+
 ```
 
 ---
@@ -8238,6 +8285,7 @@ describe('BottomNav — retour en haut de page sur tap de l’onglet actif', () 
     expect(scrollToSpy).not.toHaveBeenCalled();
   });
 });
+
 ```
 
 ---
@@ -8397,6 +8445,7 @@ describe('GlobalSearchModal', () => {
     expect(screen.queryByText('≥ 50 €')).not.toBeInTheDocument();
   });
 });
+
 ```
 
 ---
@@ -8490,6 +8539,7 @@ describe('Étape 89 — computeGoalForecast & GoalForecastSheet', () => {
     expect(onApply).toHaveBeenCalled();
   });
 });
+
 ```
 
 ---
@@ -8685,6 +8735,7 @@ describe('Étape 107 — Rituels guidés en format Stories', () => {
     expect(screen.getByRole('button', { name: /Revenir aux Stories guidées/i })).toBeInTheDocument();
   });
 });
+
 ```
 
 ---
@@ -8731,6 +8782,7 @@ describe('triggerHaptic', () => {
     expect(() => triggerHaptic('light')).not.toThrow();
   });
 });
+
 ```
 
 ---
@@ -8831,6 +8883,7 @@ describe('Retour haptique généralisé sur les boutons (Étape 123)', () => {
     expect(onNext).toHaveBeenCalledTimes(1);
   });
 });
+
 ```
 
 ---
@@ -8975,6 +9028,7 @@ describe('Étape 127 — Allègement de TopHeader & Mode discret dans ProfileShe
     expect(onSelectPeriod).toHaveBeenCalledWith(2026, 10);
   });
 });
+
 ```
 
 ---
@@ -9058,6 +9112,7 @@ describe('Étape 92 & 99.4 — Internationalisation (i18n FR/EN & Lazy-Loading E
     expect(document.documentElement.lang).toBe('en');
   });
 });
+
 ```
 
 ---
@@ -9683,6 +9738,7 @@ describe('Intégration App — Nouveau compte à 0,00 € et ajout réel Base Z�
     expect(await screen.findByRole('button', { name: 'Modifier Salaire test' })).toBeInTheDocument();
   });
 });
+
 ```
 
 ---
@@ -9746,6 +9802,7 @@ describe('CreationFormModal — Popin Revenu minimaliste (Étape 121)', () => {
     });
   });
 });
+
 ```
 
 ---
@@ -9903,6 +9960,7 @@ describe('JsonImportSheet (Étape 51)', () => {
     expect(postSpy).toHaveBeenCalledTimes(2);
   });
 });
+
 ```
 
 ---
@@ -10031,6 +10089,7 @@ describe('Micro-coachs contextuels Just-in-Time', () => {
     expect(screen.queryByTestId('micro-coach-overspend')).not.toBeInTheDocument();
   });
 });
+
 ```
 
 ---
@@ -10126,6 +10185,7 @@ describe('Étape 133 — Micro-interactions & Célébrations Base Zéro', () => 
     expect(container.querySelector('.animate-eparnio-celebrate')).not.toBeNull();
   });
 });
+
 ```
 
 ---
@@ -10281,6 +10341,7 @@ describe('Étape 159 — Micro-Interactions Mobile-First (Pull-to-Refresh & Badg
     });
   });
 });
+
 ```
 
 ---
@@ -10619,6 +10680,7 @@ describe('Étape 28 — MonthClosingWizard & Clôture guidée (modes clair & som
     expect(screen.getByText(/Clôture enregistrée le 30 novembre 2026/i)).toBeInTheDocument();
   });
 });
+
 ```
 
 ---
@@ -10762,6 +10824,7 @@ describe('Étape 113 — MonthComparatorSheet (Comparateur libre de 2 mois)', ()
     });
   });
 });
+
 ```
 
 ---
@@ -10827,6 +10890,7 @@ describe('Finitions UX « App Native » — Étape 86', () => {
     expect(screen.getByRole('button', { name: 'Enregistrer' })).toBeInTheDocument();
   });
 });
+
 ```
 
 ---
@@ -11096,6 +11160,7 @@ describe('Étape 15 & 157 — Mode Hors-Ligne, File résiliente & Conflits (PWA)
     });
   });
 });
+
 ```
 
 ---
@@ -11340,6 +11405,7 @@ describe('Étape 100 — Premier Lancement & Onboarding Actionnable', () => {
     }
   });
 });
+
 ```
 
 ---
@@ -11423,6 +11489,7 @@ describe('Étape 21 — Projection de Fin de Mois & Rythme de Dépense (Burn Rat
     expect(screen.getByText(/4 jours/i)).toBeInTheDocument();
   });
 });
+
 ```
 
 ---
@@ -11535,6 +11602,7 @@ describe('Étape 50 — parseNaturalExpense (parsing 100 % local)', () => {
     expect(noAmount.envelopeId).toBe('env-courses');
   });
 });
+
 ```
 
 ---
@@ -11611,6 +11679,7 @@ describe('parseReceiptText — Parseur de tickets de caisse français (Étape 61
     expect(parsed.confidence).toBe('low');
   });
 });
+
 ```
 
 ---
@@ -11801,6 +11870,7 @@ describe('Payee Rules — Moteur pur & UI (Étape 54)', () => {
     });
   });
 });
+
 ```
 
 ---
@@ -11855,6 +11925,7 @@ describe('Mode Discret / Confidentialité — Étape 81', () => {
     expect(document.documentElement.classList.contains('privacy-mode')).toBe(false);
   });
 });
+
 ```
 
 ---
@@ -12129,6 +12200,7 @@ describe('Étape 98 — Dévoilement progressif (Progressive Disclosure)', () =>
     ).toBeNull();
   });
 });
+
 ```
 
 ---
@@ -12248,6 +12320,7 @@ describe('Diagnostics & Stockage PWA (pwaDiagnostics)', () => {
     });
   });
 });
+
 ```
 
 ---
@@ -12329,6 +12402,7 @@ describe('Étape 11 — Installation PWA sur Mobile (PwaInstallBanner & usePwaIn
     expect(window.localStorage.getItem('eparnio-pwa-install-dismissed')).toBe('true');
   });
 });
+
 ```
 
 ---
@@ -12523,6 +12597,7 @@ describe('Étape 31 — Calculatrice intégrée, FAB 2 actions & QuickAddExpense
     });
   });
 });
+
 ```
 
 ---
@@ -12627,6 +12702,7 @@ describe('ExpenseLabelSection — initialCaptureMode (Étape 174)', () => {
     clickSpy.mockRestore();
   });
 });
+
 ```
 
 ---
@@ -12707,6 +12783,7 @@ describe('Deep-Link Quick-Add & Apple Pay Guide (Étape 55)', () => {
     expect(onTest).toHaveBeenCalledTimes(1);
   });
 });
+
 ```
 
 ---
@@ -12817,6 +12894,7 @@ describe('AddExpenseSheet unifié — Vue minimaliste & Options avancées (Étap
     });
   });
 });
+
 ```
 
 ---
@@ -12968,6 +13046,7 @@ describe('Étape 50 — QuickAddExpenseSheet (Saisie Vocale & Langage Naturel)',
     expect(screen.getByText(/Accès au micro refusé/i)).toBeInTheDocument();
   });
 });
+
 ```
 
 ---
@@ -13090,6 +13169,7 @@ describe('Étape 32 — Auto-complétion & Favoris 1-Tap (Frontend)', () => {
     });
   });
 });
+
 ```
 
 ---
@@ -13196,6 +13276,7 @@ describe('useBudgetRealtimeSync & RealtimeToast (Étape 53)', () => {
     expect(onDismiss).toHaveBeenCalledTimes(1);
   });
 });
+
 ```
 
 ---
@@ -13323,6 +13404,7 @@ describe('ReceiptScanButton & QuickAddExpenseSheet — Scan de ticket OCR (Étap
     expect(await screen.findByText('Image trop floue')).toBeInTheDocument();
   });
 });
+
 ```
 
 ---
@@ -13427,6 +13509,7 @@ describe('reconcileBalance (Étape 180)', () => {
     expect(isRecentlyReconciled(null, now)).toBe(false);
   });
 });
+
 ```
 
 ---
@@ -13566,6 +13649,7 @@ describe('ReconcileBalanceSheet (Étape 180)', () => {
     expect(onQuickAddExpense).toHaveBeenCalledWith(14.5);
   });
 });
+
 ```
 
 ---
@@ -13735,6 +13819,7 @@ describe('Étape 160 — Remboursements & Dépenses avancées (UI, Dashboard & M
     });
   });
 });
+
 ```
 
 ---
@@ -13804,6 +13889,7 @@ describe('Étape 14 — Rappels & Notifications PWA', () => {
     });
   });
 });
+
 ```
 
 ---
@@ -13920,6 +14006,7 @@ describe('Résilience UI : ErrorBoundary & ActionToast Undo (Étape 78)', () => 
     expect(screen.queryByRole('status')).not.toBeInTheDocument();
   });
 });
+
 ```
 
 ---
@@ -14887,6 +14974,7 @@ describe('Étape 25 — Retraits sur cagnottes d’épargne (GoalWithdrawalSheet
     ).toBeGreaterThanOrEqual(2);
   });
 });
+
 ```
 
 ---
@@ -15007,6 +15095,7 @@ describe('SavingsGoalCard segmented milestone bar', () => {
     expect(screen.queryByTestId('savings-next-milestone')).not.toBeInTheDocument();
   });
 });
+
 ```
 
 ---
@@ -15084,6 +15173,7 @@ describe('SectionErrorBoundary (Error Boundaries granulaires)', () => {
     expect(screen.getByText('Widget analytique opérationnel')).toBeInTheDocument();
   });
 });
+
 ```
 
 ---
@@ -15287,6 +15377,7 @@ describe('Étape 87 — Indice de Sérénité & Répartition Cible Personnalisab
     expect(screen.getByText(/Réel vs Ma cible \(50\/30\/20\)/)).toBeInTheDocument();
   });
 });
+
 ```
 
 ---
@@ -15530,6 +15621,7 @@ describe('Services API (envelopes, goals, periods, transactions)', () => {
     expect(deleteSpy).toHaveBeenCalled();
   });
 });
+
 ```
 
 ---
@@ -15562,6 +15654,7 @@ if (typeof HTMLDialogElement !== 'undefined') {
 afterEach(() => {
   cleanup();
 });
+
 ```
 
 ---
@@ -15912,6 +16005,7 @@ describe('Étape 7 — Partage Complet (QR Code, Lien, Membres, Calculateur 50/5
     });
   });
 });
+
 ```
 
 ---
@@ -16000,6 +16094,7 @@ describe('Étape 23 — Améliorations Budget Commun (Équilibrage & Activité)'
     expect(screen.getByText('Courses')).toBeInTheDocument();
   });
 });
+
 ```
 
 ---
@@ -16157,6 +16252,7 @@ describe('suggestEnvelope', () => {
     expect(result?.envelopeId).toBe('env-carburant');
   });
 });
+
 ```
 
 ---
@@ -16286,6 +16382,7 @@ describe('Étape 33 — Fractionnement de Ticket (Frontend)', () => {
     expect(screen.getByText('✂️ Ticket partagé')).toBeInTheDocument();
   });
 });
+
 ```
 
 ---
@@ -16364,6 +16461,7 @@ describe('Étape 156 — Tests unitaires Frontend (queryCachePersister & BudgetA
     });
   });
 });
+
 ```
 
 ---
@@ -16499,6 +16597,7 @@ describe('Étape 95 — Vue Dédiée Abonnements (coût annuel & simulateur)', (
     expect(screen.getByText(/Vue Abonnements/i)).toBeInTheDocument();
   });
 });
+
 ```
 
 ---
@@ -16600,6 +16699,7 @@ describe('Gestes tactiles natifs (Swipe — Étape 116)', () => {
     expect(onNext).toHaveBeenCalledTimes(1);
   });
 });
+
 ```
 
 ---
@@ -16716,6 +16816,7 @@ describe('Étape 163 — Gestes tactiles Swipe-to-Action', () => {
     hapticSpy.mockRestore();
   });
 });
+
 ```
 
 ---
@@ -16810,6 +16911,7 @@ describe('Étape 36 — Tags Transversaux & Suivi Visuel (Frontend)', () => {
     expect(screen.getByText('Pique-nique plage')).toBeInTheDocument();
   });
 });
+
 ```
 
 ---
@@ -16852,6 +16954,7 @@ describe('Fiabilité technique : arrondi monétaire & invalidation centralisée 
     expect(periodKeys).toContain('analytics');
   });
 });
+
 ```
 
 ---
@@ -16973,6 +17076,7 @@ describe('BudgetTodayView — Alerte Préventive de Trésorerie (Étape 118)', (
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 });
+
 ```
 
 ---
@@ -17150,6 +17254,7 @@ describe("Étape 91 — Vue Aujourd'hui (todayView & BudgetTodayView)", () => {
     expect(onUndoInstantQuickAdd).toHaveBeenCalledWith('tx-99');
   });
 });
+
 ```
 
 ---
@@ -17375,6 +17480,7 @@ describe('Étape 161 — Drag & Drop tactile pour réorganiser', () => {
     expect(onSave).toHaveBeenCalledTimes(1);
   });
 });
+
 ```
 
 ---
@@ -17466,6 +17572,7 @@ describe('TransactionHistory — action rapide Dupliquer aujourd’hui', () => {
     expect(screen.getByRole('button', { name: /Dupliquer Boulangerie/i })).toBeDisabled();
   });
 });
+
 ```
 
 ---
@@ -18107,6 +18214,7 @@ describe('Mode Sombre (Dark Mode)', () => {
     expect(screen.getByText('Décembre 2025').closest('div')).toHaveClass('dark:bg-slate-900');
   });
 });
+
 ```
 
 ---
@@ -18191,6 +18299,7 @@ describe('Polish UI/UX Mobile-First — Étape 82', () => {
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 });
+
 ```
 
 ---
@@ -18236,6 +18345,7 @@ describe('useAppModals — Isolation des états de modales (Étape 73)', () => {
     expect(result.current.selectedTag).toBeNull();
   });
 });
+
 ```
 
 ---
@@ -18541,6 +18651,7 @@ describe('useBudgetMutations — Optimistic UI & Rollback (Étape 73)', () => {
     });
   });
 });
+
 ```
 
 ---
@@ -19208,6 +19319,7 @@ describe('UX Friction Regressions', () => {
     expect(screen.queryByRole('button', { name: /Reconduire le mois précédent/i })).not.toBeInTheDocument();
   });
 });
+
 ```
 
 ---
@@ -19281,6 +19393,7 @@ describe('Étape 101 — Unification & Bascule Mode Essentiel ↔ Mode Détaill�
     expect(onSave).toHaveBeenCalledWith(expect.any(Object), 'advanced');
   });
 });
+
 ```
 
 ---
@@ -19378,6 +19491,7 @@ describe('Étape 105 — Transitions fluides (runViewTransition & classes spring
     expect(switcherContainer.querySelector('.animate-eparnio-overlay-in')).toBeInTheDocument();
   });
 });
+
 ```
 
 ---
@@ -19464,6 +19578,7 @@ describe('Étape 12 — Connexion Biométrique Mobile (WebAuthn)', () => {
     });
   });
 });
+
 ```
 
 ---
@@ -19592,6 +19707,7 @@ describe('Point du dimanche & Jalons de régularité (Étape 64)', () => {
     expect(screen.getByText(/prochain palier : 3 mois équilibrés/i)).toBeInTheDocument();
   });
 });
+
 ```
 
 ---
@@ -19727,6 +19843,7 @@ describe('CashFlowProjectionChart — Couplage « Et si… ? » (Étape 117)', (
     );
   });
 });
+
 ```
 
 ---
@@ -19816,4 +19933,120 @@ describe('buildAnnualTrendScenarios', () => {
     expect(scenarios.map((s) => s.id)).toEqual(['income-drop-15', 'savings-boost']);
   });
 });
+
+```
+
+---
+
+## `frontend/src/__tests__/zeroBasedBannerDeficit.test.tsx`
+
+```tsx
+import { render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { describe, expect, it, vi } from 'vitest';
+import { ZeroBasedBanner } from '../features/budget/ZeroBasedBanner';
+import type { EnvelopeItem } from '../types/budget.types';
+
+function makeEnvelope(overrides: Partial<EnvelopeItem> & { id: string; name: string }): EnvelopeItem {
+  return {
+    icon: '🛒',
+    color: '#7C3AED',
+    pillar: 'variable_envelope',
+    allocatedAmount: 0,
+    spentOrPaidAmount: 0,
+    isRecurring: false,
+    isPaid: false,
+    sortOrder: 0,
+    rolloverMode: 'disabled',
+    rolloverAmount: 0,
+    ...overrides
+  } as EnvelopeItem;
+}
+
+describe('ZeroBasedBanner — réduction en cas de restant à répartir négatif', () => {
+  it('déplie les enveloppes triées par marge disponible et réduit en 1 tap', async () => {
+    const user = userEvent.setup();
+    const onAutoBalanceToEnvelope = vi.fn().mockResolvedValue(undefined);
+
+    const envCourses = makeEnvelope({
+      id: 'env-courses',
+      name: 'Courses',
+      icon: '🛒',
+      allocatedAmount: 400,
+      spentOrPaidAmount: 100
+    });
+    const envLoisirs = makeEnvelope({
+      id: 'env-loisirs',
+      name: 'Loisirs',
+      icon: '🎉',
+      allocatedAmount: 150,
+      spentOrPaidAmount: 70
+    });
+    const envPlein = makeEnvelope({
+      id: 'env-plein',
+      name: 'Transport',
+      icon: '🚇',
+      allocatedAmount: 80,
+      spentOrPaidAmount: 80
+    });
+
+    render(
+      <ZeroBasedBanner
+        remainingToAllocate={-120}
+        plannedIncome={2000}
+        variableEnvelopes={[envLoisirs, envPlein, envCourses]}
+        onAutoBalanceToEnvelope={onAutoBalanceToEnvelope}
+      />
+    );
+
+    const toggle = screen.getByRole('button', { name: /Auto-équilibrer à 0 €/i });
+    await user.click(toggle);
+
+    // Transport n'a aucune marge disponible et ne doit pas apparaître
+    expect(screen.queryByRole('button', { name: /Transport/i })).not.toBeInTheDocument();
+
+    const coursesBtn = screen.getByRole('button', { name: /Courses/i });
+    const loisirsBtn = screen.getByRole('button', { name: /Loisirs/i });
+
+    // Courses (marge 300 €) doit apparaître avant Loisirs (marge 80 €)
+    expect(coursesBtn.compareDocumentPosition(loisirsBtn) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+
+    // Loisirs plafonné à 70 € dépensés → laisse -40,00 €
+    expect(loisirsBtn.textContent).toContain('Reste −40,00');
+
+    // Clic sur Courses → réduction de -120 € + message de confirmation
+    await user.click(coursesBtn);
+    await waitFor(() => {
+      expect(onAutoBalanceToEnvelope).toHaveBeenCalledWith(envCourses, -120);
+    });
+    expect(
+      screen.getByText(/Courses réduit de 120,00\s€ \(nouveau budget : 280,00\s€\)\./i)
+    ).toBeInTheDocument();
+  });
+
+  it('affiche un message explicite quand aucune enveloppe n’a de marge disponible', async () => {
+    const user = userEvent.setup();
+    const envPlein = makeEnvelope({
+      id: 'env-plein',
+      name: 'Courses',
+      allocatedAmount: 200,
+      spentOrPaidAmount: 200
+    });
+
+    render(
+      <ZeroBasedBanner
+        remainingToAllocate={-50}
+        plannedIncome={1000}
+        variableEnvelopes={[envPlein]}
+        onAutoBalanceToEnvelope={vi.fn()}
+      />
+    );
+
+    await user.click(screen.getByRole('button', { name: /Auto-équilibrer à 0 €/i }));
+    expect(
+      screen.getByText(/Toutes les enveloppes variables ont déjà atteint leur montant dépensé/i)
+    ).toBeInTheDocument();
+  });
+});
+
 ```

@@ -277,3 +277,112 @@ export async function getTagDetailAnalytics(
   );
   return data.analytics;
 }
+
+export interface LatteEffectCluster {
+  clusterKey: string;
+  displayLabel: string;
+  count: number;
+  averageAmount: number;
+  totalAmount: number;
+  projectedAnnual: number;
+  sampleLabels: string[];
+}
+
+export interface FixedChargePriceDrift {
+  envelopeId: string;
+  name: string;
+  baselineAmount: number;
+  currentAmount: number;
+  delta: number;
+  deltaPercent: number;
+  consecutiveCycles: number;
+  annualImpact: number;
+  severity: 'medium' | 'high';
+}
+
+export interface ContextualOutlier {
+  transactionId: string;
+  label: string;
+  amount: number;
+  envelopeId: string;
+  envelopeName: string;
+  context: 'weekday' | 'weekend';
+  typicalRange: { q1: number; q3: number };
+  ratioToMedian: number;
+  reason: string;
+}
+
+export interface SilentDriftsResponse {
+  status: 'ok';
+  latteClusters: LatteEffectCluster[];
+  priceDrifts: FixedChargePriceDrift[];
+  contextualOutliers: ContextualOutlier[];
+}
+
+export async function fetchSilentDrifts(
+  budgetId: string,
+  periodId: string
+): Promise<SilentDriftsResponse> {
+  const { data } = await apiClient.get<SilentDriftsResponse>(
+    `/budgets/${budgetId}/periods/${periodId}/silent-drifts`
+  );
+  return data;
+}
+
+export interface PeakDayInsight {
+  dayOfWeek: number;
+  dayName: string;
+  averageAmount: number;
+  ratioToAverage: number;
+  transactionCount: number;
+}
+
+export interface FrontLoadedEnvelopeInsight {
+  envelopeName: string;
+  earlySharePercent: number;
+  cyclesObserved: number;
+}
+
+export interface SeasonalPeakMonth {
+  year: number;
+  month: number;
+  totalSpent: number;
+  baselineAmount: number;
+  surplusAmount: number;
+  seasonalIndex: number;
+}
+
+export interface ReimbursementDelayInsight {
+  sourceKey: string;
+  sourceLabel: string;
+  count: number;
+  averageDays: number;
+  medianDays: number;
+}
+
+export interface BehavioralInsightsResponse {
+  status: 'ok';
+  spendingRhythm: {
+    peakDays: PeakDayInsight[];
+    frontLoadedEnvelopes: FrontLoadedEnvelopeInsight[];
+  };
+  seasonality: {
+    hasEnoughHistory: boolean;
+    monthsAnalyzed: number;
+    baselineMonthly: number;
+    peakMonths: SeasonalPeakMonth[];
+    suggestedMonthlySinkingFund: number;
+    annualSurplusTotal: number;
+  };
+  reimbursementDelays: ReimbursementDelayInsight[];
+}
+
+export async function fetchBehavioralInsights(
+  budgetId: string,
+  periodId: string
+): Promise<BehavioralInsightsResponse> {
+  const { data } = await apiClient.get<BehavioralInsightsResponse>(
+    `/budgets/${budgetId}/periods/${periodId}/behavioral-insights`
+  );
+  return data;
+}

@@ -8,7 +8,7 @@
 ## 1. Vue d'ensemble de la Stack Technique
 
 ### 1.1. Frontend (`frontend/`) — Web App Mobile-First & PWA
-* **Framework & Langage :** React 18+ avec TypeScript
+* **Framework & Langage :** React 18+ avec TypeScript 7 (`^7.1.2`)
 * **Build Tool :** Vite (`vite-plugin-pwa` pour l'installation sur écran d'accueil iOS/Android, icônes et manifeste PWA)
 * **Styling :** Tailwind CSS (configuré avec les *Design Tokens* d'Eparnio : mode clair/sombre, typographie `tabular-nums`, zones tactiles mobile)
 * **Navigation :** Navigation par onglets pilotée par état (`activeTab` + `BottomNav`) avec transitions douces (`View Transitions API`)

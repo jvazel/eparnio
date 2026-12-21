@@ -1,10 +1,14 @@
-import { useMemo, useState } from 'react';
+import { QueryClient, QueryClientContext, useQuery } from '@tanstack/react-query';
+import { useContext, useMemo, useState } from 'react';
 import { BottomSheet } from '../../components/ui/BottomSheet';
 import { useTranslation } from '../../i18n';
+import { fetchEnvelopeRebalanceSuggestion } from '../../services/envelope.service';
 import type { EnvelopeItem } from '../../types/budget.types';
 import { formatCurrency } from '../../utils/format';
 import { triggerHaptic } from '../../utils/haptics';
 import { computeRebalancePlan } from '../../utils/rebalanceSuggestions';
+
+const FALLBACK_QUERY_CLIENT = new QueryClient();
 
 export interface CoverOverspendSheetProps {
   isOpen: boolean;
@@ -36,11 +40,55 @@ export function CoverOverspendSheet({
   const { t: tCommon } = useTranslation('common');
   const [selectedSourceId, setSelectedSourceId] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const queryClient = useContext(QueryClientContext);
+
+  const serverSuggestionQuery = useQuery(
+    {
+      queryKey: ['envelope-rebalance-suggestion', targetEnvelope?.budgetPeriodId, targetEnvelope?.id],
+      queryFn: () =>
+        fetchEnvelopeRebalanceSuggestion(
+          targetEnvelope!.budgetPeriodId,
+          targetEnvelope!.id
+        ),
+      enabled:
+        Boolean(queryClient) &&
+        isOpen &&
+        Boolean(targetEnvelope?.budgetPeriodId) &&
+        Boolean(targetEnvelope?.id),
+      staleTime: 30_000
+    },
+    queryClient ?? FALLBACK_QUERY_CLIENT
+  );
 
   const plan = useMemo(() => {
     if (!targetEnvelope) return null;
     return computeRebalancePlan(targetEnvelope, allEnvelopes);
   }, [targetEnvelope, allEnvelopes]);
+
+  const serverSteps = serverSuggestionQuery.data?.suggestions ?? null;
+  const recommendedSteps = useMemo(() => {
+    if (!plan) return [];
+    if (serverSteps && serverSteps.length > 0) {
+      return serverSteps
+        .map((s) => {
+          const env = allEnvelopes.find((e) => e.id === s.sourceEnvelopeId);
+          if (!env) return null;
+          return {
+            envelope: env,
+            amount: s.amount,
+            remainingAfter: Math.max(0, s.remainingAvailable - s.amount),
+            tier: s.tier,
+            reason: s.reason
+          };
+        })
+        .filter((item): item is NonNullable<typeof item> => item !== null);
+    }
+    return plan.recommendedSteps.map((step) => ({
+      ...step,
+      tier: 'safe' as const,
+      reason: undefined
+    }));
+  }, [serverSteps, allEnvelopes, plan]);
 
   if (!targetEnvelope || !plan) {
     return null;
@@ -57,7 +105,7 @@ export function CoverOverspendSheet({
           amount: Math.min(manualCandidate.available, plan.deficit)
         }
       ]
-    : plan.recommendedSteps.map((step) => ({
+    : recommendedSteps.map((step) => ({
         sourceEnvelopeId: step.envelope.id,
         amount: step.amount
       }));
@@ -153,24 +201,40 @@ export function CoverOverspendSheet({
                       {
                         envelope: manualCandidate.envelope,
                         amount: Math.min(manualCandidate.available, plan.deficit),
-                        remainingAfter: Math.max(0, manualCandidate.available - plan.deficit)
+                        remainingAfter: Math.max(0, manualCandidate.available - plan.deficit),
+                        tier: 'safe' as const,
+                        reason: undefined
                       }
                     ]
-                  : plan.recommendedSteps
+                  : recommendedSteps
                 ).map((step) => (
                   <div
                     key={step.envelope.id}
-                    className="flex items-center justify-between text-xs"
+                    className="space-y-0.5 text-xs"
                   >
-                    <span className="font-semibold text-slate-800 dark:text-slate-200">
-                      {step.envelope.icon} {step.envelope.name}
-                    </span>
-                    <span className="tabular-nums text-slate-600 dark:text-slate-300">
-                      -{formatCurrency(step.amount)}{' '}
-                      <span className="text-slate-400">
-                        {t('coverRemainingParen', { amount: formatCurrency(step.remainingAfter) })}
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="flex items-center gap-1.5 font-semibold text-slate-800 dark:text-slate-200">
+                        <span>
+                          {step.envelope.icon} {step.envelope.name}
+                        </span>
+                        {step.tier === 'watch' && (
+                          <span className="rounded-full bg-amber-100 px-1.5 py-0.5 text-[10px] font-semibold text-amber-700 dark:bg-amber-900/50 dark:text-amber-300">
+                            À surveiller
+                          </span>
+                        )}
                       </span>
-                    </span>
+                      <span className="tabular-nums text-slate-600 dark:text-slate-300">
+                        -{formatCurrency(step.amount)}{' '}
+                        <span className="text-slate-400">
+                          {t('coverRemainingParen', { amount: formatCurrency(step.remainingAfter) })}
+                        </span>
+                      </span>
+                    </div>
+                    {step.reason && (
+                      <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                        {step.reason}
+                      </p>
+                    )}
                   </div>
                 ))}
               </div>

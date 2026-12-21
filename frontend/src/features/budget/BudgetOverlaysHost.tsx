@@ -194,6 +194,8 @@ export function BudgetOverlaysHost({
           <BudgetToolsSheet
             isOpen={isToolsSheetOpen}
             onClose={onCloseToolsSheet}
+            budgetId={activeBudgetId}
+            periodId={activePeriod?.id}
             isPeriodClosed={Boolean(activePeriod?.closedAt)}
             daysRemaining={daysRemaining}
             isWrappedSeason={activePeriod ? activePeriod.month === 12 || activePeriod.month === 1 : false}

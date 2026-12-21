@@ -361,3 +361,32 @@ export async function getEnvelopePaceComparison(
     next(err);
   }
 }
+
+/**
+ * Retourne le plan optimal de rééquilibrage (solveur « Combler ») pour une enveloppe déficitaire.
+ */
+export async function getEnvelopeRebalanceSuggestion(
+  req: Request,
+  res: Response,
+  next: NextFunction
+): Promise<void> {
+  try {
+    const { periodId, id } = req.params as z.infer<typeof envelopeItemParamsSchema>;
+    const { getRebalanceSuggestionForEnvelope } = await import(
+      '../services/rebalanceSolver.service'
+    );
+
+    const suggestion = await getRebalanceSuggestionForEnvelope({
+      periodId,
+      envelopeId: id,
+      userId: req.user?.id
+    });
+
+    res.status(200).json({
+      status: 'ok',
+      ...suggestion
+    });
+  } catch (err) {
+    next(err);
+  }
+}

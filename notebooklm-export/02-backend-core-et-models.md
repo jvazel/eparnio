@@ -1,10 +1,9 @@
-# Eparnio — Backend : Core, Config, Modèles & Middlewares
+# Eparnio — Backend Core & Models
 
-> Export généré automatiquement pour NotebookLM — **31 fichiers**.
+> Export généré automatiquement pour NotebookLM — **30 fichiers**.
 
 ## Table des matières
 
-- `backend/.env.example`
 - `backend/AGENTS.md`
 - `backend/package.json`
 - `backend/src/app.ts`
@@ -38,60 +37,9 @@
 
 ---
 
-## `backend/.env.example`
-
-```
-# --- Serveur & Base de données ---
-PORT=4000
-NODE_ENV=development
-MONGO_URI=mongodb://localhost:27017/eparnio
-CORS_ORIGIN=http://localhost:5173
-JSON_BODY_LIMIT=1mb
-
-# --- Authentification, Sessions JWT & Hachage ---
-JWT_SECRET=change-me-in-production-eparnio-secret-key
-# Durée de validité de la session utilisateur JWT (ex: 24h, 7d, 12h, 30m)
-JWT_EXPIRES_IN=24h
-# Coût de hachage Bcrypt (mots de passe, clés de récupération et codes e-mail)
-BCRYPT_SALT_ROUNDS=10
-
-# --- Partage d'espaces & Anti-Brute-Force (Rate Limiting) ---
-# Durée de validité (en heures) des liens et QR codes d'invitation à un budget partagé
-INVITE_CODE_TTL_HOURS=24
-# Fenêtre de limitation de débit (en minutes) et plafonds par IP
-RATE_LIMIT_WINDOW_MINUTES=15
-AUTH_RATE_LIMIT_MAX=20
-INVITE_RATE_LIMIT_MAX=15
-
-# --- Réinitialisation de mot de passe par e-mail (SMTP Gmail gratuit) ---
-# Créez un Mot de passe d'application Google (Compte Google > Sécurité > Validation en 2 étapes > Mots de passe des applications)
-SMTP_HOST=smtp.gmail.com
-SMTP_PORT=465
-SMTP_SECURE=true
-SMTP_USER=
-SMTP_PASS=
-SMTP_FROM="Eparnio <no-reply@eparnio.app>"
-SMTP_TIMEOUT_MS=15000
-PASSWORD_RESET_CODE_TTL_MINUTES=15
-PASSWORD_RESET_MAX_ATTEMPTS=5
-
-# Web Push (VAPID)
-VAPID_PUBLIC_KEY=
-VAPID_PRIVATE_KEY=
-VAPID_SUBJECT=mailto:contact@eparnio.app
-
-# --- Accès restreint en production (optionnel) ---
-# Si renseigné, l'inscription (POST /api/auth/register) exige ce code d'accès
-REGISTRATION_INVITE_CODE=
-
-# --- Cron externe Notifications Push (optionnel, ex. GitHub Actions / cron-job.org sur Render) ---
-# Si renseigné, protège POST /api/notifications/cron/run via l'en-tête X-Cron-Secret
-CRON_SECRET=
-```
-
 ## `backend/AGENTS.md`
 
-```markdown
+````md
 # Règles Backend — Eparnio (`backend/`)
 
 ## Stack Technique
@@ -121,14 +69,17 @@ Respecter impérativement la séparation suivante dans `src/` :
 ## Tests Automatisés & Couverture Obligatoires
 * **Tests unitaires & d'intégration systématiques :** À chaque nouveau service métier (`zeroBasedBudget`, `remainingToLive`, `periodRollover`, `invite`) ou route REST, écrire les tests Vitest + Supertest (`mongodb-memory-server` pour l'isolation complète) dans `src/__tests__/`.
 * **Non-régression & Couverture :** Exécuter `npx vitest run --coverage` (ou `npm run test:coverage` à la racine) après chaque modification afin de garantir 0 régression et contrôler la couverture sur les contrôleurs, services et middlewares.
-```
+
+````
+
+---
 
 ## `backend/package.json`
 
 ```json
 {
   "name": "eparnio-backend",
-  "version": "0.23.0",
+  "version": "0.24.0",
   "private": true,
   "description": "API REST Node.js + Express + TypeScript + Mongoose pour Eparnio",
   "main": "dist/server.js",
@@ -165,11 +116,13 @@ Respecter impérativement la séparation suivante dans `src/` :
     "mongodb-memory-server": "^11.3.0",
     "supertest": "^7.0.0",
     "tsx": "^4.19.2",
-    "typescript": "^5.7.3",
+    "typescript": "^7.1.2",
     "vitest": "^2.1.8"
   }
 }
 ```
+
+---
 
 ## `backend/src/app.ts`
 
@@ -229,7 +182,10 @@ export function createApp(): Express {
 
   return app;
 }
+
 ```
+
+---
 
 ## `backend/src/config/db.ts`
 
@@ -253,7 +209,10 @@ export async function disconnectDB(): Promise<void> {
     await mongoose.disconnect();
   }
 }
+
 ```
+
+---
 
 ## `backend/src/config/env.ts`
 
@@ -353,7 +312,10 @@ export function parseAllowedOrigins(rawCorsOrigin: string = env.CORS_ORIGIN): st
       }
     });
 }
+
 ```
+
+---
 
 ## `backend/src/e2eServer.ts`
 
@@ -389,7 +351,10 @@ async function startE2eServer(): Promise<void> {
 }
 
 void startE2eServer();
+
 ```
+
+---
 
 ## `backend/src/middlewares/auth.middleware.ts`
 
@@ -715,7 +680,10 @@ export async function optionalAuth(
     next(err);
   }
 }
+
 ```
+
+---
 
 ## `backend/src/middlewares/compression.middleware.ts`
 
@@ -798,7 +766,10 @@ export function compressionMiddleware(req: Request, res: Response, next: NextFun
 
   next();
 }
+
 ```
+
+---
 
 ## `backend/src/middlewares/csrf.middleware.ts`
 
@@ -873,7 +844,10 @@ export function csrfOriginProtection(req: Request, _res: Response, next: NextFun
 
   next();
 }
+
 ```
+
+---
 
 ## `backend/src/middlewares/error.middleware.ts`
 
@@ -963,7 +937,10 @@ export function errorHandler(
     message: 'Erreur interne du serveur'
   });
 }
+
 ```
+
+---
 
 ## `backend/src/middlewares/periodLock.middleware.ts`
 
@@ -1004,7 +981,10 @@ export async function requireOpenPeriod(
     next(err);
   }
 }
+
 ```
+
+---
 
 ## `backend/src/middlewares/rateLimit.middleware.ts`
 
@@ -1126,7 +1106,10 @@ export const apiRateLimiter = createRateLimiter({
   maxRequests: 300,
   message: 'Trop de requêtes effectuées. Veuillez patienter quelques instants.'
 });
+
 ```
+
+---
 
 ## `backend/src/middlewares/requestLogger.middleware.ts`
 
@@ -1180,7 +1163,10 @@ export function requestLoggerMiddleware(req: Request, res: Response, next: NextF
 
   next();
 }
+
 ```
+
+---
 
 ## `backend/src/middlewares/validate.middleware.ts`
 
@@ -1233,7 +1219,10 @@ export function validate(schemas: RequestValidationSchemas): RequestHandler {
     next();
   };
 }
+
 ```
+
+---
 
 ## `backend/src/models/AssetAccount.model.ts`
 
@@ -1356,7 +1345,10 @@ export const AssetAccountModel = mongoose.model<IAssetAccount>(
   'AssetAccount',
   assetAccountSchema
 );
+
 ```
+
+---
 
 ## `backend/src/models/Budget.model.ts`
 
@@ -1610,7 +1602,10 @@ export function toBudgetResponse(
 }
 
 export const BudgetModel = mongoose.model<IBudget>('Budget', budgetSchema);
+
 ```
+
+---
 
 ## `backend/src/models/BudgetActivity.model.ts`
 
@@ -1718,7 +1713,10 @@ export function toBudgetActivityResponse(doc: BudgetActivityLean): BudgetActivit
     createdAt: doc.createdAt.toISOString()
   };
 }
+
 ```
+
+---
 
 ## `backend/src/models/BudgetPeriod.model.ts`
 
@@ -1859,7 +1857,10 @@ export function toBudgetPeriodResponse(period: IBudgetPeriod): BudgetPeriodRespo
 }
 
 export const BudgetPeriodModel = mongoose.model<IBudgetPeriod>('BudgetPeriod', budgetPeriodSchema);
+
 ```
+
+---
 
 ## `backend/src/models/BudgetTemplate.model.ts`
 
@@ -2069,7 +2070,10 @@ export function toBudgetTemplateResponse(doc: IBudgetTemplate): BudgetTemplateRe
     updatedAt: doc.updatedAt.toISOString()
   };
 }
+
 ```
+
+---
 
 ## `backend/src/models/Envelope.model.ts`
 
@@ -2294,7 +2298,10 @@ export function toEnvelopeResponse(envelope: IEnvelope): EnvelopeResponse {
 }
 
 export const EnvelopeModel = mongoose.model<IEnvelope>('Envelope', envelopeSchema);
+
 ```
+
+---
 
 ## `backend/src/models/PayeeRule.model.ts`
 
@@ -2443,7 +2450,10 @@ export function toPayeeRuleResponse(doc: IPayeeRule): PayeeRuleResponse {
     updatedAt: doc.updatedAt.toISOString()
   };
 }
+
 ```
+
+---
 
 ## `backend/src/models/PushSubscription.model.ts`
 
@@ -2494,7 +2504,10 @@ export const PushSubscriptionModel = mongoose.model<IPushSubscription>(
   'PushSubscription',
   pushSubscriptionSchema
 );
+
 ```
+
+---
 
 ## `backend/src/models/SavingsGoal.model.ts`
 
@@ -2684,7 +2697,10 @@ export function toSavingsGoalResponse(goal: ISavingsGoal): SavingsGoalResponse {
 }
 
 export const SavingsGoalModel = mongoose.model<ISavingsGoal>('SavingsGoal', savingsGoalSchema);
+
 ```
+
+---
 
 ## `backend/src/models/Transaction.model.ts`
 
@@ -2711,6 +2727,7 @@ export interface ITransaction extends Document {
   reimbursementStatus?: ReimbursementStatus;
   reimbursementExpectedAmount?: number;
   reimbursedAmount?: number;
+  reimbursedAt?: Date;
   reimbursementFrom?: string;
   createdAt: Date;
   updatedAt: Date;
@@ -2733,6 +2750,7 @@ export interface TransactionResponse {
   reimbursementStatus?: ReimbursementStatus;
   reimbursementExpectedAmount?: number;
   reimbursedAmount?: number;
+  reimbursedAt?: string;
   reimbursementFrom?: string;
   createdAt: string;
   updatedAt: string;
@@ -2815,6 +2833,9 @@ const transactionSchema = new Schema<ITransaction>(
       min: 0,
       default: 0
     },
+    reimbursedAt: {
+      type: Date
+    },
     reimbursementFrom: {
       type: String,
       trim: true,
@@ -2868,7 +2889,10 @@ export function toTransactionResponse(transaction: ITransaction): TransactionRes
 }
 
 export const TransactionModel = mongoose.model<ITransaction>('Transaction', transactionSchema);
+
 ```
+
+---
 
 ## `backend/src/models/User.model.ts`
 
@@ -3204,7 +3228,10 @@ export function toUserResponse(user: IUser): UserResponse {
 }
 
 export const UserModel = mongoose.model<IUser>('User', userSchema);
+
 ```
+
+---
 
 ## `backend/src/server.ts`
 
@@ -3264,7 +3291,10 @@ bootstrap().catch((error: unknown) => {
   });
   process.exit(1);
 });
+
 ```
+
+---
 
 ## `backend/src/utils/dbTransaction.ts`
 
@@ -3314,7 +3344,10 @@ export async function withOptionalTransaction<T>(
     await session.endSession();
   }
 }
+
 ```
+
+---
 
 ## `backend/src/utils/logger.ts`
 
@@ -3401,7 +3434,10 @@ export const logger = {
     writeLog('error', message, context);
   }
 };
+
 ```
+
+---
 
 ## `backend/tsconfig.json`
 
@@ -3413,7 +3449,6 @@ export const logger = {
     "rootDir": "src",
     "outDir": "dist",
     "strict": true,
-    "esModuleInterop": true,
     "skipLibCheck": true,
     "forceConsistentCasingInFileNames": true,
     "resolveJsonModule": true,
@@ -3423,7 +3458,10 @@ export const logger = {
   "include": ["src/**/*.ts"],
   "exclude": ["node_modules", "dist", "src/__tests__"]
 }
+
 ```
+
+---
 
 ## `backend/vitest.config.ts`
 
@@ -3445,4 +3483,5 @@ export default defineConfig({
     }
   }
 });
+
 ```

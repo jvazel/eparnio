@@ -194,3 +194,38 @@ export async function fetchEnvelopeHistory(
   );
   return data;
 }
+
+export interface RebalanceSuggestionItem {
+  sourceEnvelopeId: string;
+  sourceEnvelopeName: string;
+  amount: number;
+  safeSurplus: number;
+  remainingAvailable: number;
+  tier: 'safe' | 'watch';
+  reasonKey: 'projected_surplus' | 'flexible_surplus' | 'tight_fallback';
+  reason: string;
+}
+
+export interface EnvelopeRebalanceSuggestionResponse {
+  status: 'ok';
+  targetEnvelopeId: string;
+  targetEnvelopeName: string;
+  deficitAmount: number;
+  coveredAmount: number;
+  uncoveredAmount: number;
+  isFullyCovered: boolean;
+  elapsedDays: number;
+  remainingDays: number;
+  totalDays: number;
+  suggestions: RebalanceSuggestionItem[];
+}
+
+export async function fetchEnvelopeRebalanceSuggestion(
+  periodId: string,
+  envelopeId: string
+): Promise<EnvelopeRebalanceSuggestionResponse> {
+  const { data } = await apiClient.get<EnvelopeRebalanceSuggestionResponse>(
+    `/periods/${periodId}/envelopes/${envelopeId}/rebalance-suggestion`
+  );
+  return data;
+}

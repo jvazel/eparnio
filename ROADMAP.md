@@ -600,3 +600,71 @@
   * Réutiliser `smartCategorizer` en fallback lors de l'import CSV/OFX lorsque aucune `Payee Rule` ne correspond.
 - [x] **3. Tests Unitaires du Moteur (`smartCategorizer.test.ts`, `typecheck`) :**
   * Tester la priorité `rule > history > dictionary`, les libellés OCR bruyants, le *cold start* sans historique, les noms d'enveloppes personnalisés et le seuil anti-faux-positif.
+
+---
+
+## Étape 188 : Optimisation Automatique du Budget Base Zéro — Solveur de « Combler » & Auto-Catégorisation Évolutive *(Backend + Frontend)*
+
+> **Objectif :** Rendre les calculs d'optimisation Base Zéro **100 % côté backend** (MongoDB comme source de vérité) afin qu'ils soient strictement cohérents quel que soit l'appareil ou le membre d'un budget partagé, avec deux moteurs déterministes, explicables et sans dépendance IA externe : un **solveur de rééquilibrage optimal (« Combler »)** et un **classifieur évolutif Naïve Bayes** proposant automatiquement des `Payee Rules`.
+
+- [x] **1. Backend — Solveur de « Combler » (`rebalanceSolver.service.ts`, route & OpenAPI) :**
+  * Calculer pour chaque enveloppe `variable_envelope` candidate (hors enveloppe déficitaire, hors `fixed_charge` et hors `savings` par défaut) sa marge sûre projetée en fin de cycle :
+    * `projectedSpend = spent + (spent / elapsedDays) × remainingDays` (repli linéaire / moyenne historique si `elapsedDays < 3`).
+    * `safeSurplus = max(0, allocated − projectedSpend)`.
+  * Attribuer un score de priorité favorisant les enveloppes flexibles / non essentielles avec un fort ratio `safeSurplus / allocated`, puis exécuter l'algorithme glouton en **2 passes** (Passe 1 : prélèvement dans `safeSurplus` sans risque ; Passe 2 : fallback dans le reste réel marqué *« À surveiller »*), arrondi via `roundCurrency`.
+  * Exposer `GET /api/budgets/:budgetId/periods/:periodId/envelopes/:envelopeId/rebalance-suggestion` protégé par `requireAuth` et contrôle d'accès membre, validé par Zod et documenté dans OpenAPI `/api/docs`.
+- [x] **2. Backend — Auto-Catégorisation Évolutive & Suggestions de `Payee Rules` (`smartCategorizer.service.ts`, routes & OpenAPI) :**
+  * Mettre en place une cascade déterministe côté serveur s'appuyant sur l'historique multi-mois en base :
+    1. **`PayeeRule` explicite** (priorité absolue à `100 %`).
+    2. **Classifieur Naïve Bayes multinomial léger** avec lissage de Laplace (`+1`) sur les tokens normalisés du libellé, la tranche de montant (`amt:xs`..`amt:xl`) et le jour (`day:weekday` / `day:weekend`), avec seuil de confiance strict (`topProb ≥ 0.65` et écart `≥ 0.15` avec la 2e enveloppe).
+  * Détecter les libellés normalisés assignés `2–3` fois consécutives à la même enveloppe sans `PayeeRule` existante pour proposer automatiquement la création d'une règle.
+  * Exposer :
+    * `POST /api/budgets/:budgetId/categorize-suggest` (`{ label, amount, date }` → `{ envelopeId, confidence, source, reason } | null`).
+    * `GET /api/budgets/:budgetId/payee-rules/suggestions` (liste des motifs récurrents sans règle).
+- [x] **3. Frontend — Intégration Fine & Fallback Hors-Ligne (`CoverOverspendSheet.tsx`, `AddExpenseSheet.tsx`, services TanStack Query) :**
+  * **Dans le tiroir « Combler » :** afficher un encart **« Suggestion optimale »** pré-remplissant en 1 tap les transferts proposés par le backend, avec justification lisible par enveloppe (ex. *« Excédent projeté de 62 € »* / *« À surveiller »*), tout en laissant l'utilisateur ajuster avant validation.
+  * **Dans `AddExpenseSheet` :** interroger `categorize-suggest` (avec fallback automatique sur les `PayeeRule` et le `smartCategorizer` local en cache lorsque l'appareil est hors-ligne) et afficher une puce non bloquante *« Toujours classer X dans Y ? [Créer la règle] »* dès qu'un motif se répète.
+  * Respecter `tabular-nums`, le **Mode Discret** (`.privacy-amount`), les modes clair/sombre et la parité i18n **FR / EN**.
+- [x] **4. Tests & Validation (`rebalanceSolver.test.ts`, `smartCategorizer.service.test.ts`, UI tests, `typecheck`, `test:coverage`, `build`) :**
+  * Tester côté backend le solveur (`elapsedDays < 3`, passe 1 sans risque, fallback passe 2, budget sans excédent, contrôle d'accès `403` sur budget tiers) et le classifieur (`PayeeRule > Naïve Bayes`, seuil anti-faux-positif, détection de règle récurrente).
+  * Valider par `npm run typecheck`, `npm run test:coverage` et `npm run build` (0 erreur, 0 régression).
+
+---
+
+## Étape 189 : Détection d’Anomalies & « Dérive Silencieuse » (Effet Latte, Dérive de Prix & Outliers Contextuels) *(Backend + Frontend)*
+
+> **Objectif :** Compléter la détection d’anomalies d’Eparnio avec 3 algorithmes statistiques **100 % côté backend, déterministes et explicables** (sans dépendance IA externe) afin d’alerter discrètement sur les micro-dépenses cumulées, les hausses silencieuses de charges fixes/abonnements et les dépenses inhabituelles dans leur contexte (enveloppe + semaine/week-end).
+
+- [x] **1. Backend — Moteur de Dérive Silencieuse (`silentDrift.service.ts`) :**
+  * **`detectLatteEffectClusters(transactions)` :** filtrer les dépenses `≤ 20 €` sur 30 jours, normaliser les libellés (accents NFD, casse, chiffres/stop-words), puis regrouper par préfixe commun ou similarité de Levenshtein (`≥ 0.78`) / bigrams Jaccard (`≥ 0.5`). Déclencher si `count ≥ 4` et `totalAmount ≥ 40 €` (avec projection annuelle).
+  * **`detectFixedChargePriceDrifts(periodsHistory)` :** analyser les 3–6 dernières périodes pour les charges fixes (`fixed_charge` / `isSubscription`) regroupées par nom normalisé ; comparer le cycle courant à la médiane `M-2..M-4`. Déclencher si `delta ≥ 1,50 €` et `≥ +3 %` (sévérité `high` si confirmé sur `≥ 2` cycles consécutifs, avec impact annuel).
+  * **`detectContextualOutliers(currentTransactions, historyTransactions)` :** comparer chaque dépense au groupe historique (3–6 mois, même enveloppe, `weekday` vs `weekend`, `min 6` transactions) via **IQR** (`upperFence = Q3 + 1.5 × IQR`, fallback médiane si `IQR === 0`).
+- [x] **2. Backend — Endpoint REST & Validation (`silentDrift.controller.ts` ou extension analytics, Zod & OpenAPI) :**
+  * Exposer `GET /api/budgets/:budgetId/periods/:periodId/silent-drifts` protégé par `requireAuth` et `assertBudgetAccess`.
+  * Retourner `{ status: 'ok', latteClusters, priceDrifts, contextualOutliers }`.
+- [x] **3. Frontend — Service & Affichage « Surface Calme / Just-in-Time » :**
+  * Ajouter `fetchSilentDrifts(budgetId, periodId)` avec cache TanStack Query (`staleTime: 60_000`).
+  * Afficher une carte discrète **« Dérives silencieuses »** uniquement s’il existe au moins une alerte (dans `BudgetToolsSheet` / section analytique) et des mini-badges ambre discrets sur les charges fixes en dérive ou les transactions outliers.
+  * Respecter `tabular-nums`, le **Mode Discret** (`.privacy-amount`), les modes clair/sombre et la parité i18n **FR / EN**.
+- [x] **4. Tests & Validation (`silentDrift.service.test.ts`, UI tests, `typecheck`, `build`) :**
+  * Tester les 3 algorithmes (clustering proche / Levenshtein, dérive médiane anti-faux-positif, IQR avec `IQR === 0` et échantillon insuffisant `< 6`).
+  * Valider par `npm run typecheck`, tests backend/frontend et `npm run build` (0 erreur, 0 régression).
+
+---
+
+## Étape 190 : Intelligence Comportementale — Rythme de Dépense, Saisonnalité & Délai de Remboursement *(Backend + Frontend)*
+
+> **Objectif :** Ajouter un moteur d’analyse comportementale **100 % côté backend, déterministe et explicable** (source de vérité multi-appareils, sans dépendance IA externe) qui exploite les habitudes réelles de l’utilisateur pour adapter le budget quotidien, anticiper les mois saisonniers via un *sinking fund* et estimer les délais de remboursement.
+
+- [x] **1. Backend — Service d’Intelligence Comportementale (`behavioralInsights.service.ts`) :**
+  * **`computeSpendingRhythm(transactions, periods)` :** calculer le ratio de dépense par jour de la semaine (`dayRatio ≥ 1.6`, `min 4` transactions) et détecter les enveloppes *front-loaded* (`≥ 45 %` consommés sur `J1–J10` sur au moins 2 cycles).
+  * **`computeSeasonalityAndSinkingFund(monthlyTotals)` :** analyser les 6 à 12 derniers mois, calculer la baseline glissante pondérée / médiane et repérer les mois à tension (`seasonalIndex ≥ 1.20` et écart `≥ 80 €`) pour proposer une mensualité de lissage (`surplusAnnuel / 12`).
+  * **`computeReimbursementDelays(reimbursedTransactions)` :** grouper par `reimbursementFrom` normalisé (`min 2` remboursements terminés) et calculer `averageDays`, `medianDays` et `count` (fallback `updatedAt` si `reimbursedAt` absent).
+- [x] **2. Backend — Endpoint REST & Validation :**
+  * Exposer `GET /api/budgets/:budgetId/periods/:periodId/behavioral-insights` protégé par `requireAuth` et `assertBudgetAccess`, validé par Zod.
+- [x] **3. Frontend — Service & Carte *Just-in-Time* (`BehavioralInsightsCard.tsx`) :**
+  * Ajouter `fetchBehavioralInsights(budgetId, periodId)` dans `analytics.service.ts` (cache TanStack Query `staleTime: 60_000`, `retry: false`).
+  * Afficher une carte discrète masquée en *Cold Start* (respect de la *Surface calme*, `tabular-nums`, `.privacy-amount`, thèmes clair/sombre et FR/EN).
+- [x] **4. Tests & Validation (`behavioralInsights.service.test.ts`, `typecheck`, `test`, `build`) :**
+  * Couvrir les 3 algorithmes et leurs seuils anti-bruit (*Cold Start*, `< 4` transactions/jour, `< 6` mois de saisonnalité, `< 2` remboursements).
+  * Valider par `npm run typecheck`, tests backend et `npm run build`.

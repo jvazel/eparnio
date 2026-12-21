@@ -74,3 +74,40 @@ export async function reorderPayeeRules(
   );
   return data.rules;
 }
+
+export interface ServerCategorySuggestion {
+  envelopeId: string;
+  envelopeName: string;
+  confidence: number;
+  source: 'payee_rule' | 'naive_bayes';
+  reason: string;
+}
+
+export interface PayeeRuleSuggestion {
+  pattern: string;
+  targetEnvelopeName: string;
+  targetEnvelopeId?: string;
+  occurrences: number;
+  reason: string;
+}
+
+export async function suggestCategoryServer(
+  budgetId: string,
+  payload: { label: string; amount?: number; date?: string }
+): Promise<ServerCategorySuggestion | null> {
+  const { data } = await apiClient.post<{
+    status: string;
+    suggestion: ServerCategorySuggestion | null;
+  }>(`/budgets/${budgetId}/categorize-suggest`, payload);
+  return data.suggestion;
+}
+
+export async function fetchPayeeRuleSuggestions(
+  budgetId: string
+): Promise<PayeeRuleSuggestion[]> {
+  const { data } = await apiClient.get<{
+    status: string;
+    suggestions: PayeeRuleSuggestion[];
+  }>(`/budgets/${budgetId}/payee-rules/suggestions`);
+  return data.suggestions;
+}

@@ -15,10 +15,14 @@ import { BottomSheet } from '../../components/ui/BottomSheet';
 import { useTranslation } from '../../i18n';
 import type { BudgetViewMode } from '../../types/budget.types';
 import { triggerHaptic } from '../../utils/haptics';
+import { BehavioralInsightsCard } from '../analytics/BehavioralInsightsCard';
+import { SilentDriftsCard } from '../analytics/SilentDriftsCard';
 
 export interface BudgetToolsSheetProps {
   isOpen: boolean;
   onClose: () => void;
+  budgetId?: string | null;
+  periodId?: string | null;
   isPeriodClosed?: boolean;
   daysRemaining?: number;
   isWrappedSeason?: boolean;
@@ -97,6 +101,8 @@ function ToolRow({ icon, iconClassName, title, description, badge, onClick }: To
 export function BudgetToolsSheet({
   isOpen,
   onClose,
+  budgetId,
+  periodId,
   isPeriodClosed = false,
   daysRemaining,
   isWrappedSeason = false,
@@ -151,6 +157,9 @@ export function BudgetToolsSheet({
     <BottomSheet isOpen={isOpen} onClose={onClose} title={t('budgetToolsTitle')}>
       <div className="space-y-4 pb-6">
         <p className="text-xs text-slate-500 dark:text-slate-400">{t('budgetToolsSubtitle')}</p>
+
+        <SilentDriftsCard budgetId={budgetId} periodId={periodId} />
+        <BehavioralInsightsCard budgetId={budgetId} periodId={periodId} />
 
         {hasDisplaySection && (
           <section

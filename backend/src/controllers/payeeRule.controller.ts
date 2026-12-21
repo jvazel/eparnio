@@ -109,6 +109,12 @@ export const reorderPayeeRulesBodySchema = z.object({
   orderedIds: z.array(objectIdSchema).min(1).max(MAX_RULES_PER_BUDGET)
 });
 
+export const categorizeSuggestBodySchema = z.object({
+  label: z.string().trim().min(1, 'Libellé requis').max(160),
+  amount: z.coerce.number().finite().min(0).max(1_000_000).optional(),
+  date: z.string().trim().optional()
+});
+
 function assertCanWrite(role?: string, isOwner?: boolean): void {
   if (isOwner) return;
   if (role === 'viewer') {
@@ -312,6 +318,60 @@ export async function reorderPayeeRules(
     res.status(200).json({
       status: 'ok',
       rules: updated.map(toPayeeRuleResponse)
+    });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function suggestCategoryHandler(
+  req: Request,
+  res: Response,
+  next: NextFunction
+): Promise<void> {
+  try {
+    const { budgetId } = req.params as z.infer<typeof payeeRuleBudgetParamsSchema>;
+    const body = req.body as z.infer<typeof categorizeSuggestBodySchema>;
+    const { suggestCategoryForBudget } = await import('../services/smartCategorizer.service');
+
+    const suggestion = await suggestCategoryForBudget({
+      budgetId,
+      userId: req.user?.id,
+      input: {
+        label: body.label,
+        amount: body.amount,
+        date: body.date
+      }
+    });
+
+    res.status(200).json({
+      status: 'ok',
+      suggestion
+    });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function listPayeeRuleSuggestionsHandler(
+  req: Request,
+  res: Response,
+  next: NextFunction
+): Promise<void> {
+  try {
+    const { budgetId } = req.params as z.infer<typeof payeeRuleBudgetParamsSchema>;
+    const { getPayeeRuleSuggestionsForBudget } = await import(
+      '../services/smartCategorizer.service'
+    );
+
+    const suggestions = await getPayeeRuleSuggestionsForBudget({
+      budgetId,
+      userId: req.user?.id
+    });
+
+    res.status(200).json({
+      status: 'ok',
+      suggestions
     });
   } catch (err) {
     next(err);

@@ -1,6 +1,6 @@
-# Eparnio — Backend : Services Métier
+# Eparnio — Backend Services
 
-> Export généré automatiquement pour NotebookLM — **42 fichiers**.
+> Export généré automatiquement pour NotebookLM — **46 fichiers**.
 
 ## Table des matières
 
@@ -11,6 +11,7 @@
 - `backend/src/services/annualWrapped.service.ts`
 - `backend/src/services/anomalyDetection.service.ts`
 - `backend/src/services/auth.service.ts`
+- `backend/src/services/behavioralInsights.service.ts`
 - `backend/src/services/budgetAccess.service.ts`
 - `backend/src/services/budgetTemplate.service.ts`
 - `backend/src/services/calendar.service.ts`
@@ -38,9 +39,12 @@
 - `backend/src/services/prediction.service.ts`
 - `backend/src/services/pushNotification.service.ts`
 - `backend/src/services/realtime.service.ts`
+- `backend/src/services/rebalanceSolver.service.ts`
 - `backend/src/services/remainingToLive.service.ts`
 - `backend/src/services/search.service.ts`
 - `backend/src/services/serenityScore.service.ts`
+- `backend/src/services/silentDrift.service.ts`
+- `backend/src/services/smartCategorizer.service.ts`
 - `backend/src/services/tagAnalytics.service.ts`
 - `backend/src/services/transaction.service.ts`
 - `backend/src/services/weeklyHabit.service.ts`
@@ -141,7 +145,10 @@ export async function deleteUserAccountCascade(userId: string): Promise<AccountD
     leftSharedBudgetsCount
   };
 }
+
 ```
+
+---
 
 ## `backend/src/services/activity.service.ts`
 
@@ -312,7 +319,10 @@ export async function listBudgetActivity(params: {
     nextCursor
   };
 }
+
 ```
+
+---
 
 ## `backend/src/services/ageOfMoney.service.ts`
 
@@ -535,7 +545,10 @@ export async function computeBudgetAgeOfMoney(budgetId: string): Promise<AgeOfMo
 
   return computeAgeOfMoneyFromFlows(inflows, outflows);
 }
+
 ```
+
+---
 
 ## `backend/src/services/analytics.service.ts`
 
@@ -959,7 +972,10 @@ export async function computeBudgetWrappedForUser(
   const year = yearParam ? Number.parseInt(yearParam, 10) : undefined;
   return getAnnualWrapped(budgetId, userId, Number.isFinite(year) ? year : undefined);
 }
+
 ```
+
+---
 
 ## `backend/src/services/annualWrapped.service.ts`
 
@@ -1278,7 +1294,10 @@ export async function getAnnualWrapped(
     },
   };
 }
+
 ```
+
+---
 
 ## `backend/src/services/anomalyDetection.service.ts`
 
@@ -1431,7 +1450,10 @@ export async function detectPeriodAnomalies(params: {
 
   return { anomalies, envelopeThresholds };
 }
+
 ```
+
+---
 
 ## `backend/src/services/auth.service.ts`
 
@@ -1877,7 +1899,421 @@ export async function deleteUserAccount(userId: string | undefined, currentPassw
   invalidateTokenVersionCache(user._id.toString());
   return summary;
 }
+
 ```
+
+---
+
+## `backend/src/services/behavioralInsights.service.ts`
+
+```ts
+import { Types } from 'mongoose';
+import { BudgetPeriodModel } from '../models/BudgetPeriod.model';
+import { EnvelopeModel } from '../models/Envelope.model';
+import { TransactionModel } from '../models/Transaction.model';
+import { assertBudgetAccess } from './budgetAccess.service';
+import { normalizeLabel } from './smartCategorizer.service';
+import { roundCurrency } from './zeroBasedBudget.service';
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+const DAY_NAMES_FR = ['Dimanche', 'Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi'];
+
+export interface RhythmTransactionInput {
+  id: string;
+  amount: number;
+  reimbursedAmount?: number;
+  date: Date;
+  envelopeName: string;
+  periodId: string;
+}
+
+export interface RhythmPeriodInput {
+  id: string;
+  startDate: Date;
+  endDate: Date;
+}
+
+export interface PeakDayInsight {
+  dayOfWeek: number;
+  dayName: string;
+  averageAmount: number;
+  ratioToAverage: number;
+  transactionCount: number;
+}
+
+export interface FrontLoadedEnvelopeInsight {
+  envelopeName: string;
+  earlySharePercent: number;
+  cyclesObserved: number;
+}
+
+export interface SpendingRhythmResult {
+  peakDays: PeakDayInsight[];
+  frontLoadedEnvelopes: FrontLoadedEnvelopeInsight[];
+}
+
+export interface MonthlyTotalInput {
+  year: number;
+  month: number;
+  totalSpent: number;
+}
+
+export interface SeasonalPeakMonth {
+  year: number;
+  month: number;
+  totalSpent: number;
+  baselineAmount: number;
+  surplusAmount: number;
+  seasonalIndex: number;
+}
+
+export interface SeasonalityResult {
+  hasEnoughHistory: boolean;
+  monthsAnalyzed: number;
+  baselineMonthly: number;
+  peakMonths: SeasonalPeakMonth[];
+  suggestedMonthlySinkingFund: number;
+  annualSurplusTotal: number;
+}
+
+export interface ReimbursementDelayInput {
+  reimbursementFrom: string;
+  expenseDate: Date;
+  reimbursedAt: Date;
+}
+
+export interface ReimbursementDelayInsight {
+  sourceKey: string;
+  sourceLabel: string;
+  count: number;
+  averageDays: number;
+  medianDays: number;
+}
+
+export interface BehavioralInsightsResult {
+  spendingRhythm: SpendingRhythmResult;
+  seasonality: SeasonalityResult;
+  reimbursementDelays: ReimbursementDelayInsight[];
+}
+
+function median(values: number[]): number {
+  if (values.length === 0) return 0;
+  const sorted = [...values].sort((a, b) => a - b);
+  const mid = Math.floor(sorted.length / 2);
+  return sorted.length % 2 === 0 ? (sorted[mid - 1] + sorted[mid]) / 2 : sorted[mid];
+}
+
+function netAmount(tx: Pick<RhythmTransactionInput, 'amount' | 'reimbursedAmount'>): number {
+  return roundCurrency(Math.max(0, tx.amount - (tx.reimbursedAmount ?? 0)));
+}
+
+/**
+ * 1. Rythme de dépense par jour de la semaine & phase du cycle (J1–J10).
+ */
+export function computeSpendingRhythm(
+  transactions: RhythmTransactionInput[],
+  periods: RhythmPeriodInput[]
+): SpendingRhythmResult {
+  const periodMap = new Map(periods.map((p) => [p.id, p]));
+
+  const dayTotals = new Map<number, { sum: number; count: number }>();
+  let globalSum = 0;
+  let globalCount = 0;
+
+  // Par enveloppe normalisée et par période : part J1-J10
+  const envCycleMap = new Map<
+    string,
+    { displayName: string; byPeriod: Map<string, { early: number; total: number }> }
+  >();
+
+  for (const tx of transactions) {
+    const amount = netAmount(tx);
+    if (amount <= 0) continue;
+
+    const dow = tx.date.getUTCDay();
+    const dEntry = dayTotals.get(dow) ?? { sum: 0, count: 0 };
+    dEntry.sum += amount;
+    dEntry.count += 1;
+    dayTotals.set(dow, dEntry);
+
+    globalSum += amount;
+    globalCount += 1;
+
+    const period = periodMap.get(tx.periodId);
+    if (period && tx.envelopeName) {
+      const envKey = normalizeLabel(tx.envelopeName);
+      if (envKey.length >= 2) {
+        let envEntry = envCycleMap.get(envKey);
+        if (!envEntry) {
+          envEntry = { displayName: tx.envelopeName, byPeriod: new Map() };
+          envCycleMap.set(envKey, envEntry);
+        }
+        const cycle = envEntry.byPeriod.get(tx.periodId) ?? { early: 0, total: 0 };
+        cycle.total += amount;
+        const elapsedDays = Math.floor((tx.date.getTime() - period.startDate.getTime()) / DAY_MS) + 1;
+        if (elapsedDays >= 1 && elapsedDays <= 10) {
+          cycle.early += amount;
+        }
+        envEntry.byPeriod.set(tx.periodId, cycle);
+      }
+    }
+  }
+
+  const peakDays: PeakDayInsight[] = [];
+  if (globalCount > 0) {
+    const overallAvg = globalSum / globalCount;
+    for (const [dow, stats] of dayTotals.entries()) {
+      if (stats.count < 4) continue;
+      const dayAvg = stats.sum / stats.count;
+      const ratio = overallAvg > 0 ? dayAvg / overallAvg : 0;
+      if (ratio >= 1.6) {
+        peakDays.push({
+          dayOfWeek: dow,
+          dayName: DAY_NAMES_FR[dow] ?? '',
+          averageAmount: roundCurrency(dayAvg),
+          ratioToAverage: Math.round(ratio * 10) / 10,
+          transactionCount: stats.count
+        });
+      }
+    }
+    peakDays.sort((a, b) => b.ratioToAverage - a.ratioToAverage);
+  }
+
+  const frontLoadedEnvelopes: FrontLoadedEnvelopeInsight[] = [];
+  for (const envEntry of envCycleMap.values()) {
+    const shares: number[] = [];
+    for (const cycle of envEntry.byPeriod.values()) {
+      if (cycle.total <= 0) continue;
+      const share = cycle.early / cycle.total;
+      if (share >= 0.45) {
+        shares.push(share);
+      }
+    }
+    if (shares.length >= 2) {
+      const avgShare = shares.reduce((s, v) => s + v, 0) / shares.length;
+      frontLoadedEnvelopes.push({
+        envelopeName: envEntry.displayName,
+        earlySharePercent: Math.round(avgShare * 100),
+        cyclesObserved: shares.length
+      });
+    }
+  }
+  frontLoadedEnvelopes.sort((a, b) => b.earlySharePercent - a.earlySharePercent);
+
+  return { peakDays, frontLoadedEnvelopes };
+}
+
+/**
+ * 2. Saisonnalité multi-mois & mensualité de lissage (sinking fund).
+ */
+export function computeSeasonalityAndSinkingFund(
+  monthlyTotals: MonthlyTotalInput[]
+): SeasonalityResult {
+  const valid = monthlyTotals.filter((m) => m.totalSpent > 0);
+  if (valid.length < 6) {
+    return {
+      hasEnoughHistory: false,
+      monthsAnalyzed: valid.length,
+      baselineMonthly: 0,
+      peakMonths: [],
+      suggestedMonthlySinkingFund: 0,
+      annualSurplusTotal: 0
+    };
+  }
+
+  const baselineMonthly = roundCurrency(median(valid.map((m) => m.totalSpent)));
+  if (baselineMonthly <= 0) {
+    return {
+      hasEnoughHistory: false,
+      monthsAnalyzed: valid.length,
+      baselineMonthly: 0,
+      peakMonths: [],
+      suggestedMonthlySinkingFund: 0,
+      annualSurplusTotal: 0
+    };
+  }
+
+  const peakMonths: SeasonalPeakMonth[] = [];
+  for (const m of valid) {
+    const index = m.totalSpent / baselineMonthly;
+    const surplus = roundCurrency(m.totalSpent - baselineMonthly);
+    if (index >= 1.2 && surplus >= 80) {
+      peakMonths.push({
+        year: m.year,
+        month: m.month,
+        totalSpent: roundCurrency(m.totalSpent),
+        baselineAmount: baselineMonthly,
+        surplusAmount: surplus,
+        seasonalIndex: Math.round(index * 100) / 100
+      });
+    }
+  }
+
+  const annualSurplusTotal = roundCurrency(
+    peakMonths.reduce((sum, p) => sum + p.surplusAmount, 0)
+  );
+  const suggestedMonthlySinkingFund =
+    peakMonths.length > 0 ? roundCurrency(annualSurplusTotal / 12) : 0;
+
+  return {
+    hasEnoughHistory: true,
+    monthsAnalyzed: valid.length,
+    baselineMonthly,
+    peakMonths: peakMonths.sort((a, b) => b.surplusAmount - a.surplusAmount),
+    suggestedMonthlySinkingFund,
+    annualSurplusTotal
+  };
+}
+
+/**
+ * 3. Délai moyen & médian de remboursement par organisme / contact.
+ */
+export function computeReimbursementDelays(
+  reimbursedTransactions: ReimbursementDelayInput[],
+  minCount = 2
+): ReimbursementDelayInsight[] {
+  const grouped = new Map<string, { label: string; delays: number[] }>();
+
+  for (const tx of reimbursedTransactions) {
+    const label = tx.reimbursementFrom.trim();
+    const key = normalizeLabel(label);
+    if (key.length < 2) continue;
+
+    const rawDays = (tx.reimbursedAt.getTime() - tx.expenseDate.getTime()) / DAY_MS;
+    const delayDays = Math.max(0, Math.round(rawDays));
+
+    const entry = grouped.get(key) ?? { label, delays: [] };
+    entry.delays.push(delayDays);
+    grouped.set(key, entry);
+  }
+
+  const insights: ReimbursementDelayInsight[] = [];
+  for (const [key, entry] of grouped.entries()) {
+    if (entry.delays.length < minCount) continue;
+    const avg = entry.delays.reduce((s, v) => s + v, 0) / entry.delays.length;
+    insights.push({
+      sourceKey: key,
+      sourceLabel: entry.label,
+      count: entry.delays.length,
+      averageDays: Math.round(avg),
+      medianDays: Math.round(median(entry.delays))
+    });
+  }
+
+  return insights.sort((a, b) => b.averageDays - a.averageDays);
+}
+
+export async function getBehavioralInsightsForPeriod(params: {
+  budgetId: string;
+  periodId: string;
+  userId?: string;
+}): Promise<BehavioralInsightsResult> {
+  const { budgetId, periodId, userId } = params;
+  await assertBudgetAccess(budgetId, userId);
+
+  const budgetObjId = new Types.ObjectId(budgetId);
+  const anchorPeriod = await BudgetPeriodModel.findOne({
+    _id: new Types.ObjectId(periodId),
+    budgetId: budgetObjId
+  })
+    .select('endDate')
+    .lean();
+
+  const periods = await BudgetPeriodModel.find({
+    budgetId: budgetObjId,
+    ...(anchorPeriod ? { endDate: { $lte: anchorPeriod.endDate } } : {})
+  })
+    .sort({ endDate: -1 })
+    .limit(12)
+    .select('_id year month startDate endDate')
+    .lean();
+
+  if (periods.length === 0) {
+    return {
+      spendingRhythm: { peakDays: [], frontLoadedEnvelopes: [] },
+      seasonality: computeSeasonalityAndSinkingFund([]),
+      reimbursementDelays: []
+    };
+  }
+
+  const periodIds = periods.map((p) => p._id);
+  const envelopes = await EnvelopeModel.find({
+    budgetPeriodId: { $in: periodIds },
+    pillar: 'variable_envelope'
+  })
+    .select('_id name')
+    .lean();
+
+  const envelopeNameMap = new Map(envelopes.map((e) => [e._id.toString(), e.name]));
+  const variableEnvIds = new Set(envelopes.map((e) => e._id.toString()));
+
+  const transactions = await TransactionModel.find({
+    budgetPeriodId: { $in: periodIds },
+    type: 'expense'
+  })
+    .select(
+      '_id budgetPeriodId envelopeId amount reimbursedAmount reimbursedAt date reimbursementStatus reimbursementFrom updatedAt'
+    )
+    .lean();
+
+  const rhythmTxs: RhythmTransactionInput[] = [];
+  const totalByPeriod = new Map<string, number>();
+  const reimbursedInputs: ReimbursementDelayInput[] = [];
+
+  for (const tx of transactions) {
+    const envId = tx.envelopeId.toString();
+    const pId = tx.budgetPeriodId.toString();
+    const net = roundCurrency(Math.max(0, tx.amount - (tx.reimbursedAmount ?? 0)));
+
+    if (variableEnvIds.has(envId)) {
+      rhythmTxs.push({
+        id: tx._id.toString(),
+        amount: tx.amount,
+        reimbursedAmount: tx.reimbursedAmount ?? 0,
+        date: new Date(tx.date),
+        envelopeName: envelopeNameMap.get(envId) ?? '',
+        periodId: pId
+      });
+      totalByPeriod.set(pId, roundCurrency((totalByPeriod.get(pId) ?? 0) + net));
+    }
+
+    if (
+      (tx.reimbursementStatus === 'reimbursed' || tx.reimbursementStatus === 'partial') &&
+      tx.reimbursementFrom
+    ) {
+      reimbursedInputs.push({
+        reimbursementFrom: tx.reimbursementFrom,
+        expenseDate: new Date(tx.date),
+        reimbursedAt: new Date(tx.reimbursedAt ?? tx.updatedAt ?? tx.date)
+      });
+    }
+  }
+
+  const rhythmPeriods: RhythmPeriodInput[] = periods.slice(0, 6).map((p) => ({
+    id: p._id.toString(),
+    startDate: new Date(p.startDate),
+    endDate: new Date(p.endDate)
+  }));
+
+  const recentPeriodIds = new Set(rhythmPeriods.map((p) => p.id));
+  const recentTxs = rhythmTxs.filter((tx) => recentPeriodIds.has(tx.periodId));
+
+  const monthlyTotals: MonthlyTotalInput[] = periods.map((p) => ({
+    year: p.year,
+    month: p.month,
+    totalSpent: totalByPeriod.get(p._id.toString()) ?? 0
+  }));
+
+  return {
+    spendingRhythm: computeSpendingRhythm(recentTxs, rhythmPeriods),
+    seasonality: computeSeasonalityAndSinkingFund(monthlyTotals),
+    reimbursementDelays: computeReimbursementDelays(reimbursedInputs)
+  };
+}
+
+```
+
+---
 
 ## `backend/src/services/budgetAccess.service.ts`
 
@@ -1945,7 +2381,10 @@ export async function assertPeriodAccess(
   const { budget, member } = await assertBudgetAccess(period.budgetId, userId, options);
   return { period, budget, member };
 }
+
 ```
+
+---
 
 ## `backend/src/services/budgetTemplate.service.ts`
 
@@ -2329,7 +2768,10 @@ export async function previewOrApplyTemplate(params: {
     warnings
   };
 }
+
 ```
+
+---
 
 ## `backend/src/services/calendar.service.ts`
 
@@ -2765,7 +3207,10 @@ export async function getPeriodCalendar(
     dailyVariablePace,
   };
 }
+
 ```
+
+---
 
 ## `backend/src/services/cashFlowForecast.service.ts`
 
@@ -3258,7 +3703,10 @@ export async function getCashFlowForecast(
     majorEvents: majorEvents.slice(0, 10),
   };
 }
+
 ```
+
+---
 
 ## `backend/src/services/csvImport.service.ts`
 
@@ -3447,7 +3895,10 @@ export async function importTransactionsBatch(params: {
     period: toBudgetPeriodResponse(latestPeriodDoc)
   };
 }
+
 ```
+
+---
 
 ## `backend/src/services/email.service.ts`
 
@@ -3845,7 +4296,10 @@ export async function sendPasswordResetCodeEmail(params: {
 
   return { deliveredVia: 'console' };
 }
+
 ```
+
+---
 
 ## `backend/src/services/envelope.service.ts`
 
@@ -4314,7 +4768,10 @@ export async function getEnvelopePaceComparisonForPeriod(input: {
 
   return computeEnvelopePaceComparison(period, envelope);
 }
+
 ```
+
+---
 
 ## `backend/src/services/envelopeComparison.service.ts`
 
@@ -4565,7 +5022,10 @@ export async function computeBudgetEnvelopeComparisons(
     });
   });
 }
+
 ```
+
+---
 
 ## `backend/src/services/envelopeHistory.service.ts`
 
@@ -4698,7 +5158,10 @@ export async function computeEnvelopeHistory(
     points
   };
 }
+
 ```
+
+---
 
 ## `backend/src/services/envelopePace.service.ts`
 
@@ -4837,7 +5300,10 @@ export async function computeEnvelopePaceComparison(
     delta
   };
 }
+
 ```
+
+---
 
 ## `backend/src/services/envelopeRebalance.service.ts`
 
@@ -4985,7 +5451,10 @@ export async function transferEnvelopeBudget(
     periodSummary: periodResponse.summary
   };
 }
+
 ```
+
+---
 
 ## `backend/src/services/envelopeRollover.service.ts`
 
@@ -5035,7 +5504,10 @@ export async function propagateEnvelopeRollover(envelopeId: Types.ObjectId | str
     current = next;
   }
 }
+
 ```
+
+---
 
 ## `backend/src/services/envelopeSavingsTransfer.service.ts`
 
@@ -5216,7 +5688,10 @@ export async function executeEnvelopeSavingsTransfer(input: EnvelopeSavingsTrans
     period: toBudgetPeriodResponse(result.period)
   };
 }
+
 ```
+
+---
 
 ## `backend/src/services/export.service.ts`
 
@@ -5666,7 +6141,10 @@ export async function importBudgetJsonBackupReplaceExisting(
     targetBudgetId
   });
 }
+
 ```
+
+---
 
 ## `backend/src/services/fixedChargeVariance.service.ts`
 
@@ -5815,7 +6293,10 @@ export async function computePeriodEnvelopesVariance(
     },
   };
 }
+
 ```
+
+---
 
 ## `backend/src/services/goal.service.ts`
 
@@ -6138,7 +6619,10 @@ export async function deleteBudgetGoalWithdrawal(
 
   return toSavingsGoalResponse(recalculated ?? goal);
 }
+
 ```
+
+---
 
 ## `backend/src/services/goalProjection.service.ts`
 
@@ -6268,7 +6752,10 @@ export async function computeBudgetGoalsProjections(
 
   return result;
 }
+
 ```
+
+---
 
 ## `backend/src/services/invite.service.ts`
 
@@ -6745,7 +7232,10 @@ export async function removeBudgetMember(
     removedUserId: targetUserId
   };
 }
+
 ```
+
+---
 
 ## `backend/src/services/jsonImport.service.ts`
 
@@ -7393,7 +7883,10 @@ export async function importJsonBackup(params: {
     throw err;
   }
 }
+
 ```
+
+---
 
 ## `backend/src/services/monthClosing.service.ts`
 
@@ -7715,7 +8208,10 @@ export async function closePeriodAndRollover(params: {
     transferredTotal
   };
 }
+
 ```
+
+---
 
 ## `backend/src/services/netWorth.service.ts`
 
@@ -8266,7 +8762,10 @@ export async function syncLinkedAssetAccountForGoalDelta(
 
   await account.save();
 }
+
 ```
+
+---
 
 ## `backend/src/services/openapi.service.ts`
 
@@ -8578,6 +9077,64 @@ export function buildOpenApiSpec(serverUrl = '/api'): JsonSchemaObject {
           ],
           responses: { '200': { description: 'Archive JSON v2' } }
         }
+      },
+      '/periods/{periodId}/envelopes/{id}/rebalance-suggestion': {
+        get: {
+          tags: ['Envelopes'],
+          summary: 'Suggérer un plan optimal de rééquilibrage (solveur Combler)',
+          security: authSecurity,
+          parameters: [
+            { name: 'periodId', in: 'path', required: true, schema: { type: 'string' } },
+            { name: 'id', in: 'path', required: true, schema: { type: 'string' } }
+          ],
+          responses: { '200': { description: 'Plan de rééquilibrage optimal' } }
+        }
+      },
+      '/budgets/{budgetId}/categorize-suggest': {
+        post: {
+          tags: ['Payee Rules'],
+          summary: 'Suggérer une enveloppe (PayeeRule ou classifieur Naïve Bayes)',
+          security: authSecurity,
+          parameters: [
+            { name: 'budgetId', in: 'path', required: true, schema: { type: 'string' } }
+          ],
+          responses: { '200': { description: 'Suggestion de catégorie' } }
+        }
+      },
+      '/budgets/{budgetId}/payee-rules/suggestions': {
+        get: {
+          tags: ['Payee Rules'],
+          summary: 'Lister les règles d’auto-catégorisation suggérées',
+          security: authSecurity,
+          parameters: [
+            { name: 'budgetId', in: 'path', required: true, schema: { type: 'string' } }
+          ],
+          responses: { '200': { description: 'Liste des motifs récurrents sans règle' } }
+        }
+      },
+      '/budgets/{budgetId}/periods/{periodId}/silent-drifts': {
+        get: {
+          tags: ['Analytics'],
+          summary: 'Détecter les dérives silencieuses (Effet Latte, prix, outliers IQR)',
+          security: authSecurity,
+          parameters: [
+            { name: 'budgetId', in: 'path', required: true, schema: { type: 'string' } },
+            { name: 'periodId', in: 'path', required: true, schema: { type: 'string' } }
+          ],
+          responses: { '200': { description: 'Alertes de dérive silencieuse' } }
+        }
+      },
+      '/budgets/{budgetId}/periods/{periodId}/behavioral-insights': {
+        get: {
+          tags: ['Analytics'],
+          summary: 'Analyser le rythme de dépense, la saisonnalité et les délais de remboursement',
+          security: authSecurity,
+          parameters: [
+            { name: 'budgetId', in: 'path', required: true, schema: { type: 'string' } },
+            { name: 'periodId', in: 'path', required: true, schema: { type: 'string' } }
+          ],
+          responses: { '200': { description: 'Insights comportementaux' } }
+        }
       }
     }
   };
@@ -8588,7 +9145,10 @@ export function buildOpenApiSpec(serverUrl = '/api'): JsonSchemaObject {
 
   return spec;
 }
+
 ```
+
+---
 
 ## `backend/src/services/period.service.ts`
 
@@ -8966,7 +9526,10 @@ export async function bootstrapBudgetCurrentPeriod(
     ...(createdGoal ? { goal: toSavingsGoalResponse(createdGoal) } : {})
   };
 }
+
 ```
+
+---
 
 ## `backend/src/services/periodRollover.service.ts`
 
@@ -9660,7 +10223,10 @@ export async function syncMissingRecurringFromPreviousPeriod(
 
   return addedCount;
 }
+
 ```
+
+---
 
 ## `backend/src/services/prediction.service.ts`
 
@@ -10231,7 +10797,10 @@ export async function getPeriodPredictions(
     hiddenRecurring: hiddenRecurring.slice(0, 6)
   };
 }
+
 ```
+
+---
 
 ## `backend/src/services/pushNotification.service.ts`
 
@@ -10536,7 +11105,10 @@ export function startNotificationScheduler(): void {
     }
   });
 }
+
 ```
+
+---
 
 ## `backend/src/services/realtime.service.ts`
 
@@ -10836,7 +11408,295 @@ export function resetRealtimeClientsForTests(): void {
   }
   clientsByBudget.clear();
 }
+
 ```
+
+---
+
+## `backend/src/services/rebalanceSolver.service.ts`
+
+```ts
+import { AppError } from '../middlewares/error.middleware';
+import { BudgetPeriodModel, type IBudgetPeriod } from '../models/BudgetPeriod.model';
+import { EnvelopeModel, type IEnvelope } from '../models/Envelope.model';
+import { assertBudgetAccess } from './budgetAccess.service';
+import { roundCurrency } from './zeroBasedBudget.service';
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+export interface RebalanceCandidateInput {
+  id: string;
+  name: string;
+  pillar: IEnvelope['pillar'];
+  allocatedAmount: number;
+  spentOrPaidAmount: number;
+  rolloverAmount?: number;
+  allocationCategory?: 'needs' | 'wants' | 'savings';
+}
+
+export interface RebalanceSuggestionItem {
+  sourceEnvelopeId: string;
+  sourceEnvelopeName: string;
+  amount: number;
+  safeSurplus: number;
+  remainingAvailable: number;
+  tier: 'safe' | 'watch';
+  reasonKey: 'projected_surplus' | 'flexible_surplus' | 'tight_fallback';
+  reason: string;
+}
+
+export interface RebalanceSuggestionResult {
+  targetEnvelopeId: string;
+  targetEnvelopeName: string;
+  deficitAmount: number;
+  coveredAmount: number;
+  uncoveredAmount: number;
+  isFullyCovered: boolean;
+  elapsedDays: number;
+  remainingDays: number;
+  totalDays: number;
+  suggestions: RebalanceSuggestionItem[];
+}
+
+interface ScoredCandidate {
+  input: RebalanceCandidateInput;
+  availableBudget: number;
+  remaining: number;
+  projectedSpend: number;
+  safeSurplus: number;
+  score: number;
+  isFlexible: boolean;
+}
+
+/**
+ * Calcule de manière pure et déterministe le meilleur plan de rééquilibrage
+ * à delta nul pour combler une enveloppe déficitaire.
+ *
+ * Algorithme glouton en 2 passes :
+ * - Passe 1 : prélèvement dans `safeSurplus` (excédent projeté en fin de cycle).
+ * - Passe 2 : si le déficit n'est pas totalement couvert, fallback dans le reste
+ *   disponible (`remaining - safeSurplus`), marqué `tier: 'watch'`.
+ */
+export function computeRebalanceSuggestion(params: {
+  target: RebalanceCandidateInput;
+  envelopes: RebalanceCandidateInput[];
+  periodStart: Date;
+  periodEnd: Date;
+  now?: Date;
+}): RebalanceSuggestionResult {
+  const { target, envelopes, periodStart, periodEnd, now = new Date() } = params;
+
+  const startMs = new Date(periodStart).getTime();
+  const endMs = new Date(periodEnd).getTime();
+  const totalDays = Math.max(1, Math.round((endMs - startMs) / DAY_MS));
+  const rawElapsed = Math.floor((now.getTime() - startMs) / DAY_MS) + 1;
+  const elapsedDays = Math.max(1, Math.min(totalDays, rawElapsed));
+  const remainingDays = Math.max(0, totalDays - elapsedDays);
+
+  const targetBudget = roundCurrency(
+    (target.allocatedAmount ?? 0) + (target.rolloverAmount ?? 0)
+  );
+  const targetSpent = roundCurrency(target.spentOrPaidAmount ?? 0);
+  const deficitAmount = roundCurrency(Math.max(0, targetSpent - targetBudget));
+
+  if (deficitAmount <= 0) {
+    return {
+      targetEnvelopeId: target.id,
+      targetEnvelopeName: target.name,
+      deficitAmount: 0,
+      coveredAmount: 0,
+      uncoveredAmount: 0,
+      isFullyCovered: true,
+      elapsedDays,
+      remainingDays,
+      totalDays,
+      suggestions: []
+    };
+  }
+
+  const scored: ScoredCandidate[] = [];
+
+  for (const env of envelopes) {
+    if (env.id === target.id) continue;
+    // Par défaut on ne prélève que sur les enveloppes variables (jamais les fixes ni l'épargne)
+    if (env.pillar !== 'variable_envelope') continue;
+
+    const availableBudget = roundCurrency(
+      (env.allocatedAmount ?? 0) + (env.rolloverAmount ?? 0)
+    );
+    const spent = roundCurrency(env.spentOrPaidAmount ?? 0);
+    const remaining = roundCurrency(availableBudget - spent);
+
+    if (remaining <= 0) continue;
+
+    // En tout début de cycle (< 3 jours), on évite les pics de vélocité artificiels
+    // en utilisant une projection linéaire basée sur la part du cycle écoulée.
+    let projectedSpend: number;
+    if (elapsedDays < 3) {
+      projectedSpend = availableBudget * 0.85;
+    } else if (remainingDays === 0) {
+      projectedSpend = spent;
+    } else {
+      projectedSpend = spent + (spent / elapsedDays) * remainingDays;
+    }
+
+    const safeSurplus = roundCurrency(Math.max(0, availableBudget - projectedSpend));
+    const clampedSafeSurplus = Math.min(remaining, safeSurplus);
+
+    const isFlexible = env.allocationCategory !== 'needs';
+    const surplusRatio = availableBudget > 0 ? clampedSafeSurplus / availableBudget : 0;
+    const remainingRatio = availableBudget > 0 ? remaining / availableBudget : 0;
+
+    // Score de priorité : bonus flexible + ratio d'excédent sûr + ratio de reste réel
+    const score = (isFlexible ? 0.35 : 0) + surplusRatio * 0.45 + remainingRatio * 0.2;
+
+    scored.push({
+      input: env,
+      availableBudget,
+      remaining,
+      projectedSpend: roundCurrency(projectedSpend),
+      safeSurplus: clampedSafeSurplus,
+      score,
+      isFlexible
+    });
+  }
+
+  // Tri décroissant par score de priorité (avec départage stable par marge sûre puis nom)
+  scored.sort((a, b) => {
+    if (b.score !== a.score) return b.score - a.score;
+    if (b.safeSurplus !== a.safeSurplus) return b.safeSurplus - a.safeSurplus;
+    return a.input.name.localeCompare(b.input.name);
+  });
+
+  const suggestionMap = new Map<string, RebalanceSuggestionItem>();
+  let remainingDeficit = deficitAmount;
+
+  // Passe 1 : prélèvement dans safeSurplus uniquement (sans risque de débordement)
+  for (const candidate of scored) {
+    if (remainingDeficit <= 0) break;
+    if (candidate.safeSurplus <= 0) continue;
+
+    const take = roundCurrency(Math.min(remainingDeficit, candidate.safeSurplus));
+    if (take <= 0) continue;
+
+    const reasonKey = candidate.isFlexible ? 'flexible_surplus' : 'projected_surplus';
+    const reason = candidate.isFlexible
+      ? `Enveloppe flexible avec excédent projeté de ${candidate.safeSurplus.toFixed(2)} €`
+      : `Excédent projeté de ${candidate.safeSurplus.toFixed(2)} € en fin de cycle`;
+
+    suggestionMap.set(candidate.input.id, {
+      sourceEnvelopeId: candidate.input.id,
+      sourceEnvelopeName: candidate.input.name,
+      amount: take,
+      safeSurplus: candidate.safeSurplus,
+      remainingAvailable: candidate.remaining,
+      tier: 'safe',
+      reasonKey,
+      reason
+    });
+
+    remainingDeficit = roundCurrency(remainingDeficit - take);
+  }
+
+  // Passe 2 : fallback dans le reste réel (au-delà du safeSurplus) si nécessaire
+  if (remainingDeficit > 0) {
+    for (const candidate of scored) {
+      if (remainingDeficit <= 0) break;
+      const alreadyTaken = suggestionMap.get(candidate.input.id)?.amount ?? 0;
+      const extraAvailable = roundCurrency(Math.max(0, candidate.remaining - alreadyTaken));
+      if (extraAvailable <= 0) continue;
+
+      const take = roundCurrency(Math.min(remainingDeficit, extraAvailable));
+      if (take <= 0) continue;
+
+      const existing = suggestionMap.get(candidate.input.id);
+      if (existing) {
+        existing.amount = roundCurrency(existing.amount + take);
+        existing.tier = 'watch';
+        existing.reasonKey = 'tight_fallback';
+        existing.reason = `Inclut un prélèvement de précaution (reste serré en fin de cycle)`;
+      } else {
+        suggestionMap.set(candidate.input.id, {
+          sourceEnvelopeId: candidate.input.id,
+          sourceEnvelopeName: candidate.input.name,
+          amount: take,
+          safeSurplus: candidate.safeSurplus,
+          remainingAvailable: candidate.remaining,
+          tier: 'watch',
+          reasonKey: 'tight_fallback',
+          reason: `À surveiller : reste disponible de ${candidate.remaining.toFixed(2)} €`
+        });
+      }
+
+      remainingDeficit = roundCurrency(remainingDeficit - take);
+    }
+  }
+
+  const suggestions = Array.from(suggestionMap.values());
+  const coveredAmount = roundCurrency(
+    suggestions.reduce((sum, item) => sum + item.amount, 0)
+  );
+  const uncoveredAmount = roundCurrency(Math.max(0, deficitAmount - coveredAmount));
+
+  return {
+    targetEnvelopeId: target.id,
+    targetEnvelopeName: target.name,
+    deficitAmount,
+    coveredAmount,
+    uncoveredAmount,
+    isFullyCovered: uncoveredAmount <= 0,
+    elapsedDays,
+    remainingDays,
+    totalDays,
+    suggestions
+  };
+}
+
+export async function getRebalanceSuggestionForEnvelope(params: {
+  periodId: string;
+  envelopeId: string;
+  userId?: string;
+  now?: Date;
+}): Promise<RebalanceSuggestionResult> {
+  const { periodId, envelopeId, userId, now } = params;
+
+  const period: IBudgetPeriod | null = await BudgetPeriodModel.findById(periodId);
+  if (!period) {
+    throw new AppError('Période introuvable', 404);
+  }
+
+  await assertBudgetAccess(period.budgetId.toString(), userId);
+
+  const envelopes = await EnvelopeModel.find({ budgetPeriodId: period._id })
+    .select('_id name pillar allocatedAmount spentOrPaidAmount rolloverAmount')
+    .lean();
+
+  const mapped: RebalanceCandidateInput[] = envelopes.map((env) => ({
+    id: env._id.toString(),
+    name: env.name,
+    pillar: env.pillar,
+    allocatedAmount: env.allocatedAmount ?? 0,
+    spentOrPaidAmount: env.spentOrPaidAmount ?? 0,
+    rolloverAmount: env.rolloverAmount ?? 0
+  }));
+
+  const target = mapped.find((env) => env.id === envelopeId);
+  if (!target) {
+    throw new AppError('Enveloppe introuvable', 404);
+  }
+
+  return computeRebalanceSuggestion({
+    target,
+    envelopes: mapped,
+    periodStart: period.startDate,
+    periodEnd: period.endDate,
+    now
+  });
+}
+
+```
+
+---
 
 ## `backend/src/services/remainingToLive.service.ts`
 
@@ -11024,7 +11884,10 @@ export async function recalculateEnvelopesAndPeriod(
   const period = await recalculatePeriodSummary(periodId);
   return { envelopes, period };
 }
+
 ```
+
+---
 
 ## `backend/src/services/search.service.ts`
 
@@ -11301,7 +12164,10 @@ export async function searchBudgetItems({
     }
   };
 }
+
 ```
+
+---
 
 ## `backend/src/services/serenityScore.service.ts`
 
@@ -11847,7 +12713,904 @@ export async function computeBudgetSerenityScore(
     history
   };
 }
+
 ```
+
+---
+
+## `backend/src/services/silentDrift.service.ts`
+
+```ts
+import { Types } from 'mongoose';
+import { AppError } from '../middlewares/error.middleware';
+import { BudgetPeriodModel } from '../models/BudgetPeriod.model';
+import { EnvelopeModel } from '../models/Envelope.model';
+import { TransactionModel } from '../models/Transaction.model';
+import { assertBudgetAccess } from './budgetAccess.service';
+import { normalizeLabel } from './smartCategorizer.service';
+import { roundCurrency } from './zeroBasedBudget.service';
+
+export interface DriftTransactionInput {
+  id: string;
+  label: string;
+  amount: number;
+  reimbursedAmount?: number;
+  date: Date;
+  envelopeId: string;
+  envelopeName: string;
+}
+
+export interface FixedChargeHistoryPoint {
+  periodId: string;
+  endDate: Date;
+  envelopeId: string;
+  name: string;
+  amount: number;
+  isSubscription?: boolean;
+}
+
+export interface LatteEffectCluster {
+  clusterKey: string;
+  displayLabel: string;
+  count: number;
+  averageAmount: number;
+  totalAmount: number;
+  projectedAnnual: number;
+  sampleLabels: string[];
+}
+
+export interface FixedChargePriceDrift {
+  envelopeId: string;
+  name: string;
+  baselineAmount: number;
+  currentAmount: number;
+  delta: number;
+  deltaPercent: number;
+  consecutiveCycles: number;
+  annualImpact: number;
+  severity: 'medium' | 'high';
+}
+
+export interface ContextualOutlier {
+  transactionId: string;
+  label: string;
+  amount: number;
+  envelopeId: string;
+  envelopeName: string;
+  context: 'weekday' | 'weekend';
+  typicalRange: { q1: number; q3: number };
+  ratioToMedian: number;
+  reason: string;
+}
+
+export interface SilentDriftsResult {
+  latteClusters: LatteEffectCluster[];
+  priceDrifts: FixedChargePriceDrift[];
+  contextualOutliers: ContextualOutlier[];
+}
+
+function netExpenseAmount(tx: Pick<DriftTransactionInput, 'amount' | 'reimbursedAmount'>): number {
+  return roundCurrency(Math.max(0, tx.amount - (tx.reimbursedAmount ?? 0)));
+}
+
+function getDayContext(date: Date): 'weekday' | 'weekend' {
+  const day = date.getUTCDay();
+  return day === 0 || day === 6 ? 'weekend' : 'weekday';
+}
+
+function median(values: number[]): number {
+  if (values.length === 0) return 0;
+  const sorted = [...values].sort((a, b) => a - b);
+  const mid = Math.floor(sorted.length / 2);
+  return sorted.length % 2 === 0
+    ? (sorted[mid - 1] + sorted[mid]) / 2
+    : sorted[mid];
+}
+
+function percentile(sorted: number[], p: number): number {
+  if (sorted.length === 0) return 0;
+  const idx = (sorted.length - 1) * p;
+  const lo = Math.floor(idx);
+  const hi = Math.ceil(idx);
+  if (lo === hi) return sorted[lo];
+  return sorted[lo] + (sorted[hi] - sorted[lo]) * (idx - lo);
+}
+
+/**
+ * Similarité normalisée de Levenshtein (0..1).
+ */
+export function levenshteinSimilarity(a: string, b: string): number {
+  if (a === b) return 1;
+  if (!a.length || !b.length) return 0;
+
+  const prev = new Array<number>(b.length + 1);
+  const curr = new Array<number>(b.length + 1);
+
+  for (let j = 0; j <= b.length; j++) prev[j] = j;
+
+  for (let i = 1; i <= a.length; i++) {
+    curr[0] = i;
+    for (let j = 1; j <= b.length; j++) {
+      const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+      curr[j] = Math.min(curr[j - 1] + 1, prev[j] + 1, prev[j - 1] + cost);
+    }
+    for (let j = 0; j <= b.length; j++) prev[j] = curr[j];
+  }
+
+  const maxLen = Math.max(a.length, b.length);
+  return 1 - prev[b.length] / maxLen;
+}
+
+/**
+ * A. Détection de micro-dépenses cumulées (« Effet Latte »).
+ */
+export function detectLatteEffectClusters(
+  transactions: DriftTransactionInput[],
+  options?: {
+    maxUnitAmount?: number;
+    minCount?: number;
+    minTotalAmount?: number;
+    similarityThreshold?: number;
+  }
+): LatteEffectCluster[] {
+  const maxUnitAmount = options?.maxUnitAmount ?? 20;
+  const minCount = options?.minCount ?? 4;
+  const minTotalAmount = options?.minTotalAmount ?? 40;
+  const similarityThreshold = options?.similarityThreshold ?? 0.78;
+
+  const clusters: Array<{
+    key: string;
+    firstWord: string;
+    displayLabel: string;
+    amounts: number[];
+    sampleLabels: Set<string>;
+  }> = [];
+
+  for (const tx of transactions) {
+    const net = netExpenseAmount(tx);
+    if (net <= 0 || net > maxUnitAmount) continue;
+
+    const normalized = normalizeLabel(tx.label);
+    if (normalized.length < 3) continue;
+
+    const firstWord = normalized.split(' ')[0] ?? normalized;
+    if (firstWord.length < 3) continue;
+
+    let target = clusters.find(
+      (c) =>
+        c.key === normalized ||
+        c.firstWord === firstWord ||
+        levenshteinSimilarity(c.key, normalized) >= similarityThreshold ||
+        levenshteinSimilarity(c.firstWord, firstWord) >= similarityThreshold
+    );
+
+    if (!target) {
+      target = {
+        key: normalized,
+        firstWord,
+        displayLabel: tx.label.trim().slice(0, 32),
+        amounts: [],
+        sampleLabels: new Set<string>()
+      };
+      clusters.push(target);
+    }
+
+    target.amounts.push(net);
+    if (target.sampleLabels.size < 3) {
+      target.sampleLabels.add(tx.label.trim());
+    }
+  }
+
+  return clusters
+    .map((c) => {
+      const count = c.amounts.length;
+      const totalAmount = roundCurrency(c.amounts.reduce((sum, v) => sum + v, 0));
+      const averageAmount = count > 0 ? roundCurrency(totalAmount / count) : 0;
+      return {
+        clusterKey: c.firstWord,
+        displayLabel: c.displayLabel,
+        count,
+        averageAmount,
+        totalAmount,
+        projectedAnnual: roundCurrency(totalAmount * 12),
+        sampleLabels: Array.from(c.sampleLabels)
+      };
+    })
+    .filter((c) => c.count >= minCount && c.totalAmount >= minTotalAmount)
+    .sort((a, b) => b.totalAmount - a.totalAmount);
+}
+
+/**
+ * B. Détection de dérive de prix sur abonnements et charges fixes.
+ */
+export function detectFixedChargePriceDrifts(
+  periodsHistory: FixedChargeHistoryPoint[],
+  options?: {
+    minDeltaAmount?: number;
+    minDeltaPercent?: number;
+  }
+): FixedChargePriceDrift[] {
+  const minDeltaAmount = options?.minDeltaAmount ?? 1.5;
+  const minDeltaPercent = options?.minDeltaPercent ?? 0.03;
+
+  const grouped = new Map<string, FixedChargeHistoryPoint[]>();
+
+  for (const item of periodsHistory) {
+    const key = normalizeLabel(item.name);
+    if (key.length < 2) continue;
+    const list = grouped.get(key) ?? [];
+    list.push(item);
+    grouped.set(key, list);
+  }
+
+  const drifts: FixedChargePriceDrift[] = [];
+
+  for (const items of grouped.values()) {
+    // Besoin d'au moins 1 cycle courant + 2 cycles antérieurs
+    if (items.length < 3) continue;
+
+    // Tri chronologique décroissant (le plus récent en premier)
+    const sorted = [...items].sort((a, b) => b.endDate.getTime() - a.endDate.getTime());
+    const current = sorted[0];
+    const baselineSlice = sorted.slice(1, 5).map((i) => i.amount);
+    const baselineAmount = roundCurrency(median(baselineSlice));
+
+    if (baselineAmount <= 0) continue;
+
+    const delta = roundCurrency(current.amount - baselineAmount);
+    const deltaRatio = delta / baselineAmount;
+
+    if (delta < minDeltaAmount || deltaRatio < minDeltaPercent) continue;
+
+    let consecutiveCycles = 0;
+    for (const entry of sorted) {
+      if (entry.amount - baselineAmount >= minDeltaAmount) {
+        consecutiveCycles += 1;
+      } else {
+        break;
+      }
+    }
+
+    drifts.push({
+      envelopeId: current.envelopeId,
+      name: current.name,
+      baselineAmount,
+      currentAmount: roundCurrency(current.amount),
+      delta,
+      deltaPercent: roundCurrency(deltaRatio * 100),
+      consecutiveCycles,
+      annualImpact: roundCurrency(delta * 12),
+      severity: consecutiveCycles >= 2 ? 'high' : 'medium'
+    });
+  }
+
+  return drifts.sort((a, b) => b.delta - a.delta);
+}
+
+/**
+ * C. Détection d'outliers contextuels (IQR par enveloppe et semaine/week-end).
+ */
+export function detectContextualOutliers(
+  currentTransactions: DriftTransactionInput[],
+  historyTransactions: DriftTransactionInput[],
+  options?: {
+    minHistoryCount?: number;
+  }
+): ContextualOutlier[] {
+  const minHistoryCount = options?.minHistoryCount ?? 6;
+
+  const historyGroups = new Map<string, number[]>();
+
+  for (const tx of historyTransactions) {
+    const net = netExpenseAmount(tx);
+    if (net <= 0) continue;
+    const context = getDayContext(tx.date);
+    const key = `${normalizeLabel(tx.envelopeName)}::${context}`;
+    const list = historyGroups.get(key) ?? [];
+    list.push(net);
+    historyGroups.set(key, list);
+  }
+
+  const outliers: ContextualOutlier[] = [];
+
+  for (const tx of currentTransactions) {
+    const net = netExpenseAmount(tx);
+    if (net <= 0) continue;
+
+    const context = getDayContext(tx.date);
+    const key = `${normalizeLabel(tx.envelopeName)}::${context}`;
+    const group = historyGroups.get(key);
+    if (!group || group.length < minHistoryCount) continue;
+
+    const sorted = [...group].sort((a, b) => a - b);
+    const q1 = roundCurrency(percentile(sorted, 0.25));
+    const q3 = roundCurrency(percentile(sorted, 0.75));
+    const iqr = roundCurrency(q3 - q1);
+    const med = roundCurrency(median(sorted));
+    if (med <= 0) continue;
+
+    const upperFence =
+      iqr > 0 ? roundCurrency(q3 + 1.5 * iqr) : roundCurrency(med * 1.8);
+
+    if (net <= upperFence) continue;
+
+    const ratioToMedian = roundCurrency(net / med);
+    const contextLabel = context === 'weekend' ? 'le week-end' : 'en semaine';
+
+    outliers.push({
+      transactionId: tx.id,
+      label: tx.label,
+      amount: net,
+      envelopeId: tx.envelopeId,
+      envelopeName: tx.envelopeName,
+      context,
+      typicalRange: { q1, q3 },
+      ratioToMedian,
+      reason: `${ratioToMedian}× supérieur à vos dépenses habituelles ${contextLabel}`
+    });
+  }
+
+  return outliers.sort((a, b) => b.ratioToMedian - a.ratioToMedian);
+}
+
+/**
+ * Agrège les 3 analyses de dérive silencieuse pour une période donnée d'un budget.
+ */
+export async function computeSilentDriftsForPeriod(params: {
+  budgetId: string;
+  periodId: string;
+  userId?: string;
+}): Promise<SilentDriftsResult> {
+  const { budgetId, periodId, userId } = params;
+  await assertBudgetAccess(budgetId, userId);
+
+  const period = await BudgetPeriodModel.findOne({
+    _id: new Types.ObjectId(periodId),
+    budgetId: new Types.ObjectId(budgetId)
+  })
+    .select('_id startDate endDate')
+    .lean();
+
+  if (!period) {
+    throw new AppError('Période introuvable', 404);
+  }
+
+  const pastPeriods = await BudgetPeriodModel.find({
+    budgetId: new Types.ObjectId(budgetId),
+    endDate: { $lt: period.startDate }
+  })
+    .sort({ endDate: -1 })
+    .limit(6)
+    .select('_id endDate')
+    .lean();
+
+  const allPeriodIds = [period._id, ...pastPeriods.map((p) => p._id)];
+  const periodEndMap = new Map<string, Date>([
+    [period._id.toString(), new Date(period.endDate)],
+    ...pastPeriods.map((p) => [p._id.toString(), new Date(p.endDate)] as const)
+  ]);
+
+  const envelopes = await EnvelopeModel.find({
+    budgetPeriodId: { $in: allPeriodIds }
+  })
+    .select('_id budgetPeriodId name pillar allocatedAmount isSubscription')
+    .lean();
+
+  const envelopeNameMap = new Map<string, string>();
+  const fixedChargeHistory: FixedChargeHistoryPoint[] = [];
+
+  for (const env of envelopes) {
+    const envId = env._id.toString();
+    const pId = env.budgetPeriodId.toString();
+    envelopeNameMap.set(envId, env.name);
+
+    if (env.pillar === 'fixed_charge' || env.isSubscription) {
+      fixedChargeHistory.push({
+        periodId: pId,
+        endDate: periodEndMap.get(pId) ?? new Date(period.endDate),
+        envelopeId: envId,
+        name: env.name,
+        amount: env.allocatedAmount ?? 0,
+        isSubscription: env.isSubscription
+      });
+    }
+  }
+
+  const transactions = await TransactionModel.find({
+    budgetPeriodId: { $in: allPeriodIds },
+    type: 'expense'
+  })
+    .select('_id budgetPeriodId envelopeId label amount reimbursedAmount date')
+    .lean();
+
+  const currentTransactions: DriftTransactionInput[] = [];
+  const historyTransactions: DriftTransactionInput[] = [];
+
+  for (const tx of transactions) {
+    const envId = tx.envelopeId.toString();
+    const mapped: DriftTransactionInput = {
+      id: tx._id.toString(),
+      label: tx.label,
+      amount: tx.amount,
+      reimbursedAmount: tx.reimbursedAmount ?? 0,
+      date: new Date(tx.date),
+      envelopeId: envId,
+      envelopeName: envelopeNameMap.get(envId) ?? ''
+    };
+    if (tx.budgetPeriodId.toString() === period._id.toString()) {
+      currentTransactions.push(mapped);
+    } else {
+      historyTransactions.push(mapped);
+    }
+  }
+
+  return {
+    latteClusters: detectLatteEffectClusters(currentTransactions),
+    priceDrifts: detectFixedChargePriceDrifts(fixedChargeHistory),
+    contextualOutliers: detectContextualOutliers(currentTransactions, historyTransactions)
+  };
+}
+
+```
+
+---
+
+## `backend/src/services/smartCategorizer.service.ts`
+
+```ts
+import { Types } from 'mongoose';
+import { BudgetPeriodModel } from '../models/BudgetPeriod.model';
+import { EnvelopeModel } from '../models/Envelope.model';
+import { PayeeRuleModel, type IPayeeRule } from '../models/PayeeRule.model';
+import { TransactionModel } from '../models/Transaction.model';
+import { assertBudgetAccess } from './budgetAccess.service';
+
+export const MIN_NAIVE_BAYES_CONFIDENCE = 0.65;
+export const MIN_CONFIDENCE_MARGIN = 0.15;
+export const MIN_RULE_SUGGESTION_OCCURRENCES = 2;
+
+export interface CategorySuggestionInput {
+  label: string;
+  amount?: number;
+  date?: string | Date;
+}
+
+export interface CategorySuggestionResult {
+  envelopeId: string;
+  envelopeName: string;
+  confidence: number;
+  source: 'payee_rule' | 'naive_bayes';
+  reason: string;
+}
+
+export interface PayeeRuleSuggestion {
+  pattern: string;
+  targetEnvelopeName: string;
+  targetEnvelopeId?: string;
+  occurrences: number;
+  reason: string;
+}
+
+export interface TrainingSample {
+  label: string;
+  amount: number;
+  date: Date;
+  envelopeId: string;
+  envelopeName: string;
+}
+
+const STOP_WORDS = new Set([
+  'le', 'la', 'les', 'de', 'du', 'des', 'un', 'une', 'et', 'en', 'au', 'aux',
+  'par', 'pour', 'sur', 'cb', 'carte', 'paiement', 'achat', 'sarl', 'sas', 'sa',
+  'the', 'and', 'for', 'with', 'from', 'payment'
+]);
+
+export function normalizeLabel(raw: string): string {
+  return raw
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9\s]/g, ' ')
+    .replace(/\b\d+\b/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+export function getAmountBucket(amount: number): string {
+  const abs = Math.abs(amount);
+  if (abs < 10) return 'amt:xs';
+  if (abs < 30) return 'amt:sm';
+  if (abs < 80) return 'amt:md';
+  if (abs < 200) return 'amt:lg';
+  return 'amt:xl';
+}
+
+export function getDayBucket(date: Date): string {
+  const day = date.getUTCDay();
+  return day === 0 || day === 6 ? 'day:weekend' : 'day:weekday';
+}
+
+export function extractTokens(sample: { label: string; amount?: number; date?: Date }): string[] {
+  const normalized = normalizeLabel(sample.label);
+  const words = normalized
+    .split(' ')
+    .filter((w) => w.length >= 2 && !STOP_WORDS.has(w));
+
+  const tokens = [...words];
+  if (typeof sample.amount === 'number' && Number.isFinite(sample.amount) && sample.amount > 0) {
+    tokens.push(getAmountBucket(sample.amount));
+  }
+  if (sample.date && !Number.isNaN(sample.date.getTime())) {
+    tokens.push(getDayBucket(sample.date));
+  }
+  return tokens;
+}
+
+/**
+ * Classifieur Naïve Bayes multinomial pur avec lissage de Laplace (+1).
+ */
+export function predictEnvelopeWithNaiveBayes(
+  input: CategorySuggestionInput,
+  samples: TrainingSample[],
+  options?: {
+    minConfidence?: number;
+    minMargin?: number;
+  }
+): CategorySuggestionResult | null {
+  if (samples.length < 2) return null;
+
+  const minConfidence = options?.minConfidence ?? MIN_NAIVE_BAYES_CONFIDENCE;
+  const minMargin = options?.minMargin ?? MIN_CONFIDENCE_MARGIN;
+
+  const parsedDate =
+    input.date instanceof Date
+      ? input.date
+      : typeof input.date === 'string'
+        ? new Date(input.date)
+        : undefined;
+
+  const queryTokens = extractTokens({
+    label: input.label,
+    amount: input.amount,
+    date: parsedDate
+  });
+
+  // On exige au moins un mot du libellé pour éviter de prédire uniquement sur montant/jour
+  const hasWordToken = queryTokens.some((t) => !t.startsWith('amt:') && !t.startsWith('day:'));
+  if (!hasWordToken) return null;
+
+  const vocab = new Set<string>();
+  const classCounts = new Map<string, number>();
+  const classNameMap = new Map<string, string>();
+  const tokenCountsByClass = new Map<string, Map<string, number>>();
+  const totalTokensByClass = new Map<string, number>();
+
+  for (const sample of samples) {
+    const cls = sample.envelopeId;
+    classCounts.set(cls, (classCounts.get(cls) ?? 0) + 1);
+    classNameMap.set(cls, sample.envelopeName);
+
+    let map = tokenCountsByClass.get(cls);
+    if (!map) {
+      map = new Map<string, number>();
+      tokenCountsByClass.set(cls, map);
+    }
+
+    const tokens = extractTokens({
+      label: sample.label,
+      amount: sample.amount,
+      date: sample.date
+    });
+
+    for (const token of tokens) {
+      vocab.add(token);
+      map.set(token, (map.get(token) ?? 0) + 1);
+      totalTokensByClass.set(cls, (totalTokensByClass.get(cls) ?? 0) + 1);
+    }
+  }
+
+  const vocabSize = Math.max(1, vocab.size);
+  const totalSamples = samples.length;
+  const classes = Array.from(classCounts.keys());
+  if (classes.length === 0) return null;
+
+  const logScores: Array<{ envelopeId: string; logScore: number }> = [];
+
+  for (const cls of classes) {
+    const prior = (classCounts.get(cls) ?? 0) / totalSamples;
+    let logScore = Math.log(prior);
+    const tokenMap = tokenCountsByClass.get(cls) ?? new Map<string, number>();
+    const totalTokens = totalTokensByClass.get(cls) ?? 0;
+
+    for (const token of queryTokens) {
+      const count = tokenMap.get(token) ?? 0;
+      const prob = (count + 1) / (totalTokens + vocabSize);
+      logScore += Math.log(prob);
+    }
+
+    logScores.push({ envelopeId: cls, logScore });
+  }
+
+  // Softmax numériquement stable
+  const maxLog = Math.max(...logScores.map((s) => s.logScore));
+  const expScores = logScores.map((s) => ({
+    envelopeId: s.envelopeId,
+    exp: Math.exp(s.logScore - maxLog)
+  }));
+  const sumExp = expScores.reduce((acc, s) => acc + s.exp, 0);
+
+  const ranked = expScores
+    .map((s) => ({
+      envelopeId: s.envelopeId,
+      confidence: Math.round((s.exp / sumExp) * 100) / 100
+    }))
+    .sort((a, b) => b.confidence - a.confidence);
+
+  const best = ranked[0];
+  const second = ranked[1];
+  if (!best) return null;
+
+  const margin = second ? best.confidence - second.confidence : best.confidence;
+  if (best.confidence < minConfidence || (classes.length > 1 && margin < minMargin)) {
+    return null;
+  }
+
+  const envelopeName = classNameMap.get(best.envelopeId) ?? '';
+  return {
+    envelopeId: best.envelopeId,
+    envelopeName,
+    confidence: best.confidence,
+    source: 'naive_bayes',
+    reason: `Basé sur votre historique (${Math.round(best.confidence * 100)} % de confiance)`
+  };
+}
+
+function matchesPayeeRule(rule: IPayeeRule, label: string, amount?: number): boolean {
+  if (!rule.isActive) return false;
+  if (rule.transactionType === 'income') return false;
+
+  const normalizedRule = normalizeLabel(rule.pattern ?? '');
+  const normalizedInput = normalizeLabel(label);
+
+  if (normalizedRule.length > 0) {
+    if (rule.matchType === 'exact' && normalizedInput !== normalizedRule) return false;
+    if (rule.matchType === 'starts_with' && !normalizedInput.startsWith(normalizedRule)) {
+      return false;
+    }
+    if (rule.matchType === 'contains' && !normalizedInput.includes(normalizedRule)) return false;
+  }
+
+  if (rule.amountCondition && rule.amountCondition !== 'any' && typeof amount === 'number') {
+    if (rule.amountCondition === 'exact' && rule.amountMin !== undefined) {
+      if (Math.abs(amount - rule.amountMin) > 0.01) return false;
+    } else if (rule.amountCondition === 'min' && rule.amountMin !== undefined) {
+      if (amount < rule.amountMin) return false;
+    } else if (rule.amountCondition === 'max' && rule.amountMax !== undefined) {
+      if (amount > rule.amountMax) return false;
+    } else if (
+      rule.amountCondition === 'between' &&
+      rule.amountMin !== undefined &&
+      rule.amountMax !== undefined
+    ) {
+      if (amount < rule.amountMin || amount > rule.amountMax) return false;
+    }
+  }
+
+  return true;
+}
+
+/**
+ * Détecte de façon pure les libellés récurrents (≥ minOccurrences) assignés
+ * de manière cohérente à la même enveloppe sans règle PayeeRule existante.
+ */
+export function detectRecurringRuleSuggestions(
+  samples: TrainingSample[],
+  existingRules: Array<Pick<IPayeeRule, 'pattern' | 'isActive'>>,
+  minOccurrences = MIN_RULE_SUGGESTION_OCCURRENCES
+): PayeeRuleSuggestion[] {
+  const activePatterns = new Set(
+    existingRules
+      .filter((r) => r.isActive && r.pattern)
+      .map((r) => normalizeLabel(r.pattern))
+  );
+
+  const grouped = new Map<
+    string,
+    {
+      displayLabel: string;
+      envelopeCounts: Map<string, { id: string; name: string; count: number }>;
+      total: number;
+    }
+  >();
+
+  for (const sample of samples) {
+    const normalized = normalizeLabel(sample.label);
+    if (normalized.length < 3) continue;
+
+    // Ignorer si déjà couvert par une règle active
+    let alreadyCovered = false;
+    for (const pat of activePatterns) {
+      if (pat && (normalized === pat || normalized.includes(pat))) {
+        alreadyCovered = true;
+        break;
+      }
+    }
+    if (alreadyCovered) continue;
+
+    let entry = grouped.get(normalized);
+    if (!entry) {
+      entry = {
+        displayLabel: sample.label.trim().slice(0, 40),
+        envelopeCounts: new Map(),
+        total: 0
+      };
+      grouped.set(normalized, entry);
+    }
+
+    entry.total += 1;
+    const prev = entry.envelopeCounts.get(sample.envelopeName.toLowerCase());
+    if (prev) {
+      prev.count += 1;
+    } else {
+      entry.envelopeCounts.set(sample.envelopeName.toLowerCase(), {
+        id: sample.envelopeId,
+        name: sample.envelopeName,
+        count: 1
+      });
+    }
+  }
+
+  const suggestions: PayeeRuleSuggestion[] = [];
+
+  for (const entry of grouped.values()) {
+    if (entry.total < minOccurrences) continue;
+
+    const top = Array.from(entry.envelopeCounts.values()).sort((a, b) => b.count - a.count)[0];
+    if (!top) continue;
+
+    // Cohérence >= 80 % des occurrences sur la même enveloppe
+    if (top.count / entry.total < 0.8) continue;
+
+    suggestions.push({
+      pattern: entry.displayLabel,
+      targetEnvelopeName: top.name,
+      targetEnvelopeId: top.id,
+      occurrences: top.count,
+      reason: `Assigné ${top.count} fois à « ${top.name} »`
+    });
+  }
+
+  return suggestions.sort((a, b) => b.occurrences - a.occurrences).slice(0, 10);
+}
+
+async function loadBudgetTrainingContext(budgetId: string): Promise<{
+  samples: TrainingSample[];
+  currentEnvelopes: Array<{ id: string; name: string }>;
+  rules: IPayeeRule[];
+}> {
+  const objectId = new Types.ObjectId(budgetId);
+
+  const [rules, recentPeriods] = await Promise.all([
+    PayeeRuleModel.find({ budgetId: objectId }).sort({ order: 1, createdAt: 1 }).lean(),
+    BudgetPeriodModel.find({ budgetId: objectId })
+      .sort({ endDate: -1 })
+      .limit(6)
+      .select('_id')
+      .lean()
+  ]);
+
+  if (recentPeriods.length === 0) {
+    return { samples: [], currentEnvelopes: [], rules };
+  }
+
+  const periodIds = recentPeriods.map((p) => p._id);
+  const currentPeriodId = recentPeriods[0]._id;
+
+  const envelopes = await EnvelopeModel.find({
+    budgetPeriodId: { $in: periodIds },
+    pillar: 'variable_envelope'
+  })
+    .select('_id name budgetPeriodId')
+    .lean();
+
+  const envelopeById = new Map<string, { id: string; name: string }>();
+  const currentEnvelopes: Array<{ id: string; name: string }> = [];
+
+  for (const env of envelopes) {
+    const id = env._id.toString();
+    envelopeById.set(id, { id, name: env.name });
+    if (env.budgetPeriodId.toString() === currentPeriodId.toString()) {
+      currentEnvelopes.push({ id, name: env.name });
+    }
+  }
+
+  const transactions = await TransactionModel.find({
+    budgetPeriodId: { $in: periodIds },
+    type: 'expense'
+  })
+    .sort({ date: -1 })
+    .limit(500)
+    .select('label amount date envelopeId')
+    .lean();
+
+  const samples: TrainingSample[] = [];
+  for (const tx of transactions) {
+    const env = envelopeById.get(tx.envelopeId.toString());
+    if (!env || !tx.label) continue;
+    samples.push({
+      label: tx.label,
+      amount: tx.amount,
+      date: new Date(tx.date),
+      envelopeId: env.id,
+      envelopeName: env.name
+    });
+  }
+
+  return { samples, currentEnvelopes, rules };
+}
+
+export async function suggestCategoryForBudget(params: {
+  budgetId: string;
+  userId?: string;
+  input: CategorySuggestionInput;
+}): Promise<CategorySuggestionResult | null> {
+  const { budgetId, userId, input } = params;
+  await assertBudgetAccess(budgetId, userId);
+
+  const { samples, currentEnvelopes, rules } = await loadBudgetTrainingContext(budgetId);
+
+  // 1. Priorité absolue : PayeeRule explicite
+  for (const rule of rules) {
+    if (!rule.targetEnvelopeName) continue;
+    if (matchesPayeeRule(rule, input.label, input.amount)) {
+      const targetNameLower = rule.targetEnvelopeName.trim().toLowerCase();
+      const matchedEnv = currentEnvelopes.find(
+        (e) => e.name.trim().toLowerCase() === targetNameLower
+      );
+      if (matchedEnv) {
+        return {
+          envelopeId: matchedEnv.id,
+          envelopeName: matchedEnv.name,
+          confidence: 1,
+          source: 'payee_rule',
+          reason: `Règle d'auto-catégorisation « ${rule.pattern} »`
+        };
+      }
+    }
+  }
+
+  // 2. Classifieur Naïve Bayes sur l'historique multi-mois en base
+  const prediction = predictEnvelopeWithNaiveBayes(input, samples);
+  if (!prediction) return null;
+
+  // Mapper vers l'enveloppe équivalente de la période courante si disponible
+  const currentMatch = currentEnvelopes.find(
+    (e) => e.name.trim().toLowerCase() === prediction.envelopeName.trim().toLowerCase()
+  );
+
+  return currentMatch
+    ? {
+        ...prediction,
+        envelopeId: currentMatch.id,
+        envelopeName: currentMatch.name
+      }
+    : prediction;
+}
+
+export async function getPayeeRuleSuggestionsForBudget(params: {
+  budgetId: string;
+  userId?: string;
+}): Promise<PayeeRuleSuggestion[]> {
+  const { budgetId, userId } = params;
+  await assertBudgetAccess(budgetId, userId);
+
+  const { samples, rules } = await loadBudgetTrainingContext(budgetId);
+  return detectRecurringRuleSuggestions(samples, rules);
+}
+
+```
+
+---
 
 ## `backend/src/services/tagAnalytics.service.ts`
 
@@ -12067,7 +13830,10 @@ export async function getBudgetTagDetailAnalytics(
     transactions: txItems
   };
 }
+
 ```
+
+---
 
 ## `backend/src/services/transaction.service.ts`
 
@@ -12313,9 +14079,19 @@ export async function updatePeriodTransaction(params: {
     if (payload.reimbursementStatus === 'none') {
       transaction.reimbursementExpectedAmount = undefined;
       transaction.reimbursedAmount = 0;
+      transaction.reimbursedAt = undefined;
       transaction.reimbursementFrom = undefined;
-    } else if (transaction.reimbursementExpectedAmount === undefined) {
-      transaction.reimbursementExpectedAmount = transaction.amount;
+    } else {
+      if (transaction.reimbursementExpectedAmount === undefined) {
+        transaction.reimbursementExpectedAmount = transaction.amount;
+      }
+      if (
+        (payload.reimbursementStatus === 'reimbursed' ||
+          payload.reimbursementStatus === 'partial') &&
+        !transaction.reimbursedAt
+      ) {
+        transaction.reimbursedAt = new Date();
+      }
     }
   }
   if (payload.reimbursementExpectedAmount !== undefined) {
@@ -12612,6 +14388,7 @@ export async function reimbursePeriodTransaction(params: {
   transaction.reimbursementExpectedAmount = expected;
   transaction.reimbursedAmount = nextReimbursed;
   transaction.reimbursementStatus = nextReimbursed >= expected ? 'reimbursed' : 'partial';
+  transaction.reimbursedAt = new Date();
 
   await transaction.save();
 
@@ -12672,7 +14449,10 @@ export async function getBudgetPendingReimbursements(budgetId: string) {
 
   return { items, totalPending };
 }
+
 ```
+
+---
 
 ## `backend/src/services/weeklyHabit.service.ts`
 
@@ -13117,7 +14897,10 @@ export async function getBudgetWeeklyHabit(
 
   return { digest, milestones };
 }
+
 ```
+
+---
 
 ## `backend/src/services/zeroBasedAutoBalance.service.ts`
 
@@ -13281,7 +15064,10 @@ export async function applyAutoBalance(
     summary: updatedPeriod.summary,
   };
 }
+
 ```
+
+---
 
 ## `backend/src/services/zeroBasedBudget.service.ts`
 
@@ -13360,4 +15146,5 @@ export function calculateZeroBasedSummary(
     remainingToAllocate
   };
 }
+
 ```
