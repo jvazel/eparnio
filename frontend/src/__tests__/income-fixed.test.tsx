@@ -373,8 +373,7 @@ describe('CreationFormModal — Saisie Finzee, Base Zéro en direct & 11 couleur
     expect(normalizeSpaces(liveBanner.textContent ?? '')).toContain('1 749,50 €');
 
     await user.type(screen.getByLabelText('Nom'), 'Assurance habitation');
-    await user.click(screen.getByRole('button', { name: /Options avancées/i }));
-    await user.click(screen.getByLabelText(/Ajouter chaque mois/i));
+    await user.click(screen.getByRole('button', { name: /Ajouter chaque mois|Mensuelle/i }));
     await user.click(screen.getByRole('button', { name: 'Modifier l\'icône et la couleur' }));
     await user.click(screen.getByRole('button', { name: 'Choisir l’emoji 🛡️' }));
     await user.click(screen.getByRole('button', { name: 'Choisir la couleur #FB923C' }));
@@ -440,8 +439,7 @@ describe('CreationFormModal — Saisie Finzee, Base Zéro en direct & 11 couleur
 
     await user.type(screen.getByLabelText('Montant en euros'), '120');
     await user.type(screen.getByLabelText('Nom'), 'Assurance 3x');
-    await user.click(screen.getByRole('button', { name: /Options avancées/i }));
-    await user.click(screen.getByLabelText(/Ajouter chaque mois/i));
+    await user.click(screen.getByRole('button', { name: /Ajouter chaque mois|Mensuelle/i }));
 
     const quarterlyRadio = screen.getByRole('radio', { name: 'Trimestriel' });
     expect(quarterlyRadio.closest('label')).toHaveClass('dark:bg-slate-800');

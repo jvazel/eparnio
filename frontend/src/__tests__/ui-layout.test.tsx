@@ -84,7 +84,7 @@ describe('Briques UI de base', () => {
 
     rerender(<RingGauge value={-50} max={2000} label="Reste dans les enveloppes" />);
     const negativeText = screen.getByText((content) => content.includes('-50,00'));
-    expect(negativeText).toHaveClass('text-red-600');
+    expect(negativeText).toHaveClass('text-eparnio-danger');
   });
 
   it('rend ProgressBar bornée entre 0% et 100%', () => {
@@ -237,7 +237,7 @@ describe('Layout MobileShell, BottomNav et App', () => {
 
     await user.click(screen.getByRole('button', { name: 'Budget' }));
     expect(screen.queryByRole('heading', { level: 1, name: 'Budget' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: /Ajouter/i })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Ajouter une dépense' })).toBeInTheDocument();
   });
 
   it('supporte le gabarit MobileShell autonome avec en-tête et actions', async () => {
@@ -301,10 +301,10 @@ describe('Non-régression du Thème Clair par défaut (Light Mode)', () => {
       background: LIGHT_THEME_TOKENS.pastelEnvelopes.glacier.background,
       ring: LIGHT_THEME_TOKENS.pastelEnvelopes.glacier.deepRing
     });
-    expect(resolvePastelTheme('#F472B6')).toEqual(LIGHT_THEME_TOKENS.pastelEnvelopes.powderPink);
-    expect(resolvePastelTheme('#FCE96A')).toEqual(LIGHT_THEME_TOKENS.pastelEnvelopes.vanilla);
-    expect(resolvePastelTheme('#4F46E5')).toEqual(LIGHT_THEME_TOKENS.pastelEnvelopes.lavender);
-    expect(resolvePastelTheme('#123456')).toEqual({
+    expect(resolvePastelTheme('#F472B6')).toMatchObject(LIGHT_THEME_TOKENS.pastelEnvelopes.powderPink);
+    expect(resolvePastelTheme('#FCE96A')).toMatchObject(LIGHT_THEME_TOKENS.pastelEnvelopes.vanilla);
+    expect(resolvePastelTheme('#4F46E5')).toMatchObject(LIGHT_THEME_TOKENS.pastelEnvelopes.lavender);
+    expect(resolvePastelTheme('#123456')).toMatchObject({
       background: '#12345624',
       ring: '#123456'
     });

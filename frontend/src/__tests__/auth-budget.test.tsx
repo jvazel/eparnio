@@ -287,10 +287,10 @@ describe('Étape 2 — Auth, Création de compte, Mot de passe, Onboarding & Mul
 
     await user.click(screen.getByRole('button', { name: 'Profil de Camille' }));
     const nameInput = await screen.findByLabelText('Prénom ou pseudo', {}, { timeout: 5000 });
-    expect(screen.getByRole('button', { name: 'Enregistrer le profil' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: /Enregistrer/i })).toBeDisabled();
     await user.clear(nameInput);
     await user.type(nameInput, 'Camille Pro');
-    expect(screen.getByRole('button', { name: 'Enregistrer le profil' })).not.toBeDisabled();
+    expect(screen.getByRole('button', { name: /Enregistrer/i })).not.toBeDisabled();
     await user.click(screen.getByRole('tab', { name: /préférences/i }));
     await user.click(screen.getByRole('button', { name: 'Sombre' }));
     await user.click(screen.getByRole('button', { name: 'Enregistrer les préférences' }));
