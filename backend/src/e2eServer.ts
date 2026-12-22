@@ -5,7 +5,7 @@ import { createApp } from './app';
 async function startE2eServer(): Promise<void> {
   process.env.NODE_ENV = 'test';
   process.env.JWT_SECRET = process.env.JWT_SECRET || 'eparnio-e2e-secret-key-at-least-32-chars!!';
-  process.env.FRONTEND_URL = process.env.FRONTEND_URL || 'http://127.0.0.1:5174';
+  process.env.CORS_ORIGIN = process.env.CORS_ORIGIN || 'http://127.0.0.1:5174';
   delete process.env.REGISTRATION_INVITE_CODE;
 
   const port = Number(process.env.PORT) || 4100;
