@@ -150,11 +150,11 @@ test.describe('Eparnio — Parcours Critiques E2E', () => {
     expect(txRes.status()).toBe(201);
 
     await page.goto('/');
-    if (await page.locator('input[type="email"]').isVisible({ timeout: 2_000 }).catch(() => false)) {
-      await page.locator('input[type="email"]').fill(email);
-      await page.locator('input[type="password"]').first().fill('Password123!');
-      await page.getByRole('button', { name: 'Se connecter', exact: true }).click();
-    }
+    await page.locator('input[type="email"]').waitFor({ state: 'visible', timeout: 10_000 });
+    await page.locator('input[type="email"]').fill(email);
+    await page.locator('input[type="password"]').first().fill('Password123!');
+    await page.getByRole('button', { name: 'Se connecter', exact: true }).click();
+    await expect(page.getByRole('navigation')).toBeVisible({ timeout: 15_000 });
     await page.getByRole('navigation').getByRole('button', { name: /enveloppes/i }).click();
     await page.getByRole('button', { name: /Ouvrir l[’']enveloppe Courses/i }).click();
     await expect(page.getByText('Supermarché Bio')).toBeVisible();

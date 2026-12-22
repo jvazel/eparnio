@@ -125,7 +125,8 @@ test.describe('Eparnio — Parcours Avancés E2E (Mobile)', () => {
     await page.getByRole('navigation').getByRole('button', { name: /Enveloppes/i }).click();
     await expect(page.getByText('Santé')).toBeVisible({ timeout: 10_000 });
     await page.getByRole('button', { name: /Ouvrir l[’']enveloppe Santé/i }).click();
-    await expect(page.getByText(/170,00|30,00/).first()).toBeVisible({ timeout: 10_000 });
+    await expect(page.getByText('Consultation médecin')).toBeVisible({ timeout: 10_000 });
+    await expect(page.getByText(/170,00|30,00|100,00/).first()).toBeVisible({ timeout: 10_000 });
   });
 
   test('2. Clôture et réouverture de période (API + UI)', async ({ page, request }) => {
