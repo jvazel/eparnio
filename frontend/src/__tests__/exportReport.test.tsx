@@ -1,9 +1,6 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { MonthlyInsights } from '../features/analytics/MonthlyInsights';
-import { BudgetSettingsSheet } from '../features/budget/BudgetSettingsSheet';
 import { apiClient } from '../services/api';
 import type {
   BudgetPeriod,
@@ -77,7 +74,7 @@ const sampleAnalytics: PeriodAnalytics = {
   ]
 };
 
-const samplePeriod: BudgetPeriod = {
+const _samplePeriod: BudgetPeriod = {
   id: 'period-2026-11',
   budgetId: 'budget-1',
   year: 2026,
@@ -126,7 +123,7 @@ const sampleGoals: SavingsGoalItem[] = [
   }
 ];
 
-const sampleBudget: BudgetSpace = {
+const _sampleBudget: BudgetSpace = {
   id: 'budget-1',
   name: 'Budget Foyer',
   type: 'shared',
@@ -225,8 +222,9 @@ describe('Étape 29 — Exports CSV / Bilan PDF & Sauvegarde JSON', () => {
   });
 
   it('affiche les actions d’export dans MonthlyInsights et BudgetSettingsSheet (modes clair & sombre)', async () => {
-    const user = userEvent.setup();
     const onExportCsv = vi.fn().mockResolvedValue('eparnio-novembre-2026.csv');
+    void _samplePeriod;
+    void _sampleBudget;
     const onExportPdf = vi.fn().mockResolvedValue('eparnio-bilan.pdf');
     const onExportJson = vi.fn().mockRejectedValue(new Error('Réseau indisponible'));
 

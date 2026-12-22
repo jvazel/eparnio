@@ -277,7 +277,6 @@ describe('Étape 28 — MonthClosingWizard & Clôture guidée (modes clair & som
   });
 
   it('affiche l’entrée « Clôturer le mois », l’état clôturé et le badge PeriodSelector en modes clair et sombre', async () => {
-    const user = userEvent.setup();
     const onOpenMonthClosing = vi.fn();
 
     document.documentElement.classList.add('dark');
