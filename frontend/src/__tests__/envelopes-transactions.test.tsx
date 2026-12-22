@@ -216,7 +216,7 @@ describe('Saisie au pouce — AddExpenseSheet, NumericKeypad & EnvelopeDetailShe
 
     await user.type(screen.getByLabelText('Nom'), 'Primeur');
     await user.click(screen.getByRole('button', { name: 'Membre 2' }));
-    await user.click(screen.getByRole('button', { name: 'Ajouter' }));
+    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: /^Ajouter/i }));
 
     expect(onSubmit).toHaveBeenCalledWith({
       envelopeId: 'env-courses',
@@ -281,6 +281,7 @@ describe('Saisie au pouce — AddExpenseSheet, NumericKeypad & EnvelopeDetailShe
       />
     );
 
+    await user.click(screen.getByRole('button', { name: /options avancées/i }));
     await user.click(screen.getByRole('radio', { name: 'Remboursement' }));
     expect(screen.getByRole('dialog', { name: 'Ajouter un remboursement · Courses' })).toBeInTheDocument();
     expect(screen.getByText('Reçu par')).toBeInTheDocument();
@@ -292,11 +293,10 @@ describe('Saisie au pouce — AddExpenseSheet, NumericKeypad & EnvelopeDetailShe
     );
 
     await user.type(screen.getByLabelText('Nom'), 'Avoir magasin');
-    await user.click(screen.getByRole('button', { name: /options avancées/i }));
     await user.type(screen.getByLabelText('Note (optionnel)'), 'Ticket retour #12');
     expect(screen.getByText('17 / 300')).toBeInTheDocument();
 
-    await user.click(screen.getByRole('button', { name: 'Ajouter' }));
+    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: /^Ajouter/i }));
     expect(onSubmit).toHaveBeenCalledWith({
       envelopeId: 'env-courses',
       type: 'income',
@@ -530,7 +530,7 @@ describe('Saisie au pouce — AddExpenseSheet, NumericKeypad & EnvelopeDetailShe
     ).toContain('1 100,00 €');
 
     await user.type(screen.getByLabelText('Nom'), 'Courses');
-    await user.click(screen.getByRole('button', { name: 'Ajouter' }));
+    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: /^Ajouter/i }));
 
     expect(onSubmit).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -703,7 +703,7 @@ describe('Intégration App — Onglet Enveloppes & Saisie complète', () => {
     await user.click(screen.getByRole('button', { name: 'Ajouter une enveloppe' }));
     await user.type(await screen.findByLabelText('Montant en euros'), '400');
     await user.type(screen.getByLabelText('Nom'), 'Courses');
-    await user.click(screen.getByRole('button', { name: 'Ajouter' }));
+    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: /^Ajouter/i }));
 
     // Taper sur la tuile pastel Courses -> ouvrir EnvelopeDetailSheet
     const coursesTile = await screen.findByRole('button', { name: 'Ouvrir l’enveloppe Courses' });
@@ -713,7 +713,7 @@ describe('Intégration App — Onglet Enveloppes & Saisie complète', () => {
     await user.click(await screen.findByRole('button', { name: 'Réglages de l’enveloppe' }));
     expect(await screen.findByRole('button', { name: 'Modifier l’enveloppe' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Supprimer l’enveloppe' })).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: 'Fermer le tiroir' }));
+    await user.click(screen.getAllByRole('button', { name: 'Fermer le tiroir' })[0]!);
 
     // Retour sur EnvelopeDetailPage -> ouvrir Ajouter une dépense via FAB (+)
     await user.click(await screen.findByRole('button', { name: 'Ajouter une dépense dans Courses' }));
@@ -724,7 +724,7 @@ describe('Intégration App — Onglet Enveloppes & Saisie complète', () => {
 
     await user.type(screen.getByLabelText('Montant en euros'), '42,80');
     await user.type(screen.getByLabelText('Nom'), 'Marché');
-    await user.click(screen.getByRole('button', { name: 'Ajouter' }));
+    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: /^Ajouter/i }));
 
     expect(await screen.findByText('Marché')).toBeInTheDocument();
     expect(

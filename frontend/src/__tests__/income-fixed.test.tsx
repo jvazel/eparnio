@@ -373,12 +373,13 @@ describe('CreationFormModal — Saisie Finzee, Base Zéro en direct & 11 couleur
     expect(normalizeSpaces(liveBanner.textContent ?? '')).toContain('1 749,50 €');
 
     await user.type(screen.getByLabelText('Nom'), 'Assurance habitation');
+    await user.click(screen.getByRole('button', { name: /Options avancées/i }));
     await user.click(screen.getByLabelText(/Ajouter chaque mois/i));
-    await user.click(screen.getByRole('button', { name: 'Cliquez pour ajouter un emoji' }));
+    await user.click(screen.getByRole('button', { name: 'Modifier l\'icône et la couleur' }));
     await user.click(screen.getByRole('button', { name: 'Choisir l’emoji 🛡️' }));
     await user.click(screen.getByRole('button', { name: 'Choisir la couleur #FB923C' }));
 
-    await user.click(screen.getByRole('button', { name: 'Ajouter' }));
+    await user.click(screen.getByRole('button', { name: /^Ajouter/i }));
 
     expect(onSubmit).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -439,6 +440,7 @@ describe('CreationFormModal — Saisie Finzee, Base Zéro en direct & 11 couleur
 
     await user.type(screen.getByLabelText('Montant en euros'), '120');
     await user.type(screen.getByLabelText('Nom'), 'Assurance 3x');
+    await user.click(screen.getByRole('button', { name: /Options avancées/i }));
     await user.click(screen.getByLabelText(/Ajouter chaque mois/i));
 
     const quarterlyRadio = screen.getByRole('radio', { name: 'Trimestriel' });
@@ -450,7 +452,7 @@ describe('CreationFormModal — Saisie Finzee, Base Zéro en direct & 11 couleur
     await user.clear(countInput);
     await user.type(countInput, '3');
 
-    await user.click(screen.getByRole('button', { name: 'Ajouter' }));
+    await user.click(screen.getByRole('button', { name: /^Ajouter/i }));
     expect(onSubmit).toHaveBeenCalledWith(
       expect.objectContaining({
         name: 'Assurance 3x',

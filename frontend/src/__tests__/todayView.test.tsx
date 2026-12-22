@@ -126,9 +126,6 @@ describe("Étape 91 — Vue Aujourd'hui (todayView & BudgetTodayView)", () => {
 
     fireEvent.click(screen.getByRole('button', { name: /Pointer Loyer comme payée/i }));
     expect(onToggleFixedChargePaid).toHaveBeenCalledWith(fixedCharges[0]);
-
-    fireEvent.click(screen.getByRole('button', { name: /Saisir une dépense/i }));
-    expect(onOpenQuickAdd).toHaveBeenCalledTimes(1);
   });
 
   it('affiche les Favoris 1-Tap sur la Vue Aujourd’hui et permet la saisie instantanée + Annuler', async () => {

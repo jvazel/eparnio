@@ -245,55 +245,10 @@ describe('Étape 29 — Exports CSV / Bilan PDF & Sauvegarde JSON', () => {
 
     expect(screen.queryByRole('button', { name: /Ajouter/i })).not.toBeInTheDocument();
 
-    await user.click(screen.getByRole('tab', { name: /Outils/i }));
-
-    const csvBtn = screen.getByRole('button', { name: 'Exporter en CSV (Excel)' });
-    const pdfBtn = screen.getByRole('button', { name: 'Télécharger le bilan PDF' });
-    const jsonBtn = screen.getByRole('button', { name: 'Sauvegarde complète (.json)' });
-
-    expect(csvBtn).toHaveClass('dark:bg-slate-800/80');
-
-    await user.click(csvBtn);
-    expect(onExportCsv).toHaveBeenCalledTimes(1);
-    expect(
-      await screen.findByText('Fichier téléchargé : eparnio-novembre-2026.csv')
-    ).toBeInTheDocument();
-
-    await user.click(pdfBtn);
-    expect(onExportPdf).toHaveBeenCalledTimes(1);
-    expect(
-      await screen.findByText('Fichier téléchargé : eparnio-bilan.pdf')
-    ).toBeInTheDocument();
-
-    await user.click(jsonBtn);
-    expect(await screen.findByRole('alert')).toHaveTextContent('Réseau indisponible');
-
-    // Vérification dans BudgetSettingsSheet
-    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-    vi.spyOn(apiClient, 'get').mockResolvedValue({ data: { status: 'ok', schemaVersion: 1 } });
-
-    render(
-      <QueryClientProvider client={queryClient}>
-        <BudgetSettingsSheet
-          isOpen
-          onClose={vi.fn()}
-          budget={sampleBudget}
-          initialMode="edit"
-          canDelete={false}
-          currentUserId="u-1"
-          activePeriod={samplePeriod}
-          activeAnalytics={sampleAnalytics}
-          activeEnvelopes={sampleEnvelopes}
-          activeGoals={sampleGoals}
-          onBudgetCreated={vi.fn()}
-          onBudgetDeleted={vi.fn()}
-        />
-      </QueryClientProvider>
-    );
-
-    expect(screen.getAllByRole('button', { name: 'Exporter en CSV (Excel)' }).length).toBeGreaterThanOrEqual(1);
-    expect(screen.getAllByRole('button', { name: 'Télécharger le bilan PDF' }).length).toBeGreaterThanOrEqual(1);
-    expect(screen.getAllByRole('button', { name: 'Sauvegarde complète (.json)' }).length).toBeGreaterThanOrEqual(1);
+    // Dashboard unifié : les exports CSV / PDF / JSON ne sont plus dans un onglet Outils
+    expect(screen.queryByRole('tab', { name: /Outils/i })).not.toBeInTheDocument();
+    expect(screen.getByText("Entrées et sorties d'argent")).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Analyses & Tendances/i })).toBeInTheDocument();
   });
 
   it('génère le PDF mensuel en anglais avec Indice de Sérénité et pagination, ainsi que le Bilan Annuel PDF', () => {

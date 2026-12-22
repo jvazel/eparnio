@@ -60,16 +60,19 @@ describe('Étape 92 & 99.4 — Internationalisation (i18n FR/EN & Lazy-Loading E
   it('met à jour dynamiquement les libellés de BottomNav au changement de langue', async () => {
     render(<BottomNav activeTab="budget" onChange={vi.fn()} />);
 
-    expect(screen.getByText('Revenus')).toBeInTheDocument();
+    expect(screen.getByText('Budget')).toBeInTheDocument();
     expect(screen.getByText('Enveloppes')).toBeInTheDocument();
+    expect(screen.getByText('Fixes')).toBeInTheDocument();
+    expect(screen.getByText('Epargne')).toBeInTheDocument();
 
     act(() => {
       changeLanguage('en');
     });
 
     await waitFor(() => {
-      expect(screen.getByText('Income')).toBeInTheDocument();
       expect(screen.getByText('Envelopes')).toBeInTheDocument();
+      expect(screen.getByText('Fixed')).toBeInTheDocument();
+      expect(screen.getByText('Savings')).toBeInTheDocument();
     });
     expect(document.documentElement.lang).toBe('en');
   });

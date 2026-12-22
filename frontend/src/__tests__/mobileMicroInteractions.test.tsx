@@ -102,7 +102,7 @@ describe('Étape 159 — Micro-Interactions Mobile-First (Pull-to-Refresh & Badg
     expect(depBadge).toHaveAttribute('data-severity', 'warning');
 
     expect(screen.getByRole('button', { name: /Enveloppes — alerte dépassement/i })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /Dépenses — attention requise/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Fixes — attention requise/i })).toBeInTheDocument();
   });
 
   it('déclenche onRefresh et le retour haptique léger au Pull-to-Refresh au-dessus du seuil', async () => {

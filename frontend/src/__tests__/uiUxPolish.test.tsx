@@ -22,7 +22,7 @@ describe('Polish UI/UX Mobile-First — Étape 82', () => {
     const greeting = screen.getByText('Bonjour Jean-Baptiste-Alexandre');
     expect(greeting).toHaveClass('truncate');
     expect(screen.getByRole('button', { name: 'Rechercher dans le budget' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Masquer les montants' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Masquer les montants' })).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Activité du budget commun' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: "Changer d'espace budget" })).toBeInTheDocument();
   });

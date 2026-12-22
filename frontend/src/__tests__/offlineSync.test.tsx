@@ -175,6 +175,7 @@ describe('Étape 15 & 157 — Mode Hors-Ligne, File résiliente & Conflits (PWA)
     expect(screen.getByText('Période clôturée')).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: /supprimer/i }));
+    fireEvent.click(screen.getByRole('button', { name: /confirmer \?/i }));
     await waitFor(() => {
       expect(getOfflineQueue()).toHaveLength(0);
     });

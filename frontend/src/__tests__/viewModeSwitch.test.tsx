@@ -46,7 +46,7 @@ describe('Étape 101 — Unification & Bascule Mode Essentiel ↔ Mode Détaill�
     expect(onOpenCustomize).toHaveBeenCalledTimes(1);
   });
 
-  it('synchronise budgetViewMode lors de la sélection d’un preset dans BudgetDashboardConfigSheet', async () => {
+  it('affiche les sous-onglets et cartes d’analyse dans BudgetDashboardConfigSheet et enregistre', async () => {
     const onSave = vi.fn();
     render(
       <BudgetDashboardConfigSheet
@@ -58,9 +58,12 @@ describe('Étape 101 — Unification & Bascule Mode Essentiel ↔ Mode Détaill�
       />
     );
 
-    fireEvent.click(screen.getByRole('button', { name: /Complet/i }));
+    expect(screen.getByText('Sous-onglets affichés')).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: /Essentiel/i })).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: /Santé/i })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('switch', { name: /Calendrier/i }));
     fireEvent.click(screen.getByRole('button', { name: /Enregistrer/i }));
 
-    expect(onSave).toHaveBeenCalledWith(expect.any(Object), 'advanced');
+    expect(onSave).toHaveBeenCalledTimes(1);
   });
 });

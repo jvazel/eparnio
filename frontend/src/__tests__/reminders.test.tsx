@@ -43,9 +43,8 @@ describe('Étape 14 — Rappels & Notifications PWA', () => {
       expect(screen.getByLabelText(/fréquence des rappels/i)).toBeInTheDocument();
     });
 
-    fireEvent.change(screen.getByLabelText(/fréquence des rappels/i), {
-      target: { value: 'weekly' }
-    });
+    fireEvent.click(screen.getByRole('button', { name: /fréquence des rappels/i }));
+    fireEvent.click(screen.getByRole('button', { name: /hebdo/i }));
 
     const saved = JSON.parse(window.localStorage.getItem('eparnio-reminders') ?? '{}') as {
       enabled?: boolean;

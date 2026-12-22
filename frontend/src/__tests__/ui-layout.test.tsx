@@ -84,7 +84,7 @@ describe('Briques UI de base', () => {
 
     rerender(<RingGauge value={-50} max={2000} label="Reste dans les enveloppes" />);
     const negativeText = screen.getByText((content) => content.includes('-50,00'));
-    expect(negativeText).toHaveClass('text-red-500');
+    expect(negativeText).toHaveClass('text-red-600');
   });
 
   it('rend ProgressBar bornée entre 0% et 100%', () => {
@@ -139,13 +139,13 @@ describe('Briques UI de base', () => {
 });
 
 describe('Layout MobileShell, BottomNav et App', () => {
-  it('rend les 5 onglets de BottomNav avec l’onglet actif marqué aria-current="page"', async () => {
+  it('rend les 4 onglets de BottomNav avec l’onglet actif marqué aria-current="page"', async () => {
     const user = userEvent.setup();
     const onChange = vi.fn();
-    render(<BottomNav activeTab="revenus" onChange={onChange} />);
+    render(<BottomNav activeTab="budget" onChange={onChange} />);
 
-    expect(screen.getByRole('button', { name: 'Revenus' })).toHaveAttribute('aria-current', 'page');
-    expect(screen.getByRole('button', { name: 'Budget' })).not.toHaveAttribute('aria-current');
+    expect(screen.getByRole('button', { name: 'Budget' })).toHaveAttribute('aria-current', 'page');
+    expect(screen.getByRole('button', { name: 'Enveloppes' })).not.toHaveAttribute('aria-current');
 
     await user.click(screen.getByRole('button', { name: 'Enveloppes' }));
     expect(onChange).toHaveBeenCalledWith('enveloppes');

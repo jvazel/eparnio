@@ -254,9 +254,11 @@ describe('Étape 7 — Partage Complet (QR Code, Lien, Membres, Calculateur 50/5
     expect(screen.getByText('Membres (2)')).toBeInTheDocument();
     expect(screen.getByText('Propriétaire')).toBeInTheDocument();
 
-    await user.selectOptions(screen.getByLabelText('Rôle de Claire'), 'viewer');
+    await user.click(screen.getByRole('button', { name: 'Rôle de Claire' }));
+    await user.click(screen.getByRole('button', { name: 'Lecteur' }));
     expect(onChangeMemberRole).toHaveBeenCalledWith('u-claire', 'viewer');
 
+    await user.click(screen.getByRole('button', { name: 'Retirer Claire' }));
     await user.click(screen.getByRole('button', { name: 'Retirer Claire' }));
     expect(onRemoveMember).toHaveBeenCalledWith('u-claire');
 

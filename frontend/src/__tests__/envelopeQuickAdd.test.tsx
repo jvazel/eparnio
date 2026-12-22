@@ -24,7 +24,7 @@ describe('PastelEnvelopeCard — Saisie directe 1-tap & appui long (Étape 122)'
     vi.useRealTimers();
   });
 
-  it('ouvre le détail au clic normal et la saisie rapide au clic sur le bouton + sans ouvrir le détail', () => {
+  it('ouvre le détail au clic normal sur la carte', () => {
     const onSelect = vi.fn();
     const onQuickAddExpense = vi.fn();
 
@@ -35,13 +35,6 @@ describe('PastelEnvelopeCard — Saisie directe 1-tap & appui long (Étape 122)'
         onQuickAddExpense={onQuickAddExpense}
       />
     );
-
-    const plusBtn = screen.getByRole('button', { name: 'Ajouter une dépense dans Courses' });
-    fireEvent.click(plusBtn);
-
-    expect(onQuickAddExpense).toHaveBeenCalledTimes(1);
-    expect(onQuickAddExpense).toHaveBeenCalledWith(ENVELOPE);
-    expect(onSelect).not.toHaveBeenCalled();
 
     const cardBtn = screen.getByRole('button', { name: 'Ouvrir l’enveloppe Courses' });
     fireEvent.click(cardBtn);

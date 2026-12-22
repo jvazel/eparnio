@@ -1,6 +1,14 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+vi.mock('@simplewebauthn/browser', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@simplewebauthn/browser')>();
+  return {
+    ...actual,
+    browserSupportsWebAuthn: () => true
+  };
+});
 import { AuthScreen } from '../features/auth/AuthScreen';
 import { ProfileSheet } from '../features/auth/ProfileSheet';
 import * as authService from '../services/auth.service';

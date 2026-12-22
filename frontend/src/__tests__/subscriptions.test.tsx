@@ -121,8 +121,9 @@ describe('Étape 95 — Vue Dédiée Abonnements (coût annuel & simulateur)', (
       />
     );
 
-    const subsBtn = screen.getByRole('button', { name: /Abonnements\s*2/i });
-    await user.click(subsBtn);
-    expect(screen.getByText(/Vue Abonnements/i)).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: /Tout voir/i }));
+    expect(screen.getByRole('button', { name: 'Toutes' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'À venir' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Payées' })).toBeInTheDocument();
   });
 });
