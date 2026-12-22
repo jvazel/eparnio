@@ -99,7 +99,7 @@ export function ListFilterBar({
               onClick={() => onSortChange(option.value)}
               className={`shrink-0 rounded-full border px-2.5 py-1 text-[11px] font-semibold transition ${
                 active
-                  ? 'border-violet-300 bg-violet-100 text-[#7C3AED] dark:border-violet-700 dark:bg-violet-950/70 dark:text-violet-200'
+                  ? 'border-violet-300 bg-violet-100 text-eparnio-violet dark:border-violet-700 dark:bg-violet-950/70 dark:text-violet-200'
                   : 'border-slate-200 bg-white text-slate-500 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-400'
               }`}
             >

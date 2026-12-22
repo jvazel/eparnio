@@ -1,4 +1,6 @@
+import { useQuery } from '@tanstack/react-query';
 import { lazy, Suspense, useEffect } from 'react';
+import { getPeriodPredictions } from '../../services/period.service';
 import type {
   BudgetPeriod,
   BudgetPeriodSummary,
@@ -154,6 +156,14 @@ export function BudgetOverlaysHost({
 }: BudgetOverlaysHostProps) {
   useEffect(() => scheduleIdlePreload(OVERLAY_PRELOADERS, 2500), []);
 
+  const whatIfPredictionsQuery = useQuery({
+    queryKey: ['period-predictions', activeBudgetId, activePeriod?.id],
+    queryFn: () => getPeriodPredictions(activeBudgetId!, activePeriod!.id),
+    enabled: isWhatIfOpen && Boolean(activeBudgetId) && Boolean(activePeriod?.id),
+    staleTime: 5 * 60_000,
+    retry: false
+  });
+
   return (
     <>
       {activePeriod && (
@@ -167,6 +177,7 @@ export function BudgetOverlaysHost({
             daysRemaining={daysRemaining}
             totalIncome={summary.plannedIncome}
             variableEnvelopes={variableEnvelopes}
+            predictions={whatIfPredictionsQuery.data?.predictions ?? null}
           />
         </Suspense>
       )}

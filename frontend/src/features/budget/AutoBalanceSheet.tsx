@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Scale, X } from 'lucide-react';
 import { useState } from 'react';
+import { BottomSheet } from '../../components/ui/BottomSheet';
 import { useTranslation } from '../../i18n';
 import {
   applyAutoBalance,
@@ -43,8 +43,6 @@ export function AutoBalanceSheet({
     },
   });
 
-  if (!isOpen) return null;
-
   const allTargets: AutoBalanceTarget[] = suggestion
     ? [
         ...(suggestion.recommended ? [suggestion.recommended] : []),
@@ -57,34 +55,27 @@ export function AutoBalanceSheet({
     suggestion?.recommended ??
     null;
 
-  return (
-    <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-slate-900/50 backdrop-blur-[2px]"
-      onClick={onClose}
-    >
-      <div
-        className="w-full max-w-md bg-white dark:bg-slate-900 rounded-t-3xl p-5 shadow-2xl space-y-4"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="w-10 h-1 bg-slate-200 dark:bg-slate-700 rounded-full mx-auto" />
+  const canApply = !isLoading && Boolean(suggestion && !suggestion.isBalanced && activeTarget);
 
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <Scale className="w-4 h-4 text-violet-600 dark:text-violet-400" />
-            <h3 className="text-base font-bold text-slate-900 dark:text-slate-100">
-              {t('autoBalanceTitle')}
-            </h3>
-          </div>
+  return (
+    <BottomSheet
+      isOpen={isOpen}
+      onClose={onClose}
+      title={t('autoBalanceTitle')}
+      footer={
+        canApply && activeTarget ? (
           <button
             type="button"
-            onClick={onClose}
-            aria-label={t('autoBalanceCloseAria')}
-            className="w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 flex items-center justify-center"
+            disabled={applyMutation.isPending}
+            onClick={() => applyMutation.mutate(activeTarget)}
+            className="w-full py-3.5 rounded-2xl bg-eparnio-blue disabled:opacity-50 text-white font-semibold text-sm shadow-sm"
           >
-            <X className="w-4 h-4" />
+            {applyMutation.isPending ? t('autoBalanceApplying') : t('autoBalanceConfirmButton')}
           </button>
-        </div>
-
+        ) : undefined
+      }
+    >
+      <div className="space-y-4">
         {isLoading ? (
           <p className="text-sm text-center text-slate-500 py-4">
             {t('autoBalanceCalculating')}
@@ -140,18 +131,9 @@ export function AutoBalanceSheet({
                 </div>
               </div>
             )}
-
-            <button
-              type="button"
-              disabled={applyMutation.isPending}
-              onClick={() => applyMutation.mutate(activeTarget)}
-              className="w-full py-3.5 rounded-2xl bg-[#1D7DFA] disabled:opacity-50 text-white font-semibold text-sm shadow-sm"
-            >
-              {applyMutation.isPending ? t('autoBalanceApplying') : t('autoBalanceConfirmButton')}
-            </button>
           </>
         )}
       </div>
-    </div>
+    </BottomSheet>
   );
 }

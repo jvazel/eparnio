@@ -445,7 +445,7 @@ export function BudgetPatrimoineView({
                 triggerHaptic('success');
                 updateMutation.mutate();
               }}
-              className="w-full py-3.5 rounded-2xl bg-[#1D7DFA] text-white font-semibold text-sm"
+              className="w-full py-3.5 rounded-2xl bg-eparnio-blue text-white font-semibold text-sm"
             >
               {t('patrimoineSave')}
             </button>

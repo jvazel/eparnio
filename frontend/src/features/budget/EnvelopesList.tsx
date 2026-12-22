@@ -217,9 +217,9 @@ export function EnvelopesList({
                 aria-pressed={displayMode === 'grid'}
                 aria-label={isEn ? 'Grid view' : 'Vue grille'}
                 onClick={() => handleChangeDisplayMode('grid')}
-                className={`inline-flex h-7 w-8 items-center justify-center rounded-full transition-all ${
+                className={`inline-flex h-10 w-10 items-center justify-center rounded-full transition-all ${
                   displayMode === 'grid'
-                    ? 'bg-white text-[#7C3AED] shadow-sm dark:bg-slate-700 dark:text-violet-300'
+                    ? 'bg-white text-eparnio-violet shadow-sm dark:bg-slate-700 dark:text-violet-300'
                     : 'text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200'
                 }`}
               >
@@ -230,9 +230,9 @@ export function EnvelopesList({
                 aria-pressed={displayMode === 'list'}
                 aria-label={isEn ? 'Compact list view' : 'Vue liste compacte'}
                 onClick={() => handleChangeDisplayMode('list')}
-                className={`inline-flex h-7 w-8 items-center justify-center rounded-full transition-all ${
+                className={`inline-flex h-10 w-10 items-center justify-center rounded-full transition-all ${
                   displayMode === 'list'
-                    ? 'bg-white text-[#7C3AED] shadow-sm dark:bg-slate-700 dark:text-violet-300'
+                    ? 'bg-white text-eparnio-violet shadow-sm dark:bg-slate-700 dark:text-violet-300'
                     : 'text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200'
                 }`}
               >
@@ -256,7 +256,7 @@ export function EnvelopesList({
                 onClick={() => setIsReorderMode((prev) => !prev)}
                 className={`inline-flex h-8 items-center gap-1 rounded-full px-2.5 text-[11px] font-semibold transition-colors ${
                   isReorderingActive
-                    ? 'bg-[#7C3AED] text-white shadow-sm'
+                    ? 'bg-eparnio-violet text-white shadow-sm'
                     : 'bg-white text-slate-600 ring-1 ring-slate-200/80 hover:text-slate-900 dark:bg-slate-800 dark:text-slate-300 dark:ring-slate-700'
                 }`}
               >
@@ -275,7 +275,7 @@ export function EnvelopesList({
                 onClick={() => setIsSortOpen((prev) => !prev)}
                 className={`inline-flex h-8 items-center gap-1 rounded-full px-2.5 text-[11px] font-semibold transition-colors ${
                   isSortOpen || effectiveSortKey !== 'order'
-                    ? 'bg-violet-50 text-[#7C3AED] ring-1 ring-violet-200 dark:bg-violet-950/60 dark:text-violet-300 dark:ring-violet-800'
+                    ? 'bg-violet-50 text-eparnio-violet ring-1 ring-violet-200 dark:bg-violet-950/60 dark:text-violet-300 dark:ring-violet-800'
                     : 'bg-white text-slate-600 ring-1 ring-slate-200/80 hover:text-slate-900 dark:bg-slate-800 dark:text-slate-300 dark:ring-slate-700'
                 }`}
               >
@@ -304,7 +304,7 @@ export function EnvelopesList({
                   onClick={() => setSortKey(option.key)}
                   className={`shrink-0 rounded-full px-2.5 py-1 text-[11px] font-semibold transition-colors ${
                     isActive
-                      ? 'bg-[#7C3AED] text-white shadow-sm'
+                      ? 'bg-eparnio-violet text-white shadow-sm'
                       : 'bg-white text-slate-600 ring-1 ring-slate-200/80 hover:text-slate-900 dark:bg-slate-800 dark:text-slate-300 dark:ring-slate-700'
                   }`}
                 >
@@ -384,7 +384,7 @@ export function EnvelopesList({
                       {...getHandleProps(envelope.id)}
                       aria-label={tCommon('reorder.dragHandleAria', { name: envelope.name })}
                       title={tCommon('reorder.dragHandleTitle')}
-                      className="absolute right-2 top-2 z-10 inline-flex h-9 w-9 cursor-grab items-center justify-center rounded-full bg-white/95 text-[#7C3AED] shadow-card ring-1 ring-violet-200 active:cursor-grabbing dark:bg-slate-800/95 dark:text-violet-300 dark:ring-violet-700"
+                      className="absolute right-2 top-2 z-10 inline-flex h-9 w-9 cursor-grab items-center justify-center rounded-full bg-white/95 text-eparnio-violet shadow-card ring-1 ring-violet-200 active:cursor-grabbing dark:bg-slate-800/95 dark:text-violet-300 dark:ring-violet-700"
                     >
                       <GripVertical className="h-4 w-4" aria-hidden="true" />
                     </button>
@@ -434,7 +434,7 @@ export function EnvelopesList({
                       {...getHandleProps(envelope.id)}
                       aria-label={tCommon('reorder.dragHandleAria', { name: envelope.name })}
                       title={tCommon('reorder.dragHandleTitle')}
-                      className="inline-flex h-10 w-8 shrink-0 cursor-grab items-center justify-center rounded-xl text-[#7C3AED] hover:bg-violet-50 active:cursor-grabbing dark:text-violet-300 dark:hover:bg-violet-950/50"
+                      className="inline-flex h-10 w-8 shrink-0 cursor-grab items-center justify-center rounded-xl text-eparnio-violet hover:bg-violet-50 active:cursor-grabbing dark:text-violet-300 dark:hover:bg-violet-950/50"
                     >
                       <GripVertical className="h-4 w-4" aria-hidden="true" />
                     </button>

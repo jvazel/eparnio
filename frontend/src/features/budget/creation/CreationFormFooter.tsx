@@ -4,6 +4,7 @@ import { useTranslation } from '../../../i18n';
 import { formatCurrency } from '../../../utils/format';
 
 export interface CreationFormFooterProps {
+  formId?: string;
   isEditing: boolean;
   isSubmitting: boolean;
   numericAmount: number;
@@ -15,6 +16,7 @@ export interface CreationFormFooterProps {
 }
 
 export function CreationFormFooter({
+  formId,
   isEditing,
   isSubmitting,
   numericAmount,
@@ -27,8 +29,8 @@ export function CreationFormFooter({
   const { t } = useTranslation('transactionsDomain');
 
   return (
-    <div className="sticky bottom-0 z-10 -mx-3.5 space-y-2 border-t border-slate-200/70 bg-white/95 px-3.5 py-3 backdrop-blur-md dark:border-slate-800 dark:bg-slate-900/95">
-      <Button type="submit" variant="primary" fullWidth disabled={isSubmitting}>
+    <div className="space-y-2">
+      <Button type="submit" form={formId} variant="primary" fullWidth disabled={isSubmitting}>
         {isSubmitting
           ? t('savingButton')
           : `${isEditing ? t('saveButton') : t('addButton')}${

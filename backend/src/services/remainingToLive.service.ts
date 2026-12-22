@@ -1,11 +1,11 @@
-import type { Types } from 'mongoose';
+import { Types } from 'mongoose';
 import { AppError } from '../middlewares/error.middleware';
 import { propagateEnvelopeRollover } from './periodRollover.service';
 import { BudgetPeriodModel, type IBudgetPeriod } from '../models/BudgetPeriod.model';
 import { EnvelopeModel, type IEnvelope } from '../models/Envelope.model';
 import { type ISavingsGoal, SavingsGoalModel } from '../models/SavingsGoal.model';
 import { TransactionModel } from '../models/Transaction.model';
-import { calculateZeroBasedSummary, roundCurrency } from './zeroBasedBudget.service';
+import { roundCurrency } from './zeroBasedBudget.service';
 
 export interface RemainingToLiveInput {
   plannedIncome: number;
@@ -33,8 +33,64 @@ export function calculateRemainingToLive(input: RemainingToLiveInput): number {
 export async function recalculatePeriodSummary(
   periodId: string | Types.ObjectId
 ): Promise<IBudgetPeriod> {
-  const envelopes = await EnvelopeModel.find({ budgetPeriodId: periodId });
-  const zbb = calculateZeroBasedSummary(envelopes);
+  const periodObjectId =
+    typeof periodId === 'string' ? new Types.ObjectId(periodId) : periodId;
+
+  const grouped = await EnvelopeModel.aggregate<{
+    _id: string;
+    allocatedTotal: number;
+    spentTotal: number;
+  }>([
+    { $match: { budgetPeriodId: periodObjectId } },
+    {
+      $group: {
+        _id: '$pillar',
+        allocatedTotal: { $sum: '$allocatedAmount' },
+        spentTotal: { $sum: '$spentOrPaidAmount' }
+      }
+    }
+  ]);
+
+  let plannedIncome = 0;
+  let plannedFixedCharges = 0;
+  let plannedEnvelopes = 0;
+  let plannedSavings = 0;
+  let spentVariables = 0;
+
+  for (const row of grouped) {
+    switch (row._id) {
+      case 'income':
+        plannedIncome = row.allocatedTotal;
+        break;
+      case 'fixed_charge':
+        plannedFixedCharges = row.allocatedTotal;
+        break;
+      case 'variable_envelope':
+        plannedEnvelopes = row.allocatedTotal;
+        spentVariables = row.spentTotal;
+        break;
+      case 'savings':
+        plannedSavings = row.allocatedTotal;
+        break;
+    }
+  }
+
+  plannedIncome = roundCurrency(plannedIncome);
+  plannedFixedCharges = roundCurrency(plannedFixedCharges);
+  plannedEnvelopes = roundCurrency(plannedEnvelopes);
+  plannedSavings = roundCurrency(plannedSavings);
+  spentVariables = roundCurrency(spentVariables);
+
+  const zbb = {
+    plannedIncome,
+    plannedFixedCharges,
+    plannedEnvelopes,
+    plannedSavings,
+    spentVariables,
+    remainingToAllocate: roundCurrency(
+      plannedIncome - plannedFixedCharges - plannedEnvelopes - plannedSavings
+    )
+  };
   const remainingToLive = calculateRemainingToLive(zbb);
 
   const updatedPeriod = await BudgetPeriodModel.findByIdAndUpdate(
@@ -69,13 +125,23 @@ export async function recalculateSavingsGoalCurrentAmount(
     return null;
   }
 
-  const linkedEnvelopes = await EnvelopeModel.find({
-    budgetId: goal.budgetId,
-    pillar: 'savings',
-    linkedGoalId: goal._id
-  });
+  const [agg] = await EnvelopeModel.aggregate<{ totalContributions: number }>([
+    {
+      $match: {
+        budgetId: goal.budgetId,
+        pillar: 'savings',
+        linkedGoalId: goal._id
+      }
+    },
+    {
+      $group: {
+        _id: null,
+        totalContributions: { $sum: '$allocatedAmount' }
+      }
+    }
+  ]);
 
-  const totalContributions = linkedEnvelopes.reduce((acc, env) => acc + env.allocatedAmount, 0);
+  const totalContributions = agg?.totalContributions ?? 0;
   const totalWithdrawals = (goal.withdrawals ?? []).reduce((acc, item) => acc + item.amount, 0);
   goal.currentAmount = Math.max(
     0,
@@ -103,18 +169,40 @@ export async function recalculateEnvelopeOnly(
     throw new AppError('Poste budgétaire introuvable', 404);
   }
 
-  const transactions = await TransactionModel.find({
-    envelopeId,
-    budgetPeriodId: periodId
-  });
+  const envObjectId =
+    typeof envelopeId === 'string' ? new Types.ObjectId(envelopeId) : envelopeId;
+  const periodObjectId =
+    typeof periodId === 'string' ? new Types.ObjectId(periodId) : periodId;
 
-  const rawTotal = transactions.reduce((acc, tx) => {
-    if (tx.type === 'income') {
-      return acc - tx.amount;
+  const [agg] = await TransactionModel.aggregate<{ rawTotal: number }>([
+    {
+      $match: {
+        envelopeId: envObjectId,
+        budgetPeriodId: periodObjectId
+      }
+    },
+    {
+      $group: {
+        _id: null,
+        rawTotal: {
+          $sum: {
+            $cond: [
+              { $eq: ['$type', 'income'] },
+              { $multiply: ['$amount', -1] },
+              {
+                $max: [
+                  0,
+                  { $subtract: ['$amount', { $ifNull: ['$reimbursedAmount', 0] }] }
+                ]
+              }
+            ]
+          }
+        }
+      }
     }
-    const netAmount = Math.max(0, tx.amount - (tx.reimbursedAmount ?? 0));
-    return acc + netAmount;
-  }, 0);
+  ]);
+
+  const rawTotal = agg?.rawTotal ?? 0;
 
   const roundedTotal = roundCurrency(rawTotal);
   const spentOrPaidAmount =

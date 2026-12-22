@@ -859,7 +859,7 @@ export function AllocationTargetSheet({
           type="button"
           disabled={isSaving || totalPct !== 100}
           onClick={() => void handleSubmit()}
-          className="min-h-12 w-full rounded-2xl bg-[#1D7DFA] py-3.5 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-600 disabled:opacity-50"
+          className="min-h-12 w-full rounded-2xl bg-eparnio-blue py-3.5 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-600 disabled:opacity-50"
         >
           {isSaving ? t('allocSaving') : t('allocSaveBtn')}
         </button>
@@ -1333,7 +1333,7 @@ export function BudgetDashboardConfigSheet({
                   }}
                   className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-semibold transition-colors ${
                     isActive
-                      ? 'bg-[#7C3AED] text-white shadow-sm'
+                      ? 'bg-eparnio-violet text-white shadow-sm'
                       : 'bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300'
                   }`}
                 >
@@ -1958,7 +1958,7 @@ export function ContextualNudgeBanner({
         type="button"
         onClick={() => onDismiss(nudgeId)}
         aria-label={isEn ? 'Dismiss tip' : 'Ignorer cette astuce'}
-        className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-slate-400 transition-colors hover:bg-blue-100 hover:text-slate-600 dark:hover:bg-blue-900/50 dark:hover:text-slate-200"
+        className="inline-flex h-11 w-11 -mr-1.5 shrink-0 items-center justify-center rounded-full text-slate-400 transition-colors hover:bg-blue-100 hover:text-slate-600 dark:hover:bg-blue-900/50 dark:hover:text-slate-200"
       >
         <X className="h-3.5 w-3.5" aria-hidden="true" />
       </button>
@@ -2774,7 +2774,7 @@ export function GettingStartedMiniBar({
         type="button"
         onClick={onDismiss}
         aria-label={isEn ? 'Hide getting started' : 'Masquer les premiers pas'}
-        className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-violet-500 hover:bg-violet-100 dark:text-violet-300 dark:hover:bg-violet-900/60"
+        className="inline-flex h-11 w-11 -mr-1.5 shrink-0 items-center justify-center rounded-full text-violet-500 hover:bg-violet-100 dark:text-violet-300 dark:hover:bg-violet-900/60"
       >
         <X className="h-3.5 w-3.5" aria-hidden="true" />
       </button>
@@ -3073,6 +3073,7 @@ import { BottomSheet } from '../../components/ui/BottomSheet';
 import { useTranslation } from '../../i18n';
 import { getPeriodByMonth } from '../../services/period.service';
 import type { EnvelopeItem } from '../../types/budget.types';
+import { roundCurrency } from '../../utils/currency';
 import { formatCurrency } from '../../utils/format';
 
 export interface YearMonth {
@@ -3180,9 +3181,9 @@ function buildEnvelopeRows(
 
   return Array.from(map.entries())
     .map(([key, item]) => {
-      const amountA = Math.round(item.amountA * 100) / 100;
-      const amountB = Math.round(item.amountB * 100) / 100;
-      const delta = Math.round((amountA - amountB) * 100) / 100;
+      const amountA = roundCurrency(item.amountA);
+      const amountB = roundCurrency(item.amountB);
+      const delta = roundCurrency(amountA - amountB);
       return {
         key,
         name: item.name,
@@ -3285,7 +3286,7 @@ export function MonthComparatorSheet({
         higherIsBetter: true
       }
     ].map((row) => {
-      const delta = Math.round((row.a - row.b) * 100) / 100;
+      const delta = roundCurrency(row.a - row.b);
       return {
         ...row,
         delta,
@@ -3358,7 +3359,7 @@ export function MonthComparatorSheet({
                 setMonthA(monthB);
                 setMonthB(monthA);
               }}
-              className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-violet-100 text-[#7C3AED] transition-transform active:scale-95 dark:bg-violet-950/60 dark:text-violet-300"
+              className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-violet-100 text-eparnio-violet transition-transform active:scale-95 dark:bg-violet-950/60 dark:text-violet-300"
             >
               <ArrowLeftRight className="h-4 w-4" />
             </button>
@@ -3493,7 +3494,7 @@ export function MonthComparatorSheet({
                       onClick={() => setEnvFilter(opt.id)}
                       className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold transition-colors ${
                         envFilter === opt.id
-                          ? 'bg-[#7C3AED] text-white'
+                          ? 'bg-eparnio-violet text-white'
                           : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300'
                       }`}
                     >
@@ -3511,7 +3512,7 @@ export function MonthComparatorSheet({
                 <div className="divide-y divide-slate-100 rounded-2xl border border-slate-100 bg-white dark:divide-slate-800 dark:border-slate-800 dark:bg-slate-900">
                   <div className="flex items-center justify-end gap-3 px-3.5 py-2 text-[10px] font-semibold text-slate-400">
                     <span className="inline-flex items-center gap-1">
-                      <span className="h-1.5 w-1.5 rounded-full bg-[#7C3AED]" aria-hidden="true" />
+                      <span className="h-1.5 w-1.5 rounded-full bg-eparnio-violet" aria-hidden="true" />
                       {labelA}
                     </span>
                     <span className="inline-flex items-center gap-1">
@@ -6008,7 +6009,7 @@ export function ViewModePillBar({
           }}
           className={`inline-flex min-h-11 items-center gap-1.5 rounded-full px-3.5 py-2 text-xs font-semibold transition-all disabled:opacity-60 ${
             isEssential
-              ? 'bg-white text-[#7C3AED] shadow-sm dark:bg-slate-700 dark:text-violet-300'
+              ? 'bg-white text-eparnio-violet shadow-sm dark:bg-slate-700 dark:text-violet-300'
               : 'text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200'
           }`}
         >
@@ -6025,7 +6026,7 @@ export function ViewModePillBar({
           }}
           className={`inline-flex min-h-11 items-center gap-1.5 rounded-full px-3.5 py-2 text-xs font-semibold transition-all disabled:opacity-60 ${
             !isEssential
-              ? 'bg-white text-[#7C3AED] shadow-sm dark:bg-slate-700 dark:text-violet-300'
+              ? 'bg-white text-eparnio-violet shadow-sm dark:bg-slate-700 dark:text-violet-300'
               : 'text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200'
           }`}
         >
@@ -6058,7 +6059,7 @@ export function ViewModePillBar({
             {isCustomLayout ? (
               <span
                 aria-hidden="true"
-                className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-[#7C3AED] ring-2 ring-white dark:ring-slate-800"
+                className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-eparnio-violet ring-2 ring-white dark:ring-slate-800"
               />
             ) : null}
           </button>
@@ -7791,7 +7792,7 @@ export function EnvelopeSavingsTransferHost({
               queryClient.invalidateQueries({ queryKey: ['envelopes'] }),
               queryClient.invalidateQueries({ queryKey: ['goals'] }),
               queryClient.invalidateQueries({ queryKey: ['analytics'] }),
-              queryClient.invalidateQueries({ queryKey: ['netWorth'] })
+              queryClient.invalidateQueries({ queryKey: ['net-worth'] })
             ]);
             onClose();
             showToastMessage(tCommon('envelopeSavingsTransfer.successToast'));
@@ -9785,7 +9786,7 @@ export function AuthScreen() {
     mode === 'register' ? 'register-email' : mode === 'reset-password' ? 'reset-email' : 'login-email';
 
   return (
-    <div className="mx-auto flex min-h-dvh w-full max-w-md flex-col justify-center bg-[#F6F7FB] px-4 py-8 dark:bg-slate-950">
+    <div className="mx-auto flex min-h-dvh w-full max-w-md flex-col justify-center bg-eparnio-bg px-4 py-8 dark:bg-slate-950">
       <div className="mb-6 text-center">
         <img
           src="/icon.svg"
@@ -10549,7 +10550,7 @@ export function OnboardingWizard() {
   };
 
   return (
-    <div className="mx-auto flex min-h-dvh w-full max-w-md flex-col justify-between bg-[#F6F7FB] px-4 py-8 dark:bg-slate-950">
+    <div className="mx-auto flex min-h-dvh w-full max-w-md flex-col justify-between bg-eparnio-bg px-4 py-8 dark:bg-slate-950">
       <div>
         <div className="mb-5 text-center">
           <span
@@ -10582,7 +10583,7 @@ export function OnboardingWizard() {
                   aria-current={isActive ? 'step' : undefined}
                   className={`rounded-2xl px-1.5 py-2 text-center text-[11px] font-semibold transition-colors ${
                     isActive
-                      ? 'bg-[#7C3AED] text-white shadow-sm'
+                      ? 'bg-eparnio-violet text-white shadow-sm'
                       : isDone
                         ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300'
                         : 'bg-white text-slate-500 dark:bg-slate-900 dark:text-slate-400'
@@ -10753,7 +10754,7 @@ export function OnboardingWizard() {
                     onClick={() => setBudgetStartDay(day)}
                     className={`min-h-11 rounded-2xl text-sm font-bold tabular-nums transition-colors ${
                       budgetStartDay === day
-                        ? 'bg-[#1D7DFA] text-white shadow-sm'
+                        ? 'bg-eparnio-blue text-white shadow-sm'
                         : 'bg-slate-100 text-slate-700 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700'
                     }`}
                   >
@@ -11922,7 +11923,7 @@ export function ProfileIdentitySection({
             aria-label={t('profilePrivacyModeTitle')}
             onClick={onTogglePrivacyMode}
             className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors ${
-              isPrivacyMode ? 'bg-[#7C3AED]' : 'bg-slate-300 dark:bg-slate-700'
+              isPrivacyMode ? 'bg-eparnio-violet' : 'bg-slate-300 dark:bg-slate-700'
             }`}
           >
             <span
@@ -12272,17 +12273,20 @@ export function ProfilePreferencesSection({
               {remindersEnabled ? t('profileLocalRemindersDisableButton') : t('profileLocalRemindersEnableButton')}
             </Button>
             {remindersEnabled ? (
-              <select
-                aria-label={t('profileLocalRemindersFrequencyAriaLabel')}
-                value={reminderFrequency}
-                onChange={(e) =>
-                  setReminderFrequency(e.target.value === 'weekly' ? 'weekly' : 'daily')
-                }
-                className="min-h-11 rounded-xl border border-slate-200 bg-white px-2.5 text-xs font-semibold text-slate-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
-              >
-                <option value="daily">{t('profileLocalRemindersOptionDaily')}</option>
-                <option value="weekly">{t('profileLocalRemindersOptionWeekly')}</option>
-              </select>
+              <div className="w-36 shrink-0">
+                <DropdownSelect
+                  ariaLabel={t('profileLocalRemindersFrequencyAriaLabel')}
+                  value={reminderFrequency}
+                  showEmptyOption={false}
+                  onChange={(val) =>
+                    setReminderFrequency(val === 'weekly' ? 'weekly' : 'daily')
+                  }
+                  options={[
+                    { value: 'daily', label: t('profileLocalRemindersOptionDaily') },
+                    { value: 'weekly', label: t('profileLocalRemindersOptionWeekly') }
+                  ]}
+                />
+              </div>
             ) : null}
           </div>
         </div>
@@ -13678,7 +13682,7 @@ export function GoalForecastSheet({
               onClose();
               onApplyContribution(goal);
             }}
-            className="min-h-12 w-full rounded-2xl bg-[#1D7DFA] py-3.5 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-600"
+            className="min-h-12 w-full rounded-2xl bg-eparnio-blue py-3.5 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-600"
           >
             {t('forecastApplyNow')}
           </button>
@@ -13950,7 +13954,7 @@ export function GoalFormSheet({
                   }}
                   className={`inline-flex min-h-9 items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold transition-all ${
                     isSelected
-                      ? 'bg-[#7C3AED] text-white shadow-sm'
+                      ? 'bg-eparnio-violet text-white shadow-sm'
                       : 'bg-white text-slate-700 ring-1 ring-slate-200/80 hover:ring-violet-300 dark:bg-slate-800 dark:text-slate-200 dark:ring-slate-700'
                   }`}
                 >
@@ -16254,8 +16258,10 @@ export function InvitePartnerSheet({
 
 ```tsx
 import { RefreshCw, ShieldCheck, UserMinus, Users } from 'lucide-react';
+import { useState } from 'react';
 import { Badge } from '../../components/ui/Badge';
 import { Button } from '../../components/ui/Button';
+import { DropdownSelect } from '../../components/ui/DropdownSelect';
 import { useTranslation } from '../../i18n';
 import type { BudgetMember, BudgetMemberRole } from '../../types/budget.types';
 import { formatCurrency } from '../../utils/format';
@@ -16296,7 +16302,10 @@ export function MembersList({
   onRemoveMember,
   onRegenerateInvite
 }: MembersListProps) {
-  const { t } = useTranslation('savingsSharedDomain');
+  const { t, language } = useTranslation('savingsSharedDomain');
+  const isEn = language === 'en';
+  const [pendingRemoveUserId, setPendingRemoveUserId] = useState<string | null>(null);
+  const [isConfirmingLeave, setIsConfirmingLeave] = useState(false);
   const isOwner = Boolean(currentUserId && ownerId === currentUserId);
   const currentMember = members.find((m) => m.userId === currentUserId);
 
@@ -16367,33 +16376,60 @@ export function MembersList({
                     </label>
                   ) : null}
                   {onChangeMemberRole ? (
-                    <select
-                      id={`role-${member.userId}`}
-                      aria-label={t('membersRoleAria', { name })}
-                      value={member.role === 'viewer' ? 'viewer' : 'editor'}
-                      disabled={isBusy}
-                      onChange={(event) => {
-                        const nextRole = event.target.value as 'editor' | 'viewer';
-                        void onChangeMemberRole(member.userId, nextRole);
-                      }}
-                      className="min-h-11 rounded-xl border border-slate-200 bg-white px-2.5 text-xs font-semibold text-slate-700 focus:border-violet-500 focus:outline-none"
-                    >
-                      <option value="editor">{t('roleEditor')}</option>
-                      <option value="viewer">{t('roleViewer')}</option>
-                    </select>
+                    <div className="w-32 shrink-0">
+                      <DropdownSelect
+                        ariaLabel={t('membersRoleAria', { name })}
+                        value={member.role === 'viewer' ? 'viewer' : 'editor'}
+                        showEmptyOption={false}
+                        disabled={isBusy}
+                        onChange={(val) => {
+                          const nextRole = val === 'viewer' ? 'viewer' : 'editor';
+                          void onChangeMemberRole(member.userId, nextRole);
+                        }}
+                        options={[
+                          { value: 'editor', label: t('roleEditor') },
+                          { value: 'viewer', label: t('roleViewer') }
+                        ]}
+                      />
+                    </div>
                   ) : null}
 
                   {onRemoveMember ? (
-                    <button
-                      type="button"
-                      disabled={isBusy}
-                      aria-label={t('membersRemoveAria', { name })}
-                      onClick={() => void onRemoveMember(member.userId)}
-                      className="inline-flex min-h-11 items-center gap-1 rounded-xl bg-red-50 px-3 text-xs font-semibold text-red-600 transition-colors hover:bg-red-100 disabled:opacity-50"
-                    >
-                      <UserMinus className="h-3.5 w-3.5" aria-hidden="true" />
-                      <span>{t('membersRemoveButton')}</span>
-                    </button>
+                    pendingRemoveUserId === member.userId ? (
+                      <div className="flex items-center gap-1">
+                        <button
+                          type="button"
+                          disabled={isBusy}
+                          onClick={() => setPendingRemoveUserId(null)}
+                          className="inline-flex min-h-11 items-center rounded-xl bg-slate-100 px-2.5 text-xs font-semibold text-slate-700 hover:bg-slate-200 disabled:opacity-50 dark:bg-slate-800 dark:text-slate-200"
+                        >
+                          {isEn ? 'Cancel' : 'Annuler'}
+                        </button>
+                        <button
+                          type="button"
+                          disabled={isBusy}
+                          aria-label={t('membersRemoveAria', { name })}
+                          onClick={() => {
+                            setPendingRemoveUserId(null);
+                            void onRemoveMember(member.userId);
+                          }}
+                          className="inline-flex min-h-11 items-center rounded-xl bg-red-600 px-2.5 text-xs font-semibold text-white hover:bg-red-700 disabled:opacity-50"
+                        >
+                          {isEn ? 'Confirm' : 'Confirmer'}
+                        </button>
+                      </div>
+                    ) : (
+                      <button
+                        type="button"
+                        disabled={isBusy}
+                        aria-label={t('membersRemoveAria', { name })}
+                        onClick={() => setPendingRemoveUserId(member.userId)}
+                        className="inline-flex min-h-11 items-center gap-1 rounded-xl bg-red-50 px-3 text-xs font-semibold text-red-600 transition-colors hover:bg-red-100 disabled:opacity-50"
+                      >
+                        <UserMinus className="h-3.5 w-3.5" aria-hidden="true" />
+                        <span>{t('membersRemoveButton')}</span>
+                      </button>
+                    )
                   ) : null}
                 </div>
               ) : null}
@@ -16416,16 +16452,42 @@ export function MembersList({
       ) : null}
 
       {!isOwner && currentMember && currentUserId && onRemoveMember ? (
-        <Button
-          type="button"
-          variant="danger"
-          fullWidth
-          disabled={isBusy}
-          onClick={() => void onRemoveMember(currentUserId)}
-        >
-          <UserMinus className="h-4 w-4" aria-hidden="true" />
-          {t('membersLeaveSpace')}
-        </Button>
+        isConfirmingLeave ? (
+          <div className="flex gap-2">
+            <Button
+              type="button"
+              variant="secondary"
+              fullWidth
+              disabled={isBusy}
+              onClick={() => setIsConfirmingLeave(false)}
+            >
+              {isEn ? 'Cancel' : 'Annuler'}
+            </Button>
+            <Button
+              type="button"
+              variant="danger"
+              fullWidth
+              disabled={isBusy}
+              onClick={() => {
+                setIsConfirmingLeave(false);
+                void onRemoveMember(currentUserId);
+              }}
+            >
+              {isEn ? 'Confirm leave' : 'Confirmer le départ'}
+            </Button>
+          </div>
+        ) : (
+          <Button
+            type="button"
+            variant="danger"
+            fullWidth
+            disabled={isBusy}
+            onClick={() => setIsConfirmingLeave(true)}
+          >
+            <UserMinus className="h-4 w-4" aria-hidden="true" />
+            {t('membersLeaveSpace')}
+          </Button>
+        )
       ) : null}
     </section>
   );
@@ -17948,6 +18010,7 @@ import { CheckCircle2, FileSpreadsheet, Trash2, Upload } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import type { ChangeEvent } from 'react';
 import { BottomSheet } from '../../components/ui/BottomSheet';
+import { DropdownSelect } from '../../components/ui/DropdownSelect';
 import { useTranslation } from '../../i18n';
 import { formatCurrency } from '../../utils/format';
 import {
@@ -18176,18 +18239,17 @@ export function CsvImportSheet({
 
                   {!op.excluded && (
                     <div className="mt-2">
-                      <select
+                      <DropdownSelect
                         value={op.selectedEnvelopeId}
-                        onChange={(e) => handleEnvelopeChange(op.id, e.target.value)}
-                        aria-label={t('csvEnvelopeForAria', { label: op.label })}
-                        className="w-full rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-medium text-slate-800 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
-                      >
-                        {envelopes.map((env) => (
-                          <option key={env.id} value={env.id}>
-                            {env.icon} {env.name}
-                          </option>
-                        ))}
-                      </select>
+                        showEmptyOption={false}
+                        ariaLabel={t('csvEnvelopeForAria', { label: op.label })}
+                        onChange={(nextEnvId) => handleEnvelopeChange(op.id, nextEnvId)}
+                        options={envelopes.map((env) => ({
+                          value: env.id,
+                          label: env.name,
+                          icon: env.icon
+                        }))}
+                      />
                     </div>
                   )}
                 </div>
@@ -18661,6 +18723,7 @@ import { ArrowLeftRight, Pencil, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { BottomSheet } from '../../components/ui/BottomSheet';
 import { Button } from '../../components/ui/Button';
+import { DropdownSelect } from '../../components/ui/DropdownSelect';
 import { useTranslation } from '../../i18n';
 import type { EnvelopeItem } from '../../types/budget.types';
 import { formatCurrency } from '../../utils/format';
@@ -18792,24 +18855,18 @@ export function EnvelopeSettingsSheet({
         {showRebalance && otherEnvelopes.length > 0 && (
           <div className="space-y-3 rounded-2xl border border-slate-200 bg-slate-50 p-3.5 dark:border-slate-700 dark:bg-slate-800/70">
             <div>
-              <label
-                htmlFor="rebalance-target-page"
-                className="mb-1 block text-xs font-semibold text-slate-600 dark:text-slate-300"
-              >
-                {t('transferToLabel')}
-              </label>
-              <select
-                id="rebalance-target-page"
+              <DropdownSelect
+                label={t('transferToLabel')}
                 value={activeTargetId}
-                onChange={(event) => setTargetEnvelopeId(event.target.value)}
-                className="min-h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm font-medium text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-50"
-              >
-                {otherEnvelopes.map((item) => (
-                  <option key={item.id} value={item.id}>
-                    {item.icon} {item.name} ({formatCurrency(item.allocatedAmount)})
-                  </option>
-                ))}
-              </select>
+                showEmptyOption={false}
+                onChange={setTargetEnvelopeId}
+                options={otherEnvelopes.map((item) => ({
+                  value: item.id,
+                  label: item.name,
+                  icon: item.icon,
+                  sublabel: formatCurrency(item.allocatedAmount)
+                }))}
+              />
             </div>
             <div>
               <label
@@ -19048,7 +19105,7 @@ export function EnvelopeTrendCard({
                 aria-pressed={isSelected}
                 className={`rounded-lg py-0.5 text-center text-[10px] font-semibold transition-colors ${
                   isSelected
-                    ? 'bg-[#7C3AED] text-white shadow-xs dark:bg-violet-500 dark:text-white'
+                    ? 'bg-eparnio-violet text-white shadow-xs dark:bg-violet-500 dark:text-white'
                     : 'text-slate-500 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800'
                 }`}
               >
@@ -19870,7 +19927,7 @@ export function ExpenseAdvancedOptions({
               <label
                 className={`flex min-h-10 cursor-pointer items-center justify-center gap-1.5 rounded-xl px-3 text-xs font-bold transition-colors focus-within:ring-2 focus-within:ring-violet-500 ${
                   !isRefund
-                    ? 'bg-[#1D7DFA] text-white shadow-sm'
+                    ? 'bg-eparnio-blue text-white shadow-sm'
                     : 'text-slate-600 hover:bg-white dark:text-slate-300 dark:hover:bg-slate-800'
                 }`}
               >
@@ -20597,6 +20654,7 @@ export function ExpressInputSection({
 ## `frontend/src/features/transactions/add-expense/SplitExpenseSection.tsx`
 
 ```tsx
+import { DropdownSelect } from '../../../components/ui/DropdownSelect';
 import {
   formatAmountToKeypadString,
   parseAmountString
@@ -20688,22 +20746,23 @@ export function SplitExpenseSection({
 
           {splitParts.map((part, idx) => (
             <div key={idx} className="flex items-center gap-2">
-              <select
-                value={part.envelopeId}
-                onChange={(e) =>
-                  onChangeSplitParts((prev) =>
-                    prev.map((p, i) => (i === idx ? { ...p, envelopeId: e.target.value } : p))
-                  )
-                }
-                aria-label={t('splitEnvelopeAria', { index: idx + 1 })}
-                className="h-10 min-w-0 flex-1 rounded-xl border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
-              >
-                {envelopes.map((env) => (
-                  <option key={env.id} value={env.id}>
-                    {env.icon} {env.name}
-                  </option>
-                ))}
-              </select>
+              <div className="min-w-0 flex-1">
+                <DropdownSelect
+                  value={part.envelopeId}
+                  showEmptyOption={false}
+                  ariaLabel={t('splitEnvelopeAria', { index: idx + 1 })}
+                  onChange={(nextEnvId) =>
+                    onChangeSplitParts((prev) =>
+                      prev.map((p, i) => (i === idx ? { ...p, envelopeId: nextEnvId } : p))
+                    )
+                  }
+                  options={envelopes.map((env) => ({
+                    value: env.id,
+                    label: env.name,
+                    icon: env.icon
+                  }))}
+                />
+              </div>
               <div className="relative w-24 shrink-0">
                 <input
                   type="text"

@@ -3,7 +3,6 @@ import type { ReactNode } from 'react';
 import { usePullToRefresh } from '../../hooks/usePullToRefresh';
 import { useTranslation } from '../../i18n';
 import type { NavBadgesMap } from '../../utils/navBadges';
-import { PillarInfoPopover } from '../ui/PillarInfoPopover';
 import { BottomNav, type TabId } from './BottomNav';
 import { PeriodSelector } from './PeriodSelector';
 import {
@@ -59,7 +58,7 @@ export function MobileShell({
   isPeriodLoading = false,
   activeTab,
   sectionTitle,
-  sectionDescription,
+  sectionDescription: _sectionDescription,
   onTabChange,
   onPreviousPeriod,
   onNextPeriod,
@@ -130,24 +129,16 @@ export function MobileShell({
         onBudgetSwitcherClick={onBudgetSwitcherClick}
       />
 
-      <div className="relative flex items-center justify-center">
-        <PeriodSelector
-          label={periodLabel}
-          selectedYear={periodYear}
-          selectedMonth={periodMonth}
-          isClosed={isPeriodClosed}
-          isLoading={isPeriodLoading}
-          onPrevious={onPreviousPeriod}
-          onNext={onNextPeriod}
-          onSelectPeriod={onSelectPeriod}
-        />
-
-        {activeTab !== 'budget' ? (
-          <div className="absolute right-2">
-            <PillarInfoPopover title={sectionTitle} description={sectionDescription} compact />
-          </div>
-        ) : null}
-      </div>
+      <PeriodSelector
+        label={periodLabel}
+        selectedYear={periodYear}
+        selectedMonth={periodMonth}
+        isClosed={isPeriodClosed}
+        isLoading={isPeriodLoading}
+        onPrevious={onPreviousPeriod}
+        onNext={onNextPeriod}
+        onSelectPeriod={onSelectPeriod}
+      />
 
       <main key={activeTab} className="animate-eparnio-fade-in px-4 py-2">
         {children}

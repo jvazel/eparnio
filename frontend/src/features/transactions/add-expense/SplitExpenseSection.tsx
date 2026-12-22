@@ -1,3 +1,4 @@
+import { DropdownSelect } from '../../../components/ui/DropdownSelect';
 import {
   formatAmountToKeypadString,
   parseAmountString
@@ -89,22 +90,23 @@ export function SplitExpenseSection({
 
           {splitParts.map((part, idx) => (
             <div key={idx} className="flex items-center gap-2">
-              <select
-                value={part.envelopeId}
-                onChange={(e) =>
-                  onChangeSplitParts((prev) =>
-                    prev.map((p, i) => (i === idx ? { ...p, envelopeId: e.target.value } : p))
-                  )
-                }
-                aria-label={t('splitEnvelopeAria', { index: idx + 1 })}
-                className="h-10 min-w-0 flex-1 rounded-xl border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
-              >
-                {envelopes.map((env) => (
-                  <option key={env.id} value={env.id}>
-                    {env.icon} {env.name}
-                  </option>
-                ))}
-              </select>
+              <div className="min-w-0 flex-1">
+                <DropdownSelect
+                  value={part.envelopeId}
+                  showEmptyOption={false}
+                  ariaLabel={t('splitEnvelopeAria', { index: idx + 1 })}
+                  onChange={(nextEnvId) =>
+                    onChangeSplitParts((prev) =>
+                      prev.map((p, i) => (i === idx ? { ...p, envelopeId: nextEnvId } : p))
+                    )
+                  }
+                  options={envelopes.map((env) => ({
+                    value: env.id,
+                    label: env.name,
+                    icon: env.icon
+                  }))}
+                />
+              </div>
               <div className="relative w-24 shrink-0">
                 <input
                   type="text"

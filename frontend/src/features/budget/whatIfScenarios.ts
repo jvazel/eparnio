@@ -1,3 +1,4 @@
+import { roundCurrency } from '../../utils/currency';
 import type {
   PeriodPredictionsResult,
   PredictionConfidence
@@ -13,10 +14,6 @@ export interface WhatIfPresetScenario {
   savingsDelta: number;
   confidence: PredictionConfidence;
   reason: string;
-}
-
-function roundToTwo(value: number): number {
-  return Math.round(value * 100) / 100;
 }
 
 /**
@@ -36,7 +33,7 @@ export function buildAnnualTrendScenarios(
 
   // 1) Baisse de revenus (-15 %)
   if (baseIncome > 0) {
-    const drop = roundToTwo(baseIncome * 0.15);
+    const drop = roundCurrency(baseIncome * 0.15);
     scenarios.push({
       id: 'income-drop-15',
       titleKey: 'incomeDrop',
@@ -53,7 +50,7 @@ export function buildAnnualTrendScenarios(
     (item) => item.seasonalAdjusted && item.delta > 0
   );
   if (seasonalItems.length > 0) {
-    const seasonalTotal = roundToTwo(
+    const seasonalTotal = roundCurrency(
       seasonalItems.reduce((sum, item) => sum + item.delta, 0)
     );
     scenarios.push({

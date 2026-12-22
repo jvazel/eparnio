@@ -257,7 +257,7 @@ export function AuthScreen() {
     mode === 'register' ? 'register-email' : mode === 'reset-password' ? 'reset-email' : 'login-email';
 
   return (
-    <div className="mx-auto flex min-h-dvh w-full max-w-md flex-col justify-center bg-[#F6F7FB] px-4 py-8 dark:bg-slate-950">
+    <div className="mx-auto flex min-h-dvh w-full max-w-md flex-col justify-center bg-eparnio-bg px-4 py-8 dark:bg-slate-950">
       <div className="mb-6 text-center">
         <img
           src="/icon.svg"

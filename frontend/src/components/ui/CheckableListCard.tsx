@@ -259,7 +259,7 @@ export function CheckableListCard({
           <span
             className={`flex h-7 w-7 items-center justify-center rounded-full border-2 transition-colors ${
               item.isPaid
-                ? 'border-[#22C55E] bg-[#22C55E] text-white'
+                ? 'animate-eparnio-check-pop border-[#22C55E] bg-[#22C55E] text-white'
                 : 'border-slate-300 bg-white text-slate-300 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-500'
             }`}
           >

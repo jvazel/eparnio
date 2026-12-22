@@ -5,6 +5,7 @@ import { BottomSheet } from '../../components/ui/BottomSheet';
 import { useTranslation } from '../../i18n';
 import { getPeriodByMonth } from '../../services/period.service';
 import type { EnvelopeItem } from '../../types/budget.types';
+import { roundCurrency } from '../../utils/currency';
 import { formatCurrency } from '../../utils/format';
 
 export interface YearMonth {
@@ -112,9 +113,9 @@ function buildEnvelopeRows(
 
   return Array.from(map.entries())
     .map(([key, item]) => {
-      const amountA = Math.round(item.amountA * 100) / 100;
-      const amountB = Math.round(item.amountB * 100) / 100;
-      const delta = Math.round((amountA - amountB) * 100) / 100;
+      const amountA = roundCurrency(item.amountA);
+      const amountB = roundCurrency(item.amountB);
+      const delta = roundCurrency(amountA - amountB);
       return {
         key,
         name: item.name,
@@ -217,7 +218,7 @@ export function MonthComparatorSheet({
         higherIsBetter: true
       }
     ].map((row) => {
-      const delta = Math.round((row.a - row.b) * 100) / 100;
+      const delta = roundCurrency(row.a - row.b);
       return {
         ...row,
         delta,
@@ -290,7 +291,7 @@ export function MonthComparatorSheet({
                 setMonthA(monthB);
                 setMonthB(monthA);
               }}
-              className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-violet-100 text-[#7C3AED] transition-transform active:scale-95 dark:bg-violet-950/60 dark:text-violet-300"
+              className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-violet-100 text-eparnio-violet transition-transform active:scale-95 dark:bg-violet-950/60 dark:text-violet-300"
             >
               <ArrowLeftRight className="h-4 w-4" />
             </button>
@@ -425,7 +426,7 @@ export function MonthComparatorSheet({
                       onClick={() => setEnvFilter(opt.id)}
                       className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold transition-colors ${
                         envFilter === opt.id
-                          ? 'bg-[#7C3AED] text-white'
+                          ? 'bg-eparnio-violet text-white'
                           : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300'
                       }`}
                     >
@@ -443,7 +444,7 @@ export function MonthComparatorSheet({
                 <div className="divide-y divide-slate-100 rounded-2xl border border-slate-100 bg-white dark:divide-slate-800 dark:border-slate-800 dark:bg-slate-900">
                   <div className="flex items-center justify-end gap-3 px-3.5 py-2 text-[10px] font-semibold text-slate-400">
                     <span className="inline-flex items-center gap-1">
-                      <span className="h-1.5 w-1.5 rounded-full bg-[#7C3AED]" aria-hidden="true" />
+                      <span className="h-1.5 w-1.5 rounded-full bg-eparnio-violet" aria-hidden="true" />
                       {labelA}
                     </span>
                     <span className="inline-flex items-center gap-1">

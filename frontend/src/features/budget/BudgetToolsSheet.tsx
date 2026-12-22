@@ -175,7 +175,7 @@ export function BudgetToolsSheet({
                       {isCustomLayout ? (
                         <span
                           aria-hidden="true"
-                          className="absolute -right-1.5 -top-1.5 h-2 w-2 rounded-full bg-[#7C3AED] ring-2 ring-violet-100 dark:ring-violet-950"
+                          className="absolute -right-1.5 -top-1.5 h-2 w-2 rounded-full bg-eparnio-violet ring-2 ring-violet-100 dark:ring-violet-950"
                         />
                       ) : null}
                     </span>

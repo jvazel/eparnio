@@ -368,7 +368,7 @@ export function AllocationTargetSheet({
           type="button"
           disabled={isSaving || totalPct !== 100}
           onClick={() => void handleSubmit()}
-          className="min-h-12 w-full rounded-2xl bg-[#1D7DFA] py-3.5 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-600 disabled:opacity-50"
+          className="min-h-12 w-full rounded-2xl bg-eparnio-blue py-3.5 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-600 disabled:opacity-50"
         >
           {isSaving ? t('allocSaving') : t('allocSaveBtn')}
         </button>

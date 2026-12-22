@@ -407,7 +407,7 @@ export function AssetHistoryView({
                     }}
                     className={`inline-flex shrink-0 items-center rounded-full px-3 py-1.5 text-xs font-semibold transition-colors ${
                       isActive
-                        ? 'bg-[#7C3AED] text-white shadow-sm dark:bg-violet-500 dark:text-white'
+                        ? 'bg-eparnio-violet text-white shadow-sm dark:bg-violet-500 dark:text-white'
                         : 'bg-white text-slate-600 ring-1 ring-slate-200/80 hover:text-slate-900 dark:bg-slate-900 dark:text-slate-300 dark:ring-slate-800'
                     }`}
                   >
@@ -465,7 +465,7 @@ export function AssetHistoryView({
                   }}
                   className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold transition-colors ${
                     isActive
-                      ? 'bg-[#7C3AED] text-white shadow-sm'
+                      ? 'bg-eparnio-violet text-white shadow-sm'
                       : 'bg-white text-slate-600 ring-1 ring-slate-200/80 hover:text-slate-900 dark:bg-slate-900 dark:text-slate-300 dark:ring-slate-800'
                   }`}
                 >
@@ -517,7 +517,7 @@ export function AssetHistoryView({
                     setCustomFrom('');
                     setCustomTo('');
                   }}
-                  className="mt-3 inline-flex items-center rounded-full bg-violet-50 px-3.5 py-1.5 text-xs font-semibold text-[#7C3AED] transition-colors hover:bg-violet-100 dark:bg-violet-950/50 dark:text-violet-300"
+                  className="mt-3 inline-flex items-center rounded-full bg-violet-50 px-3.5 py-1.5 text-xs font-semibold text-eparnio-violet transition-colors hover:bg-violet-100 dark:bg-violet-950/50 dark:text-violet-300"
                 >
                   {isEn ? 'Reset filters' : 'Réinitialiser les filtres'}
                 </button>

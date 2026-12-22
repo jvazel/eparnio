@@ -75,7 +75,7 @@ export function GettingStartedMiniBar({
         type="button"
         onClick={onDismiss}
         aria-label={isEn ? 'Hide getting started' : 'Masquer les premiers pas'}
-        className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-violet-500 hover:bg-violet-100 dark:text-violet-300 dark:hover:bg-violet-900/60"
+        className="inline-flex h-11 w-11 -mr-1.5 shrink-0 items-center justify-center rounded-full text-violet-500 hover:bg-violet-100 dark:text-violet-300 dark:hover:bg-violet-900/60"
       >
         <X className="h-3.5 w-3.5" aria-hidden="true" />
       </button>

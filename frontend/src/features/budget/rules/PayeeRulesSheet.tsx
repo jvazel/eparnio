@@ -1,10 +1,5 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import {
-  ChevronDown,
-  ChevronUp,
-  Plus,
-  Search
-} from 'lucide-react';
+import { Plus, Search } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { BottomSheet } from '../../../components/ui/BottomSheet';
 import { Button } from '../../../components/ui/Button';
@@ -36,6 +31,8 @@ export interface PayeeRulesSheetProps {
 }
 
 import { PayeeRuleCard } from './PayeeRuleCard';
+import { PayeeRuleFormSection } from './PayeeRuleFormSection';
+import { PayeeRuleSuggestionsBanner } from './PayeeRuleSuggestionsBanner';
 import { PayeeRuleTester } from './PayeeRuleTester';
 
 /**
@@ -375,306 +372,50 @@ export function PayeeRulesSheet({
         ) : null}
 
         {ruleSuggestions.length > 0 && !isFormOpen ? (
-          <div className="space-y-2 rounded-2xl border border-violet-200/80 bg-violet-50/70 p-3 dark:border-violet-800/60 dark:bg-violet-950/30">
-            <p className="text-[11px] font-semibold uppercase tracking-wide text-violet-700 dark:text-violet-300">
-              {isEn ? 'Suggested rules' : 'Règles suggérées'}
-            </p>
-            <div className="space-y-1.5">
-              {ruleSuggestions.slice(0, 3).map((suggestion) => (
-                <div
-                  key={`${suggestion.pattern}-${suggestion.targetEnvelopeName}`}
-                  className="flex items-center justify-between gap-2 rounded-xl bg-white/90 px-3 py-2 dark:bg-slate-900/90"
-                >
-                  <div className="min-w-0">
-                    <p className="truncate text-xs font-semibold text-slate-900 dark:text-slate-100">
-                      « {suggestion.pattern} » → {suggestion.targetEnvelopeName}
-                    </p>
-                    <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                      {suggestion.reason}
-                    </p>
-                  </div>
-                  <button
-                    type="button"
-                    disabled={isBusy}
-                    onClick={() => void handleAcceptSuggestion(suggestion)}
-                    className="shrink-0 rounded-full bg-eparnio-violet px-3 py-1.5 text-[11px] font-semibold text-white transition active:scale-95 disabled:opacity-50"
-                  >
-                    {isEn ? 'Create' : 'Créer'}
-                  </button>
-                </div>
-              ))}
-            </div>
-          </div>
+          <PayeeRuleSuggestionsBanner
+            suggestions={ruleSuggestions}
+            isEn={isEn}
+            isBusy={isBusy}
+            onAccept={(suggestion) => void handleAcceptSuggestion(suggestion)}
+          />
         ) : null}
 
         {/* Formulaire en 2 blocs : Quand ? / Alors faire… */}
         {isFormOpen ? (
-          <div className="space-y-3 rounded-2xl border border-violet-200 bg-violet-50/40 p-3.5 dark:border-violet-800/60 dark:bg-violet-950/20">
-            <div className="flex items-center justify-between">
-              <p className="text-xs font-bold uppercase tracking-wide text-violet-700 dark:text-violet-300">
-                {editingRuleId
-                  ? isEn
-                    ? 'Edit rule'
-                    : 'Modifier la règle'
-                  : isEn
-                    ? 'New rule'
-                    : 'Nouvelle règle'}
-              </p>
-              <button
-                type="button"
-                onClick={() => {
-                  resetForm();
-                  setIsFormOpen(false);
-                }}
-                className="text-xs font-semibold text-slate-500 hover:text-slate-700 dark:text-slate-400"
-              >
-                {isEn ? 'Cancel' : 'Annuler'}
-              </button>
-            </div>
-
-            {/* BLOC 1 — QUAND ? */}
-            <div className="space-y-2.5 rounded-xl bg-white p-3 shadow-xs dark:bg-slate-900">
-              <p className="text-[11px] font-extrabold uppercase tracking-wide text-slate-500 dark:text-slate-400">
-                {isEn ? '1. When (IF)' : '1. Quand (SI)'}
-              </p>
-
-              {/* Type de transaction */}
-              <div className="grid grid-cols-3 gap-1.5" role="group" aria-label={isEn ? 'Transaction type' : 'Type de transaction'}>
-                {(
-                  [
-                    { id: 'all', fr: 'Toutes', en: 'All' },
-                    { id: 'expense', fr: 'Dépense', en: 'Expense' },
-                    { id: 'income', fr: 'Revenu', en: 'Income' }
-                  ] as const
-                ).map((item) => (
-                  <button
-                    key={item.id}
-                    type="button"
-                    aria-pressed={transactionType === item.id}
-                    onClick={() => setTransactionType(item.id)}
-                    className={`rounded-xl py-1.5 text-xs font-semibold transition-colors ${
-                      transactionType === item.id
-                        ? 'bg-[#7C3AED] text-white shadow-xs'
-                        : 'bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300'
-                    }`}
-                  >
-                    {isEn ? item.en : item.fr}
-                  </button>
-                ))}
-              </div>
-
-              {/* Libellé (optionnel si montant défini) */}
-              <div className="space-y-1.5">
-                <input
-                  type="text"
-                  value={pattern}
-                  onChange={(e) => setPattern(e.target.value)}
-                  placeholder={
-                    isEn
-                      ? 'Label contains… (optional if amount set)'
-                      : 'Libellé (ex. Carrefour, Netflix… optionnel si montant)'
-                  }
-                  className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-900 focus:border-violet-500 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
-                />
-                {pattern.trim() ? (
-                  <div className="grid grid-cols-3 gap-1">
-                    {(
-                      [
-                        { id: 'contains', fr: 'Contient', en: 'Contains' },
-                        { id: 'starts_with', fr: 'Commence par', en: 'Starts with' },
-                        { id: 'exact', fr: 'Exact', en: 'Exact' }
-                      ] as const
-                    ).map((m) => (
-                      <button
-                        key={m.id}
-                        type="button"
-                        onClick={() => setMatchType(m.id)}
-                        className={`rounded-lg py-1 text-[11px] font-semibold transition-colors ${
-                          matchType === m.id
-                            ? 'bg-violet-100 text-violet-800 dark:bg-violet-900/50 dark:text-violet-200'
-                            : 'bg-slate-50 text-slate-500 hover:bg-slate-100 dark:bg-slate-800/60 dark:text-slate-400'
-                        }`}
-                      >
-                        {isEn ? m.en : m.fr}
-                      </button>
-                    ))}
-                  </div>
-                ) : null}
-              </div>
-
-              {/* Condition sur le montant */}
-              <div className="space-y-1.5">
-                <span className="block text-[11px] font-semibold text-slate-500 dark:text-slate-400">
-                  {isEn ? 'Amount condition' : 'Condition sur le montant'}
-                </span>
-                <div className="grid grid-cols-5 gap-1">
-                  {(
-                    [
-                      { id: 'any', fr: 'Aucun', en: 'Any' },
-                      { id: 'exact', fr: '= Exact', en: '= Exact' },
-                      { id: 'min', fr: '≥ Min', en: '≥ Min' },
-                      { id: 'max', fr: '≤ Max', en: '≤ Max' },
-                      { id: 'between', fr: 'Entre', en: 'Range' }
-                    ] as const
-                  ).map((c) => (
-                    <button
-                      key={c.id}
-                      type="button"
-                      aria-pressed={amountCondition === c.id}
-                      onClick={() => setAmountCondition(c.id)}
-                      className={`rounded-lg py-1.5 text-[11px] font-semibold transition-colors ${
-                        amountCondition === c.id
-                          ? 'bg-[#1D7DFA] text-white shadow-xs'
-                          : 'bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300'
-                      }`}
-                    >
-                      {isEn ? c.en : c.fr}
-                    </button>
-                  ))}
-                </div>
-
-                {amountCondition !== 'any' ? (
-                  <div className="flex items-center gap-2 pt-0.5">
-                    {amountCondition === 'exact' ||
-                    amountCondition === 'min' ||
-                    amountCondition === 'between' ? (
-                      <input
-                        type="number"
-                        inputMode="decimal"
-                        step="0.01"
-                        min="0"
-                        value={amountMinInput}
-                        onChange={(e) => setAmountMinInput(e.target.value)}
-                        placeholder={
-                          amountCondition === 'exact'
-                            ? isEn
-                              ? 'Amount (€)'
-                              : 'Montant (€)'
-                            : isEn
-                              ? 'Min (€)'
-                              : 'Min (€)'
-                        }
-                        aria-label={isEn ? 'Minimum or exact amount' : 'Montant minimum ou exact'}
-                        className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm font-bold tabular-nums text-slate-900 focus:border-violet-500 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
-                      />
-                    ) : null}
-                    {amountCondition === 'between' ? (
-                      <span className="text-xs font-semibold text-slate-400">–</span>
-                    ) : null}
-                    {amountCondition === 'max' || amountCondition === 'between' ? (
-                      <input
-                        type="number"
-                        inputMode="decimal"
-                        step="0.01"
-                        min="0"
-                        value={amountMaxInput}
-                        onChange={(e) => setAmountMaxInput(e.target.value)}
-                        placeholder={isEn ? 'Max (€)' : 'Max (€)'}
-                        aria-label={isEn ? 'Maximum amount' : 'Montant maximum'}
-                        className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm font-bold tabular-nums text-slate-900 focus:border-violet-500 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
-                      />
-                    ) : null}
-                  </div>
-                ) : null}
-              </div>
-            </div>
-
-            {/* BLOC 2 — ALORS FAIRE… */}
-            <div className="space-y-2.5 rounded-xl bg-white p-3 shadow-xs dark:bg-slate-900">
-              <p className="text-[11px] font-extrabold uppercase tracking-wide text-slate-500 dark:text-slate-400">
-                {isEn ? '2. Then do (THEN)' : '2. Alors faire (ALORS)'}
-              </p>
-
-              {/* Sélecteur visuel d'enveloppe */}
-              {availableEnvelopes.length > 0 ? (
-                <div className="flex flex-wrap gap-1.5">
-                  {availableEnvelopes.map((env) => {
-                    const isSelected =
-                      targetEnvelopeName.toLowerCase() === env.name.toLowerCase();
-                    return (
-                      <button
-                        key={env.id}
-                        type="button"
-                        onClick={() =>
-                          setTargetEnvelopeName(isSelected ? '' : env.name)
-                        }
-                        className={`inline-flex items-center gap-1 rounded-xl border px-2.5 py-1.5 text-xs font-semibold transition-colors ${
-                          isSelected
-                            ? 'border-violet-500 bg-violet-50 text-violet-800 dark:border-violet-400 dark:bg-violet-950/60 dark:text-violet-200'
-                            : 'border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200'
-                        }`}
-                      >
-                        <span aria-hidden="true">{env.icon ?? '✉️'}</span>
-                        <span>{env.name}</span>
-                      </button>
-                    );
-                  })}
-                </div>
-              ) : (
-                <input
-                  type="text"
-                  value={targetEnvelopeName}
-                  onChange={(e) => setTargetEnvelopeName(e.target.value)}
-                  placeholder={t('payeeRulesTargetEnvelopePlaceholder')}
-                  className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-900 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
-                />
-              )}
-
-              {/* Options avancées repliées par défaut */}
-              <button
-                type="button"
-                onClick={() => setShowAdvanced((prev) => !prev)}
-                className="flex w-full items-center justify-between rounded-lg px-1 py-1 text-xs font-semibold text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200"
-              >
-                <span>
-                  {isEn
-                    ? 'Advanced options (rename, tags, exclude)'
-                    : 'Options avancées (renommer, tags, exclure)'}
-                </span>
-                {showAdvanced ? (
-                  <ChevronUp className="h-3.5 w-3.5" aria-hidden="true" />
-                ) : (
-                  <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />
-                )}
-              </button>
-
-              {showAdvanced ? (
-                <div className="space-y-2 border-t border-slate-100 pt-2 dark:border-slate-800">
-                  <input
-                    type="text"
-                    value={renameLabel}
-                    onChange={(e) => setRenameLabel(e.target.value)}
-                    placeholder={t('payeeRulesRenamePlaceholder')}
-                    className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-900 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
-                  />
-                  <input
-                    type="text"
-                    value={tagsInput}
-                    onChange={(e) => setTagsInput(e.target.value)}
-                    placeholder={t('payeeRulesTagsPlaceholder')}
-                    className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-900 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
-                  />
-                  <label className="flex cursor-pointer items-center gap-2 text-xs text-slate-700 dark:text-slate-300">
-                    <input
-                      type="checkbox"
-                      checked={autoExcludeFromImport}
-                      onChange={(e) => setAutoExcludeFromImport(e.target.checked)}
-                      className="h-4 w-4 rounded border-slate-300 text-violet-600 focus:ring-violet-500"
-                    />
-                    <span>{t('payeeRulesAutoExcludeLabel')}</span>
-                  </label>
-                </div>
-              ) : null}
-            </div>
-
-            <Button fullWidth disabled={isBusy} onClick={() => void handleSave()}>
-              {editingRuleId
-                ? isEn
-                  ? 'Save changes'
-                  : 'Enregistrer les modifications'
-                : t('payeeRulesSaveButton')}
-            </Button>
-          </div>
+          <PayeeRuleFormSection
+            isEn={Boolean(isEn)}
+            t={(key) => t(key as Parameters<typeof t>[0])}
+            isBusy={isBusy}
+            editingRuleId={editingRuleId}
+            availableEnvelopes={availableEnvelopes}
+            pattern={pattern}
+            matchType={matchType}
+            transactionType={transactionType}
+            amountCondition={amountCondition}
+            amountMinInput={amountMinInput}
+            amountMaxInput={amountMaxInput}
+            targetEnvelopeName={targetEnvelopeName}
+            renameLabel={renameLabel}
+            tagsInput={tagsInput}
+            autoExcludeFromImport={autoExcludeFromImport}
+            showAdvanced={showAdvanced}
+            onPatternChange={setPattern}
+            onMatchTypeChange={setMatchType}
+            onTransactionTypeChange={setTransactionType}
+            onAmountConditionChange={setAmountCondition}
+            onAmountMinChange={setAmountMinInput}
+            onAmountMaxChange={setAmountMaxInput}
+            onTargetEnvelopeNameChange={setTargetEnvelopeName}
+            onRenameLabelChange={setRenameLabel}
+            onTagsInputChange={setTagsInput}
+            onAutoExcludeChange={setAutoExcludeFromImport}
+            onToggleAdvanced={() => setShowAdvanced((prev) => !prev)}
+            onCancel={() => {
+              resetForm();
+              setIsFormOpen(false);
+            }}
+            onSave={() => void handleSave()}
+          />
         ) : (
           <Button fullWidth variant="violet" onClick={openCreateForm}>
             <Plus className="h-4 w-4" aria-hidden="true" />

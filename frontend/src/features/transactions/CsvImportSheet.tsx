@@ -2,6 +2,7 @@ import { CheckCircle2, FileSpreadsheet, Trash2, Upload } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import type { ChangeEvent } from 'react';
 import { BottomSheet } from '../../components/ui/BottomSheet';
+import { DropdownSelect } from '../../components/ui/DropdownSelect';
 import { useTranslation } from '../../i18n';
 import { formatCurrency } from '../../utils/format';
 import {
@@ -230,18 +231,17 @@ export function CsvImportSheet({
 
                   {!op.excluded && (
                     <div className="mt-2">
-                      <select
+                      <DropdownSelect
                         value={op.selectedEnvelopeId}
-                        onChange={(e) => handleEnvelopeChange(op.id, e.target.value)}
-                        aria-label={t('csvEnvelopeForAria', { label: op.label })}
-                        className="w-full rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-medium text-slate-800 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
-                      >
-                        {envelopes.map((env) => (
-                          <option key={env.id} value={env.id}>
-                            {env.icon} {env.name}
-                          </option>
-                        ))}
-                      </select>
+                        showEmptyOption={false}
+                        ariaLabel={t('csvEnvelopeForAria', { label: op.label })}
+                        onChange={(nextEnvId) => handleEnvelopeChange(op.id, nextEnvId)}
+                        options={envelopes.map((env) => ({
+                          value: env.id,
+                          label: env.name,
+                          icon: env.icon
+                        }))}
+                      />
                     </div>
                   )}
                 </div>

@@ -136,7 +136,7 @@ export function PayeeRuleCard({
             aria-label={isEn ? 'Toggle rule' : 'Activer ou désactiver la règle'}
             onClick={() => onToggleActive(rule)}
             className={`relative inline-flex h-5 w-9 items-center rounded-full transition-colors ${
-              rule.isActive ? 'bg-[#7C3AED]' : 'bg-slate-300 dark:bg-slate-700'
+              rule.isActive ? 'bg-eparnio-violet' : 'bg-slate-300 dark:bg-slate-700'
             }`}
           >
             <span

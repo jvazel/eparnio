@@ -179,7 +179,7 @@ export function GoalForecastSheet({
               onClose();
               onApplyContribution(goal);
             }}
-            className="min-h-12 w-full rounded-2xl bg-[#1D7DFA] py-3.5 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-600"
+            className="min-h-12 w-full rounded-2xl bg-eparnio-blue py-3.5 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-600"
           >
             {t('forecastApplyNow')}
           </button>

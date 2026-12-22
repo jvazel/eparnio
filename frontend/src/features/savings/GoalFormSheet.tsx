@@ -253,7 +253,7 @@ export function GoalFormSheet({
                   }}
                   className={`inline-flex min-h-9 items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold transition-all ${
                     isSelected
-                      ? 'bg-[#7C3AED] text-white shadow-sm'
+                      ? 'bg-eparnio-violet text-white shadow-sm'
                       : 'bg-white text-slate-700 ring-1 ring-slate-200/80 hover:ring-violet-300 dark:bg-slate-800 dark:text-slate-200 dark:ring-slate-700'
                   }`}
                 >

@@ -2,6 +2,7 @@ import { ArrowLeftRight, Pencil, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { BottomSheet } from '../../components/ui/BottomSheet';
 import { Button } from '../../components/ui/Button';
+import { DropdownSelect } from '../../components/ui/DropdownSelect';
 import { useTranslation } from '../../i18n';
 import type { EnvelopeItem } from '../../types/budget.types';
 import { formatCurrency } from '../../utils/format';
@@ -133,24 +134,18 @@ export function EnvelopeSettingsSheet({
         {showRebalance && otherEnvelopes.length > 0 && (
           <div className="space-y-3 rounded-2xl border border-slate-200 bg-slate-50 p-3.5 dark:border-slate-700 dark:bg-slate-800/70">
             <div>
-              <label
-                htmlFor="rebalance-target-page"
-                className="mb-1 block text-xs font-semibold text-slate-600 dark:text-slate-300"
-              >
-                {t('transferToLabel')}
-              </label>
-              <select
-                id="rebalance-target-page"
+              <DropdownSelect
+                label={t('transferToLabel')}
                 value={activeTargetId}
-                onChange={(event) => setTargetEnvelopeId(event.target.value)}
-                className="min-h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm font-medium text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-50"
-              >
-                {otherEnvelopes.map((item) => (
-                  <option key={item.id} value={item.id}>
-                    {item.icon} {item.name} ({formatCurrency(item.allocatedAmount)})
-                  </option>
-                ))}
-              </select>
+                showEmptyOption={false}
+                onChange={setTargetEnvelopeId}
+                options={otherEnvelopes.map((item) => ({
+                  value: item.id,
+                  label: item.name,
+                  icon: item.icon,
+                  sublabel: formatCurrency(item.allocatedAmount)
+                }))}
+              />
             </div>
             <div>
               <label

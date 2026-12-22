@@ -272,7 +272,7 @@ export function BudgetDashboardConfigSheet({
                   }}
                   className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-semibold transition-colors ${
                     isActive
-                      ? 'bg-[#7C3AED] text-white shadow-sm'
+                      ? 'bg-eparnio-violet text-white shadow-sm'
                       : 'bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300'
                   }`}
                 >

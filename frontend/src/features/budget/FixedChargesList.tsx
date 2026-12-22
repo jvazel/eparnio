@@ -279,7 +279,7 @@ export function FixedChargesList({
               onClick={() => setViewMode('list')}
               className={`inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl px-2.5 text-xs font-semibold transition-colors ${
                 viewMode === 'list'
-                  ? 'bg-white text-[#7C3AED] shadow-sm dark:bg-slate-900 dark:text-violet-300'
+                  ? 'bg-white text-eparnio-violet shadow-sm dark:bg-slate-900 dark:text-violet-300'
                   : 'text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-slate-50'
               }`}
             >
@@ -293,7 +293,7 @@ export function FixedChargesList({
               onClick={() => setViewMode('schedule')}
               className={`inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl px-2.5 text-xs font-semibold transition-colors ${
                 viewMode === 'schedule'
-                  ? 'bg-white text-[#7C3AED] shadow-sm dark:bg-slate-900 dark:text-violet-300'
+                  ? 'bg-white text-eparnio-violet shadow-sm dark:bg-slate-900 dark:text-violet-300'
                   : 'text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-slate-50'
               }`}
             >
@@ -307,7 +307,7 @@ export function FixedChargesList({
               onClick={() => setViewMode('subscriptions')}
               className={`inline-flex min-h-11 flex-[1.35] items-center justify-center gap-1.5 whitespace-nowrap rounded-xl px-2.5 text-xs font-semibold transition-colors ${
                 viewMode === 'subscriptions'
-                  ? 'bg-white text-[#7C3AED] shadow-sm dark:bg-slate-900 dark:text-violet-300'
+                  ? 'bg-white text-eparnio-violet shadow-sm dark:bg-slate-900 dark:text-violet-300'
                   : 'text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-slate-50'
               }`}
             >

@@ -114,7 +114,7 @@ export function BudgetCalendarView({
               }}
               className={`px-2.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap flex items-center gap-1 transition-colors ${
                 activeMemberFilter === m.userId
-                  ? 'bg-[#7C3AED] text-white shadow-xs dark:bg-violet-500 dark:text-white'
+                  ? 'bg-eparnio-violet text-white shadow-xs dark:bg-violet-500 dark:text-white'
                   : 'bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200/80 dark:border-slate-700'
               }`}
             >

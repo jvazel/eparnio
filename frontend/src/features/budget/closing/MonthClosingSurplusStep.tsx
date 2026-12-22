@@ -1,5 +1,6 @@
 import { PiggyBank } from 'lucide-react';
 import { Button } from '../../../components/ui/Button';
+import { DropdownSelect } from '../../../components/ui/DropdownSelect';
 import { useTranslation } from '../../../i18n';
 import type { CloseEnvelopeAction } from '../../../services/period.service';
 import type { SavingsGoalItem } from '../../../types/budget.types';
@@ -24,7 +25,7 @@ export interface MonthClosingSurplusStepProps {
 }
 
 export function MonthClosingSurplusStep({
-  formId,
+  formId: _formId,
   surplusEnvelopes,
   surplusSummary,
   decisions,
@@ -151,27 +152,21 @@ export function MonthClosingSurplusStep({
 
                   {currentDecision.action === 'transfer_to_goal' && goals.length > 0 && (
                     <div>
-                      <label
-                        htmlFor={`${formId}-goal-${envelope.id}`}
-                        className="mb-1 flex items-center gap-1.5 text-xs font-semibold text-slate-600 dark:text-slate-300"
-                      >
+                      <p className="mb-1 flex items-center gap-1.5 text-xs font-semibold text-slate-600 dark:text-slate-300">
                         <PiggyBank className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
                         <span>{t('closingTargetGoalLabel', { name: envelope.name })}</span>
-                      </label>
-                      <select
-                        id={`${formId}-goal-${envelope.id}`}
+                      </p>
+                      <DropdownSelect
+                        ariaLabel={t('closingTargetGoalLabel', { name: envelope.name })}
                         value={currentDecision.goalId}
-                        onChange={(event) =>
-                          onDecisionGoalChange(envelope.id, event.target.value)
-                        }
-                        className="min-h-11 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 text-xs font-semibold text-slate-800 focus:border-violet-500 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
-                      >
-                        {goals.map((goal) => (
-                          <option key={goal.id} value={goal.id}>
-                            {goal.icon} {goal.name}
-                          </option>
-                        ))}
-                      </select>
+                        showEmptyOption={false}
+                        onChange={(nextGoalId) => onDecisionGoalChange(envelope.id, nextGoalId)}
+                        options={goals.map((goal) => ({
+                          value: goal.id,
+                          label: goal.name,
+                          icon: goal.icon
+                        }))}
+                      />
                     </div>
                   )}
                 </fieldset>

@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { AlertTriangle, CalendarClock, Check, Pin, RotateCcw, Sparkles, Zap } from 'lucide-react';
 import { useEffect, useMemo, useState, type CSSProperties } from 'react';
+import { AnimatedAmount } from '../../components/ui/AnimatedAmount';
 import { BottomSheet } from '../../components/ui/BottomSheet';
 import { Button } from '../../components/ui/Button';
 import { Card } from '../../components/ui/Card';
@@ -232,9 +233,8 @@ export function BudgetTodayView({
               <p className="text-xs font-medium text-white/80">{t('today.dailyAvailable')}</p>
               <p
                 className="mt-1 text-3xl font-extrabold tracking-tight tabular-nums"
-                data-sensitive-amount="true"
               >
-                {formatCurrency(dailyBudget.dailyAmount)}
+                <AnimatedAmount value={dailyBudget.dailyAmount} />
                 <span className="ml-1 text-sm font-semibold text-white/80">{t('today.perDay')}</span>
               </p>
               <p className="mt-1 text-xs text-white/80">
@@ -250,7 +250,7 @@ export function BudgetTodayView({
                 onGoToSynthese?.();
               }}
               data-perfect-zero-celebrating={isPerfectZeroCelebrating ? 'true' : undefined}
-              className={`relative min-h-[36px] shrink-0 rounded-full px-3 py-1.5 text-[11px] font-bold transition-colors ${
+              className={`relative min-h-11 shrink-0 rounded-full px-3.5 py-1.5 text-[11px] font-bold transition-colors ${
                 isBalanced
                   ? `bg-emerald-400/25 text-emerald-100 hover:bg-emerald-400/35 ${
                       isPerfectZeroCelebrating
@@ -459,7 +459,7 @@ export function BudgetTodayView({
                     type="button"
                     disabled={busyTemplateId !== null}
                     onClick={() => void handleInstantTap(template, envelope)}
-                    className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50/70 px-3 py-1 text-xs font-semibold text-slate-800 transition-colors hover:border-violet-300 hover:bg-violet-50/70 disabled:opacity-60 dark:border-slate-700 dark:bg-slate-800/70 dark:text-slate-100 dark:hover:border-violet-600 dark:hover:bg-violet-950/50"
+                    className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50/70 px-3.5 py-1 text-xs font-semibold text-slate-800 transition-colors hover:border-violet-300 hover:bg-violet-50/70 disabled:opacity-60 dark:border-slate-700 dark:bg-slate-800/70 dark:text-slate-100 dark:hover:border-violet-600 dark:hover:bg-violet-950/50"
                   >
                     <span aria-hidden="true">{envelope.icon}</span>
                     <span>{template.label}</span>
@@ -485,7 +485,7 @@ export function BudgetTodayView({
                   openPinSheet();
                 }}
                 aria-label={t('today.pinSheetTitle')}
-                className="inline-flex min-h-[36px] items-center gap-1 rounded-xl px-2 py-1 text-xs font-semibold text-violet-600 hover:bg-violet-50 dark:text-violet-300 dark:hover:bg-violet-950/40"
+                className="inline-flex min-h-11 items-center gap-1 rounded-xl px-2.5 py-1 text-xs font-semibold text-violet-600 hover:bg-violet-50 dark:text-violet-300 dark:hover:bg-violet-950/40"
               >
                 <Pin className="h-3.5 w-3.5" aria-hidden="true" />
                 {t('today.pinAction')}

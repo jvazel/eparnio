@@ -312,7 +312,7 @@ export function GlobalSearchModal({
       role="dialog"
       aria-modal="true"
       aria-label={t('searchDialogAria')}
-      className="fixed inset-0 z-50 flex flex-col bg-[#F6F7FB] dark:bg-slate-950"
+      className="fixed inset-0 z-50 flex flex-col bg-eparnio-bg dark:bg-slate-950"
     >
       {/* En-tête épuré à 2 lignes max */}
       <div className="border-b border-slate-200/80 bg-white/95 px-4 pb-3 pt-[max(1rem,env(safe-area-inset-top))] backdrop-blur-sm dark:border-slate-800 dark:bg-slate-900/95">
@@ -359,7 +359,7 @@ export function GlobalSearchModal({
             aria-expanded={showAdvancedFilters}
             className={`relative inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full transition-colors ${
               showAdvancedFilters || hasAdvancedFilter
-                ? 'bg-[#7C3AED] text-white shadow-sm'
+                ? 'bg-eparnio-violet text-white shadow-sm'
                 : 'bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300'
             }`}
           >
@@ -383,7 +383,7 @@ export function GlobalSearchModal({
                 onClick={() => setActiveFilter(option.id)}
                 className={`shrink-0 rounded-full px-3 py-2 text-xs font-semibold transition-colors ${
                   active
-                    ? 'bg-[#7C3AED] text-white shadow-sm'
+                    ? 'bg-eparnio-violet text-white shadow-sm'
                     : 'bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700'
                 }`}
               >
@@ -569,7 +569,7 @@ export function GlobalSearchModal({
                         ? t('searchResultPlural', { count: effectiveSummary.count })
                         : t('searchResultSingular', { count: effectiveSummary.count })}
                     </span>
-                    <span className="text-sm font-bold tabular-nums text-[#7C3AED] dark:text-violet-300">
+                    <span className="text-sm font-bold tabular-nums text-eparnio-violet dark:text-violet-300">
                       {t('searchTotalLabel', { amount: formatCurrency(effectiveSummary.totalAmount) })}
                     </span>
                   </div>
@@ -595,7 +595,7 @@ export function GlobalSearchModal({
                             onClick={() => setSortBy(opt.id)}
                             className={`rounded-full px-2.5 py-1 text-[11px] font-semibold transition-colors ${
                               sortBy === opt.id
-                                ? 'bg-[#7C3AED] text-white'
+                                ? 'bg-eparnio-violet text-white'
                                 : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300'
                             }`}
                           >

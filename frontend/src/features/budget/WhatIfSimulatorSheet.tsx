@@ -9,6 +9,11 @@ import type { CashFlowPoint } from '../../services/calendar.service';
 import { createEnvelope } from '../../services/envelope.service';
 import { createTransaction } from '../../services/transaction.service';
 import type { EnvelopeItem } from '../../types/budget.types';
+import type { PeriodPredictionsResult } from '../../types/prediction.types';
+import {
+  buildAnnualTrendScenarios,
+  type WhatIfPresetScenario,
+} from './whatIfScenarios';
 import { simulateWhatIf, type SimulationType } from './whatIfSimulator';
 
 interface WhatIfSimulatorSheetProps {
@@ -21,6 +26,7 @@ interface WhatIfSimulatorSheetProps {
   totalIncome: number;
   variableEnvelopes: EnvelopeItem[];
   cashFlowCurve?: CashFlowPoint[];
+  predictions?: PeriodPredictionsResult | null;
 }
 
 export function WhatIfSimulatorSheet({
@@ -33,6 +39,7 @@ export function WhatIfSimulatorSheet({
   totalIncome,
   variableEnvelopes,
   cashFlowCurve,
+  predictions,
 }: WhatIfSimulatorSheetProps) {
   const { t } = useTranslation('budgetToolsDomain');
   const queryClient = useQueryClient();
@@ -49,6 +56,27 @@ export function WhatIfSimulatorSheet({
     const parsed = Number.parseFloat(amountInput.replace(',', '.'));
     return Number.isFinite(parsed) ? parsed : 0;
   }, [amountInput]);
+
+  const presetScenarios = useMemo(
+    () => buildAnnualTrendScenarios(predictions, totalIncome),
+    [predictions, totalIncome]
+  );
+
+  const applyPresetScenario = (scenario: WhatIfPresetScenario) => {
+    const amount = Math.abs(
+      scenario.incomeDelta || scenario.expenseDelta || scenario.savingsDelta
+    );
+    setSimType(scenario.id === 'savings-boost' ? 'recurring_fixed' : 'one_time');
+    setAmountInput(String(Math.round(amount * 100) / 100));
+    setLabel(
+      scenario.titleKey === 'incomeDrop'
+        ? t('whatIfScenarioIncomeDrop')
+        : scenario.titleKey === 'seasonalPeak'
+          ? t('whatIfScenarioSeasonalPeak')
+          : t('whatIfScenarioSavingsBoost')
+    );
+    setErrorMsg(null);
+  };
 
   const result = useMemo(
     () =>
@@ -152,10 +180,6 @@ export function WhatIfSimulatorSheet({
           type="button"
           disabled={numericAmount <= 0 || saveMutation.isPending}
           onClick={() => {
-            if (!label.trim()) {
-              setErrorMsg('Veuillez saisir un libellé avant d’enregistrer.');
-              return;
-            }
             setErrorMsg(null);
             saveMutation.mutate();
           }}
@@ -172,6 +196,42 @@ export function WhatIfSimulatorSheet({
             Rien n’est enregistré tant que vous ne validez pas.
           </span>
         </p>
+
+        {presetScenarios.length > 0 && (
+          <div className="space-y-1.5" data-testid="whatif-preset-scenarios">
+            <p className="px-1 text-[11px] font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+              {t('whatIfScenariosTitle')}
+            </p>
+            <div className="flex flex-wrap gap-1.5">
+              {presetScenarios.map((scenario) => {
+                const title =
+                  scenario.titleKey === 'incomeDrop'
+                    ? t('whatIfScenarioIncomeDrop')
+                    : scenario.titleKey === 'seasonalPeak'
+                      ? t('whatIfScenarioSeasonalPeak')
+                      : t('whatIfScenarioSavingsBoost');
+                const delta =
+                  scenario.incomeDelta ||
+                  scenario.expenseDelta ||
+                  scenario.savingsDelta;
+                return (
+                  <button
+                    key={scenario.id}
+                    type="button"
+                    onClick={() => applyPresetScenario(scenario)}
+                    title={scenario.reason}
+                    className="min-h-9 rounded-full border border-violet-200/80 bg-violet-50/80 px-3 py-1.5 text-xs font-semibold text-violet-800 transition-colors hover:border-violet-400 hover:bg-violet-100 dark:border-violet-800/70 dark:bg-violet-950/40 dark:text-violet-200 dark:hover:border-violet-600"
+                  >
+                    <span>{title}</span>{' '}
+                    <span className="privacy-amount tabular-nums opacity-80">
+                      ({delta > 0 ? `+${Math.round(delta)}` : Math.round(delta)} €)
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
 
         {/* Montant Hero */}
         <div className="rounded-2xl border border-violet-100/80 bg-gradient-to-br from-violet-50/90 to-blue-50/70 px-4 py-3.5 text-center dark:border-slate-700/80 dark:from-slate-800/90 dark:to-slate-900/90">
@@ -246,7 +306,7 @@ export function WhatIfSimulatorSheet({
                 onClick={() => setInstallmentsCount(n)}
                 className={`min-h-9 rounded-full px-3.5 text-xs font-semibold transition-colors ${
                   installmentsCount === n
-                    ? 'bg-[#7C3AED] text-white shadow-sm'
+                    ? 'bg-eparnio-violet text-white shadow-sm'
                     : 'border border-slate-200 bg-white text-slate-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300'
                 }`}
               >

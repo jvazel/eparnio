@@ -1394,7 +1394,7 @@ export default config;
 ```json
 {
   "name": "eparnio-frontend",
-  "version": "0.24.1",
+  "version": "0.24.2",
   "private": true,
   "type": "module",
   "description": "Interface Mobile-First / PWA React + TypeScript + Tailwind CSS pour Eparnio",
@@ -2400,6 +2400,29 @@ dialog.eparnio-sheet[open]::backdrop {
 
 .animate-eparnio-fade-in {
   animation: eparnio-fade-in 150ms ease-out;
+}
+
+/* Micro-rebond tactile sur la pastille de pointage ✓ */
+@keyframes eparnio-check-pop {
+  0% {
+    transform: scale(0.82);
+  }
+  55% {
+    transform: scale(1.18);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+.animate-eparnio-check-pop {
+  animation: eparnio-check-pop 260ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-eparnio-check-pop {
+    animation: none;
+  }
 }
 
 /* Transitions spring légères pour tiroirs, vues détail et overlays (Étape 105) */
@@ -4441,6 +4464,10 @@ export const budgetToolsSearchClosingAndExportFr = {
   whatIfTargetEnvelopeLabel: 'Enveloppe cible',
   whatIfSaving: 'Enregistrement...',
   whatIfSaveRealButton: 'Enregistrer réellement',
+  whatIfScenariosTitle: 'Scénarios rapides (tendances annuelles)',
+  whatIfScenarioIncomeDrop: 'Baisse revenus −15 %',
+  whatIfScenarioSeasonalPeak: 'Mois saisonnier',
+  whatIfScenarioSavingsBoost: 'Boost épargne',
 
   // WrappedModal
   wrappedTitle: 'Eparnio Wrapped',
@@ -4687,6 +4714,10 @@ export const budgetToolsSearchClosingAndExportEn: Record<keyof typeof budgetTool
   whatIfTargetEnvelopeLabel: 'Target envelope',
   whatIfSaving: 'Saving...',
   whatIfSaveRealButton: 'Save for real',
+  whatIfScenariosTitle: 'Quick scenarios (annual trends)',
+  whatIfScenarioIncomeDrop: 'Income drop −15%',
+  whatIfScenarioSeasonalPeak: 'Seasonal month',
+  whatIfScenarioSavingsBoost: 'Savings boost',
 
   // WrappedModal
   wrappedTitle: 'Eparnio Wrapped',

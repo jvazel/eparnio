@@ -1,6 +1,6 @@
 # Eparnio — Frontend Features (Budget & Envelopes)
 
-> Export généré automatiquement pour NotebookLM — **72 fichiers**.
+> Export généré automatiquement pour NotebookLM — **74 fichiers**.
 
 ## Table des matières
 
@@ -56,6 +56,8 @@
 - `frontend/src/features/budget/patrimoine/PatrimoineNetWorthChart.tsx`
 - `frontend/src/features/budget/recurrence.ts`
 - `frontend/src/features/budget/rules/PayeeRuleCard.tsx`
+- `frontend/src/features/budget/rules/PayeeRuleFormSection.tsx`
+- `frontend/src/features/budget/rules/PayeeRuleSuggestionsBanner.tsx`
 - `frontend/src/features/budget/rules/PayeeRuleTester.tsx`
 - `frontend/src/features/budget/rules/PayeeRulesSheet.tsx`
 - `frontend/src/features/budget/search/QuickActionsSection.tsx`
@@ -217,8 +219,8 @@ export function ApplePayShortcutGuideSheet({
 
 ```tsx
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Scale, X } from 'lucide-react';
 import { useState } from 'react';
+import { BottomSheet } from '../../components/ui/BottomSheet';
 import { useTranslation } from '../../i18n';
 import {
   applyAutoBalance,
@@ -261,8 +263,6 @@ export function AutoBalanceSheet({
     },
   });
 
-  if (!isOpen) return null;
-
   const allTargets: AutoBalanceTarget[] = suggestion
     ? [
         ...(suggestion.recommended ? [suggestion.recommended] : []),
@@ -275,34 +275,27 @@ export function AutoBalanceSheet({
     suggestion?.recommended ??
     null;
 
-  return (
-    <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-slate-900/50 backdrop-blur-[2px]"
-      onClick={onClose}
-    >
-      <div
-        className="w-full max-w-md bg-white dark:bg-slate-900 rounded-t-3xl p-5 shadow-2xl space-y-4"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="w-10 h-1 bg-slate-200 dark:bg-slate-700 rounded-full mx-auto" />
+  const canApply = !isLoading && Boolean(suggestion && !suggestion.isBalanced && activeTarget);
 
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <Scale className="w-4 h-4 text-violet-600 dark:text-violet-400" />
-            <h3 className="text-base font-bold text-slate-900 dark:text-slate-100">
-              {t('autoBalanceTitle')}
-            </h3>
-          </div>
+  return (
+    <BottomSheet
+      isOpen={isOpen}
+      onClose={onClose}
+      title={t('autoBalanceTitle')}
+      footer={
+        canApply && activeTarget ? (
           <button
             type="button"
-            onClick={onClose}
-            aria-label={t('autoBalanceCloseAria')}
-            className="w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 flex items-center justify-center"
+            disabled={applyMutation.isPending}
+            onClick={() => applyMutation.mutate(activeTarget)}
+            className="w-full py-3.5 rounded-2xl bg-eparnio-blue disabled:opacity-50 text-white font-semibold text-sm shadow-sm"
           >
-            <X className="w-4 h-4" />
+            {applyMutation.isPending ? t('autoBalanceApplying') : t('autoBalanceConfirmButton')}
           </button>
-        </div>
-
+        ) : undefined
+      }
+    >
+      <div className="space-y-4">
         {isLoading ? (
           <p className="text-sm text-center text-slate-500 py-4">
             {t('autoBalanceCalculating')}
@@ -358,19 +351,10 @@ export function AutoBalanceSheet({
                 </div>
               </div>
             )}
-
-            <button
-              type="button"
-              disabled={applyMutation.isPending}
-              onClick={() => applyMutation.mutate(activeTarget)}
-              className="w-full py-3.5 rounded-2xl bg-[#1D7DFA] disabled:opacity-50 text-white font-semibold text-sm shadow-sm"
-            >
-              {applyMutation.isPending ? t('autoBalanceApplying') : t('autoBalanceConfirmButton')}
-            </button>
           </>
         )}
       </div>
-    </div>
+    </BottomSheet>
   );
 }
 
@@ -381,7 +365,9 @@ export function AutoBalanceSheet({
 ## `frontend/src/features/budget/BudgetOverlaysHost.tsx`
 
 ```tsx
+import { useQuery } from '@tanstack/react-query';
 import { lazy, Suspense, useEffect } from 'react';
+import { getPeriodPredictions } from '../../services/period.service';
 import type {
   BudgetPeriod,
   BudgetPeriodSummary,
@@ -537,6 +523,14 @@ export function BudgetOverlaysHost({
 }: BudgetOverlaysHostProps) {
   useEffect(() => scheduleIdlePreload(OVERLAY_PRELOADERS, 2500), []);
 
+  const whatIfPredictionsQuery = useQuery({
+    queryKey: ['period-predictions', activeBudgetId, activePeriod?.id],
+    queryFn: () => getPeriodPredictions(activeBudgetId!, activePeriod!.id),
+    enabled: isWhatIfOpen && Boolean(activeBudgetId) && Boolean(activePeriod?.id),
+    staleTime: 5 * 60_000,
+    retry: false
+  });
+
   return (
     <>
       {activePeriod && (
@@ -550,6 +544,7 @@ export function BudgetOverlaysHost({
             daysRemaining={daysRemaining}
             totalIncome={summary.plannedIncome}
             variableEnvelopes={variableEnvelopes}
+            predictions={whatIfPredictionsQuery.data?.predictions ?? null}
           />
         </Suspense>
       )}
@@ -1396,6 +1391,7 @@ export function BudgetSynthesisSection({
 import { useQuery } from '@tanstack/react-query';
 import { AlertTriangle, CalendarClock, Check, Pin, RotateCcw, Sparkles, Zap } from 'lucide-react';
 import { useEffect, useMemo, useState, type CSSProperties } from 'react';
+import { AnimatedAmount } from '../../components/ui/AnimatedAmount';
 import { BottomSheet } from '../../components/ui/BottomSheet';
 import { Button } from '../../components/ui/Button';
 import { Card } from '../../components/ui/Card';
@@ -1627,9 +1623,8 @@ export function BudgetTodayView({
               <p className="text-xs font-medium text-white/80">{t('today.dailyAvailable')}</p>
               <p
                 className="mt-1 text-3xl font-extrabold tracking-tight tabular-nums"
-                data-sensitive-amount="true"
               >
-                {formatCurrency(dailyBudget.dailyAmount)}
+                <AnimatedAmount value={dailyBudget.dailyAmount} />
                 <span className="ml-1 text-sm font-semibold text-white/80">{t('today.perDay')}</span>
               </p>
               <p className="mt-1 text-xs text-white/80">
@@ -1645,7 +1640,7 @@ export function BudgetTodayView({
                 onGoToSynthese?.();
               }}
               data-perfect-zero-celebrating={isPerfectZeroCelebrating ? 'true' : undefined}
-              className={`relative min-h-[36px] shrink-0 rounded-full px-3 py-1.5 text-[11px] font-bold transition-colors ${
+              className={`relative min-h-11 shrink-0 rounded-full px-3.5 py-1.5 text-[11px] font-bold transition-colors ${
                 isBalanced
                   ? `bg-emerald-400/25 text-emerald-100 hover:bg-emerald-400/35 ${
                       isPerfectZeroCelebrating
@@ -1854,7 +1849,7 @@ export function BudgetTodayView({
                     type="button"
                     disabled={busyTemplateId !== null}
                     onClick={() => void handleInstantTap(template, envelope)}
-                    className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50/70 px-3 py-1 text-xs font-semibold text-slate-800 transition-colors hover:border-violet-300 hover:bg-violet-50/70 disabled:opacity-60 dark:border-slate-700 dark:bg-slate-800/70 dark:text-slate-100 dark:hover:border-violet-600 dark:hover:bg-violet-950/50"
+                    className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50/70 px-3.5 py-1 text-xs font-semibold text-slate-800 transition-colors hover:border-violet-300 hover:bg-violet-50/70 disabled:opacity-60 dark:border-slate-700 dark:bg-slate-800/70 dark:text-slate-100 dark:hover:border-violet-600 dark:hover:bg-violet-950/50"
                   >
                     <span aria-hidden="true">{envelope.icon}</span>
                     <span>{template.label}</span>
@@ -1880,7 +1875,7 @@ export function BudgetTodayView({
                   openPinSheet();
                 }}
                 aria-label={t('today.pinSheetTitle')}
-                className="inline-flex min-h-[36px] items-center gap-1 rounded-xl px-2 py-1 text-xs font-semibold text-violet-600 hover:bg-violet-50 dark:text-violet-300 dark:hover:bg-violet-950/40"
+                className="inline-flex min-h-11 items-center gap-1 rounded-xl px-2.5 py-1 text-xs font-semibold text-violet-600 hover:bg-violet-50 dark:text-violet-300 dark:hover:bg-violet-950/40"
               >
                 <Pin className="h-3.5 w-3.5" aria-hidden="true" />
                 {t('today.pinAction')}
@@ -2196,7 +2191,7 @@ export function BudgetToolsSheet({
                       {isCustomLayout ? (
                         <span
                           aria-hidden="true"
-                          className="absolute -right-1.5 -top-1.5 h-2 w-2 rounded-full bg-[#7C3AED] ring-2 ring-violet-100 dark:ring-violet-950"
+                          className="absolute -right-1.5 -top-1.5 h-2 w-2 rounded-full bg-eparnio-violet ring-2 ring-violet-100 dark:ring-violet-950"
                         />
                       ) : null}
                     </span>
@@ -2864,7 +2859,7 @@ export function CashFlowProjectionChart({
                     onClick={() => setWhatIfType(opt.key)}
                     className={`rounded-lg py-1.5 text-[11px] font-bold transition-colors ${
                       whatIfType === opt.key
-                        ? 'bg-[#7C3AED] text-white shadow-xs'
+                        ? 'bg-eparnio-violet text-white shadow-xs'
                         : 'text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white'
                     }`}
                   >
@@ -3720,7 +3715,7 @@ export function CoverOverspendSheet({
               <button
                 type="button"
                 onClick={() => onCoverFromSavings(targetEnvelope, plan.deficit)}
-                className="w-full rounded-2xl border border-violet-200 bg-violet-50/70 px-4 py-2.5 text-center text-xs font-semibold text-[#7C3AED] transition-colors hover:bg-violet-100 dark:border-violet-800/70 dark:bg-violet-950/40 dark:text-violet-300"
+                className="w-full rounded-2xl border border-violet-200 bg-violet-50/70 px-4 py-2.5 text-center text-xs font-semibold text-eparnio-violet transition-colors hover:bg-violet-100 dark:border-violet-800/70 dark:bg-violet-950/40 dark:text-violet-300"
               >
                 {tCommon('envelopeSavingsTransfer.coverFromSavingsCta')}
               </button>
@@ -3730,7 +3725,7 @@ export function CoverOverspendSheet({
               type="button"
               disabled={isSubmitting || activeTotal <= 0}
               onClick={handleSubmit}
-              className="w-full rounded-2xl bg-[#1D7DFA] px-4 py-3.5 text-sm font-bold text-white shadow-sm transition active:scale-[0.98] disabled:opacity-50"
+              className="w-full rounded-2xl bg-eparnio-blue px-4 py-3.5 text-sm font-bold text-white shadow-sm transition active:scale-[0.98] disabled:opacity-50"
             >
               {isSubmitting
                 ? t('coverTransferring')
@@ -3860,6 +3855,7 @@ export function CreationFormModal({
   const [isConfirmingDelete, setIsConfirmingDelete] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
+  const formId = useId();
   const nameInputId = useId();
 
   useEffect(() => {
@@ -4045,8 +4041,22 @@ export function CreationFormModal({
       onClose={onClose}
       title={modalTitle}
       errorMessage={errorMessage}
+      footer={
+        <CreationFormFooter
+          formId={formId}
+          isEditing={isEditing}
+          isSubmitting={isSubmitting}
+          numericAmount={numericAmount}
+          hasDelete={Boolean(onDelete)}
+          isConfirmingDelete={isConfirmingDelete}
+          onStartDelete={() => setIsConfirmingDelete(true)}
+          onCancelDelete={() => setIsConfirmingDelete(false)}
+          onConfirmDelete={handleConfirmDelete}
+        />
+      }
     >
       <form
+        id={formId}
         method="post"
         noValidate
         onSubmit={handleFormSubmit}
@@ -4394,17 +4404,6 @@ export function CreationFormModal({
             />
           )}
         </div>
-
-        <CreationFormFooter
-          isEditing={isEditing}
-          isSubmitting={isSubmitting}
-          numericAmount={numericAmount}
-          hasDelete={Boolean(onDelete)}
-          isConfirmingDelete={isConfirmingDelete}
-          onStartDelete={() => setIsConfirmingDelete(true)}
-          onCancelDelete={() => setIsConfirmingDelete(false)}
-          onConfirmDelete={handleConfirmDelete}
-        />
       </form>
     </BottomSheet>
   );
@@ -4773,7 +4772,7 @@ export function EnvelopeSavingsTransferSheet({
               }}
               className={`rounded-xl px-3 py-2 text-xs font-semibold transition-all ${
                 direction === 'envelope_to_savings'
-                  ? 'bg-white text-[#7C3AED] shadow-sm dark:bg-slate-700 dark:text-violet-300'
+                  ? 'bg-white text-eparnio-violet shadow-sm dark:bg-slate-700 dark:text-violet-300'
                   : 'text-slate-600 hover:text-slate-900 dark:text-slate-300'
               }`}
             >
@@ -4789,7 +4788,7 @@ export function EnvelopeSavingsTransferSheet({
               }}
               className={`rounded-xl px-3 py-2 text-xs font-semibold transition-all ${
                 direction === 'savings_to_envelope'
-                  ? 'bg-white text-[#7C3AED] shadow-sm dark:bg-slate-700 dark:text-violet-300'
+                  ? 'bg-white text-eparnio-violet shadow-sm dark:bg-slate-700 dark:text-violet-300'
                   : 'text-slate-600 hover:text-slate-900 dark:text-slate-300'
               }`}
             >
@@ -4865,7 +4864,7 @@ export function EnvelopeSavingsTransferSheet({
                   type="button"
                   disabled={maxAmount <= 0}
                   onClick={() => applyRatio(chip.ratio)}
-                  className="rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-xs font-semibold text-slate-700 transition-colors hover:border-violet-300 hover:bg-violet-50 hover:text-[#7C3AED] disabled:opacity-40 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+                  className="rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-xs font-semibold text-slate-700 transition-colors hover:border-violet-300 hover:bg-violet-50 hover:text-eparnio-violet disabled:opacity-40 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
                 >
                   {chip.label}
                 </button>
@@ -4884,7 +4883,7 @@ export function EnvelopeSavingsTransferSheet({
             <div className="rounded-2xl border border-slate-200/80 bg-slate-50/80 p-3 dark:border-slate-700/80 dark:bg-slate-800/50">
               <div className="mb-2 flex items-center justify-between text-[11px] font-semibold text-slate-500 dark:text-slate-400">
                 <span className="inline-flex items-center gap-1">
-                  <ArrowLeftRight className="h-3.5 w-3.5 text-[#7C3AED]" aria-hidden="true" />
+                  <ArrowLeftRight className="h-3.5 w-3.5 text-eparnio-violet" aria-hidden="true" />
                   {t('envelopeSavingsTransfer.previewTitle')}
                 </span>
                 {direction === 'envelope_to_savings' ? (
@@ -5147,9 +5146,9 @@ export function EnvelopesList({
                 aria-pressed={displayMode === 'grid'}
                 aria-label={isEn ? 'Grid view' : 'Vue grille'}
                 onClick={() => handleChangeDisplayMode('grid')}
-                className={`inline-flex h-7 w-8 items-center justify-center rounded-full transition-all ${
+                className={`inline-flex h-10 w-10 items-center justify-center rounded-full transition-all ${
                   displayMode === 'grid'
-                    ? 'bg-white text-[#7C3AED] shadow-sm dark:bg-slate-700 dark:text-violet-300'
+                    ? 'bg-white text-eparnio-violet shadow-sm dark:bg-slate-700 dark:text-violet-300'
                     : 'text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200'
                 }`}
               >
@@ -5160,9 +5159,9 @@ export function EnvelopesList({
                 aria-pressed={displayMode === 'list'}
                 aria-label={isEn ? 'Compact list view' : 'Vue liste compacte'}
                 onClick={() => handleChangeDisplayMode('list')}
-                className={`inline-flex h-7 w-8 items-center justify-center rounded-full transition-all ${
+                className={`inline-flex h-10 w-10 items-center justify-center rounded-full transition-all ${
                   displayMode === 'list'
-                    ? 'bg-white text-[#7C3AED] shadow-sm dark:bg-slate-700 dark:text-violet-300'
+                    ? 'bg-white text-eparnio-violet shadow-sm dark:bg-slate-700 dark:text-violet-300'
                     : 'text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200'
                 }`}
               >
@@ -5186,7 +5185,7 @@ export function EnvelopesList({
                 onClick={() => setIsReorderMode((prev) => !prev)}
                 className={`inline-flex h-8 items-center gap-1 rounded-full px-2.5 text-[11px] font-semibold transition-colors ${
                   isReorderingActive
-                    ? 'bg-[#7C3AED] text-white shadow-sm'
+                    ? 'bg-eparnio-violet text-white shadow-sm'
                     : 'bg-white text-slate-600 ring-1 ring-slate-200/80 hover:text-slate-900 dark:bg-slate-800 dark:text-slate-300 dark:ring-slate-700'
                 }`}
               >
@@ -5205,7 +5204,7 @@ export function EnvelopesList({
                 onClick={() => setIsSortOpen((prev) => !prev)}
                 className={`inline-flex h-8 items-center gap-1 rounded-full px-2.5 text-[11px] font-semibold transition-colors ${
                   isSortOpen || effectiveSortKey !== 'order'
-                    ? 'bg-violet-50 text-[#7C3AED] ring-1 ring-violet-200 dark:bg-violet-950/60 dark:text-violet-300 dark:ring-violet-800'
+                    ? 'bg-violet-50 text-eparnio-violet ring-1 ring-violet-200 dark:bg-violet-950/60 dark:text-violet-300 dark:ring-violet-800'
                     : 'bg-white text-slate-600 ring-1 ring-slate-200/80 hover:text-slate-900 dark:bg-slate-800 dark:text-slate-300 dark:ring-slate-700'
                 }`}
               >
@@ -5234,7 +5233,7 @@ export function EnvelopesList({
                   onClick={() => setSortKey(option.key)}
                   className={`shrink-0 rounded-full px-2.5 py-1 text-[11px] font-semibold transition-colors ${
                     isActive
-                      ? 'bg-[#7C3AED] text-white shadow-sm'
+                      ? 'bg-eparnio-violet text-white shadow-sm'
                       : 'bg-white text-slate-600 ring-1 ring-slate-200/80 hover:text-slate-900 dark:bg-slate-800 dark:text-slate-300 dark:ring-slate-700'
                   }`}
                 >
@@ -5314,7 +5313,7 @@ export function EnvelopesList({
                       {...getHandleProps(envelope.id)}
                       aria-label={tCommon('reorder.dragHandleAria', { name: envelope.name })}
                       title={tCommon('reorder.dragHandleTitle')}
-                      className="absolute right-2 top-2 z-10 inline-flex h-9 w-9 cursor-grab items-center justify-center rounded-full bg-white/95 text-[#7C3AED] shadow-card ring-1 ring-violet-200 active:cursor-grabbing dark:bg-slate-800/95 dark:text-violet-300 dark:ring-violet-700"
+                      className="absolute right-2 top-2 z-10 inline-flex h-9 w-9 cursor-grab items-center justify-center rounded-full bg-white/95 text-eparnio-violet shadow-card ring-1 ring-violet-200 active:cursor-grabbing dark:bg-slate-800/95 dark:text-violet-300 dark:ring-violet-700"
                     >
                       <GripVertical className="h-4 w-4" aria-hidden="true" />
                     </button>
@@ -5364,7 +5363,7 @@ export function EnvelopesList({
                       {...getHandleProps(envelope.id)}
                       aria-label={tCommon('reorder.dragHandleAria', { name: envelope.name })}
                       title={tCommon('reorder.dragHandleTitle')}
-                      className="inline-flex h-10 w-8 shrink-0 cursor-grab items-center justify-center rounded-xl text-[#7C3AED] hover:bg-violet-50 active:cursor-grabbing dark:text-violet-300 dark:hover:bg-violet-950/50"
+                      className="inline-flex h-10 w-8 shrink-0 cursor-grab items-center justify-center rounded-xl text-eparnio-violet hover:bg-violet-50 active:cursor-grabbing dark:text-violet-300 dark:hover:bg-violet-950/50"
                     >
                       <GripVertical className="h-4 w-4" aria-hidden="true" />
                     </button>
@@ -5760,7 +5759,7 @@ export function FixedChargesList({
               onClick={() => setViewMode('list')}
               className={`inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl px-2.5 text-xs font-semibold transition-colors ${
                 viewMode === 'list'
-                  ? 'bg-white text-[#7C3AED] shadow-sm dark:bg-slate-900 dark:text-violet-300'
+                  ? 'bg-white text-eparnio-violet shadow-sm dark:bg-slate-900 dark:text-violet-300'
                   : 'text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-slate-50'
               }`}
             >
@@ -5774,7 +5773,7 @@ export function FixedChargesList({
               onClick={() => setViewMode('schedule')}
               className={`inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl px-2.5 text-xs font-semibold transition-colors ${
                 viewMode === 'schedule'
-                  ? 'bg-white text-[#7C3AED] shadow-sm dark:bg-slate-900 dark:text-violet-300'
+                  ? 'bg-white text-eparnio-violet shadow-sm dark:bg-slate-900 dark:text-violet-300'
                   : 'text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-slate-50'
               }`}
             >
@@ -5788,7 +5787,7 @@ export function FixedChargesList({
               onClick={() => setViewMode('subscriptions')}
               className={`inline-flex min-h-11 flex-[1.35] items-center justify-center gap-1.5 whitespace-nowrap rounded-xl px-2.5 text-xs font-semibold transition-colors ${
                 viewMode === 'subscriptions'
-                  ? 'bg-white text-[#7C3AED] shadow-sm dark:bg-slate-900 dark:text-violet-300'
+                  ? 'bg-white text-eparnio-violet shadow-sm dark:bg-slate-900 dark:text-violet-300'
                   : 'text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-slate-50'
               }`}
             >
@@ -6315,7 +6314,7 @@ export function GlobalSearchModal({
       role="dialog"
       aria-modal="true"
       aria-label={t('searchDialogAria')}
-      className="fixed inset-0 z-50 flex flex-col bg-[#F6F7FB] dark:bg-slate-950"
+      className="fixed inset-0 z-50 flex flex-col bg-eparnio-bg dark:bg-slate-950"
     >
       {/* En-tête épuré à 2 lignes max */}
       <div className="border-b border-slate-200/80 bg-white/95 px-4 pb-3 pt-[max(1rem,env(safe-area-inset-top))] backdrop-blur-sm dark:border-slate-800 dark:bg-slate-900/95">
@@ -6362,7 +6361,7 @@ export function GlobalSearchModal({
             aria-expanded={showAdvancedFilters}
             className={`relative inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full transition-colors ${
               showAdvancedFilters || hasAdvancedFilter
-                ? 'bg-[#7C3AED] text-white shadow-sm'
+                ? 'bg-eparnio-violet text-white shadow-sm'
                 : 'bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300'
             }`}
           >
@@ -6386,7 +6385,7 @@ export function GlobalSearchModal({
                 onClick={() => setActiveFilter(option.id)}
                 className={`shrink-0 rounded-full px-3 py-2 text-xs font-semibold transition-colors ${
                   active
-                    ? 'bg-[#7C3AED] text-white shadow-sm'
+                    ? 'bg-eparnio-violet text-white shadow-sm'
                     : 'bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700'
                 }`}
               >
@@ -6572,7 +6571,7 @@ export function GlobalSearchModal({
                         ? t('searchResultPlural', { count: effectiveSummary.count })
                         : t('searchResultSingular', { count: effectiveSummary.count })}
                     </span>
-                    <span className="text-sm font-bold tabular-nums text-[#7C3AED] dark:text-violet-300">
+                    <span className="text-sm font-bold tabular-nums text-eparnio-violet dark:text-violet-300">
                       {t('searchTotalLabel', { amount: formatCurrency(effectiveSummary.totalAmount) })}
                     </span>
                   </div>
@@ -6598,7 +6597,7 @@ export function GlobalSearchModal({
                             onClick={() => setSortBy(opt.id)}
                             className={`rounded-full px-2.5 py-1 text-[11px] font-semibold transition-colors ${
                               sortBy === opt.id
-                                ? 'bg-[#7C3AED] text-white'
+                                ? 'bg-eparnio-violet text-white'
                                 : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300'
                             }`}
                           >
@@ -6836,6 +6835,7 @@ export function IncomeList({
 import { type FormEvent, useEffect, useId, useMemo, useState } from 'react';
 import { BottomSheet } from '../../components/ui/BottomSheet';
 import { Button } from '../../components/ui/Button';
+import { DropdownSelect } from '../../components/ui/DropdownSelect';
 import { StoryDeck, type StorySlide } from '../../components/ui/StoryDeck';
 import { formatAmountToKeypadString, parseAmountString } from '../../components/ui/NumericKeypad';
 import { translate, useTranslation } from '../../i18n';
@@ -7330,20 +7330,17 @@ export function MonthClosingWizard({
           </div>
 
           {storyBulkAction === 'transfer_to_goal' && goals.length > 0 && (
-            <select
-              aria-label={translate('common.a11y.targetSavingsGoal')}
+            <DropdownSelect
+              ariaLabel={translate('common.a11y.targetSavingsGoal')}
               value={storyBulkGoalId || goals[0]?.id || ''}
-              onChange={(event) =>
-                applyGlobalSurplusDecision('transfer_to_goal', event.target.value)
-              }
-              className="min-h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm font-semibold text-slate-900 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-50"
-            >
-              {goals.map((goal) => (
-                <option key={goal.id} value={goal.id}>
-                  {goal.icon} {goal.name}
-                </option>
-              ))}
-            </select>
+              showEmptyOption={false}
+              onChange={(nextGoalId) => applyGlobalSurplusDecision('transfer_to_goal', nextGoalId)}
+              options={goals.map((goal) => ({
+                value: goal.id,
+                label: goal.name,
+                icon: goal.icon
+              }))}
+            />
           )}
         </div>
       )
@@ -7405,7 +7402,7 @@ export function MonthClosingWizard({
                   aria-current={isCurrent ? 'step' : undefined}
                   className={`flex min-h-10 items-center justify-center rounded-xl px-2 text-center text-xs font-semibold transition-colors ${
                     isCurrent
-                      ? 'bg-white text-[#7C3AED] shadow-sm dark:bg-slate-900 dark:text-violet-300'
+                      ? 'bg-white text-eparnio-violet shadow-sm dark:bg-slate-900 dark:text-violet-300'
                       : isDone
                         ? 'text-emerald-700 dark:text-emerald-400'
                         : 'text-slate-500 dark:text-slate-400'
@@ -7663,7 +7660,7 @@ export function PredictionsSheet({
           type="button"
           disabled={selectedCalibrationItems.length === 0 || isApplying}
           onClick={handleApplyCalibration}
-          className="flex min-h-11 w-full items-center justify-center gap-2 rounded-2xl bg-[#1D7DFA] px-4 py-3 text-sm font-semibold text-white shadow-sm transition-opacity disabled:opacity-50"
+          className="flex min-h-11 w-full items-center justify-center gap-2 rounded-2xl bg-eparnio-blue px-4 py-3 text-sm font-semibold text-white shadow-sm transition-opacity disabled:opacity-50"
         >
           <Check className="h-4 w-4" aria-hidden="true" />
           {isApplying
@@ -9572,6 +9569,11 @@ import type { CashFlowPoint } from '../../services/calendar.service';
 import { createEnvelope } from '../../services/envelope.service';
 import { createTransaction } from '../../services/transaction.service';
 import type { EnvelopeItem } from '../../types/budget.types';
+import type { PeriodPredictionsResult } from '../../types/prediction.types';
+import {
+  buildAnnualTrendScenarios,
+  type WhatIfPresetScenario,
+} from './whatIfScenarios';
 import { simulateWhatIf, type SimulationType } from './whatIfSimulator';
 
 interface WhatIfSimulatorSheetProps {
@@ -9584,6 +9586,7 @@ interface WhatIfSimulatorSheetProps {
   totalIncome: number;
   variableEnvelopes: EnvelopeItem[];
   cashFlowCurve?: CashFlowPoint[];
+  predictions?: PeriodPredictionsResult | null;
 }
 
 export function WhatIfSimulatorSheet({
@@ -9596,6 +9599,7 @@ export function WhatIfSimulatorSheet({
   totalIncome,
   variableEnvelopes,
   cashFlowCurve,
+  predictions,
 }: WhatIfSimulatorSheetProps) {
   const { t } = useTranslation('budgetToolsDomain');
   const queryClient = useQueryClient();
@@ -9612,6 +9616,27 @@ export function WhatIfSimulatorSheet({
     const parsed = Number.parseFloat(amountInput.replace(',', '.'));
     return Number.isFinite(parsed) ? parsed : 0;
   }, [amountInput]);
+
+  const presetScenarios = useMemo(
+    () => buildAnnualTrendScenarios(predictions, totalIncome),
+    [predictions, totalIncome]
+  );
+
+  const applyPresetScenario = (scenario: WhatIfPresetScenario) => {
+    const amount = Math.abs(
+      scenario.incomeDelta || scenario.expenseDelta || scenario.savingsDelta
+    );
+    setSimType(scenario.id === 'savings-boost' ? 'recurring_fixed' : 'one_time');
+    setAmountInput(String(Math.round(amount * 100) / 100));
+    setLabel(
+      scenario.titleKey === 'incomeDrop'
+        ? t('whatIfScenarioIncomeDrop')
+        : scenario.titleKey === 'seasonalPeak'
+          ? t('whatIfScenarioSeasonalPeak')
+          : t('whatIfScenarioSavingsBoost')
+    );
+    setErrorMsg(null);
+  };
 
   const result = useMemo(
     () =>
@@ -9715,10 +9740,6 @@ export function WhatIfSimulatorSheet({
           type="button"
           disabled={numericAmount <= 0 || saveMutation.isPending}
           onClick={() => {
-            if (!label.trim()) {
-              setErrorMsg('Veuillez saisir un libellé avant d’enregistrer.');
-              return;
-            }
             setErrorMsg(null);
             saveMutation.mutate();
           }}
@@ -9735,6 +9756,42 @@ export function WhatIfSimulatorSheet({
             Rien n’est enregistré tant que vous ne validez pas.
           </span>
         </p>
+
+        {presetScenarios.length > 0 && (
+          <div className="space-y-1.5" data-testid="whatif-preset-scenarios">
+            <p className="px-1 text-[11px] font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+              {t('whatIfScenariosTitle')}
+            </p>
+            <div className="flex flex-wrap gap-1.5">
+              {presetScenarios.map((scenario) => {
+                const title =
+                  scenario.titleKey === 'incomeDrop'
+                    ? t('whatIfScenarioIncomeDrop')
+                    : scenario.titleKey === 'seasonalPeak'
+                      ? t('whatIfScenarioSeasonalPeak')
+                      : t('whatIfScenarioSavingsBoost');
+                const delta =
+                  scenario.incomeDelta ||
+                  scenario.expenseDelta ||
+                  scenario.savingsDelta;
+                return (
+                  <button
+                    key={scenario.id}
+                    type="button"
+                    onClick={() => applyPresetScenario(scenario)}
+                    title={scenario.reason}
+                    className="min-h-9 rounded-full border border-violet-200/80 bg-violet-50/80 px-3 py-1.5 text-xs font-semibold text-violet-800 transition-colors hover:border-violet-400 hover:bg-violet-100 dark:border-violet-800/70 dark:bg-violet-950/40 dark:text-violet-200 dark:hover:border-violet-600"
+                  >
+                    <span>{title}</span>{' '}
+                    <span className="privacy-amount tabular-nums opacity-80">
+                      ({delta > 0 ? `+${Math.round(delta)}` : Math.round(delta)} €)
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
 
         {/* Montant Hero */}
         <div className="rounded-2xl border border-violet-100/80 bg-gradient-to-br from-violet-50/90 to-blue-50/70 px-4 py-3.5 text-center dark:border-slate-700/80 dark:from-slate-800/90 dark:to-slate-900/90">
@@ -9809,7 +9866,7 @@ export function WhatIfSimulatorSheet({
                 onClick={() => setInstallmentsCount(n)}
                 className={`min-h-9 rounded-full px-3.5 text-xs font-semibold transition-colors ${
                   installmentsCount === n
-                    ? 'bg-[#7C3AED] text-white shadow-sm'
+                    ? 'bg-eparnio-violet text-white shadow-sm'
                     : 'border border-slate-200 bg-white text-slate-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300'
                 }`}
               >
@@ -10984,7 +11041,7 @@ export function BudgetCalendarView({
               }}
               className={`px-2.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap flex items-center gap-1 transition-colors ${
                 activeMemberFilter === m.userId
-                  ? 'bg-[#7C3AED] text-white shadow-xs dark:bg-violet-500 dark:text-white'
+                  ? 'bg-eparnio-violet text-white shadow-xs dark:bg-violet-500 dark:text-white'
                   : 'bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200/80 dark:border-slate-700'
               }`}
             >
@@ -11118,7 +11175,8 @@ export function BudgetCalendarView({
 ## `frontend/src/features/budget/calendar/CalendarDaySheet.tsx`
 
 ```tsx
-import { Check, Copy, Plus, X } from 'lucide-react';
+import { Check, Copy, Plus } from 'lucide-react';
+import { BottomSheet } from '../../../components/ui/BottomSheet';
 import {
   formatDateKeyLongFr,
   type CalendarDay,
@@ -11158,154 +11216,137 @@ export function CalendarDaySheet({
   onDuplicateExpense,
   isToggling = false,
 }: CalendarDaySheetProps) {
-  if (!day) return null;
+  const isOpen = Boolean(day);
 
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      className="fixed inset-0 z-50 flex items-end justify-center bg-slate-900/50 backdrop-blur-[2px]"
-      onClick={onClose}
-    >
-      <div
-        className="w-full max-w-md bg-white dark:bg-slate-900 rounded-t-3xl p-5 shadow-2xl max-h-[82dvh] flex flex-col"
-        onClick={(e) => e.stopPropagation()}
-      >
-        {/* Poignée & En-tête */}
-        <div className="w-10 h-1 bg-slate-200 dark:bg-slate-700 rounded-full mx-auto mb-4" />
-        <div className="flex items-center justify-between mb-4">
-          <div>
-            <h3 className="text-base font-bold text-slate-900 dark:text-slate-100">
-              {formatDateKeyLongFr(day.dateKey)}
-            </h3>
-            <p className="text-xs text-slate-500 dark:text-slate-400">
-              {day.events.length === 0
-                ? 'Aucune opération ce jour'
-                : `${day.events.length} opération${day.events.length > 1 ? 's' : ''}`}
-            </p>
-          </div>
+    <BottomSheet
+      isOpen={isOpen}
+      onClose={onClose}
+      title={day ? formatDateKeyLongFr(day.dateKey) : ''}
+      footer={
+        day ? (
           <button
             type="button"
-            onClick={onClose}
-            aria-label="Fermer"
-            className="w-9 h-9 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 flex items-center justify-center"
+            onClick={() => {
+              triggerHaptic('light');
+              onAddExpenseOnDay(day.dateKey);
+            }}
+            className="w-full py-3.5 rounded-2xl bg-eparnio-blue text-white font-semibold text-sm flex items-center justify-center gap-2 shadow-sm active:scale-[0.99] transition-transform"
           >
-            <X className="w-4 h-4" />
+            <Plus className="w-4 h-4" />
+            Ajouter une dépense ce jour
           </button>
-        </div>
+        ) : undefined
+      }
+    >
+      {day ? (
+        <div className="space-y-3">
+          <p className="text-xs text-slate-500 dark:text-slate-400">
+            {day.events.length === 0
+              ? 'Aucune opération ce jour'
+              : `${day.events.length} opération${day.events.length > 1 ? 's' : ''}`}
+          </p>
 
-        {/* Liste des opérations */}
-        <div className="flex-1 overflow-y-auto space-y-2.5 pr-1">
-          {day.events.map((ev) => {
-            const isIncome = ev.pillar === 'income';
-            const canToggle = ev.kind === 'envelope';
+          {/* Liste des opérations */}
+          <div className="space-y-2.5">
+            {day.events.map((ev) => {
+              const isIncome = ev.pillar === 'income';
+              const canToggle = ev.kind === 'envelope';
 
-            return (
-              <div
-                key={ev.id}
-                className="flex items-center justify-between gap-3 p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/80 border border-slate-100 dark:border-slate-700/60"
-              >
-                <div className="flex items-center gap-3 min-w-0">
-                  <div
-                    className="w-10 h-10 rounded-full bg-white dark:bg-slate-900 flex items-center justify-center text-lg shrink-0 border-2"
-                    style={{ borderColor: ev.color }}
-                  >
-                    {ev.emoji}
-                  </div>
-                  <div className="min-w-0">
-                    <div className="flex items-center gap-1.5">
-                      <p className="text-sm font-semibold text-slate-900 dark:text-slate-100 truncate">
-                        {ev.label}
-                      </p>
-                      {ev.isOverdue && (
-                        <span className="px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-orange-100 text-orange-700 dark:bg-orange-900/40 dark:text-orange-300 shrink-0">
-                          En retard
-                        </span>
-                      )}
+              return (
+                <div
+                  key={ev.id}
+                  className="flex items-center justify-between gap-3 p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/80 border border-slate-100 dark:border-slate-700/60"
+                >
+                  <div className="flex items-center gap-3 min-w-0">
+                    <div
+                      className="w-10 h-10 rounded-full bg-white dark:bg-slate-900 flex items-center justify-center text-lg shrink-0 border-2"
+                      style={{ borderColor: ev.color }}
+                    >
+                      {ev.emoji}
                     </div>
-                    <div className="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
-                      <span>{getPillarBadgeLabel(ev)}</span>
-                      {ev.paidByUser && (
-                        <span
-                          className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[10px] font-medium text-white"
-                          style={{ backgroundColor: ev.paidByUser.color }}
-                        >
-                          {ev.paidByUser.avatarEmoji} {ev.paidByUser.displayName}
-                        </span>
-                      )}
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-1.5">
+                        <p className="text-sm font-semibold text-slate-900 dark:text-slate-100 truncate">
+                          {ev.label}
+                        </p>
+                        {ev.isOverdue && (
+                          <span className="px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-orange-100 text-orange-700 dark:bg-orange-900/40 dark:text-orange-300 shrink-0">
+                            En retard
+                          </span>
+                        )}
+                      </div>
+                      <div className="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
+                        <span>{getPillarBadgeLabel(ev)}</span>
+                        {ev.paidByUser && (
+                          <span
+                            className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[10px] font-medium text-white"
+                            style={{ backgroundColor: ev.paidByUser.color }}
+                          >
+                            {ev.paidByUser.avatarEmoji} {ev.paidByUser.displayName}
+                          </span>
+                        )}
+                      </div>
                     </div>
                   </div>
-                </div>
 
-                <div className="flex items-center gap-2.5 shrink-0">
-                  <span
-                    className={`text-sm font-bold tabular-nums ${
-                      isIncome
-                        ? 'text-emerald-600 dark:text-emerald-400'
-                        : 'text-slate-900 dark:text-slate-100'
-                    }`}
-                  >
-                    {isIncome ? '+' : '-'}
-                    {ev.amount.toLocaleString('fr-FR', {
-                      minimumFractionDigits: 2,
-                      maximumFractionDigits: 2,
-                    })}{' '}
-                    €
-                  </span>
-
-                  {canToggle && (
-                    <button
-                      type="button"
-                      disabled={isToggling}
-                      onClick={() => {
-                        triggerHaptic(ev.isPaid ? 'light' : 'success');
-                        onTogglePaid(ev.envelopeId, !ev.isPaid);
-                      }}
-                      aria-label={ev.isPaid ? 'Marquer comme à venir' : 'Pointer comme payé'}
-                      className={`w-8 h-8 rounded-full flex items-center justify-center transition-colors ${
-                        ev.isPaid
-                          ? 'bg-emerald-500 text-white'
-                          : 'bg-slate-200 dark:bg-slate-700 text-slate-500 dark:text-slate-300'
+                  <div className="flex items-center gap-2.5 shrink-0">
+                    <span
+                      className={`text-sm font-bold tabular-nums ${
+                        isIncome
+                          ? 'text-emerald-600 dark:text-emerald-400'
+                          : 'text-slate-900 dark:text-slate-100'
                       }`}
                     >
-                      <Check className="w-4 h-4" />
-                    </button>
-                  )}
+                      {isIncome ? '+' : '-'}
+                      {ev.amount.toLocaleString('fr-FR', {
+                        minimumFractionDigits: 2,
+                        maximumFractionDigits: 2,
+                      })}{' '}
+                      €
+                    </span>
 
-                  {ev.kind === 'transaction' && onDuplicateExpense && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        triggerHaptic('light');
-                        onDuplicateExpense(ev);
-                      }}
-                      aria-label={`Dupliquer ${ev.label}`}
-                      title="Dupliquer cette dépense"
-                      className="w-8 h-8 rounded-full bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-200 hover:bg-violet-100 hover:text-violet-700 dark:hover:bg-violet-950/60 dark:hover:text-violet-300 flex items-center justify-center transition-colors"
-                    >
-                      <Copy className="w-3.5 h-3.5" aria-hidden="true" />
-                    </button>
-                  )}
+                    {canToggle && (
+                      <button
+                        type="button"
+                        disabled={isToggling}
+                        onClick={() => {
+                          triggerHaptic(ev.isPaid ? 'light' : 'success');
+                          onTogglePaid(ev.envelopeId, !ev.isPaid);
+                        }}
+                        aria-label={ev.isPaid ? 'Marquer comme à venir' : 'Pointer comme payé'}
+                        className={`w-8 h-8 rounded-full flex items-center justify-center transition-colors ${
+                          ev.isPaid
+                            ? 'bg-emerald-500 text-white'
+                            : 'bg-slate-200 dark:bg-slate-700 text-slate-500 dark:text-slate-300'
+                        }`}
+                      >
+                        <Check className="w-4 h-4" />
+                      </button>
+                    )}
+
+                    {ev.kind === 'transaction' && onDuplicateExpense && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          triggerHaptic('light');
+                          onDuplicateExpense(ev);
+                        }}
+                        aria-label={`Dupliquer ${ev.label}`}
+                        title="Dupliquer cette dépense"
+                        className="w-8 h-8 rounded-full bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-200 hover:bg-violet-100 hover:text-violet-700 dark:hover:bg-violet-950/60 dark:hover:text-violet-300 flex items-center justify-center transition-colors"
+                      >
+                        <Copy className="w-3.5 h-3.5" aria-hidden="true" />
+                      </button>
+                    )}
+                  </div>
                 </div>
-              </div>
-            );
-          })}
+              );
+            })}
+          </div>
         </div>
-
-        {/* Bouton rapide d'ajout */}
-        <button
-          type="button"
-          onClick={() => {
-            triggerHaptic('light');
-            onAddExpenseOnDay(day.dateKey);
-          }}
-          className="mt-4 w-full py-3.5 rounded-2xl bg-[#1D7DFA] text-white font-semibold text-sm flex items-center justify-center gap-2 shadow-sm active:scale-[0.99] transition-transform"
-        >
-          <Plus className="w-4 h-4" />
-          Ajouter une dépense ce jour
-        </button>
-      </div>
-    </div>
+      ) : null}
+    </BottomSheet>
   );
 }
 
@@ -11900,6 +11941,7 @@ export function MonthClosingSummaryStep({
 ```tsx
 import { PiggyBank } from 'lucide-react';
 import { Button } from '../../../components/ui/Button';
+import { DropdownSelect } from '../../../components/ui/DropdownSelect';
 import { useTranslation } from '../../../i18n';
 import type { CloseEnvelopeAction } from '../../../services/period.service';
 import type { SavingsGoalItem } from '../../../types/budget.types';
@@ -11924,7 +11966,7 @@ export interface MonthClosingSurplusStepProps {
 }
 
 export function MonthClosingSurplusStep({
-  formId,
+  formId: _formId,
   surplusEnvelopes,
   surplusSummary,
   decisions,
@@ -12051,27 +12093,21 @@ export function MonthClosingSurplusStep({
 
                   {currentDecision.action === 'transfer_to_goal' && goals.length > 0 && (
                     <div>
-                      <label
-                        htmlFor={`${formId}-goal-${envelope.id}`}
-                        className="mb-1 flex items-center gap-1.5 text-xs font-semibold text-slate-600 dark:text-slate-300"
-                      >
+                      <p className="mb-1 flex items-center gap-1.5 text-xs font-semibold text-slate-600 dark:text-slate-300">
                         <PiggyBank className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
                         <span>{t('closingTargetGoalLabel', { name: envelope.name })}</span>
-                      </label>
-                      <select
-                        id={`${formId}-goal-${envelope.id}`}
+                      </p>
+                      <DropdownSelect
+                        ariaLabel={t('closingTargetGoalLabel', { name: envelope.name })}
                         value={currentDecision.goalId}
-                        onChange={(event) =>
-                          onDecisionGoalChange(envelope.id, event.target.value)
-                        }
-                        className="min-h-11 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 text-xs font-semibold text-slate-800 focus:border-violet-500 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
-                      >
-                        {goals.map((goal) => (
-                          <option key={goal.id} value={goal.id}>
-                            {goal.icon} {goal.name}
-                          </option>
-                        ))}
-                      </select>
+                        showEmptyOption={false}
+                        onChange={(nextGoalId) => onDecisionGoalChange(envelope.id, nextGoalId)}
+                        options={goals.map((goal) => ({
+                          value: goal.id,
+                          label: goal.name,
+                          icon: goal.icon
+                        }))}
+                      />
                     </div>
                   )}
                 </fieldset>
@@ -12196,6 +12232,7 @@ import { useTranslation } from '../../../i18n';
 import { formatCurrency } from '../../../utils/format';
 
 export interface CreationFormFooterProps {
+  formId?: string;
   isEditing: boolean;
   isSubmitting: boolean;
   numericAmount: number;
@@ -12207,6 +12244,7 @@ export interface CreationFormFooterProps {
 }
 
 export function CreationFormFooter({
+  formId,
   isEditing,
   isSubmitting,
   numericAmount,
@@ -12219,8 +12257,8 @@ export function CreationFormFooter({
   const { t } = useTranslation('transactionsDomain');
 
   return (
-    <div className="sticky bottom-0 z-10 -mx-3.5 space-y-2 border-t border-slate-200/70 bg-white/95 px-3.5 py-3 backdrop-blur-md dark:border-slate-800 dark:bg-slate-900/95">
-      <Button type="submit" variant="primary" fullWidth disabled={isSubmitting}>
+    <div className="space-y-2">
+      <Button type="submit" form={formId} variant="primary" fullWidth disabled={isSubmitting}>
         {isSubmitting
           ? t('savingButton')
           : `${isEditing ? t('saveButton') : t('addButton')}${
@@ -14054,7 +14092,7 @@ export function AssetHistoryView({
                     }}
                     className={`inline-flex shrink-0 items-center rounded-full px-3 py-1.5 text-xs font-semibold transition-colors ${
                       isActive
-                        ? 'bg-[#7C3AED] text-white shadow-sm dark:bg-violet-500 dark:text-white'
+                        ? 'bg-eparnio-violet text-white shadow-sm dark:bg-violet-500 dark:text-white'
                         : 'bg-white text-slate-600 ring-1 ring-slate-200/80 hover:text-slate-900 dark:bg-slate-900 dark:text-slate-300 dark:ring-slate-800'
                     }`}
                   >
@@ -14112,7 +14150,7 @@ export function AssetHistoryView({
                   }}
                   className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold transition-colors ${
                     isActive
-                      ? 'bg-[#7C3AED] text-white shadow-sm'
+                      ? 'bg-eparnio-violet text-white shadow-sm'
                       : 'bg-white text-slate-600 ring-1 ring-slate-200/80 hover:text-slate-900 dark:bg-slate-900 dark:text-slate-300 dark:ring-slate-800'
                   }`}
                 >
@@ -14164,7 +14202,7 @@ export function AssetHistoryView({
                     setCustomFrom('');
                     setCustomTo('');
                   }}
-                  className="mt-3 inline-flex items-center rounded-full bg-violet-50 px-3.5 py-1.5 text-xs font-semibold text-[#7C3AED] transition-colors hover:bg-violet-100 dark:bg-violet-950/50 dark:text-violet-300"
+                  className="mt-3 inline-flex items-center rounded-full bg-violet-50 px-3.5 py-1.5 text-xs font-semibold text-eparnio-violet transition-colors hover:bg-violet-100 dark:bg-violet-950/50 dark:text-violet-300"
                 >
                   {isEn ? 'Reset filters' : 'Réinitialiser les filtres'}
                 </button>
@@ -14741,7 +14779,7 @@ export function BudgetPatrimoineView({
                 triggerHaptic('success');
                 updateMutation.mutate();
               }}
-              className="w-full py-3.5 rounded-2xl bg-[#1D7DFA] text-white font-semibold text-sm"
+              className="w-full py-3.5 rounded-2xl bg-eparnio-blue text-white font-semibold text-sm"
             >
               {t('patrimoineSave')}
             </button>
@@ -15292,7 +15330,7 @@ export function PayeeRuleCard({
             aria-label={isEn ? 'Toggle rule' : 'Activer ou désactiver la règle'}
             onClick={() => onToggleActive(rule)}
             className={`relative inline-flex h-5 w-9 items-center rounded-full transition-colors ${
-              rule.isActive ? 'bg-[#7C3AED]' : 'bg-slate-300 dark:bg-slate-700'
+              rule.isActive ? 'bg-eparnio-violet' : 'bg-slate-300 dark:bg-slate-700'
             }`}
           >
             <span
@@ -15342,6 +15380,407 @@ export function PayeeRuleCard({
         </div>
       </div>
     </li>
+  );
+}
+
+```
+
+---
+
+## `frontend/src/features/budget/rules/PayeeRuleFormSection.tsx`
+
+```tsx
+import { ChevronDown, ChevronUp } from 'lucide-react';
+import { Button } from '../../../components/ui/Button';
+import type {
+  EnvelopeMatchCandidate,
+  PayeeAmountCondition,
+  PayeeMatchType,
+  PayeeRuleTransactionType
+} from '../../../utils/applyPayeeRules';
+
+export interface PayeeRuleFormSectionProps {
+  isEn: boolean;
+  t: (key: string) => string;
+  isBusy: boolean;
+  editingRuleId: string | null;
+  availableEnvelopes: EnvelopeMatchCandidate[];
+  pattern: string;
+  matchType: PayeeMatchType;
+  transactionType: PayeeRuleTransactionType;
+  amountCondition: PayeeAmountCondition;
+  amountMinInput: string;
+  amountMaxInput: string;
+  targetEnvelopeName: string;
+  renameLabel: string;
+  tagsInput: string;
+  autoExcludeFromImport: boolean;
+  showAdvanced: boolean;
+  onPatternChange: (value: string) => void;
+  onMatchTypeChange: (value: PayeeMatchType) => void;
+  onTransactionTypeChange: (value: PayeeRuleTransactionType) => void;
+  onAmountConditionChange: (value: PayeeAmountCondition) => void;
+  onAmountMinChange: (value: string) => void;
+  onAmountMaxChange: (value: string) => void;
+  onTargetEnvelopeNameChange: (value: string) => void;
+  onRenameLabelChange: (value: string) => void;
+  onTagsInputChange: (value: string) => void;
+  onAutoExcludeChange: (checked: boolean) => void;
+  onToggleAdvanced: () => void;
+  onCancel: () => void;
+  onSave: () => void;
+}
+
+/**
+ * Formulaire en 2 blocs (« 1. Quand (SI) » / « 2. Alors faire (ALORS) »)
+ * pour créer ou modifier une règle d'auto-catégorisation (Payee Rule).
+ */
+export function PayeeRuleFormSection({
+  isEn,
+  t,
+  isBusy,
+  editingRuleId,
+  availableEnvelopes,
+  pattern,
+  matchType,
+  transactionType,
+  amountCondition,
+  amountMinInput,
+  amountMaxInput,
+  targetEnvelopeName,
+  renameLabel,
+  tagsInput,
+  autoExcludeFromImport,
+  showAdvanced,
+  onPatternChange,
+  onMatchTypeChange,
+  onTransactionTypeChange,
+  onAmountConditionChange,
+  onAmountMinChange,
+  onAmountMaxChange,
+  onTargetEnvelopeNameChange,
+  onRenameLabelChange,
+  onTagsInputChange,
+  onAutoExcludeChange,
+  onToggleAdvanced,
+  onCancel,
+  onSave
+}: PayeeRuleFormSectionProps) {
+  return (
+    <div className="space-y-3 rounded-2xl border border-violet-200 bg-violet-50/40 p-3.5 dark:border-violet-800/60 dark:bg-violet-950/20">
+      <div className="flex items-center justify-between">
+        <p className="text-xs font-bold uppercase tracking-wide text-violet-700 dark:text-violet-300">
+          {editingRuleId
+            ? isEn
+              ? 'Edit rule'
+              : 'Modifier la règle'
+            : isEn
+              ? 'New rule'
+              : 'Nouvelle règle'}
+        </p>
+        <button
+          type="button"
+          onClick={onCancel}
+          className="text-xs font-semibold text-slate-500 hover:text-slate-700 dark:text-slate-400"
+        >
+          {isEn ? 'Cancel' : 'Annuler'}
+        </button>
+      </div>
+
+      {/* BLOC 1 — QUAND ? */}
+      <div className="space-y-2.5 rounded-xl bg-white p-3 shadow-xs dark:bg-slate-900">
+        <p className="text-[11px] font-extrabold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+          {isEn ? '1. When (IF)' : '1. Quand (SI)'}
+        </p>
+
+        {/* Type de transaction */}
+        <div className="grid grid-cols-3 gap-1.5" role="group" aria-label={isEn ? 'Transaction type' : 'Type de transaction'}>
+          {(
+            [
+              { id: 'all', fr: 'Toutes', en: 'All' },
+              { id: 'expense', fr: 'Dépense', en: 'Expense' },
+              { id: 'income', fr: 'Revenu', en: 'Income' }
+            ] as const
+          ).map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              aria-pressed={transactionType === item.id}
+              onClick={() => onTransactionTypeChange(item.id)}
+              className={`rounded-xl py-1.5 text-xs font-semibold transition-colors ${
+                transactionType === item.id
+                  ? 'bg-eparnio-violet text-white shadow-xs'
+                  : 'bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300'
+              }`}
+            >
+              {isEn ? item.en : item.fr}
+            </button>
+          ))}
+        </div>
+
+        {/* Libellé (optionnel si montant défini) */}
+        <div className="space-y-1.5">
+          <input
+            type="text"
+            value={pattern}
+            onChange={(e) => onPatternChange(e.target.value)}
+            placeholder={
+              isEn
+                ? 'Label contains… (optional if amount set)'
+                : 'Libellé (ex. Carrefour, Netflix… optionnel si montant)'
+            }
+            className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-900 focus:border-violet-500 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+          />
+          {pattern.trim() ? (
+            <div className="grid grid-cols-3 gap-1">
+              {(
+                [
+                  { id: 'contains', fr: 'Contient', en: 'Contains' },
+                  { id: 'starts_with', fr: 'Commence par', en: 'Starts with' },
+                  { id: 'exact', fr: 'Exact', en: 'Exact' }
+                ] as const
+              ).map((m) => (
+                <button
+                  key={m.id}
+                  type="button"
+                  onClick={() => onMatchTypeChange(m.id)}
+                  className={`rounded-lg py-1 text-[11px] font-semibold transition-colors ${
+                    matchType === m.id
+                      ? 'bg-violet-100 text-violet-800 dark:bg-violet-900/50 dark:text-violet-200'
+                      : 'bg-slate-50 text-slate-500 hover:bg-slate-100 dark:bg-slate-800/60 dark:text-slate-400'
+                  }`}
+                >
+                  {isEn ? m.en : m.fr}
+                </button>
+              ))}
+            </div>
+          ) : null}
+        </div>
+
+        {/* Condition sur le montant */}
+        <div className="space-y-1.5">
+          <span className="block text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+            {isEn ? 'Amount condition' : 'Condition sur le montant'}
+          </span>
+          <div className="grid grid-cols-5 gap-1">
+            {(
+              [
+                { id: 'any', fr: 'Aucun', en: 'Any' },
+                { id: 'exact', fr: '= Exact', en: '= Exact' },
+                { id: 'min', fr: '≥ Min', en: '≥ Min' },
+                { id: 'max', fr: '≤ Max', en: '≤ Max' },
+                { id: 'between', fr: 'Entre', en: 'Range' }
+              ] as const
+            ).map((c) => (
+              <button
+                key={c.id}
+                type="button"
+                aria-pressed={amountCondition === c.id}
+                onClick={() => onAmountConditionChange(c.id)}
+                className={`rounded-lg py-1.5 text-[11px] font-semibold transition-colors ${
+                  amountCondition === c.id
+                    ? 'bg-eparnio-blue text-white shadow-xs'
+                    : 'bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300'
+                }`}
+              >
+                {isEn ? c.en : c.fr}
+              </button>
+            ))}
+          </div>
+
+          {amountCondition !== 'any' ? (
+            <div className="flex items-center gap-2 pt-0.5">
+              {amountCondition === 'exact' ||
+              amountCondition === 'min' ||
+              amountCondition === 'between' ? (
+                <input
+                  type="number"
+                  inputMode="decimal"
+                  step="0.01"
+                  min="0"
+                  value={amountMinInput}
+                  onChange={(e) => onAmountMinChange(e.target.value)}
+                  placeholder={amountCondition === 'exact' ? (isEn ? 'Amount (€)' : 'Montant (€)') : isEn ? 'Min (€)' : 'Min (€)'}
+                  aria-label={isEn ? 'Minimum or exact amount' : 'Montant minimum ou exact'}
+                  className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm font-bold tabular-nums text-slate-900 focus:border-violet-500 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+                />
+              ) : null}
+              {amountCondition === 'between' ? (
+                <span className="text-xs font-semibold text-slate-400">–</span>
+              ) : null}
+              {amountCondition === 'max' || amountCondition === 'between' ? (
+                <input
+                  type="number"
+                  inputMode="decimal"
+                  step="0.01"
+                  min="0"
+                  value={amountMaxInput}
+                  onChange={(e) => onAmountMaxChange(e.target.value)}
+                  placeholder={isEn ? 'Max (€)' : 'Max (€)'}
+                  aria-label={isEn ? 'Maximum amount' : 'Montant maximum'}
+                  className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm font-bold tabular-nums text-slate-900 focus:border-violet-500 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+                />
+              ) : null}
+            </div>
+          ) : null}
+        </div>
+      </div>
+
+      {/* BLOC 2 — ALORS FAIRE… */}
+      <div className="space-y-2.5 rounded-xl bg-white p-3 shadow-xs dark:bg-slate-900">
+        <p className="text-[11px] font-extrabold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+          {isEn ? '2. Then do (THEN)' : '2. Alors faire (ALORS)'}
+        </p>
+
+        {/* Sélecteur visuel d'enveloppe */}
+        {availableEnvelopes.length > 0 ? (
+          <div className="flex flex-wrap gap-1.5">
+            {availableEnvelopes.map((env) => {
+              const isSelected = targetEnvelopeName.toLowerCase() === env.name.toLowerCase();
+              return (
+                <button
+                  key={env.id}
+                  type="button"
+                  onClick={() => onTargetEnvelopeNameChange(isSelected ? '' : env.name)}
+                  className={`inline-flex items-center gap-1 rounded-xl border px-2.5 py-1.5 text-xs font-semibold transition-colors ${
+                    isSelected
+                      ? 'border-violet-500 bg-violet-50 text-violet-800 dark:border-violet-400 dark:bg-violet-950/60 dark:text-violet-200'
+                      : 'border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200'
+                  }`}
+                >
+                  <span aria-hidden="true">{env.icon ?? '✉️'}</span>
+                  <span>{env.name}</span>
+                </button>
+              );
+            })}
+          </div>
+        ) : (
+          <input
+            type="text"
+            value={targetEnvelopeName}
+            onChange={(e) => onTargetEnvelopeNameChange(e.target.value)}
+            placeholder={t('payeeRulesTargetEnvelopePlaceholder')}
+            className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-900 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+          />
+        )}
+
+        {/* Options avancées repliées par défaut */}
+        <button
+          type="button"
+          onClick={onToggleAdvanced}
+          className="flex w-full items-center justify-between rounded-lg px-1 py-1 text-xs font-semibold text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200"
+        >
+          <span>
+            {isEn
+              ? 'Advanced options (rename, tags, exclude)'
+              : 'Options avancées (renommer, tags, exclure)'}
+          </span>
+          {showAdvanced ? (
+            <ChevronUp className="h-3.5 w-3.5" aria-hidden="true" />
+          ) : (
+            <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />
+          )}
+        </button>
+
+        {showAdvanced ? (
+          <div className="space-y-2 border-t border-slate-100 pt-2 dark:border-slate-800">
+            <input
+              type="text"
+              value={renameLabel}
+              onChange={(e) => onRenameLabelChange(e.target.value)}
+              placeholder={t('payeeRulesRenamePlaceholder')}
+              className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-900 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+            />
+            <input
+              type="text"
+              value={tagsInput}
+              onChange={(e) => onTagsInputChange(e.target.value)}
+              placeholder={t('payeeRulesTagsPlaceholder')}
+              className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-900 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+            />
+            <label className="flex cursor-pointer items-center gap-2 text-xs text-slate-700 dark:text-slate-300">
+              <input
+                type="checkbox"
+                checked={autoExcludeFromImport}
+                onChange={(e) => onAutoExcludeChange(e.target.checked)}
+                className="h-4 w-4 rounded border-slate-300 text-violet-600 focus:ring-violet-500"
+              />
+              <span>{t('payeeRulesAutoExcludeLabel')}</span>
+            </label>
+          </div>
+        ) : null}
+      </div>
+
+      <Button fullWidth disabled={isBusy} onClick={onSave}>
+        {editingRuleId
+          ? isEn
+            ? 'Save changes'
+            : 'Enregistrer les modifications'
+          : t('payeeRulesSaveButton')}
+      </Button>
+    </div>
+  );
+}
+
+```
+
+---
+
+## `frontend/src/features/budget/rules/PayeeRuleSuggestionsBanner.tsx`
+
+```tsx
+import type { PayeeRuleSuggestion } from '../../../services/payeeRule.service';
+
+export interface PayeeRuleSuggestionsBannerProps {
+  suggestions: PayeeRuleSuggestion[];
+  isEn: boolean;
+  isBusy: boolean;
+  onAccept: (suggestion: PayeeRuleSuggestion) => void;
+}
+
+/**
+ * Encart compact affichant jusqu'à 3 suggestions automatiques de Payee Rules
+ * détectées côté backend à partir des motifs récurrents.
+ */
+export function PayeeRuleSuggestionsBanner({
+  suggestions,
+  isEn,
+  isBusy,
+  onAccept
+}: PayeeRuleSuggestionsBannerProps) {
+  if (suggestions.length === 0) return null;
+
+  return (
+    <div className="space-y-2 rounded-2xl border border-violet-200/80 bg-violet-50/70 p-3 dark:border-violet-800/60 dark:bg-violet-950/30">
+      <p className="text-[11px] font-semibold uppercase tracking-wide text-violet-700 dark:text-violet-300">
+        {isEn ? 'Suggested rules' : 'Règles suggérées'}
+      </p>
+      <div className="space-y-1.5">
+        {suggestions.slice(0, 3).map((suggestion) => (
+          <div
+            key={`${suggestion.pattern}-${suggestion.targetEnvelopeName}`}
+            className="flex items-center justify-between gap-2 rounded-xl bg-white/90 px-3 py-2 dark:bg-slate-900/90"
+          >
+            <div className="min-w-0">
+              <p className="truncate text-xs font-semibold text-slate-900 dark:text-slate-100">
+                « {suggestion.pattern} » → {suggestion.targetEnvelopeName}
+              </p>
+              <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                {suggestion.reason}
+              </p>
+            </div>
+            <button
+              type="button"
+              disabled={isBusy}
+              onClick={() => onAccept(suggestion)}
+              className="shrink-0 rounded-full bg-eparnio-violet px-3 py-1.5 text-[11px] font-semibold text-white transition active:scale-95 disabled:opacity-50"
+            >
+              {isEn ? 'Create' : 'Créer'}
+            </button>
+          </div>
+        ))}
+      </div>
+    </div>
   );
 }
 
@@ -15450,12 +15889,7 @@ export function PayeeRuleTester({
 
 ```tsx
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import {
-  ChevronDown,
-  ChevronUp,
-  Plus,
-  Search
-} from 'lucide-react';
+import { Plus, Search } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { BottomSheet } from '../../../components/ui/BottomSheet';
 import { Button } from '../../../components/ui/Button';
@@ -15487,6 +15921,8 @@ export interface PayeeRulesSheetProps {
 }
 
 import { PayeeRuleCard } from './PayeeRuleCard';
+import { PayeeRuleFormSection } from './PayeeRuleFormSection';
+import { PayeeRuleSuggestionsBanner } from './PayeeRuleSuggestionsBanner';
 import { PayeeRuleTester } from './PayeeRuleTester';
 
 /**
@@ -15826,306 +16262,50 @@ export function PayeeRulesSheet({
         ) : null}
 
         {ruleSuggestions.length > 0 && !isFormOpen ? (
-          <div className="space-y-2 rounded-2xl border border-violet-200/80 bg-violet-50/70 p-3 dark:border-violet-800/60 dark:bg-violet-950/30">
-            <p className="text-[11px] font-semibold uppercase tracking-wide text-violet-700 dark:text-violet-300">
-              {isEn ? 'Suggested rules' : 'Règles suggérées'}
-            </p>
-            <div className="space-y-1.5">
-              {ruleSuggestions.slice(0, 3).map((suggestion) => (
-                <div
-                  key={`${suggestion.pattern}-${suggestion.targetEnvelopeName}`}
-                  className="flex items-center justify-between gap-2 rounded-xl bg-white/90 px-3 py-2 dark:bg-slate-900/90"
-                >
-                  <div className="min-w-0">
-                    <p className="truncate text-xs font-semibold text-slate-900 dark:text-slate-100">
-                      « {suggestion.pattern} » → {suggestion.targetEnvelopeName}
-                    </p>
-                    <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                      {suggestion.reason}
-                    </p>
-                  </div>
-                  <button
-                    type="button"
-                    disabled={isBusy}
-                    onClick={() => void handleAcceptSuggestion(suggestion)}
-                    className="shrink-0 rounded-full bg-eparnio-violet px-3 py-1.5 text-[11px] font-semibold text-white transition active:scale-95 disabled:opacity-50"
-                  >
-                    {isEn ? 'Create' : 'Créer'}
-                  </button>
-                </div>
-              ))}
-            </div>
-          </div>
+          <PayeeRuleSuggestionsBanner
+            suggestions={ruleSuggestions}
+            isEn={isEn}
+            isBusy={isBusy}
+            onAccept={(suggestion) => void handleAcceptSuggestion(suggestion)}
+          />
         ) : null}
 
         {/* Formulaire en 2 blocs : Quand ? / Alors faire… */}
         {isFormOpen ? (
-          <div className="space-y-3 rounded-2xl border border-violet-200 bg-violet-50/40 p-3.5 dark:border-violet-800/60 dark:bg-violet-950/20">
-            <div className="flex items-center justify-between">
-              <p className="text-xs font-bold uppercase tracking-wide text-violet-700 dark:text-violet-300">
-                {editingRuleId
-                  ? isEn
-                    ? 'Edit rule'
-                    : 'Modifier la règle'
-                  : isEn
-                    ? 'New rule'
-                    : 'Nouvelle règle'}
-              </p>
-              <button
-                type="button"
-                onClick={() => {
-                  resetForm();
-                  setIsFormOpen(false);
-                }}
-                className="text-xs font-semibold text-slate-500 hover:text-slate-700 dark:text-slate-400"
-              >
-                {isEn ? 'Cancel' : 'Annuler'}
-              </button>
-            </div>
-
-            {/* BLOC 1 — QUAND ? */}
-            <div className="space-y-2.5 rounded-xl bg-white p-3 shadow-xs dark:bg-slate-900">
-              <p className="text-[11px] font-extrabold uppercase tracking-wide text-slate-500 dark:text-slate-400">
-                {isEn ? '1. When (IF)' : '1. Quand (SI)'}
-              </p>
-
-              {/* Type de transaction */}
-              <div className="grid grid-cols-3 gap-1.5" role="group" aria-label={isEn ? 'Transaction type' : 'Type de transaction'}>
-                {(
-                  [
-                    { id: 'all', fr: 'Toutes', en: 'All' },
-                    { id: 'expense', fr: 'Dépense', en: 'Expense' },
-                    { id: 'income', fr: 'Revenu', en: 'Income' }
-                  ] as const
-                ).map((item) => (
-                  <button
-                    key={item.id}
-                    type="button"
-                    aria-pressed={transactionType === item.id}
-                    onClick={() => setTransactionType(item.id)}
-                    className={`rounded-xl py-1.5 text-xs font-semibold transition-colors ${
-                      transactionType === item.id
-                        ? 'bg-[#7C3AED] text-white shadow-xs'
-                        : 'bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300'
-                    }`}
-                  >
-                    {isEn ? item.en : item.fr}
-                  </button>
-                ))}
-              </div>
-
-              {/* Libellé (optionnel si montant défini) */}
-              <div className="space-y-1.5">
-                <input
-                  type="text"
-                  value={pattern}
-                  onChange={(e) => setPattern(e.target.value)}
-                  placeholder={
-                    isEn
-                      ? 'Label contains… (optional if amount set)'
-                      : 'Libellé (ex. Carrefour, Netflix… optionnel si montant)'
-                  }
-                  className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-900 focus:border-violet-500 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
-                />
-                {pattern.trim() ? (
-                  <div className="grid grid-cols-3 gap-1">
-                    {(
-                      [
-                        { id: 'contains', fr: 'Contient', en: 'Contains' },
-                        { id: 'starts_with', fr: 'Commence par', en: 'Starts with' },
-                        { id: 'exact', fr: 'Exact', en: 'Exact' }
-                      ] as const
-                    ).map((m) => (
-                      <button
-                        key={m.id}
-                        type="button"
-                        onClick={() => setMatchType(m.id)}
-                        className={`rounded-lg py-1 text-[11px] font-semibold transition-colors ${
-                          matchType === m.id
-                            ? 'bg-violet-100 text-violet-800 dark:bg-violet-900/50 dark:text-violet-200'
-                            : 'bg-slate-50 text-slate-500 hover:bg-slate-100 dark:bg-slate-800/60 dark:text-slate-400'
-                        }`}
-                      >
-                        {isEn ? m.en : m.fr}
-                      </button>
-                    ))}
-                  </div>
-                ) : null}
-              </div>
-
-              {/* Condition sur le montant */}
-              <div className="space-y-1.5">
-                <span className="block text-[11px] font-semibold text-slate-500 dark:text-slate-400">
-                  {isEn ? 'Amount condition' : 'Condition sur le montant'}
-                </span>
-                <div className="grid grid-cols-5 gap-1">
-                  {(
-                    [
-                      { id: 'any', fr: 'Aucun', en: 'Any' },
-                      { id: 'exact', fr: '= Exact', en: '= Exact' },
-                      { id: 'min', fr: '≥ Min', en: '≥ Min' },
-                      { id: 'max', fr: '≤ Max', en: '≤ Max' },
-                      { id: 'between', fr: 'Entre', en: 'Range' }
-                    ] as const
-                  ).map((c) => (
-                    <button
-                      key={c.id}
-                      type="button"
-                      aria-pressed={amountCondition === c.id}
-                      onClick={() => setAmountCondition(c.id)}
-                      className={`rounded-lg py-1.5 text-[11px] font-semibold transition-colors ${
-                        amountCondition === c.id
-                          ? 'bg-[#1D7DFA] text-white shadow-xs'
-                          : 'bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300'
-                      }`}
-                    >
-                      {isEn ? c.en : c.fr}
-                    </button>
-                  ))}
-                </div>
-
-                {amountCondition !== 'any' ? (
-                  <div className="flex items-center gap-2 pt-0.5">
-                    {amountCondition === 'exact' ||
-                    amountCondition === 'min' ||
-                    amountCondition === 'between' ? (
-                      <input
-                        type="number"
-                        inputMode="decimal"
-                        step="0.01"
-                        min="0"
-                        value={amountMinInput}
-                        onChange={(e) => setAmountMinInput(e.target.value)}
-                        placeholder={
-                          amountCondition === 'exact'
-                            ? isEn
-                              ? 'Amount (€)'
-                              : 'Montant (€)'
-                            : isEn
-                              ? 'Min (€)'
-                              : 'Min (€)'
-                        }
-                        aria-label={isEn ? 'Minimum or exact amount' : 'Montant minimum ou exact'}
-                        className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm font-bold tabular-nums text-slate-900 focus:border-violet-500 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
-                      />
-                    ) : null}
-                    {amountCondition === 'between' ? (
-                      <span className="text-xs font-semibold text-slate-400">–</span>
-                    ) : null}
-                    {amountCondition === 'max' || amountCondition === 'between' ? (
-                      <input
-                        type="number"
-                        inputMode="decimal"
-                        step="0.01"
-                        min="0"
-                        value={amountMaxInput}
-                        onChange={(e) => setAmountMaxInput(e.target.value)}
-                        placeholder={isEn ? 'Max (€)' : 'Max (€)'}
-                        aria-label={isEn ? 'Maximum amount' : 'Montant maximum'}
-                        className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm font-bold tabular-nums text-slate-900 focus:border-violet-500 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
-                      />
-                    ) : null}
-                  </div>
-                ) : null}
-              </div>
-            </div>
-
-            {/* BLOC 2 — ALORS FAIRE… */}
-            <div className="space-y-2.5 rounded-xl bg-white p-3 shadow-xs dark:bg-slate-900">
-              <p className="text-[11px] font-extrabold uppercase tracking-wide text-slate-500 dark:text-slate-400">
-                {isEn ? '2. Then do (THEN)' : '2. Alors faire (ALORS)'}
-              </p>
-
-              {/* Sélecteur visuel d'enveloppe */}
-              {availableEnvelopes.length > 0 ? (
-                <div className="flex flex-wrap gap-1.5">
-                  {availableEnvelopes.map((env) => {
-                    const isSelected =
-                      targetEnvelopeName.toLowerCase() === env.name.toLowerCase();
-                    return (
-                      <button
-                        key={env.id}
-                        type="button"
-                        onClick={() =>
-                          setTargetEnvelopeName(isSelected ? '' : env.name)
-                        }
-                        className={`inline-flex items-center gap-1 rounded-xl border px-2.5 py-1.5 text-xs font-semibold transition-colors ${
-                          isSelected
-                            ? 'border-violet-500 bg-violet-50 text-violet-800 dark:border-violet-400 dark:bg-violet-950/60 dark:text-violet-200'
-                            : 'border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200'
-                        }`}
-                      >
-                        <span aria-hidden="true">{env.icon ?? '✉️'}</span>
-                        <span>{env.name}</span>
-                      </button>
-                    );
-                  })}
-                </div>
-              ) : (
-                <input
-                  type="text"
-                  value={targetEnvelopeName}
-                  onChange={(e) => setTargetEnvelopeName(e.target.value)}
-                  placeholder={t('payeeRulesTargetEnvelopePlaceholder')}
-                  className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-900 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
-                />
-              )}
-
-              {/* Options avancées repliées par défaut */}
-              <button
-                type="button"
-                onClick={() => setShowAdvanced((prev) => !prev)}
-                className="flex w-full items-center justify-between rounded-lg px-1 py-1 text-xs font-semibold text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200"
-              >
-                <span>
-                  {isEn
-                    ? 'Advanced options (rename, tags, exclude)'
-                    : 'Options avancées (renommer, tags, exclure)'}
-                </span>
-                {showAdvanced ? (
-                  <ChevronUp className="h-3.5 w-3.5" aria-hidden="true" />
-                ) : (
-                  <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />
-                )}
-              </button>
-
-              {showAdvanced ? (
-                <div className="space-y-2 border-t border-slate-100 pt-2 dark:border-slate-800">
-                  <input
-                    type="text"
-                    value={renameLabel}
-                    onChange={(e) => setRenameLabel(e.target.value)}
-                    placeholder={t('payeeRulesRenamePlaceholder')}
-                    className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-900 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
-                  />
-                  <input
-                    type="text"
-                    value={tagsInput}
-                    onChange={(e) => setTagsInput(e.target.value)}
-                    placeholder={t('payeeRulesTagsPlaceholder')}
-                    className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-900 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
-                  />
-                  <label className="flex cursor-pointer items-center gap-2 text-xs text-slate-700 dark:text-slate-300">
-                    <input
-                      type="checkbox"
-                      checked={autoExcludeFromImport}
-                      onChange={(e) => setAutoExcludeFromImport(e.target.checked)}
-                      className="h-4 w-4 rounded border-slate-300 text-violet-600 focus:ring-violet-500"
-                    />
-                    <span>{t('payeeRulesAutoExcludeLabel')}</span>
-                  </label>
-                </div>
-              ) : null}
-            </div>
-
-            <Button fullWidth disabled={isBusy} onClick={() => void handleSave()}>
-              {editingRuleId
-                ? isEn
-                  ? 'Save changes'
-                  : 'Enregistrer les modifications'
-                : t('payeeRulesSaveButton')}
-            </Button>
-          </div>
+          <PayeeRuleFormSection
+            isEn={Boolean(isEn)}
+            t={(key) => t(key as Parameters<typeof t>[0])}
+            isBusy={isBusy}
+            editingRuleId={editingRuleId}
+            availableEnvelopes={availableEnvelopes}
+            pattern={pattern}
+            matchType={matchType}
+            transactionType={transactionType}
+            amountCondition={amountCondition}
+            amountMinInput={amountMinInput}
+            amountMaxInput={amountMaxInput}
+            targetEnvelopeName={targetEnvelopeName}
+            renameLabel={renameLabel}
+            tagsInput={tagsInput}
+            autoExcludeFromImport={autoExcludeFromImport}
+            showAdvanced={showAdvanced}
+            onPatternChange={setPattern}
+            onMatchTypeChange={setMatchType}
+            onTransactionTypeChange={setTransactionType}
+            onAmountConditionChange={setAmountCondition}
+            onAmountMinChange={setAmountMinInput}
+            onAmountMaxChange={setAmountMaxInput}
+            onTargetEnvelopeNameChange={setTargetEnvelopeName}
+            onRenameLabelChange={setRenameLabel}
+            onTagsInputChange={setTagsInput}
+            onAutoExcludeChange={setAutoExcludeFromImport}
+            onToggleAdvanced={() => setShowAdvanced((prev) => !prev)}
+            onCancel={() => {
+              resetForm();
+              setIsFormOpen(false);
+            }}
+            onSave={() => void handleSave()}
+          />
         ) : (
           <Button fullWidth variant="violet" onClick={openCreateForm}>
             <Plus className="h-4 w-4" aria-hidden="true" />
@@ -16489,7 +16669,7 @@ export function SearchAdvancedFiltersPanel({
         <button
           type="button"
           onClick={onClose}
-          className="rounded-xl bg-[#7C3AED] px-3.5 py-1.5 text-xs font-semibold text-white shadow-sm"
+          className="rounded-xl bg-eparnio-violet px-3.5 py-1.5 text-xs font-semibold text-white shadow-sm"
         >
           {isEn ? 'Show results' : 'Voir les résultats'}
         </button>
@@ -18689,6 +18869,7 @@ export function applyWhatIfToForecast<T extends ForecastBasePoint>(
 ## `frontend/src/features/budget/whatIfScenarios.ts`
 
 ```ts
+import { roundCurrency } from '../../utils/currency';
 import type {
   PeriodPredictionsResult,
   PredictionConfidence
@@ -18704,10 +18885,6 @@ export interface WhatIfPresetScenario {
   savingsDelta: number;
   confidence: PredictionConfidence;
   reason: string;
-}
-
-function roundToTwo(value: number): number {
-  return Math.round(value * 100) / 100;
 }
 
 /**
@@ -18727,7 +18904,7 @@ export function buildAnnualTrendScenarios(
 
   // 1) Baisse de revenus (-15 %)
   if (baseIncome > 0) {
-    const drop = roundToTwo(baseIncome * 0.15);
+    const drop = roundCurrency(baseIncome * 0.15);
     scenarios.push({
       id: 'income-drop-15',
       titleKey: 'incomeDrop',
@@ -18744,7 +18921,7 @@ export function buildAnnualTrendScenarios(
     (item) => item.seasonalAdjusted && item.delta > 0
   );
   if (seasonalItems.length > 0) {
-    const seasonalTotal = roundToTwo(
+    const seasonalTotal = roundCurrency(
       seasonalItems.reduce((sum, item) => sum + item.delta, 0)
     );
     scenarios.push({

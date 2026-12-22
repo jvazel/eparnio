@@ -70,7 +70,7 @@ export function ProfileIdentitySection({
             aria-label={t('profilePrivacyModeTitle')}
             onClick={onTogglePrivacyMode}
             className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors ${
-              isPrivacyMode ? 'bg-[#7C3AED]' : 'bg-slate-300 dark:bg-slate-700'
+              isPrivacyMode ? 'bg-eparnio-violet' : 'bg-slate-300 dark:bg-slate-700'
             }`}
           >
             <span

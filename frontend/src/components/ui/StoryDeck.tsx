@@ -164,7 +164,7 @@ export function StoryDeck({
             type="button"
             onClick={goNext}
             disabled={isLast}
-            className="inline-flex min-h-11 flex-1 items-center justify-center gap-1 rounded-2xl bg-[#1D7DFA] px-4 py-2 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-blue-600 disabled:opacity-40"
+            className="inline-flex min-h-11 flex-1 items-center justify-center gap-1 rounded-2xl bg-eparnio-blue px-4 py-2 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-blue-600 disabled:opacity-40"
           >
             <span>{nextLabel}</span>
             <ChevronRight className="h-4 w-4" aria-hidden="true" />

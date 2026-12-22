@@ -79,7 +79,7 @@ Respecter impérativement la séparation suivante dans `src/` :
 ```json
 {
   "name": "eparnio-backend",
-  "version": "0.24.1",
+  "version": "0.24.2",
   "private": true,
   "description": "API REST Node.js + Express + TypeScript + Mongoose pour Eparnio",
   "main": "dist/server.js",

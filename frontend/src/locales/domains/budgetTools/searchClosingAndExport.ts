@@ -155,6 +155,10 @@ export const budgetToolsSearchClosingAndExportFr = {
   whatIfTargetEnvelopeLabel: 'Enveloppe cible',
   whatIfSaving: 'Enregistrement...',
   whatIfSaveRealButton: 'Enregistrer réellement',
+  whatIfScenariosTitle: 'Scénarios rapides (tendances annuelles)',
+  whatIfScenarioIncomeDrop: 'Baisse revenus −15 %',
+  whatIfScenarioSeasonalPeak: 'Mois saisonnier',
+  whatIfScenarioSavingsBoost: 'Boost épargne',
 
   // WrappedModal
   wrappedTitle: 'Eparnio Wrapped',
@@ -401,6 +405,10 @@ export const budgetToolsSearchClosingAndExportEn: Record<keyof typeof budgetTool
   whatIfTargetEnvelopeLabel: 'Target envelope',
   whatIfSaving: 'Saving...',
   whatIfSaveRealButton: 'Save for real',
+  whatIfScenariosTitle: 'Quick scenarios (annual trends)',
+  whatIfScenarioIncomeDrop: 'Income drop −15%',
+  whatIfScenarioSeasonalPeak: 'Seasonal month',
+  whatIfScenarioSavingsBoost: 'Savings boost',
 
   // WrappedModal
   wrappedTitle: 'Eparnio Wrapped',

@@ -250,17 +250,20 @@ export function ProfilePreferencesSection({
               {remindersEnabled ? t('profileLocalRemindersDisableButton') : t('profileLocalRemindersEnableButton')}
             </Button>
             {remindersEnabled ? (
-              <select
-                aria-label={t('profileLocalRemindersFrequencyAriaLabel')}
-                value={reminderFrequency}
-                onChange={(e) =>
-                  setReminderFrequency(e.target.value === 'weekly' ? 'weekly' : 'daily')
-                }
-                className="min-h-11 rounded-xl border border-slate-200 bg-white px-2.5 text-xs font-semibold text-slate-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
-              >
-                <option value="daily">{t('profileLocalRemindersOptionDaily')}</option>
-                <option value="weekly">{t('profileLocalRemindersOptionWeekly')}</option>
-              </select>
+              <div className="w-36 shrink-0">
+                <DropdownSelect
+                  ariaLabel={t('profileLocalRemindersFrequencyAriaLabel')}
+                  value={reminderFrequency}
+                  showEmptyOption={false}
+                  onChange={(val) =>
+                    setReminderFrequency(val === 'weekly' ? 'weekly' : 'daily')
+                  }
+                  options={[
+                    { value: 'daily', label: t('profileLocalRemindersOptionDaily') },
+                    { value: 'weekly', label: t('profileLocalRemindersOptionWeekly') }
+                  ]}
+                />
+              </div>
             ) : null}
           </div>
         </div>

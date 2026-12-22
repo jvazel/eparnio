@@ -140,7 +140,7 @@ export function SearchAdvancedFiltersPanel({
         <button
           type="button"
           onClick={onClose}
-          className="rounded-xl bg-[#7C3AED] px-3.5 py-1.5 text-xs font-semibold text-white shadow-sm"
+          className="rounded-xl bg-eparnio-violet px-3.5 py-1.5 text-xs font-semibold text-white shadow-sm"
         >
           {isEn ? 'Show results' : 'Voir les résultats'}
         </button>

@@ -293,7 +293,7 @@ export function CoverOverspendSheet({
               <button
                 type="button"
                 onClick={() => onCoverFromSavings(targetEnvelope, plan.deficit)}
-                className="w-full rounded-2xl border border-violet-200 bg-violet-50/70 px-4 py-2.5 text-center text-xs font-semibold text-[#7C3AED] transition-colors hover:bg-violet-100 dark:border-violet-800/70 dark:bg-violet-950/40 dark:text-violet-300"
+                className="w-full rounded-2xl border border-violet-200 bg-violet-50/70 px-4 py-2.5 text-center text-xs font-semibold text-eparnio-violet transition-colors hover:bg-violet-100 dark:border-violet-800/70 dark:bg-violet-950/40 dark:text-violet-300"
               >
                 {tCommon('envelopeSavingsTransfer.coverFromSavingsCta')}
               </button>
@@ -303,7 +303,7 @@ export function CoverOverspendSheet({
               type="button"
               disabled={isSubmitting || activeTotal <= 0}
               onClick={handleSubmit}
-              className="w-full rounded-2xl bg-[#1D7DFA] px-4 py-3.5 text-sm font-bold text-white shadow-sm transition active:scale-[0.98] disabled:opacity-50"
+              className="w-full rounded-2xl bg-eparnio-blue px-4 py-3.5 text-sm font-bold text-white shadow-sm transition active:scale-[0.98] disabled:opacity-50"
             >
               {isSubmitting
                 ? t('coverTransferring')

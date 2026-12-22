@@ -111,7 +111,7 @@ export function ExpenseAdvancedOptions({
               <label
                 className={`flex min-h-10 cursor-pointer items-center justify-center gap-1.5 rounded-xl px-3 text-xs font-bold transition-colors focus-within:ring-2 focus-within:ring-violet-500 ${
                   !isRefund
-                    ? 'bg-[#1D7DFA] text-white shadow-sm'
+                    ? 'bg-eparnio-blue text-white shadow-sm'
                     : 'text-slate-600 hover:bg-white dark:text-slate-300 dark:hover:bg-slate-800'
                 }`}
               >

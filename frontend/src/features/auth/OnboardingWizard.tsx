@@ -265,7 +265,7 @@ export function OnboardingWizard() {
   };
 
   return (
-    <div className="mx-auto flex min-h-dvh w-full max-w-md flex-col justify-between bg-[#F6F7FB] px-4 py-8 dark:bg-slate-950">
+    <div className="mx-auto flex min-h-dvh w-full max-w-md flex-col justify-between bg-eparnio-bg px-4 py-8 dark:bg-slate-950">
       <div>
         <div className="mb-5 text-center">
           <span
@@ -298,7 +298,7 @@ export function OnboardingWizard() {
                   aria-current={isActive ? 'step' : undefined}
                   className={`rounded-2xl px-1.5 py-2 text-center text-[11px] font-semibold transition-colors ${
                     isActive
-                      ? 'bg-[#7C3AED] text-white shadow-sm'
+                      ? 'bg-eparnio-violet text-white shadow-sm'
                       : isDone
                         ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300'
                         : 'bg-white text-slate-500 dark:bg-slate-900 dark:text-slate-400'
@@ -469,7 +469,7 @@ export function OnboardingWizard() {
                     onClick={() => setBudgetStartDay(day)}
                     className={`min-h-11 rounded-2xl text-sm font-bold tabular-nums transition-colors ${
                       budgetStartDay === day
-                        ? 'bg-[#1D7DFA] text-white shadow-sm'
+                        ? 'bg-eparnio-blue text-white shadow-sm'
                         : 'bg-slate-100 text-slate-700 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700'
                     }`}
                   >

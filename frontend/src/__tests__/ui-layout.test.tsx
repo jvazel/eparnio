@@ -14,7 +14,6 @@ import { Button } from '../components/ui/Button';
 import { Card } from '../components/ui/Card';
 import { CheckableListCard } from '../components/ui/CheckableListCard';
 import { PastelEnvelopeCard, resolvePastelTheme } from '../components/ui/PastelEnvelopeCard';
-import { PillarInfoPopover } from '../components/ui/PillarInfoPopover';
 import { ProgressBar } from '../components/ui/ProgressBar';
 import { RingGauge } from '../components/ui/RingGauge';
 import { CashFlowSummaryCard } from '../features/analytics/CashFlowSummaryCard';
@@ -136,19 +135,6 @@ describe('Briques UI de base', () => {
       </BottomSheet>
     );
     expect(dialog).not.toHaveAttribute('open');
-  });
-
-  it('bascule le popover pédagogique au clic sur le bouton d’information', async () => {
-    const user = userEvent.setup();
-    render(
-      <PillarInfoPopover title="Dépenses variables" description="Explication des enveloppes." />
-    );
-
-    expect(
-      screen.getByRole('heading', { level: 1, name: 'Dépenses variables' })
-    ).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: 'Informations sur Dépenses variables' }));
-    expect(screen.getByText('Explication des enveloppes.')).toBeVisible();
   });
 });
 
@@ -299,19 +285,19 @@ describe('Non-régression du Thème Clair par défaut (Light Mode)', () => {
     expect(LIGHT_THEME_TOKENS.creationSwatches).toHaveLength(24);
     expect([...LIGHT_THEME_TOKENS.creationSwatches]).toEqual([...CREATION_COLOR_SWATCHES]);
 
-    expect(resolvePastelTheme('#16A34A')).toEqual({
+    expect(resolvePastelTheme('#16A34A')).toMatchObject({
       background: LIGHT_THEME_TOKENS.pastelEnvelopes.mint.background,
       ring: LIGHT_THEME_TOKENS.pastelEnvelopes.mint.ring
     });
-    expect(resolvePastelTheme('#34D399')).toEqual({
+    expect(resolvePastelTheme('#34D399')).toMatchObject({
       background: LIGHT_THEME_TOKENS.pastelEnvelopes.mint.background,
       ring: LIGHT_THEME_TOKENS.pastelEnvelopes.mint.altRing
     });
-    expect(resolvePastelTheme('#38BDF8')).toEqual({
+    expect(resolvePastelTheme('#38BDF8')).toMatchObject({
       background: LIGHT_THEME_TOKENS.pastelEnvelopes.glacier.background,
       ring: LIGHT_THEME_TOKENS.pastelEnvelopes.glacier.ring
     });
-    expect(resolvePastelTheme('#075985')).toEqual({
+    expect(resolvePastelTheme('#075985')).toMatchObject({
       background: LIGHT_THEME_TOKENS.pastelEnvelopes.glacier.background,
       ring: LIGHT_THEME_TOKENS.pastelEnvelopes.glacier.deepRing
     });
@@ -342,7 +328,7 @@ describe('Non-régression du Thème Clair par défaut (Light Mode)', () => {
       </MobileShell>
     );
 
-    expect(container.firstElementChild).toHaveClass(LIGHT_THEME_TOKENS.surfaces.appBackgroundClass);
+    expect(container.firstElementChild).toHaveClass('bg-eparnio-bg');
 
     const profileBtn = screen.getByRole('button', { name: 'Profil de Johann' });
     const avatarBadge = profileBtn.querySelector('span.rounded-full');
@@ -464,8 +450,8 @@ describe('Non-régression du Thème Clair par défaut (Light Mode)', () => {
 
     expect(screen.getByTestId('light-card')).toHaveClass('bg-white', 'border-slate-100/80', 'shadow-card');
 
-    expect(screen.getByRole('button', { name: 'Btn Primary' })).toHaveClass('bg-[#1D7DFA]', 'text-white');
-    expect(screen.getByRole('button', { name: 'Btn Violet' })).toHaveClass('bg-[#7C3AED]', 'text-white');
+    expect(screen.getByRole('button', { name: 'Btn Primary' })).toHaveClass('bg-eparnio-blue', 'text-white');
+    expect(screen.getByRole('button', { name: 'Btn Violet' })).toHaveClass('bg-eparnio-violet', 'text-white');
     expect(screen.getByRole('button', { name: 'Btn Secondary' })).toHaveClass('bg-slate-100', 'text-slate-900');
     expect(screen.getByRole('button', { name: 'Btn Ghost' })).toHaveClass('bg-transparent', 'text-slate-700');
     expect(screen.getByRole('button', { name: 'Btn Danger' })).toHaveClass('bg-red-50', 'text-red-600');
@@ -627,7 +613,7 @@ describe('Mode Sombre (Dark Mode)', () => {
     );
 
     expect(container.firstChild).toHaveClass('dark:bg-slate-950');
-    expect(screen.getByText('Contenu').closest('div')).toHaveClass('dark:bg-slate-900');
+    expect(screen.getByText('Contenu').closest('div')).toHaveClass('dark:bg-slate-900/95');
     expect(screen.getByRole('button', { name: 'Budget' })).toHaveClass('dark:text-violet-400');
     expect(screen.getByText('Décembre 2025').closest('div')).toHaveClass('dark:bg-slate-900');
   });

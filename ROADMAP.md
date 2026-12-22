@@ -76,38 +76,6 @@
 - [x] **4. Tests, Accessibilité & Validation (`authSplashFallback.test.tsx`) :**
   * Vérifier le rendu du logo SVG (enveloppe + coche), l'absence de carte d'astuce avant `1,5 s`, son apparition après `1,5 s`, le changement de message rassurant après `6 s`, le passage à l'astuce suivante au clic/tap, la rotation automatique, la persistance `localStorage` et la parité i18n `FR` / `EN`.
   * Valider par `npm run typecheck`, `npm --prefix frontend test` et `npm run build` (0 erreur, 0 régression).
- Scénarios « Et si… ? » Enrichis par les Tendances Annuelles *(100 % Frontend)*
-
-> **Objectif :** Enrichir le simulateur `WhatIfSimulatorSheet` avec des **scénarios pré-calculés en 1 tap** exploitant l'API de prédictions existante (`prediction.service.ts` — Étape 184) et la saisonnalité des 12 derniers mois, tout en restant 100 % déterministe, explicable et respectueux du *Cold Start*.
-
-- [ ] **1. Générateur de Scénarios Saisonniers (`frontend/src/features/analytics/whatIfScenarios.ts`) :**
-  * Construire des scénarios rapides en 1 tap à partir des données de `predictions` (lorsque `hasEnoughHistory === true`) :
-    * **Baisse de revenus (`-15 %`)** croisée avec le socle des charges fixes réelles.
-    * **Mois saisonnier** (ex. *Rentrée / Vacances / Fêtes*) lorsque l'historique détecte une hausse saisonnière (`≥ 12` mois).
-    * **Objectif d'épargne renforcé (`+X €/mois`)** avec projection de l'impact sur le *Reste à vivre* et l'horizon de 12 mois.
-  * Retourner pour chaque scénario une explication lisible (`reason`) et le niveau de confiance (`low` / `medium` / `high`).
-- [ ] **2. Intégration dans `WhatIfSimulatorSheet.tsx` :**
-  * Afficher les scénarios en **puces / cartes 1-tap** en haut du tiroir uniquement lorsqu'il y a assez d'historique (*Just-in-Time*), sans modifier ni alourdir l'usage manuel actuel en *Cold Start*.
-  * Permettre de pré-remplir le simulateur en 1 tap, d'ajuster librement les curseurs ensuite, et d'afficher l'impact estimé en `tabular-nums` (compatible **Mode Discret** `.privacy-amount` et modes clair/sombre).
-- [ ] **3. Traductions FR/EN, Tests & Validation (`locales/`, `whatIfScenarios.test.ts`, `typecheck`, `test`, `build`) :**
-  * Tester le *Cold Start* (`hasEnoughHistory: false`), la génération du scénario saisonnier, le scénario de baisse de revenus et la compatibilité avec le simulateur manuel.
-  * Valider par `npm run typecheck`, `npm --prefix frontend test` et `npm run build` (0 erreur, 0 régression).
- Catégorisation Intelligente Locale (Niveau 1 — Classifieur Lexical & *Fuzzy Matching*) *(100 % Frontend)*
-
-> **Objectif :** Améliorer la catégorisation automatique des dépenses (saisie rapide, dictée vocale, scan OCR et import CSV/OFX) grâce à un **moteur lexical léger 100 % local** (`~5–10 Ko`, zéro appel serveur, zéro dépendance lourde) exécuté en complément des `Payee Rules` existantes.
-
-- [x] **1. Moteur de Catégorisation Locale (`frontend/src/utils/smartCategorizer.ts`) :**
-  * Normaliser les libellés bruts (minuscules, retrait des accents, chiffres de caisse, codes postaux, dates et ponctuation).
-  * Exécuter la cascade déterministe :
-    1. **`Payee Rules` (priorité 1)** : les règles explicites de l'utilisateur gagnent toujours.
-    2. **Historique personnel (priorité 2)** : correspondance exacte ou approchée (*fuzzy matching* sur les mots-clés) à partir des transactions passées.
-    3. **Dictionnaire FR/EN embarqué (priorité 3)** : ~150–250 mots-clés courants mappés aux enveloppes correspondantes de l'utilisateur (ex. *carrefour, leclerc, lidl* → *Courses* ; *sncf, navigo, uber* → *Transport*).
-  * Retourner `{ envelopeId, confidence, source: 'rule' | 'history' | 'dictionary' } | null` avec un seuil de confiance minimum (`≥ 0.65`) pour limiter les faux positifs.
-- [x] **2. Intégration dans `AddExpenseSheet` & Import CSV/OFX :**
-  * Brancher la suggestion dans `AddExpenseSheet` (saisie manuelle, dictée vocale, scan OCR) sous forme de pastille/indicateur discret **« Suggéré »**, modifiable en 1 tap et sans jamais écraser un choix manuel ni une `Payee Rule`.
-  * Réutiliser `smartCategorizer` en fallback lors de l'import CSV/OFX lorsque aucune `Payee Rule` ne correspond.
-- [x] **3. Tests Unitaires du Moteur (`smartCategorizer.test.ts`, `typecheck`) :**
-  * Tester la priorité `rule > history > dictionary`, les libellés OCR bruyants, le *cold start* sans historique, les noms d'enveloppes personnalisés et le seuil anti-faux-positif.
 
 
 ---
@@ -265,38 +233,6 @@
   * Ajouter toutes les clés FR et EN dans les fichiers de locales (`frontend/src/locales/`).
   * Écrire les tests unitaires et d'intégration dans `frontend/src/__tests__/microCoach.test.tsx` (affichage 1re fois, persistance `localStorage` par `userId`, règle d'un seul coach visible simultanément, fermeture/action directe, réinitialisation depuis `ProfileSheet`).
   * Valider par `npm run typecheck`, `npm --prefix frontend test` et `npm run build` (0 erreur, 0 régression).
- Scénarios « Et si… ? » Enrichis par les Tendances Annuelles *(100 % Frontend)*
-
-> **Objectif :** Enrichir le simulateur `WhatIfSimulatorSheet` avec des **scénarios pré-calculés en 1 tap** exploitant l'API de prédictions existante (`prediction.service.ts` — Étape 184) et la saisonnalité des 12 derniers mois, tout en restant 100 % déterministe, explicable et respectueux du *Cold Start*.
-
-- [ ] **1. Générateur de Scénarios Saisonniers (`frontend/src/features/analytics/whatIfScenarios.ts`) :**
-  * Construire des scénarios rapides en 1 tap à partir des données de `predictions` (lorsque `hasEnoughHistory === true`) :
-    * **Baisse de revenus (`-15 %`)** croisée avec le socle des charges fixes réelles.
-    * **Mois saisonnier** (ex. *Rentrée / Vacances / Fêtes*) lorsque l'historique détecte une hausse saisonnière (`≥ 12` mois).
-    * **Objectif d'épargne renforcé (`+X €/mois`)** avec projection de l'impact sur le *Reste à vivre* et l'horizon de 12 mois.
-  * Retourner pour chaque scénario une explication lisible (`reason`) et le niveau de confiance (`low` / `medium` / `high`).
-- [ ] **2. Intégration dans `WhatIfSimulatorSheet.tsx` :**
-  * Afficher les scénarios en **puces / cartes 1-tap** en haut du tiroir uniquement lorsqu'il y a assez d'historique (*Just-in-Time*), sans modifier ni alourdir l'usage manuel actuel en *Cold Start*.
-  * Permettre de pré-remplir le simulateur en 1 tap, d'ajuster librement les curseurs ensuite, et d'afficher l'impact estimé en `tabular-nums` (compatible **Mode Discret** `.privacy-amount` et modes clair/sombre).
-- [ ] **3. Traductions FR/EN, Tests & Validation (`locales/`, `whatIfScenarios.test.ts`, `typecheck`, `test`, `build`) :**
-  * Tester le *Cold Start* (`hasEnoughHistory: false`), la génération du scénario saisonnier, le scénario de baisse de revenus et la compatibilité avec le simulateur manuel.
-  * Valider par `npm run typecheck`, `npm --prefix frontend test` et `npm run build` (0 erreur, 0 régression).
- Catégorisation Intelligente Locale (Niveau 1 — Classifieur Lexical & *Fuzzy Matching*) *(100 % Frontend)*
-
-> **Objectif :** Améliorer la catégorisation automatique des dépenses (saisie rapide, dictée vocale, scan OCR et import CSV/OFX) grâce à un **moteur lexical léger 100 % local** (`~5–10 Ko`, zéro appel serveur, zéro dépendance lourde) exécuté en complément des `Payee Rules` existantes.
-
-- [x] **1. Moteur de Catégorisation Locale (`frontend/src/utils/smartCategorizer.ts`) :**
-  * Normaliser les libellés bruts (minuscules, retrait des accents, chiffres de caisse, codes postaux, dates et ponctuation).
-  * Exécuter la cascade déterministe :
-    1. **`Payee Rules` (priorité 1)** : les règles explicites de l'utilisateur gagnent toujours.
-    2. **Historique personnel (priorité 2)** : correspondance exacte ou approchée (*fuzzy matching* sur les mots-clés) à partir des transactions passées.
-    3. **Dictionnaire FR/EN embarqué (priorité 3)** : ~150–250 mots-clés courants mappés aux enveloppes correspondantes de l'utilisateur (ex. *carrefour, leclerc, lidl* → *Courses* ; *sncf, navigo, uber* → *Transport*).
-  * Retourner `{ envelopeId, confidence, source: 'rule' | 'history' | 'dictionary' } | null` avec un seuil de confiance minimum (`≥ 0.65`) pour limiter les faux positifs.
-- [x] **2. Intégration dans `AddExpenseSheet` & Import CSV/OFX :**
-  * Brancher la suggestion dans `AddExpenseSheet` (saisie manuelle, dictée vocale, scan OCR) sous forme de pastille/indicateur discret **« Suggéré »**, modifiable en 1 tap et sans jamais écraser un choix manuel ni une `Payee Rule`.
-  * Réutiliser `smartCategorizer` en fallback lors de l'import CSV/OFX lorsque aucune `Payee Rule` ne correspond.
-- [x] **3. Tests Unitaires du Moteur (`smartCategorizer.test.ts`, `typecheck`) :**
-  * Tester la priorité `rule > history > dictionary`, les libellés OCR bruyants, le *cold start* sans historique, les noms d'enveloppes personnalisés et le seuil anti-faux-positif.
 
 
 ---
@@ -318,38 +254,6 @@
 - [x] **3. Tests de Non-Régression & Validation (`quickAddCaptureMode.test.tsx`, `typecheck`, `build`) :**
   * Ajouter des tests unitaires vérifiant que `initialCaptureMode="voice"` lance la dictée, `initialCaptureMode="scan"` déclenche l'entrée scan/caméra, et que la fermeture réinitialise bien le mode.
   * Valider par `npm run typecheck`, `npm --prefix frontend test` et `npm run build` (0 erreur, 0 régression).
- Scénarios « Et si… ? » Enrichis par les Tendances Annuelles *(100 % Frontend)*
-
-> **Objectif :** Enrichir le simulateur `WhatIfSimulatorSheet` avec des **scénarios pré-calculés en 1 tap** exploitant l'API de prédictions existante (`prediction.service.ts` — Étape 184) et la saisonnalité des 12 derniers mois, tout en restant 100 % déterministe, explicable et respectueux du *Cold Start*.
-
-- [ ] **1. Générateur de Scénarios Saisonniers (`frontend/src/features/analytics/whatIfScenarios.ts`) :**
-  * Construire des scénarios rapides en 1 tap à partir des données de `predictions` (lorsque `hasEnoughHistory === true`) :
-    * **Baisse de revenus (`-15 %`)** croisée avec le socle des charges fixes réelles.
-    * **Mois saisonnier** (ex. *Rentrée / Vacances / Fêtes*) lorsque l'historique détecte une hausse saisonnière (`≥ 12` mois).
-    * **Objectif d'épargne renforcé (`+X €/mois`)** avec projection de l'impact sur le *Reste à vivre* et l'horizon de 12 mois.
-  * Retourner pour chaque scénario une explication lisible (`reason`) et le niveau de confiance (`low` / `medium` / `high`).
-- [ ] **2. Intégration dans `WhatIfSimulatorSheet.tsx` :**
-  * Afficher les scénarios en **puces / cartes 1-tap** en haut du tiroir uniquement lorsqu'il y a assez d'historique (*Just-in-Time*), sans modifier ni alourdir l'usage manuel actuel en *Cold Start*.
-  * Permettre de pré-remplir le simulateur en 1 tap, d'ajuster librement les curseurs ensuite, et d'afficher l'impact estimé en `tabular-nums` (compatible **Mode Discret** `.privacy-amount` et modes clair/sombre).
-- [ ] **3. Traductions FR/EN, Tests & Validation (`locales/`, `whatIfScenarios.test.ts`, `typecheck`, `test`, `build`) :**
-  * Tester le *Cold Start* (`hasEnoughHistory: false`), la génération du scénario saisonnier, le scénario de baisse de revenus et la compatibilité avec le simulateur manuel.
-  * Valider par `npm run typecheck`, `npm --prefix frontend test` et `npm run build` (0 erreur, 0 régression).
- Catégorisation Intelligente Locale (Niveau 1 — Classifieur Lexical & *Fuzzy Matching*) *(100 % Frontend)*
-
-> **Objectif :** Améliorer la catégorisation automatique des dépenses (saisie rapide, dictée vocale, scan OCR et import CSV/OFX) grâce à un **moteur lexical léger 100 % local** (`~5–10 Ko`, zéro appel serveur, zéro dépendance lourde) exécuté en complément des `Payee Rules` existantes.
-
-- [x] **1. Moteur de Catégorisation Locale (`frontend/src/utils/smartCategorizer.ts`) :**
-  * Normaliser les libellés bruts (minuscules, retrait des accents, chiffres de caisse, codes postaux, dates et ponctuation).
-  * Exécuter la cascade déterministe :
-    1. **`Payee Rules` (priorité 1)** : les règles explicites de l'utilisateur gagnent toujours.
-    2. **Historique personnel (priorité 2)** : correspondance exacte ou approchée (*fuzzy matching* sur les mots-clés) à partir des transactions passées.
-    3. **Dictionnaire FR/EN embarqué (priorité 3)** : ~150–250 mots-clés courants mappés aux enveloppes correspondantes de l'utilisateur (ex. *carrefour, leclerc, lidl* → *Courses* ; *sncf, navigo, uber* → *Transport*).
-  * Retourner `{ envelopeId, confidence, source: 'rule' | 'history' | 'dictionary' } | null` avec un seuil de confiance minimum (`≥ 0.65`) pour limiter les faux positifs.
-- [x] **2. Intégration dans `AddExpenseSheet` & Import CSV/OFX :**
-  * Brancher la suggestion dans `AddExpenseSheet` (saisie manuelle, dictée vocale, scan OCR) sous forme de pastille/indicateur discret **« Suggéré »**, modifiable en 1 tap et sans jamais écraser un choix manuel ni une `Payee Rule`.
-  * Réutiliser `smartCategorizer` en fallback lors de l'import CSV/OFX lorsque aucune `Payee Rule` ne correspond.
-- [x] **3. Tests Unitaires du Moteur (`smartCategorizer.test.ts`, `typecheck`) :**
-  * Tester la priorité `rule > history > dictionary`, les libellés OCR bruyants, le *cold start* sans historique, les noms d'enveloppes personnalisés et le seuil anti-faux-positif.
 
 
 ---
@@ -553,54 +457,22 @@
 
 > **Objectif :** Enrichir le simulateur `WhatIfSimulatorSheet` avec des **scénarios pré-calculés en 1 tap** exploitant l'API de prédictions existante (`prediction.service.ts` — Étape 184) et la saisonnalité des 12 derniers mois, tout en restant 100 % déterministe, explicable et respectueux du *Cold Start*.
 
-- [ ] **1. Générateur de Scénarios Saisonniers (`frontend/src/features/analytics/whatIfScenarios.ts`) :**
+- [x] **1. Générateur de Scénarios Saisonniers (`frontend/src/features/analytics/whatIfScenarios.ts`) :**
   * Construire des scénarios rapides en 1 tap à partir des données de `predictions` (lorsque `hasEnoughHistory === true`) :
     * **Baisse de revenus (`-15 %`)** croisée avec le socle des charges fixes réelles.
     * **Mois saisonnier** (ex. *Rentrée / Vacances / Fêtes*) lorsque l'historique détecte une hausse saisonnière (`≥ 12` mois).
     * **Objectif d'épargne renforcé (`+X €/mois`)** avec projection de l'impact sur le *Reste à vivre* et l'horizon de 12 mois.
   * Retourner pour chaque scénario une explication lisible (`reason`) et le niveau de confiance (`low` / `medium` / `high`).
-- [ ] **2. Intégration dans `WhatIfSimulatorSheet.tsx` :**
+- [x] **2. Intégration dans `WhatIfSimulatorSheet.tsx` :**
   * Afficher les scénarios en **puces / cartes 1-tap** en haut du tiroir uniquement lorsqu'il y a assez d'historique (*Just-in-Time*), sans modifier ni alourdir l'usage manuel actuel en *Cold Start*.
   * Permettre de pré-remplir le simulateur en 1 tap, d'ajuster librement les curseurs ensuite, et d'afficher l'impact estimé en `tabular-nums` (compatible **Mode Discret** `.privacy-amount` et modes clair/sombre).
-- [ ] **3. Traductions FR/EN, Tests & Validation (`locales/`, `whatIfScenarios.test.ts`, `typecheck`, `test`, `build`) :**
+- [x] **3. Traductions FR/EN, Tests & Validation (`locales/`, `whatIfScenarios.test.ts`, `typecheck`, `test`, `build`) :**
   * Tester le *Cold Start* (`hasEnoughHistory: false`), la génération du scénario saisonnier, le scénario de baisse de revenus et la compatibilité avec le simulateur manuel.
   * Valider par `npm run typecheck`, `npm --prefix frontend test` et `npm run build` (0 erreur, 0 régression).
- Catégorisation Intelligente Locale (Niveau 1 — Classifieur Lexical & *Fuzzy Matching*) *(100 % Frontend)*
-
-> **Objectif :** Améliorer la catégorisation automatique des dépenses (saisie rapide, dictée vocale, scan OCR et import CSV/OFX) grâce à un **moteur lexical léger 100 % local** (`~5–10 Ko`, zéro appel serveur, zéro dépendance lourde) exécuté en complément des `Payee Rules` existantes.
-
-- [x] **1. Moteur de Catégorisation Locale (`frontend/src/utils/smartCategorizer.ts`) :**
-  * Normaliser les libellés bruts (minuscules, retrait des accents, chiffres de caisse, codes postaux, dates et ponctuation).
-  * Exécuter la cascade déterministe :
-    1. **`Payee Rules` (priorité 1)** : les règles explicites de l'utilisateur gagnent toujours.
-    2. **Historique personnel (priorité 2)** : correspondance exacte ou approchée (*fuzzy matching* sur les mots-clés) à partir des transactions passées.
-    3. **Dictionnaire FR/EN embarqué (priorité 3)** : ~150–250 mots-clés courants mappés aux enveloppes correspondantes de l'utilisateur (ex. *carrefour, leclerc, lidl* → *Courses* ; *sncf, navigo, uber* → *Transport*).
-  * Retourner `{ envelopeId, confidence, source: 'rule' | 'history' | 'dictionary' } | null` avec un seuil de confiance minimum (`≥ 0.65`) pour limiter les faux positifs.
-- [x] **2. Intégration dans `AddExpenseSheet` & Import CSV/OFX :**
-  * Brancher la suggestion dans `AddExpenseSheet` (saisie manuelle, dictée vocale, scan OCR) sous forme de pastille/indicateur discret **« Suggéré »**, modifiable en 1 tap et sans jamais écraser un choix manuel ni une `Payee Rule`.
-  * Réutiliser `smartCategorizer` en fallback lors de l'import CSV/OFX lorsque aucune `Payee Rule` ne correspond.
-- [x] **3. Tests Unitaires du Moteur (`smartCategorizer.test.ts`, `typecheck`) :**
-  * Tester la priorité `rule > history > dictionary`, les libellés OCR bruyants, le *cold start* sans historique, les noms d'enveloppes personnalisés et le seuil anti-faux-positif.
 
 ---
 
-## Étape 186 : Catégorisation Intelligente Locale (Niveau 1 — Classifieur Lexical & *Fuzzy Matching*) *(100 % Frontend)*
-
-> **Objectif :** Améliorer la catégorisation automatique des dépenses (saisie rapide, dictée vocale, scan OCR et import CSV/OFX) grâce à un **moteur lexical léger 100 % local** (`~5–10 Ko`, zéro appel serveur, zéro dépendance lourde) exécuté en complément des `Payee Rules` existantes.
-
-- [x] **1. Moteur de Catégorisation Locale (`frontend/src/utils/smartCategorizer.ts`) :**
-  * Normaliser les libellés bruts (minuscules, retrait des accents, chiffres de caisse, codes postaux, dates et ponctuation).
-  * Exécuter la cascade déterministe :
-    1. **`Payee Rules` (priorité 1)** : les règles explicites de l'utilisateur gagnent toujours.
-    2. **Historique personnel (priorité 2)** : correspondance exacte ou approchée (*fuzzy matching* sur les mots-clés) à partir des transactions passées.
-    3. **Dictionnaire FR/EN embarqué (priorité 3)** : ~150–250 mots-clés courants mappés aux enveloppes correspondantes de l'utilisateur (ex. *carrefour, leclerc, lidl* → *Courses* ; *sncf, navigo, uber* → *Transport*).
-  * Retourner `{ envelopeId, confidence, source: 'rule' | 'history' | 'dictionary' } | null` avec un seuil de confiance minimum (`≥ 0.65`) pour limiter les faux positifs.
-- [x] **2. Intégration dans `AddExpenseSheet` & Import CSV/OFX :**
-  * Brancher la suggestion dans `AddExpenseSheet` (saisie manuelle, dictée vocale, scan OCR) sous forme de pastille/indicateur discret **« Suggéré »**, modifiable en 1 tap et sans jamais écraser un choix manuel ni une `Payee Rule`.
-  * Réutiliser `smartCategorizer` en fallback lors de l'import CSV/OFX lorsque aucune `Payee Rule` ne correspond.
-- [x] **3. Tests Unitaires du Moteur (`smartCategorizer.test.ts`, `typecheck`) :**
-  * Tester la priorité `rule > history > dictionary`, les libellés OCR bruyants, le *cold start* sans historique, les noms d'enveloppes personnalisés et le seuil anti-faux-positif.
-
+## Étape 186 :
 ---
 
 ## Étape 188 : Optimisation Automatique du Budget Base Zéro — Solveur de « Combler » & Auto-Catégorisation Évolutive *(Backend + Frontend)*
@@ -710,3 +582,22 @@
 - [x] **4. Tests & Validation (`resilience.service.test.ts`, `typecheck`, `test`, `build`) :**
   * Couvrir la division par zéro (`monthlyMinimalCost === 0`), les 4 paliers de *Runway*, les 3 verdicts d’achat (`ok`, `tight`, `risk`) et l’exclusion des remboursements attendus après fin de cycle.
   * Valider par `npm run typecheck`, tests backend/frontend et `npm run build`.
+
+---
+
+## Étape 193 : Harmonisation UI/UX, Performance Agrégations & Nettoyage *(Backend + Frontend)*
+
+- [x] **1. Uniformisation `BottomSheet` & Sélecteurs :**
+  * Migration de `CreationFormFooter`, `CalendarDaySheet` et `AutoBalanceSheet` sur `BottomSheet` (prop `footer` native + `form={formId}` + gestion `visualViewport`).
+  * Remplacement des 7 `<select>` HTML natifs restants par `DropdownSelect` (`showEmptyOption={false}`, `ariaLabel`, `disabled`).
+- [x] **2. Espace utile & Design Tokens :**
+  * Retrait du bouton `ⓘ` (`PillarInfoPopover`) dans `MobileShell` (suppression du composant et du test associé) ; `PeriodSelector` occupe désormais toute la largeur sur tous les onglets.
+  * Remplacement de **54 occurrences** de couleurs hex codées en dur (`#F6F7FB`, `#1D7DFA`, `#7C3AED`) par les Design Tokens Tailwind (`eparnio-bg`, `eparnio-blue`, `eparnio-violet`).
+- [x] **3. Micro-interactions, Zones tactiles & Sécurité des actions :**
+  * Rebonds tactiles `animate-eparnio-check-pop` sur la pastille `✓` (`CheckableListCard`, `prefers-reduced-motion`) et animation douce `AnimatedAmount` sur le *Reste du jour* (`BudgetTodayView`).
+  * Zones tactiles secondaires agrandies (`min-h-11` / `h-10 w-10`) dans `ContextualNudgeBanner`, `GettingStartedMiniBar`, `BudgetTodayView` et `EnvelopesList`.
+  * Confirmation inline en 2 étapes sur *Retirer un membre* et *Quitter l'espace* dans `MembersList`.
+- [x] **4. Cohérence Caches, Arrondis & Agrégations Backend :**
+  * Alignement de la clé de cache TanStack Query `'net-worth'` dans `EnvelopeSavingsTransferHost`.
+  * Remplacement des arrondis ad hoc par `roundCurrency` dans `whatIfScenarios.ts` et `MonthComparatorSheet.tsx`.
+  * Migration de `recalculatePeriodSummary`, `recalculateSavingsGoalCurrentAmount` et `recalculateEnvelopeOnly` (`remainingToLive.service.ts`) vers des pipelines d'agrégation MongoDB (`$match` + `$group`).

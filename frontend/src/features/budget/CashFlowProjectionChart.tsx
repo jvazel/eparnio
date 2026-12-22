@@ -435,7 +435,7 @@ export function CashFlowProjectionChart({
                     onClick={() => setWhatIfType(opt.key)}
                     className={`rounded-lg py-1.5 text-[11px] font-bold transition-colors ${
                       whatIfType === opt.key
-                        ? 'bg-[#7C3AED] text-white shadow-xs'
+                        ? 'bg-eparnio-violet text-white shadow-xs'
                         : 'text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white'
                     }`}
                   >

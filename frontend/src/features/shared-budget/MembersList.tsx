@@ -1,6 +1,8 @@
 import { RefreshCw, ShieldCheck, UserMinus, Users } from 'lucide-react';
+import { useState } from 'react';
 import { Badge } from '../../components/ui/Badge';
 import { Button } from '../../components/ui/Button';
+import { DropdownSelect } from '../../components/ui/DropdownSelect';
 import { useTranslation } from '../../i18n';
 import type { BudgetMember, BudgetMemberRole } from '../../types/budget.types';
 import { formatCurrency } from '../../utils/format';
@@ -41,7 +43,10 @@ export function MembersList({
   onRemoveMember,
   onRegenerateInvite
 }: MembersListProps) {
-  const { t } = useTranslation('savingsSharedDomain');
+  const { t, language } = useTranslation('savingsSharedDomain');
+  const isEn = language === 'en';
+  const [pendingRemoveUserId, setPendingRemoveUserId] = useState<string | null>(null);
+  const [isConfirmingLeave, setIsConfirmingLeave] = useState(false);
   const isOwner = Boolean(currentUserId && ownerId === currentUserId);
   const currentMember = members.find((m) => m.userId === currentUserId);
 
@@ -112,33 +117,60 @@ export function MembersList({
                     </label>
                   ) : null}
                   {onChangeMemberRole ? (
-                    <select
-                      id={`role-${member.userId}`}
-                      aria-label={t('membersRoleAria', { name })}
-                      value={member.role === 'viewer' ? 'viewer' : 'editor'}
-                      disabled={isBusy}
-                      onChange={(event) => {
-                        const nextRole = event.target.value as 'editor' | 'viewer';
-                        void onChangeMemberRole(member.userId, nextRole);
-                      }}
-                      className="min-h-11 rounded-xl border border-slate-200 bg-white px-2.5 text-xs font-semibold text-slate-700 focus:border-violet-500 focus:outline-none"
-                    >
-                      <option value="editor">{t('roleEditor')}</option>
-                      <option value="viewer">{t('roleViewer')}</option>
-                    </select>
+                    <div className="w-32 shrink-0">
+                      <DropdownSelect
+                        ariaLabel={t('membersRoleAria', { name })}
+                        value={member.role === 'viewer' ? 'viewer' : 'editor'}
+                        showEmptyOption={false}
+                        disabled={isBusy}
+                        onChange={(val) => {
+                          const nextRole = val === 'viewer' ? 'viewer' : 'editor';
+                          void onChangeMemberRole(member.userId, nextRole);
+                        }}
+                        options={[
+                          { value: 'editor', label: t('roleEditor') },
+                          { value: 'viewer', label: t('roleViewer') }
+                        ]}
+                      />
+                    </div>
                   ) : null}
 
                   {onRemoveMember ? (
-                    <button
-                      type="button"
-                      disabled={isBusy}
-                      aria-label={t('membersRemoveAria', { name })}
-                      onClick={() => void onRemoveMember(member.userId)}
-                      className="inline-flex min-h-11 items-center gap-1 rounded-xl bg-red-50 px-3 text-xs font-semibold text-red-600 transition-colors hover:bg-red-100 disabled:opacity-50"
-                    >
-                      <UserMinus className="h-3.5 w-3.5" aria-hidden="true" />
-                      <span>{t('membersRemoveButton')}</span>
-                    </button>
+                    pendingRemoveUserId === member.userId ? (
+                      <div className="flex items-center gap-1">
+                        <button
+                          type="button"
+                          disabled={isBusy}
+                          onClick={() => setPendingRemoveUserId(null)}
+                          className="inline-flex min-h-11 items-center rounded-xl bg-slate-100 px-2.5 text-xs font-semibold text-slate-700 hover:bg-slate-200 disabled:opacity-50 dark:bg-slate-800 dark:text-slate-200"
+                        >
+                          {isEn ? 'Cancel' : 'Annuler'}
+                        </button>
+                        <button
+                          type="button"
+                          disabled={isBusy}
+                          aria-label={t('membersRemoveAria', { name })}
+                          onClick={() => {
+                            setPendingRemoveUserId(null);
+                            void onRemoveMember(member.userId);
+                          }}
+                          className="inline-flex min-h-11 items-center rounded-xl bg-red-600 px-2.5 text-xs font-semibold text-white hover:bg-red-700 disabled:opacity-50"
+                        >
+                          {isEn ? 'Confirm' : 'Confirmer'}
+                        </button>
+                      </div>
+                    ) : (
+                      <button
+                        type="button"
+                        disabled={isBusy}
+                        aria-label={t('membersRemoveAria', { name })}
+                        onClick={() => setPendingRemoveUserId(member.userId)}
+                        className="inline-flex min-h-11 items-center gap-1 rounded-xl bg-red-50 px-3 text-xs font-semibold text-red-600 transition-colors hover:bg-red-100 disabled:opacity-50"
+                      >
+                        <UserMinus className="h-3.5 w-3.5" aria-hidden="true" />
+                        <span>{t('membersRemoveButton')}</span>
+                      </button>
+                    )
                   ) : null}
                 </div>
               ) : null}
@@ -161,16 +193,42 @@ export function MembersList({
       ) : null}
 
       {!isOwner && currentMember && currentUserId && onRemoveMember ? (
-        <Button
-          type="button"
-          variant="danger"
-          fullWidth
-          disabled={isBusy}
-          onClick={() => void onRemoveMember(currentUserId)}
-        >
-          <UserMinus className="h-4 w-4" aria-hidden="true" />
-          {t('membersLeaveSpace')}
-        </Button>
+        isConfirmingLeave ? (
+          <div className="flex gap-2">
+            <Button
+              type="button"
+              variant="secondary"
+              fullWidth
+              disabled={isBusy}
+              onClick={() => setIsConfirmingLeave(false)}
+            >
+              {isEn ? 'Cancel' : 'Annuler'}
+            </Button>
+            <Button
+              type="button"
+              variant="danger"
+              fullWidth
+              disabled={isBusy}
+              onClick={() => {
+                setIsConfirmingLeave(false);
+                void onRemoveMember(currentUserId);
+              }}
+            >
+              {isEn ? 'Confirm leave' : 'Confirmer le départ'}
+            </Button>
+          </div>
+        ) : (
+          <Button
+            type="button"
+            variant="danger"
+            fullWidth
+            disabled={isBusy}
+            onClick={() => setIsConfirmingLeave(true)}
+          >
+            <UserMinus className="h-4 w-4" aria-hidden="true" />
+            {t('membersLeaveSpace')}
+          </Button>
+        )
       ) : null}
     </section>
   );

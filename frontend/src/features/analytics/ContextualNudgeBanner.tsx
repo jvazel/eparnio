@@ -74,7 +74,7 @@ export function ContextualNudgeBanner({
         type="button"
         onClick={() => onDismiss(nudgeId)}
         aria-label={isEn ? 'Dismiss tip' : 'Ignorer cette astuce'}
-        className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-slate-400 transition-colors hover:bg-blue-100 hover:text-slate-600 dark:hover:bg-blue-900/50 dark:hover:text-slate-200"
+        className="inline-flex h-11 w-11 -mr-1.5 shrink-0 items-center justify-center rounded-full text-slate-400 transition-colors hover:bg-blue-100 hover:text-slate-600 dark:hover:bg-blue-900/50 dark:hover:text-slate-200"
       >
         <X className="h-3.5 w-3.5" aria-hidden="true" />
       </button>

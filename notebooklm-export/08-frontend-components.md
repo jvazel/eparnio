@@ -1,6 +1,6 @@
 # Eparnio — Frontend Components
 
-> Export généré automatiquement pour NotebookLM — **37 fichiers**.
+> Export généré automatiquement pour NotebookLM — **36 fichiers**.
 
 ## Table des matières
 
@@ -32,7 +32,6 @@
 - `frontend/src/components/ui/NumericKeypad.tsx`
 - `frontend/src/components/ui/PastelEnvelopeCard.tsx`
 - `frontend/src/components/ui/PillSelect.tsx`
-- `frontend/src/components/ui/PillarInfoPopover.tsx`
 - `frontend/src/components/ui/ProgressBar.tsx`
 - `frontend/src/components/ui/RealtimeToast.tsx`
 - `frontend/src/components/ui/RingGauge.tsx`
@@ -449,7 +448,6 @@ import type { ReactNode } from 'react';
 import { usePullToRefresh } from '../../hooks/usePullToRefresh';
 import { useTranslation } from '../../i18n';
 import type { NavBadgesMap } from '../../utils/navBadges';
-import { PillarInfoPopover } from '../ui/PillarInfoPopover';
 import { BottomNav, type TabId } from './BottomNav';
 import { PeriodSelector } from './PeriodSelector';
 import {
@@ -505,7 +503,7 @@ export function MobileShell({
   isPeriodLoading = false,
   activeTab,
   sectionTitle,
-  sectionDescription,
+  sectionDescription: _sectionDescription,
   onTabChange,
   onPreviousPeriod,
   onNextPeriod,
@@ -576,24 +574,16 @@ export function MobileShell({
         onBudgetSwitcherClick={onBudgetSwitcherClick}
       />
 
-      <div className="relative flex items-center justify-center">
-        <PeriodSelector
-          label={periodLabel}
-          selectedYear={periodYear}
-          selectedMonth={periodMonth}
-          isClosed={isPeriodClosed}
-          isLoading={isPeriodLoading}
-          onPrevious={onPreviousPeriod}
-          onNext={onNextPeriod}
-          onSelectPeriod={onSelectPeriod}
-        />
-
-        {activeTab !== 'budget' ? (
-          <div className="absolute right-2">
-            <PillarInfoPopover title={sectionTitle} description={sectionDescription} compact />
-          </div>
-        ) : null}
-      </div>
+      <PeriodSelector
+        label={periodLabel}
+        selectedYear={periodYear}
+        selectedMonth={periodMonth}
+        isClosed={isPeriodClosed}
+        isLoading={isPeriodLoading}
+        onPrevious={onPreviousPeriod}
+        onNext={onNextPeriod}
+        onSelectPeriod={onSelectPeriod}
+      />
 
       <main key={activeTab} className="animate-eparnio-fade-in px-4 py-2">
         {children}
@@ -3280,7 +3270,7 @@ export function CheckableListCard({
           <span
             className={`flex h-7 w-7 items-center justify-center rounded-full border-2 transition-colors ${
               item.isPaid
-                ? 'border-[#22C55E] bg-[#22C55E] text-white'
+                ? 'animate-eparnio-check-pop border-[#22C55E] bg-[#22C55E] text-white'
                 : 'border-slate-300 bg-white text-slate-300 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-500'
             }`}
           >
@@ -3478,18 +3468,24 @@ import type { PillSelectOption } from './PillSelect';
 
 interface DropdownSelectProps {
   label?: string;
+  ariaLabel?: string;
   options: PillSelectOption[];
   value: string;
   onChange: (value: string) => void;
   emptyOptionLabel?: string;
+  showEmptyOption?: boolean;
+  disabled?: boolean;
 }
 
 export function DropdownSelect({
   label,
+  ariaLabel,
   options,
   value,
   onChange,
   emptyOptionLabel = 'Aucun',
+  showEmptyOption = true,
+  disabled = false,
 }: DropdownSelectProps) {
   const [isOpen, setIsOpen] = useState(false);
   const selected = options.find((o) => o.value === value);
@@ -3503,8 +3499,11 @@ export function DropdownSelect({
       )}
       <button
         type="button"
+        disabled={disabled}
+        aria-label={ariaLabel}
+        aria-expanded={isOpen}
         onClick={() => setIsOpen((prev) => !prev)}
-        className="w-full min-h-11 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 text-xs font-medium text-slate-800 dark:text-slate-100 flex items-center justify-between gap-2"
+        className="w-full min-h-11 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 text-xs font-medium text-slate-800 dark:text-slate-100 flex items-center justify-between gap-2 disabled:opacity-50"
       >
         <span className="flex items-center gap-1.5 truncate">
           {selected ? (
@@ -3528,17 +3527,19 @@ export function DropdownSelect({
 
       {isOpen && (
         <div className="absolute left-0 right-0 z-30 mt-1 rounded-2xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-xl max-h-64 overflow-y-auto divide-y divide-slate-100 dark:divide-slate-700">
-          <button
-            type="button"
-            onClick={() => {
-              onChange('');
-              setIsOpen(false);
-            }}
-            className="w-full px-3 py-2.5 text-left text-xs font-medium text-slate-600 dark:text-slate-300 flex items-center justify-between hover:bg-slate-50 dark:hover:bg-slate-700/50"
-          >
-            <span>{emptyOptionLabel}</span>
-            {value === '' && <Check className="w-3.5 h-3.5 text-violet-600" />}
-          </button>
+          {showEmptyOption && (
+            <button
+              type="button"
+              onClick={() => {
+                onChange('');
+                setIsOpen(false);
+              }}
+              className="w-full px-3 py-2.5 text-left text-xs font-medium text-slate-600 dark:text-slate-300 flex items-center justify-between hover:bg-slate-50 dark:hover:bg-slate-700/50"
+            >
+              <span>{emptyOptionLabel}</span>
+              {value === '' && <Check className="w-3.5 h-3.5 text-violet-600" />}
+            </button>
+          )}
           {options.map((opt) => (
             <button
               key={opt.value}
@@ -4025,7 +4026,7 @@ export function ListFilterBar({
               onClick={() => onSortChange(option.value)}
               className={`shrink-0 rounded-full border px-2.5 py-1 text-[11px] font-semibold transition ${
                 active
-                  ? 'border-violet-300 bg-violet-100 text-[#7C3AED] dark:border-violet-700 dark:bg-violet-950/70 dark:text-violet-200'
+                  ? 'border-violet-300 bg-violet-100 text-eparnio-violet dark:border-violet-700 dark:bg-violet-950/70 dark:text-violet-200'
                   : 'border-slate-200 bg-white text-slate-500 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-400'
               }`}
             >
@@ -4951,83 +4952,6 @@ export function PillSelect({
 
 ---
 
-## `frontend/src/components/ui/PillarInfoPopover.tsx`
-
-```tsx
-import { Info } from 'lucide-react';
-import { useId, useRef, useState } from 'react';
-
-export interface PillarInfoPopoverProps {
-  title: string;
-  description: string;
-  compact?: boolean;
-}
-
-/**
- * Titre de vue centré avec icône `ⓘ` ouvrant une bulle d'aide pédagogique via l'API Popover native.
- * En mode `compact`, affiche uniquement le bouton `ⓘ` (44×44 px) pour économiser de la hauteur sur mobile.
- */
-export function PillarInfoPopover({ title, description, compact = false }: PillarInfoPopoverProps) {
-  const popoverId = useId();
-  const popoverRef = useRef<HTMLDivElement>(null);
-  const [fallbackOpen, setFallbackOpen] = useState(false);
-
-  const supportsNativePopover =
-    typeof HTMLElement !== 'undefined' && 'showPopover' in HTMLElement.prototype;
-
-  const handleInfoClick = () => {
-    if (!supportsNativePopover) {
-      setFallbackOpen((prev) => !prev);
-      return;
-    }
-
-    const popoverEl = popoverRef.current as (HTMLDivElement & { togglePopover?: () => void }) | null;
-    if (popoverEl && typeof popoverEl.togglePopover === 'function') {
-      popoverEl.togglePopover();
-    }
-  };
-
-  return (
-    <div className="relative flex flex-col items-center">
-      <div className="flex items-center justify-center gap-1">
-        <button
-          type="button"
-          onClick={handleInfoClick}
-          aria-label={`Informations sur ${title}`}
-          aria-expanded={!supportsNativePopover ? fallbackOpen : undefined}
-          className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-full text-slate-900 transition-colors hover:bg-slate-200/60 dark:text-slate-100 dark:hover:bg-slate-800/80"
-        >
-          <span className="inline-flex h-4 w-4 items-center justify-center rounded-full bg-violet-600 text-white dark:bg-violet-500 dark:text-white">
-            <Info className="h-3 w-3" strokeWidth={2.5} />
-          </span>
-        </button>
-        {!compact ? (
-          <h1 className="-ml-2 text-sm font-semibold text-slate-800 dark:text-slate-100">
-            {title}
-          </h1>
-        ) : null}
-      </div>
-
-      <div
-        ref={popoverRef}
-        id={popoverId}
-        role="region"
-        aria-label={`Aide ${title}`}
-        {...({ popover: 'auto' } as Record<string, string>)}
-        className={`mt-1 max-w-xs rounded-2xl border border-slate-200 bg-white p-3.5 text-center text-xs leading-relaxed text-slate-600 shadow-lg dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 ${
-          supportsNativePopover ? '' : fallbackOpen ? 'block' : 'hidden'
-        }`.trim()}
-      >
-        {description}
-      </div>
-    </div>
-  );
-}
-
-```
-
----
-
 ## `frontend/src/components/ui/ProgressBar.tsx`
 
 ```tsx
@@ -5527,7 +5451,7 @@ export function StoryDeck({
             type="button"
             onClick={goNext}
             disabled={isLast}
-            className="inline-flex min-h-11 flex-1 items-center justify-center gap-1 rounded-2xl bg-[#1D7DFA] px-4 py-2 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-blue-600 disabled:opacity-40"
+            className="inline-flex min-h-11 flex-1 items-center justify-center gap-1 rounded-2xl bg-eparnio-blue px-4 py-2 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-blue-600 disabled:opacity-40"
           >
             <span>{nextLabel}</span>
             <ChevronRight className="h-4 w-4" aria-hidden="true" />

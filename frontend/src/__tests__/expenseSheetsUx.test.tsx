@@ -37,7 +37,7 @@ const sampleEnvelopes: EnvelopeItem[] = [
   }
 ];
 
-describe('Étape 108 — Refonte UI/UX QuickAddExpenseSheet & AddExpenseSheet', () => {
+describe('Étape 108 — Refonte UI/UX AddExpenseSheet', () => {
   it('AddExpenseSheet : replie le pavé au focus du libellé, gère Aujourd’hui/Hier et affiche le montant sur le bouton sticky', async () => {
     const user = userEvent.setup();
     const onSubmit = vi.fn().mockResolvedValue(undefined);
@@ -77,7 +77,7 @@ describe('Étape 108 — Refonte UI/UX QuickAddExpenseSheet & AddExpenseSheet', 
     expect(hierBtn).toHaveAttribute('aria-pressed', 'true');
   });
 
-  it('QuickAddExpenseSheet : déplie la dictée au tap, replie le pavé au focus du libellé et affiche le montant sur le bouton sticky', async () => {
+  it('AddExpenseSheet (vue multi-enveloppes) : déplie la dictée au tap, replie le pavé au focus du libellé et affiche le montant sur le bouton sticky', async () => {
     const user = userEvent.setup();
     const onSubmit = vi.fn().mockResolvedValue(undefined);
 

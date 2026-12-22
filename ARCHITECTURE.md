@@ -165,13 +165,12 @@ Eparnio/
         │   │   ├── BottomSheet.tsx     # Tiroir modal tactile glissant depuis le bas
         │   │   ├── Button.tsx
         │   │   ├── Badge.tsx
-        │   │   ├── PillarInfoPopover.tsx # Bulle/tiroir pédagogique au clic sur ⓘ Section
         │   │   ├── AnimatedAmount.tsx  # Interpolation douce des montants clés (tabular-nums, reduced-motion)
         │   │   └── NumericKeypad.tsx   # Pavé numérique ergonomique au pouce
         │   └── layout/                 # Squelette Mobile-First
         │       ├── MobileShell.tsx     # Conteneur centré mobile (max-w-md sur desktop)
         │       ├── TopHeader.tsx       # Avatar violet + "Bonjour Prénom" + bouton calques (BudgetSwitcher)
-        │       ├── PeriodSelector.tsx  # Pilule blanche < Mois Année > + titre ⓘ Section
+        │       ├── PeriodSelector.tsx  # Pilule blanche < Mois Année > pleine largeur
         │       ├── BudgetSwitcher.tsx  # Overlay BudgetSwitcherOverlay + cartes Espace Budget
         │       ├── BottomNav.tsx       # 4 onglets symétriques (Budget, Enveloppes, Fixes, Epargne) + bouton `+` centré
         │       └── QuickAddButton.tsx  # Bouton (+) centré dans l'arche BottomNav (tap = ajout, appui long = menu radial)

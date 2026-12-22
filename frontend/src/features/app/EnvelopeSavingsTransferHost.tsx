@@ -63,7 +63,7 @@ export function EnvelopeSavingsTransferHost({
               queryClient.invalidateQueries({ queryKey: ['envelopes'] }),
               queryClient.invalidateQueries({ queryKey: ['goals'] }),
               queryClient.invalidateQueries({ queryKey: ['analytics'] }),
-              queryClient.invalidateQueries({ queryKey: ['netWorth'] })
+              queryClient.invalidateQueries({ queryKey: ['net-worth'] })
             ]);
             onClose();
             showToastMessage(tCommon('envelopeSavingsTransfer.successToast'));

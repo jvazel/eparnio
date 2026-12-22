@@ -1,6 +1,7 @@
 import { type FormEvent, useEffect, useId, useMemo, useState } from 'react';
 import { BottomSheet } from '../../components/ui/BottomSheet';
 import { Button } from '../../components/ui/Button';
+import { DropdownSelect } from '../../components/ui/DropdownSelect';
 import { StoryDeck, type StorySlide } from '../../components/ui/StoryDeck';
 import { formatAmountToKeypadString, parseAmountString } from '../../components/ui/NumericKeypad';
 import { translate, useTranslation } from '../../i18n';
@@ -495,20 +496,17 @@ export function MonthClosingWizard({
           </div>
 
           {storyBulkAction === 'transfer_to_goal' && goals.length > 0 && (
-            <select
-              aria-label={translate('common.a11y.targetSavingsGoal')}
+            <DropdownSelect
+              ariaLabel={translate('common.a11y.targetSavingsGoal')}
               value={storyBulkGoalId || goals[0]?.id || ''}
-              onChange={(event) =>
-                applyGlobalSurplusDecision('transfer_to_goal', event.target.value)
-              }
-              className="min-h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm font-semibold text-slate-900 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-50"
-            >
-              {goals.map((goal) => (
-                <option key={goal.id} value={goal.id}>
-                  {goal.icon} {goal.name}
-                </option>
-              ))}
-            </select>
+              showEmptyOption={false}
+              onChange={(nextGoalId) => applyGlobalSurplusDecision('transfer_to_goal', nextGoalId)}
+              options={goals.map((goal) => ({
+                value: goal.id,
+                label: goal.name,
+                icon: goal.icon
+              }))}
+            />
           )}
         </div>
       )
@@ -570,7 +568,7 @@ export function MonthClosingWizard({
                   aria-current={isCurrent ? 'step' : undefined}
                   className={`flex min-h-10 items-center justify-center rounded-xl px-2 text-center text-xs font-semibold transition-colors ${
                     isCurrent
-                      ? 'bg-white text-[#7C3AED] shadow-sm dark:bg-slate-900 dark:text-violet-300'
+                      ? 'bg-white text-eparnio-violet shadow-sm dark:bg-slate-900 dark:text-violet-300'
                       : isDone
                         ? 'text-emerald-700 dark:text-emerald-400'
                         : 'text-slate-500 dark:text-slate-400'

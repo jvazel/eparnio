@@ -187,6 +187,29 @@ dialog.eparnio-sheet[open]::backdrop {
   animation: eparnio-fade-in 150ms ease-out;
 }
 
+/* Micro-rebond tactile sur la pastille de pointage ✓ */
+@keyframes eparnio-check-pop {
+  0% {
+    transform: scale(0.82);
+  }
+  55% {
+    transform: scale(1.18);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+.animate-eparnio-check-pop {
+  animation: eparnio-check-pop 260ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-eparnio-check-pop {
+    animation: none;
+  }
+}
+
 /* Transitions spring légères pour tiroirs, vues détail et overlays (Étape 105) */
 @keyframes eparnio-sheet-up {
   from {

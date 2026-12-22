@@ -161,7 +161,7 @@ export function PredictionsSheet({
           type="button"
           disabled={selectedCalibrationItems.length === 0 || isApplying}
           onClick={handleApplyCalibration}
-          className="flex min-h-11 w-full items-center justify-center gap-2 rounded-2xl bg-[#1D7DFA] px-4 py-3 text-sm font-semibold text-white shadow-sm transition-opacity disabled:opacity-50"
+          className="flex min-h-11 w-full items-center justify-center gap-2 rounded-2xl bg-eparnio-blue px-4 py-3 text-sm font-semibold text-white shadow-sm transition-opacity disabled:opacity-50"
         >
           <Check className="h-4 w-4" aria-hidden="true" />
           {isApplying

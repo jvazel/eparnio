@@ -108,6 +108,7 @@ export function CreationFormModal({
   const [isConfirmingDelete, setIsConfirmingDelete] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
+  const formId = useId();
   const nameInputId = useId();
 
   useEffect(() => {
@@ -293,8 +294,22 @@ export function CreationFormModal({
       onClose={onClose}
       title={modalTitle}
       errorMessage={errorMessage}
+      footer={
+        <CreationFormFooter
+          formId={formId}
+          isEditing={isEditing}
+          isSubmitting={isSubmitting}
+          numericAmount={numericAmount}
+          hasDelete={Boolean(onDelete)}
+          isConfirmingDelete={isConfirmingDelete}
+          onStartDelete={() => setIsConfirmingDelete(true)}
+          onCancelDelete={() => setIsConfirmingDelete(false)}
+          onConfirmDelete={handleConfirmDelete}
+        />
+      }
     >
       <form
+        id={formId}
         method="post"
         noValidate
         onSubmit={handleFormSubmit}
@@ -642,17 +657,6 @@ export function CreationFormModal({
             />
           )}
         </div>
-
-        <CreationFormFooter
-          isEditing={isEditing}
-          isSubmitting={isSubmitting}
-          numericAmount={numericAmount}
-          hasDelete={Boolean(onDelete)}
-          isConfirmingDelete={isConfirmingDelete}
-          onStartDelete={() => setIsConfirmingDelete(true)}
-          onCancelDelete={() => setIsConfirmingDelete(false)}
-          onConfirmDelete={handleConfirmDelete}
-        />
       </form>
     </BottomSheet>
   );
