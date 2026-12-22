@@ -2036,8 +2036,6 @@ import { BottomSheet } from '../../components/ui/BottomSheet';
 import { useTranslation } from '../../i18n';
 import type { BudgetViewMode } from '../../types/budget.types';
 import { triggerHaptic } from '../../utils/haptics';
-import { BehavioralInsightsCard } from '../analytics/BehavioralInsightsCard';
-import { SilentDriftsCard } from '../analytics/SilentDriftsCard';
 
 export interface BudgetToolsSheetProps {
   isOpen: boolean;
@@ -2167,6 +2165,8 @@ export function BudgetToolsSheet({
   );
   const hasExportsSection = Boolean(onExportPdf || onExportAnnualPdf || onExportCsv);
   // Rétrocompatibilité props (switch Essentiel/Détaillé retiré à l'étape 181)
+  void budgetId;
+  void periodId;
   void budgetViewMode;
   void isSwitchingViewMode;
   void onSwitchViewMode;
@@ -2178,9 +2178,6 @@ export function BudgetToolsSheet({
     <BottomSheet isOpen={isOpen} onClose={onClose} title={t('budgetToolsTitle')}>
       <div className="space-y-4 pb-6">
         <p className="text-xs text-slate-500 dark:text-slate-400">{t('budgetToolsSubtitle')}</p>
-
-        <SilentDriftsCard budgetId={budgetId} periodId={periodId} />
-        <BehavioralInsightsCard budgetId={budgetId} periodId={periodId} />
 
         {hasDisplaySection && (
           <section
@@ -7524,8 +7521,11 @@ import type {
 } from '../../types/prediction.types';
 import { formatCurrency } from '../../utils/format';
 import { triggerHaptic } from '../../utils/haptics';
+import { BehavioralInsightsCard } from '../analytics/BehavioralInsightsCard';
+import { ResilienceCard } from '../analytics/ResilienceCard';
+import { SilentDriftsCard } from '../analytics/SilentDriftsCard';
 
-type PredictionTab = 'landing' | 'calibration' | 'income';
+type PredictionTab = 'landing' | 'calibration' | 'income' | 'drifts' | 'habits';
 
 export interface PredictionsSheetProps {
   isOpen: boolean;
@@ -7694,7 +7694,7 @@ export function PredictionsSheet({
         <div
           role="tablist"
           aria-label={isEn ? 'Prediction sections' : 'Sections de prédictions'}
-          className="grid grid-cols-3 gap-1.5 rounded-2xl bg-slate-100 p-1 dark:bg-slate-800/80"
+          className="flex gap-1.5 overflow-x-auto rounded-2xl bg-slate-100 p-1 dark:bg-slate-800/80"
         >
           {(
             [
@@ -7712,6 +7712,16 @@ export function PredictionsSheet({
                 id: 'income',
                 label: isEn ? 'Income' : 'Revenus',
                 icon: ShieldCheck
+              },
+              {
+                id: 'drifts',
+                label: isEn ? 'Drifts' : 'Dérives',
+                icon: AlertTriangle
+              },
+              {
+                id: 'habits',
+                label: isEn ? 'Habits' : 'Habitudes',
+                icon: Sparkles
               }
             ] as const
           ).map((tab) => {
@@ -7727,7 +7737,7 @@ export function PredictionsSheet({
                   triggerHaptic('light');
                   setActiveTab(tab.id);
                 }}
-                className={`flex min-h-10 items-center justify-center gap-1.5 rounded-xl px-2 py-1.5 text-xs font-semibold transition-colors ${
+                className={`flex min-h-10 shrink-0 whitespace-nowrap items-center justify-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold transition-colors ${
                   active
                     ? 'bg-violet-600 text-white shadow-sm'
                     : 'text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white'
@@ -8095,6 +8105,19 @@ export function PredictionsSheet({
                     })
                   )}
                 </div>
+              </div>
+            )}
+
+            {activeTab === 'drifts' && (
+              <div className="space-y-3">
+                <SilentDriftsCard budgetId={budgetId} periodId={periodId} showEmptyState />
+              </div>
+            )}
+
+            {activeTab === 'habits' && (
+              <div className="space-y-3">
+                <ResilienceCard budgetId={budgetId} periodId={periodId} />
+                <BehavioralInsightsCard budgetId={budgetId} periodId={periodId} showEmptyState />
               </div>
             )}
           </>
@@ -11503,6 +11526,9 @@ export interface MonthClosingNextMonthStepProps {
   suggestedCalibrationCount?: number;
   calibrationApplied?: boolean;
   onApplySuggestedCalibration?: () => void;
+  suggestedSeasonalSinkingFund?: number;
+  seasonalSinkingFundApplied?: boolean;
+  onApplySeasonalSinkingFund?: () => void;
 }
 
 export function MonthClosingNextMonthStep({
@@ -11519,7 +11545,10 @@ export function MonthClosingNextMonthStep({
   onPrev,
   suggestedCalibrationCount = 0,
   calibrationApplied = false,
-  onApplySuggestedCalibration
+  onApplySuggestedCalibration,
+  suggestedSeasonalSinkingFund = 0,
+  seasonalSinkingFundApplied = false,
+  onApplySeasonalSinkingFund
 }: MonthClosingNextMonthStepProps) {
   const { t, language } = useTranslation('budgetToolsDomain');
 
@@ -11546,6 +11575,31 @@ export function MonthClosingNextMonthStep({
               className="min-h-9 shrink-0 rounded-xl bg-emerald-600 px-3 py-1 text-[11px] font-semibold text-white transition-colors hover:bg-emerald-700"
             >
               {language === 'en' ? 'Apply' : 'Appliquer'}
+            </button>
+          )}
+        </div>
+      )}
+      {suggestedSeasonalSinkingFund > 0 && onApplySeasonalSinkingFund && (
+        <div className="flex items-center justify-between gap-2 rounded-2xl border border-violet-200/80 bg-violet-50/70 px-3 py-2.5 dark:border-violet-900/60 dark:bg-violet-950/30">
+          <div className="flex min-w-0 items-center gap-2 text-xs">
+            <Sparkles className="h-4 w-4 shrink-0 text-eparnio-violet dark:text-violet-400" aria-hidden="true" />
+            <span className="truncate font-semibold text-violet-900 dark:text-violet-200">
+              {seasonalSinkingFundApplied
+                ? language === 'en'
+                  ? 'Seasonal smoothing included'
+                  : 'Lissage saisonnier inclus'
+                : language === 'en'
+                  ? `Seasonal smoothing: ${formatCurrency(suggestedSeasonalSinkingFund)}/mo`
+                  : `Lissage saisonnier : ${formatCurrency(suggestedSeasonalSinkingFund)}/mois`}
+            </span>
+          </div>
+          {!seasonalSinkingFundApplied && (
+            <button
+              type="button"
+              onClick={onApplySeasonalSinkingFund}
+              className="min-h-9 shrink-0 rounded-xl bg-eparnio-violet px-3 py-1 text-[11px] font-semibold text-white transition-colors hover:bg-violet-700"
+            >
+              {language === 'en' ? 'Include' : 'Inclure'}
             </button>
           )}
         </div>

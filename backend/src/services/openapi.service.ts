@@ -363,6 +363,19 @@ export function buildOpenApiSpec(serverUrl = '/api'): JsonSchemaObject {
           ],
           responses: { '200': { description: 'Insights comportementaux' } }
         }
+      },
+      '/budgets/{budgetId}/periods/{periodId}/resilience': {
+        get: {
+          tags: ['Analytics'],
+          summary: 'Calculer le Runway (mois de survie) et la capacité d’achat sûre',
+          security: authSecurity,
+          parameters: [
+            { name: 'budgetId', in: 'path', required: true, schema: { type: 'string' } },
+            { name: 'periodId', in: 'path', required: true, schema: { type: 'string' } },
+            { name: 'checkAmount', in: 'query', required: false, schema: { type: 'number' } }
+          ],
+          responses: { '200': { description: 'Score de résilience et verdict d’achat' } }
+        }
       }
     }
   };

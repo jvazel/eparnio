@@ -19,8 +19,11 @@ import type {
 } from '../../types/prediction.types';
 import { formatCurrency } from '../../utils/format';
 import { triggerHaptic } from '../../utils/haptics';
+import { BehavioralInsightsCard } from '../analytics/BehavioralInsightsCard';
+import { ResilienceCard } from '../analytics/ResilienceCard';
+import { SilentDriftsCard } from '../analytics/SilentDriftsCard';
 
-type PredictionTab = 'landing' | 'calibration' | 'income';
+type PredictionTab = 'landing' | 'calibration' | 'income' | 'drifts' | 'habits';
 
 export interface PredictionsSheetProps {
   isOpen: boolean;
@@ -189,7 +192,7 @@ export function PredictionsSheet({
         <div
           role="tablist"
           aria-label={isEn ? 'Prediction sections' : 'Sections de prédictions'}
-          className="grid grid-cols-3 gap-1.5 rounded-2xl bg-slate-100 p-1 dark:bg-slate-800/80"
+          className="flex gap-1.5 overflow-x-auto rounded-2xl bg-slate-100 p-1 dark:bg-slate-800/80"
         >
           {(
             [
@@ -207,6 +210,16 @@ export function PredictionsSheet({
                 id: 'income',
                 label: isEn ? 'Income' : 'Revenus',
                 icon: ShieldCheck
+              },
+              {
+                id: 'drifts',
+                label: isEn ? 'Drifts' : 'Dérives',
+                icon: AlertTriangle
+              },
+              {
+                id: 'habits',
+                label: isEn ? 'Habits' : 'Habitudes',
+                icon: Sparkles
               }
             ] as const
           ).map((tab) => {
@@ -222,7 +235,7 @@ export function PredictionsSheet({
                   triggerHaptic('light');
                   setActiveTab(tab.id);
                 }}
-                className={`flex min-h-10 items-center justify-center gap-1.5 rounded-xl px-2 py-1.5 text-xs font-semibold transition-colors ${
+                className={`flex min-h-10 shrink-0 whitespace-nowrap items-center justify-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold transition-colors ${
                   active
                     ? 'bg-violet-600 text-white shadow-sm'
                     : 'text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white'
@@ -590,6 +603,19 @@ export function PredictionsSheet({
                     })
                   )}
                 </div>
+              </div>
+            )}
+
+            {activeTab === 'drifts' && (
+              <div className="space-y-3">
+                <SilentDriftsCard budgetId={budgetId} periodId={periodId} showEmptyState />
+              </div>
+            )}
+
+            {activeTab === 'habits' && (
+              <div className="space-y-3">
+                <ResilienceCard budgetId={budgetId} periodId={periodId} />
+                <BehavioralInsightsCard budgetId={budgetId} periodId={periodId} showEmptyState />
               </div>
             )}
           </>

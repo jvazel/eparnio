@@ -32,6 +32,9 @@ export interface MonthClosingNextMonthStepProps {
   suggestedCalibrationCount?: number;
   calibrationApplied?: boolean;
   onApplySuggestedCalibration?: () => void;
+  suggestedSeasonalSinkingFund?: number;
+  seasonalSinkingFundApplied?: boolean;
+  onApplySeasonalSinkingFund?: () => void;
 }
 
 export function MonthClosingNextMonthStep({
@@ -48,7 +51,10 @@ export function MonthClosingNextMonthStep({
   onPrev,
   suggestedCalibrationCount = 0,
   calibrationApplied = false,
-  onApplySuggestedCalibration
+  onApplySuggestedCalibration,
+  suggestedSeasonalSinkingFund = 0,
+  seasonalSinkingFundApplied = false,
+  onApplySeasonalSinkingFund
 }: MonthClosingNextMonthStepProps) {
   const { t, language } = useTranslation('budgetToolsDomain');
 
@@ -75,6 +81,31 @@ export function MonthClosingNextMonthStep({
               className="min-h-9 shrink-0 rounded-xl bg-emerald-600 px-3 py-1 text-[11px] font-semibold text-white transition-colors hover:bg-emerald-700"
             >
               {language === 'en' ? 'Apply' : 'Appliquer'}
+            </button>
+          )}
+        </div>
+      )}
+      {suggestedSeasonalSinkingFund > 0 && onApplySeasonalSinkingFund && (
+        <div className="flex items-center justify-between gap-2 rounded-2xl border border-violet-200/80 bg-violet-50/70 px-3 py-2.5 dark:border-violet-900/60 dark:bg-violet-950/30">
+          <div className="flex min-w-0 items-center gap-2 text-xs">
+            <Sparkles className="h-4 w-4 shrink-0 text-eparnio-violet dark:text-violet-400" aria-hidden="true" />
+            <span className="truncate font-semibold text-violet-900 dark:text-violet-200">
+              {seasonalSinkingFundApplied
+                ? language === 'en'
+                  ? 'Seasonal smoothing included'
+                  : 'Lissage saisonnier inclus'
+                : language === 'en'
+                  ? `Seasonal smoothing: ${formatCurrency(suggestedSeasonalSinkingFund)}/mo`
+                  : `Lissage saisonnier : ${formatCurrency(suggestedSeasonalSinkingFund)}/mois`}
+            </span>
+          </div>
+          {!seasonalSinkingFundApplied && (
+            <button
+              type="button"
+              onClick={onApplySeasonalSinkingFund}
+              className="min-h-9 shrink-0 rounded-xl bg-eparnio-violet px-3 py-1 text-[11px] font-semibold text-white transition-colors hover:bg-violet-700"
+            >
+              {language === 'en' ? 'Include' : 'Inclure'}
             </button>
           )}
         </div>

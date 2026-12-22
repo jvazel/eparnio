@@ -668,3 +668,45 @@
 - [x] **4. Tests & Validation (`behavioralInsights.service.test.ts`, `typecheck`, `test`, `build`) :**
   * Couvrir les 3 algorithmes et leurs seuils anti-bruit (*Cold Start*, `< 4` transactions/jour, `< 6` mois de saisonnalité, `< 2` remboursements).
   * Valider par `npm run typecheck`, tests backend et `npm run build`.
+
+---
+
+## Étape 191 : Hub Unifié « Pilotage & Prédictions » — Centralisation UX, Actions 1-Tap & Optimisation du Cache *(100 % Frontend)*
+
+> **Objectif :** Rassembler toute l’intelligence prédictive d’Eparnio (Atterrissage, Dérives silencieuses et Habitudes & rythme) dans **un seul hub lisible à 3 vues** sans ajouter d’onglet à `BottomNav`, désencombrer `BudgetToolsSheet` pour qu’il redevienne un menu d’actions rapide, et rendre chaque insight immédiatement actionnable en 1 tap.
+
+- [x] **1. Refactorisation de `PredictionsSheet.tsx` en Hub à 3 Onglets Segmentés :**
+  * Ajouter une barre segmentée compacte en haut du tiroir (compatible `prefers-reduced-motion`, modes clair/sombre et FR/EN) :
+    1. **`Atterrissage`** *(existant)* : projection fin de mois, risque de dépassement et bouton `Combler` (solveur optimal backend).
+    2. **`Dérives`** : déplacer `SilentDriftsCard` depuis `BudgetToolsSheet` (dérives de prix, clusters *Effet Latte*, outliers IQR) avec un état vide positif et discret si aucune alerte.
+    3. **`Habitudes`** : déplacer `BehavioralInsightsCard` depuis `BudgetToolsSheet` (jours de pic, enveloppes *front-loaded*, *sinking fund* saisonnier et délais de remboursement).
+  * Conserver la compatibilité avec le **Mode Discret** (`.privacy-amount`) et `tabular-nums`.
+- [x] **2. Allègement de `BudgetToolsSheet.tsx` & Signalement Discret (*Just-in-Time*) :**
+  * Retirer `SilentDriftsCard` et `BehavioralInsightsCard` du haut de `BudgetToolsSheet` pour retrouver un menu d’actions court et rapide.
+  * Afficher un **badge numérique ambre discret** sur la ligne d’entrée **« Pilotage & Prédictions »** uniquement lorsqu’au moins 1 alerte active existe (dérive de prix ou risque de dépassement).
+- [x] **3. Actions Concrètes en 1 Tap sur les Cartes :**
+  * **Lissage saisonnier** → bouton **« Créer l’enveloppe »** (pré-remplie avec la mensualité conseillée).
+  * **Dérive de prix** → bouton **« Voir la charge »** (bascule vers l’onglet `Fixes`).
+  * **Cluster *Effet Latte*** → bouton **« Filtrer »** (ouvre la recherche `⌘K` pré-remplie sur le mot-clé du cluster).
+  * **Outlier contextuel** → action **« Ignorer »** (masquage local persistant par transaction ID) ou tap pour inspecter.
+- [x] **4. Optimisation du Cache TanStack Query & Validation :**
+  * Passer le `staleTime` des requêtes `silent-drifts` et `behavioral-insights` à **`5 min`** (`300_000 ms`) pour éviter les requêtes redondantes.
+  * Valider par `npm --prefix frontend run typecheck`, tests unitaires ciblés (`PredictionsSheet.test.tsx`) et `npm --prefix frontend run build`.
+
+---
+
+## Étape 192 : Score de Résilience (*Runway*) & Capacité d’Achat en Temps Réel *(Backend + Frontend)*
+
+> **Objectif :** Ajouter deux indicateurs d’aide à la décision **100 % côté backend, déterministes et explicables** (sans dépendance IA externe) intégrés directement dans le hub `PredictionsSheet` : le nombre de **mois de survie (*Runway*)** couvert par l’épargne liquide et la **capacité d’achat sûre avant la fin du cycle** (*« Puis-je acheter X aujourd’hui ? »*).
+
+- [x] **1. Backend — Service de Résilience (`resilience.service.ts`) :**
+  * **`computeRunway({ liquidSavings, monthlyFixed, essentialVariablesMonthly })` :** calculer `runwayMonths = liquidSavings / monthlyMinimalCost` avec paliers (`< 1` critique, `1–3` fragile, `3–6` correct, `≥ 6` serein) et montant restant pour atteindre le prochain palier.
+  * **`computeSafePurchaseCapacity({ currentBalance, remainingFixed, remainingVariableProjected, expectedReimbursementsBeforeEnd, flexibleRemaining, amount? })` :** calculer `safeMargin` (en intégrant uniquement les remboursements attendus estimés **avant** `endDate`) et retourner un verdict clair (`ok` / `tight` / `risk`) avec justification lisible.
+- [x] **2. Backend — Endpoint REST & OpenAPI :**
+  * Exposer `GET /api/budgets/:budgetId/periods/:periodId/resilience?checkAmount=...` protégé par `requireAuth` et `assertBudgetAccess`, validé par Zod et documenté dans `openapi.service.ts`.
+- [x] **3. Frontend — Intégration dans `PredictionsSheet` :**
+  * Ajouter `fetchResilienceMetrics(budgetId, periodId, checkAmount?)` dans `analytics.service.ts`.
+  * Afficher la jauge **Mois de survie (*Runway*)** et le mini-testeur **« Tester un achat (€) »** (`OK` / `Serré` / `Risque`) dans le hub `PredictionsSheet` (`tabular-nums`, `.privacy-amount`, thèmes clair/sombre et FR/EN).
+- [x] **4. Tests & Validation (`resilience.service.test.ts`, `typecheck`, `test`, `build`) :**
+  * Couvrir la division par zéro (`monthlyMinimalCost === 0`), les 4 paliers de *Runway*, les 3 verdicts d’achat (`ok`, `tight`, `risk`) et l’exclusion des remboursements attendus après fin de cycle.
+  * Valider par `npm run typecheck`, tests backend/frontend et `npm run build`.

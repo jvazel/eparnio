@@ -9,13 +9,18 @@ const DAY_NAMES_EN = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'F
 export interface BehavioralInsightsCardProps {
   budgetId: string | null | undefined;
   periodId: string | null | undefined;
+  showEmptyState?: boolean;
 }
 
 /**
  * Carte Just-in-Time « Habitudes & Timing » :
- * n'affiche rien en Cold Start ou lorsqu'aucun motif fiable n'est détecté.
+ * n'affiche rien en Cold Start sauf si `showEmptyState` est activé dans un onglet dédié.
  */
-export function BehavioralInsightsCard({ budgetId, periodId }: BehavioralInsightsCardProps) {
+export function BehavioralInsightsCard({
+  budgetId,
+  periodId,
+  showEmptyState = false
+}: BehavioralInsightsCardProps) {
   const { language } = useTranslation('budgetToolsDomain');
   const isEn = language === 'en';
 
@@ -23,11 +28,19 @@ export function BehavioralInsightsCard({ budgetId, periodId }: BehavioralInsight
     queryKey: ['behavioral-insights', budgetId, periodId],
     queryFn: () => fetchBehavioralInsights(budgetId!, periodId!),
     enabled: Boolean(budgetId && periodId),
-    staleTime: 60_000,
+    staleTime: 300_000,
     retry: false
   });
 
-  if (!data) return null;
+  if (!data) {
+    return showEmptyState ? (
+      <div className="rounded-2xl border border-slate-200/80 bg-slate-50/70 p-4 text-center text-xs text-slate-600 dark:border-slate-800 dark:bg-slate-900/60 dark:text-slate-300">
+        {isEn
+          ? 'Not enough history yet to surface spending habits.'
+          : 'Pas encore assez d’historique pour dégager des habitudes.'}
+      </div>
+    ) : null;
+  }
 
   const { spendingRhythm, seasonality, reimbursementDelays } = data;
   const hasPeakDays = spendingRhythm.peakDays.length > 0;
@@ -36,7 +49,13 @@ export function BehavioralInsightsCard({ budgetId, periodId }: BehavioralInsight
   const hasDelays = reimbursementDelays.length > 0;
 
   if (!hasPeakDays && !hasFrontLoaded && !hasSeasonality && !hasDelays) {
-    return null;
+    return showEmptyState ? (
+      <div className="rounded-2xl border border-slate-200/80 bg-slate-50/70 p-4 text-center text-xs text-slate-600 dark:border-slate-800 dark:bg-slate-900/60 dark:text-slate-300">
+        {isEn
+          ? 'No notable spending pattern yet — keep tracking your expenses.'
+          : 'Pas encore de motif marquant détecté — continuez votre suivi.'}
+      </div>
+    ) : null;
   }
 
   return (

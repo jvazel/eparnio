@@ -1394,7 +1394,7 @@ export default config;
 ```json
 {
   "name": "eparnio-frontend",
-  "version": "0.24.0",
+  "version": "0.24.1",
   "private": true,
   "type": "module",
   "description": "Interface Mobile-First / PWA React + TypeScript + Tailwind CSS pour Eparnio",

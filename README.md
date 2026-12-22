@@ -5,7 +5,7 @@
   <p>Application Mobile-First (PWA) de gestion budgétaire personnelle et partagée, basée sur le <strong>Budget Base Zéro</strong> et la saisie proactive.</p>
 
   <p>
-    <img src="https://img.shields.io/badge/version-0.24.0-7C3AED?style=flat-square" alt="Version 0.24.0" />
+    <img src="https://img.shields.io/badge/version-0.24.1-7C3AED?style=flat-square" alt="Version 0.24.1" />
     <img src="https://img.shields.io/badge/React-18-61DAFB?style=flat-square&logo=react&logoColor=000" alt="React 18" />
     <img src="https://img.shields.io/badge/TypeScript-7-3178C6?style=flat-square&logo=typescript&logoColor=fff" alt="TypeScript" />
     <img src="https://img.shields.io/badge/Node.js-20+-339933?style=flat-square&logo=nodedotjs&logoColor=fff" alt="Node.js" />

@@ -22,6 +22,7 @@ import {
   getTagsSummary
 } from '../controllers/analytics.controller';
 import { getBehavioralInsightsForPeriod } from '../services/behavioralInsights.service';
+import { getResilienceMetricsForPeriod } from '../services/resilience.service';
 import { computeSilentDriftsForPeriod } from '../services/silentDrift.service';
 import { getWeeklyDigestHandler } from '../controllers/weeklyHabit.controller';
 import {
@@ -191,6 +192,29 @@ budgetRouter.get(
         budgetId,
         periodId,
         userId: req.user?.id
+      });
+      res.status(200).json({ status: 'ok', ...result });
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+budgetRouter.get(
+  '/:budgetId/periods/:periodId/resilience',
+  validate({ params: budgetPeriodParamsSchema }),
+  async (req, res, next) => {
+    try {
+      const { budgetId, periodId } = req.params as z.infer<typeof budgetPeriodParamsSchema>;
+      const rawAmount = req.query.checkAmount;
+      const parsedAmount =
+        typeof rawAmount === 'string' && rawAmount.trim() !== ''
+          ? Number(rawAmount)
+          : undefined;
+      const result = await getResilienceMetricsForPeriod({
+        budgetId,
+        periodId,
+        userId: req.user?.id,
+        checkAmount: Number.isFinite(parsedAmount) ? parsedAmount : undefined
       });
       res.status(200).json({ status: 'ok', ...result });
     } catch (err) {

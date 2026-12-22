@@ -7,14 +7,19 @@ import { formatCurrency } from '../../utils/format';
 export interface SilentDriftsCardProps {
   budgetId: string | null | undefined;
   periodId: string | null | undefined;
+  showEmptyState?: boolean;
 }
 
 /**
  * Carte Just-in-Time « Dérives silencieuses » :
  * n'affiche strictement rien lorsqu'aucune alerte n'est détectée
- * (Surface calme) ou lorsque l'appareil est hors-ligne.
+ * (Surface calme) sauf si `showEmptyState` est activé dans un onglet dédié.
  */
-export function SilentDriftsCard({ budgetId, periodId }: SilentDriftsCardProps) {
+export function SilentDriftsCard({
+  budgetId,
+  periodId,
+  showEmptyState = false
+}: SilentDriftsCardProps) {
   const { language } = useTranslation('budgetToolsDomain');
   const isEn = language === 'en';
 
@@ -22,17 +27,33 @@ export function SilentDriftsCard({ budgetId, periodId }: SilentDriftsCardProps) 
     queryKey: ['silent-drifts', budgetId, periodId],
     queryFn: () => fetchSilentDrifts(budgetId!, periodId!),
     enabled: Boolean(budgetId && periodId),
-    staleTime: 60_000,
+    staleTime: 300_000,
     retry: false
   });
 
-  if (!data) return null;
+  if (!data) {
+    return showEmptyState ? (
+      <div className="rounded-2xl border border-slate-200/80 bg-slate-50/70 p-4 text-center text-xs text-slate-600 dark:border-slate-800 dark:bg-slate-900/60 dark:text-slate-300">
+        {isEn
+          ? 'No drift data available right now.'
+          : 'Aucune donnée de dérive disponible pour le moment.'}
+      </div>
+    ) : null;
+  }
 
   const { latteClusters, priceDrifts, contextualOutliers } = data;
   const totalAlerts =
     latteClusters.length + priceDrifts.length + contextualOutliers.length;
 
-  if (totalAlerts === 0) return null;
+  if (totalAlerts === 0) {
+    return showEmptyState ? (
+      <div className="rounded-2xl border border-emerald-200/80 bg-emerald-50/70 p-4 text-center text-xs font-medium text-emerald-700 dark:border-emerald-900/60 dark:bg-emerald-950/30 dark:text-emerald-300">
+        {isEn
+          ? 'No silent drift detected — everything looks under control.'
+          : 'Aucune dérive silencieuse détectée — tout est sous contrôle.'}
+      </div>
+    ) : null;
+  }
 
   return (
     <div className="space-y-3 rounded-2xl border border-amber-200/80 bg-amber-50/70 p-3.5 dark:border-amber-900/60 dark:bg-amber-950/30">

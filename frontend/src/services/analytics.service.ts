@@ -386,3 +386,46 @@ export async function fetchBehavioralInsights(
   );
   return data;
 }
+
+export type RunwayTier = 'critical' | 'fragile' | 'solid' | 'serene';
+export type PurchaseVerdict = 'ok' | 'tight' | 'risk';
+
+export interface ResilienceMetricsResponse {
+  status: 'ok';
+  runway: {
+    liquidSavings: number;
+    monthlyMinimalCost: number;
+    runwayMonths: number;
+    tier: RunwayTier;
+    nextTargetMonths: number | null;
+    amountToNextTarget: number;
+  };
+  safePurchase: {
+    safeMargin: number;
+    flexibleRemaining: number;
+    remainingFixed: number;
+    remainingVariableProjected: number;
+    expectedReimbursementsBeforeEnd: number;
+    checkAmount: number | null;
+    verdict: PurchaseVerdict;
+    projectedRemainingAfterPurchase: number;
+    reason: string;
+  };
+}
+
+export async function fetchResilienceMetrics(
+  budgetId: string,
+  periodId: string,
+  checkAmount?: number
+): Promise<ResilienceMetricsResponse> {
+  const { data } = await apiClient.get<ResilienceMetricsResponse>(
+    `/budgets/${budgetId}/periods/${periodId}/resilience`,
+    {
+      params:
+        typeof checkAmount === 'number' && Number.isFinite(checkAmount) && checkAmount > 0
+          ? { checkAmount }
+          : undefined
+    }
+  );
+  return data;
+}
