@@ -111,7 +111,7 @@ test.describe('Eparnio — Parcours Avancés E2E (Mobile)', () => {
     const txId = (txBody.transaction.id ?? txBody.transaction._id) as string;
 
     // Encaissement du remboursement de 70 €
-    const reimbRes = await request.patch(`${API_BASE}/transactions/${txId}`, {
+    const reimbRes = await request.patch(`${API_BASE}/periods/${periodId}/transactions/${txId}`, {
       headers: { Authorization: `Bearer ${token}` },
       data: {
         reimbursementStatus: 'reimbursed',
@@ -129,7 +129,7 @@ test.describe('Eparnio — Parcours Avancés E2E (Mobile)', () => {
 
   test('2. Clôture et réouverture de période (API + UI)', async ({ page, request }) => {
     const email = `e2e.closing.${Date.now()}@eparnio.fr`;
-    const { token, periodId } = await createUserViaApi(request, {
+    const { token, budgetId, periodId } = await createUserViaApi(request, {
       displayName: 'Marc',
       email,
     });
@@ -148,7 +148,7 @@ test.describe('Eparnio — Parcours Avancés E2E (Mobile)', () => {
     });
 
     // Clôturer la période via l'API
-    const closeRes = await request.post(`${API_BASE}/periods/${periodId}/close`, {
+    const closeRes = await request.post(`${API_BASE}/budgets/${budgetId}/periods/${periodId}/close`, {
       headers: { Authorization: `Bearer ${token}` },
     });
     expect([200, 201]).toContain(closeRes.status());
@@ -192,10 +192,10 @@ test.describe('Eparnio — Parcours Avancés E2E (Mobile)', () => {
     await expect(nav.getByRole('button', { name: /Budget/i })).toBeVisible();
     await expect(nav.getByRole('button', { name: /Enveloppes/i })).toBeVisible();
     await expect(nav.getByRole('button', { name: /Fixes/i })).toBeVisible();
-    await expect(nav.getByRole('button', { name: /Épargne/i })).toBeVisible();
+    await expect(nav.getByRole('button', { name: /Epargne/i })).toBeVisible();
 
     // Basculer sur Épargne et vérifier les sous-vues Objectifs / Patrimoine
-    await nav.getByRole('button', { name: /Épargne/i }).click();
+    await nav.getByRole('button', { name: /Epargne/i }).click();
     await expect(page.getByRole('button', { name: /Objectifs/i })).toBeVisible({ timeout: 10_000 });
     await expect(page.getByRole('button', { name: /Patrimoine/i })).toBeVisible();
   });

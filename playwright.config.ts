@@ -25,7 +25,7 @@ export default defineConfig({
   },
   webServer: [
     {
-      command: 'PORT=4100 npx tsx src/e2eServer.ts',
+      command: 'PORT=4100 AUTH_RATE_LIMIT_MAX=200 npx tsx src/e2eServer.ts',
       cwd: './backend',
       url: 'http://127.0.0.1:4100/api/health',
       reuseExistingServer: !isCI,

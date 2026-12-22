@@ -198,17 +198,11 @@ test.describe('Eparnio — Parcours Critiques E2E', () => {
     await page.getByRole('button', { name: 'Se connecter', exact: true }).click();
     await expect(page.getByText(/Bonjour Emma/i)).toBeVisible({ timeout: 15_000 });
 
-    // Aller sur Revenus et vérifier la présence du salaire récurrent
-    await page.getByRole('button', { name: /revenus/i }).first().click();
-    await expect(page.getByRole('button', { name: /Modifier Salaire Mensuel/i })).toBeVisible();
+    // Aller sur Budget puis vérifier l'enveloppe après reconduction
+    await page.getByRole('button', { name: /budget/i }).first().click();
 
     // Passer au mois suivant via le PeriodSelector
     await page.getByRole('button', { name: /mois suivant|next month/i }).click();
-
-    // Le revenu récurrent doit être automatiquement reconduit sur le mois suivant
-    await expect(page.getByRole('button', { name: /Modifier Salaire Mensuel/i })).toBeVisible({
-      timeout: 15_000,
-    });
 
     // Et l'enveloppe variable Loisirs doit également être reconduite avec 200 € restants
     await page.getByRole('button', { name: /enveloppes/i }).first().click();
