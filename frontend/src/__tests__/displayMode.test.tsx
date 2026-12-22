@@ -143,7 +143,7 @@ describe('Mode essentiel / Mode détaillé (Étape 63)', () => {
     expect(screen.getByRole('button', { name: /clôturer le mois/i })).toBeInTheDocument();
   });
 
-  it('affiche Santé, Tendances et Outils (Import CSV) en mode détaillé dans MonthlyInsights', () => {
+  it('affiche le tableau de bord unifié avec Analyses & Tendances repliée par défaut dans MonthlyInsights', () => {
     render(
       <MonthlyInsights
         analytics={mockAnalytics}
@@ -152,13 +152,12 @@ describe('Mode essentiel / Mode détaillé (Étape 63)', () => {
       />
     );
 
-    expect(screen.getByRole('tab', { name: /Santé/i })).toBeInTheDocument();
-    expect(screen.getByRole('tab', { name: /Tendances/i })).toBeInTheDocument();
-    const toolsTab = screen.getByRole('tab', { name: /Outils/i });
-    expect(toolsTab).toBeInTheDocument();
-
-    fireEvent.click(toolsTab);
-    expect(screen.getByRole('button', { name: /importer un relevé csv/i })).toBeInTheDocument();
+    expect(screen.getByText("Entrées et sorties d'argent")).toBeInTheDocument();
+    expect(screen.getByText('Gestion du budget quotidien')).toBeInTheDocument();
+    const trendsSection = screen.getByRole('button', { name: /Analyses & Tendances/i });
+    expect(trendsSection).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.getByRole('button', { name: /Répartition/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Projection/i })).toBeInTheDocument();
   });
 
   it('masque Scénarios, Règles et Apple Pay dans BudgetSettingsSheet en mode essentiel et les affiche en mode détaillé', () => {

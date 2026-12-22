@@ -610,36 +610,23 @@ describe('Onglet Budget — Composants analytiques Finzee', () => {
       />
     );
 
-    // La 2e barre d'onglets a été remplacée par le ruban KPI + sections pliables
+    // Tableau de bord unifié : pas de 2e barre d'onglets, ruban KPI absent sur Budget seul sans score
     expect(screen.queryByRole('tablist', { name: 'Sections du budget' })).not.toBeInTheDocument();
-    expect(screen.getByTestId('budget-kpi-strip')).toBeInTheDocument();
-
-    const essentialBtn = screen.getByRole('button', { name: /L'essentiel du mois/i });
-    const healthBtn = screen.getByRole('button', { name: /Santé & Enveloppes/i });
-    const trendsBtn = screen.getByRole('button', { name: /Tendances & Habitudes/i });
-
-    expect(essentialBtn).toHaveAttribute('aria-expanded', 'true');
-    expect(healthBtn).toHaveAttribute('aria-expanded', 'false');
-    expect(trendsBtn).toHaveAttribute('aria-expanded', 'false');
-
     expect(screen.getByText("Entrées et sorties d'argent")).toBeInTheDocument();
+    expect(screen.getByText('Gestion du budget quotidien')).toBeInTheDocument();
     expect(screen.getByText('Bilan par membre')).toBeInTheDocument();
     expect(screen.queryByText('Projection de fin de mois')).not.toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: /Calculateur 50\/50 & Prorata/i }));
     expect(onOpenCalculator).toHaveBeenCalledTimes(1);
 
-    // Ouverture de Santé & Enveloppes
-    await user.click(healthBtn);
-    expect(healthBtn).toHaveAttribute('aria-expanded', 'true');
-    expect(screen.getByText('Détails des enveloppes')).toBeInTheDocument();
+    // Section Analyses & Tendances repliée par défaut
+    const trendsBtn = screen.getByRole('button', { name: /Analyses & Tendances/i });
+    expect(trendsBtn).toHaveAttribute('aria-expanded', 'false');
 
-    // Ouverture de Tendances & Habitudes
+    // Ouverture de Analyses & Tendances
     await user.click(trendsBtn);
     expect(trendsBtn).toHaveAttribute('aria-expanded', 'true');
-    expect(screen.getByText('Projection de fin de mois')).toBeInTheDocument();
-    expect(screen.getByText('Avancement du mois vs Enveloppes')).toBeInTheDocument();
-    expect(screen.getByText("Santé de l'épargne")).toBeInTheDocument();
     expect(
       screen.getByText(
         'Vos tendances apparaîtront dès que plusieurs mois budgétaires seront enregistrés.'
@@ -767,7 +754,9 @@ describe('Onglet Budget — Composants analytiques Finzee', () => {
     expect(screen.getByRole('status')).toHaveClass('dark:bg-red-950/50');
     expect(screen.getByText('Sur-allocation')).toBeInTheDocument();
     expect(
-      screen.getByText('Réduisez une enveloppe, une charge fixe ou une épargne pour revenir à 0 €.')
+      screen.getByText(
+        'Réduisez une enveloppe, une charge fixe ou une épargne (ou ajoutez un revenu) pour revenir à 0 €.'
+      )
     ).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: 'Ajuster les enveloppes' }));
@@ -797,7 +786,10 @@ describe('Onglet Budget — Composants analytiques Finzee', () => {
         onAutoBalanceToEnvelope={failingAssign}
       />
     );
-    await user.click(screen.getByRole('button', { name: /Auto-équilibrer à 0 €/i }));
+    const toggleBtn = screen.getByRole('button', { name: /Auto-équilibrer à 0 €/i });
+    if (toggleBtn.getAttribute('aria-expanded') !== 'true') {
+      await user.click(toggleBtn);
+    }
     await user.click(screen.getByRole('button', { name: /Courses/i }));
     expect(await screen.findByRole('alert')).toHaveTextContent(
       'Impossible d’affecter ce reliquat pour le moment. Réessayez.'
@@ -914,8 +906,8 @@ describe('Intégration App — Onglet Budget (sans FAB +, analyses API & Bilan M
     // Aller sur l'onglet Budget
     await user.click(screen.getByRole('button', { name: 'Budget' }));
 
-    // Vérifier absence de bouton flottant + sur l'onglet Budget
-    expect(screen.queryByRole('button', { name: /Ajouter/i })).not.toBeInTheDocument();
+    // Vérifier la présence du bouton central + intégré dans BottomNav sur l'onglet Budget
+    expect(screen.getByRole('button', { name: 'Ajouter une dépense' })).toBeInTheDocument();
 
     // Section Essentiel ouverte par défaut + Bilan par membre (budget partagé)
     expect(
@@ -927,17 +919,15 @@ describe('Intégration App — Onglet Budget (sans FAB +, analyses API & Bilan M
     expect(screen.getByText('Bilan par membre')).toBeInTheDocument();
     expect(screen.getAllByText('Camille').length).toBeGreaterThanOrEqual(1);
 
-    // Section Santé & Enveloppes (pliable)
-    await user.click(screen.getByRole('button', { name: /Santé & Enveloppes/i }));
-    expect(screen.getByText('Part des dépenses par rapport aux revenus')).toBeInTheDocument();
-    expect(screen.getByText('83.7%')).toBeInTheDocument();
-    expect(screen.getByText('Détails des enveloppes')).toBeInTheDocument();
+    // Drill-downs Répartition & Projection présents sur la surface calme
+    expect(screen.getByRole('button', { name: /Répartition/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Projection/i })).toBeInTheDocument();
 
-    // Section Tendances & Habitudes (pliable)
-    await user.click(screen.getByRole('button', { name: /Tendances & Habitudes/i }));
-    expect(screen.getByText('Projection de fin de mois')).toBeInTheDocument();
-    expect(screen.getByText('Avancement du mois vs Enveloppes')).toBeInTheDocument();
-    expect(screen.getByText("Santé de l'épargne")).toBeInTheDocument();
+    // Section Analyses & Tendances (pliable)
+    const trendsSection = screen.getByRole('button', { name: /Analyses & Tendances/i });
+    expect(trendsSection).toHaveAttribute('aria-expanded', 'false');
+    await user.click(trendsSection);
+    expect(trendsSection).toHaveAttribute('aria-expanded', 'true');
     expect(screen.getByText('Évolution multi-mois')).toBeInTheDocument();
     expect(
       screen.getByRole('button', { name: /Calculateur 50\/50 & Prorata/i })

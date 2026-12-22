@@ -102,11 +102,9 @@ describe('Étape 103 — BudgetKpiStrip & CollapsibleSection', () => {
     );
 
     expect(screen.getByTestId('budget-kpi-strip')).toBeInTheDocument();
-    expect(screen.getByText('Reste à vivre')).toBeInTheDocument();
-    expect(screen.getByText('Budget / jour')).toBeInTheDocument();
-    expect(screen.getByText('0 € ✓')).toBeInTheDocument();
-    expect(screen.queryByText('84/100')).not.toBeInTheDocument();
-    expect(screen.queryByText('Solde estimé')).not.toBeInTheDocument();
+    expect(screen.getByText('Sérénité')).toBeInTheDocument();
+    expect(screen.getByText('Solde estimé')).toBeInTheDocument();
+    expect(screen.getByText('84/100')).toBeInTheDocument();
 
     rerender(
       <BudgetKpiStrip
@@ -181,7 +179,8 @@ describe('Étape 103 — BudgetKpiStrip & CollapsibleSection', () => {
       />
     );
 
-    expect(screen.queryByTestId('budget-kpi-strip')).not.toBeInTheDocument();
+    expect(screen.getByTestId('budget-kpi-strip')).toBeInTheDocument();
+    expect(screen.getByText('Sérénité')).toBeInTheDocument();
     expect(screen.queryByTestId('collapsible-section-health')).not.toBeInTheDocument();
     expect(screen.getByText("Entrées et sorties d'argent")).toBeInTheDocument();
 
@@ -196,17 +195,11 @@ describe('Étape 103 — BudgetKpiStrip & CollapsibleSection', () => {
     );
 
     expect(screen.getByTestId('budget-kpi-strip')).toBeInTheDocument();
-
-    expect(screen.getByRole('tab', { name: /Essentiel/i })).toBeInTheDocument();
-    expect(screen.getByRole('tab', { name: /Santé/i })).toBeInTheDocument();
-    expect(screen.getByText('1 alerte')).toBeInTheDocument();
-
-    const toolsTab = screen.getByRole('tab', { name: /Outils/i });
-    await user.click(toolsTab);
-    await user.click(screen.getByRole('button', { name: /Simuler un achat/i }));
-    await user.click(screen.getByRole('button', { name: /Bilan annuel/i }));
-
-    expect(onOpenWhatIf).toHaveBeenCalledTimes(1);
-    expect(onOpenWrapped).toHaveBeenCalledTimes(1);
+    expect(screen.getByText("Entrées et sorties d'argent")).toBeInTheDocument();
+    expect(screen.getByText('Gestion du budget quotidien')).toBeInTheDocument();
+    const trendsSection = screen.getByRole('button', { name: /Analyses & Tendances/i });
+    expect(trendsSection).toHaveAttribute('aria-expanded', 'false');
+    await user.click(trendsSection);
+    expect(trendsSection).toHaveAttribute('aria-expanded', 'true');
   });
 });

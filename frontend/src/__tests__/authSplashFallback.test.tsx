@@ -57,10 +57,10 @@ describe('AuthSplashFallback (Étape 166)', () => {
     });
 
     const card = screen.getByTestId('splash-tip-card');
-    expect(screen.getByText('1/40')).toBeInTheDocument();
+    expect(screen.getByText('1/41')).toBeInTheDocument();
 
     fireEvent.click(card);
-    expect(screen.getByText('2/40')).toBeInTheDocument();
+    expect(screen.getByText('2/41')).toBeInTheDocument();
     expect(screen.getByText('Tableau de bord Budget unifié')).toBeInTheDocument();
     expect(window.localStorage.getItem(LAST_SPLASH_TIP_STORAGE_KEY)).toBe('1');
 
@@ -68,7 +68,7 @@ describe('AuthSplashFallback (Étape 166)', () => {
       vi.advanceTimersByTime(9000);
     });
 
-    expect(screen.getByText('3/40')).toBeInTheDocument();
+    expect(screen.getByText('3/41')).toBeInTheDocument();
     expect(screen.getByText('Clôture de fin de mois')).toBeInTheDocument();
   });
 
@@ -81,15 +81,15 @@ describe('AuthSplashFallback (Étape 166)', () => {
       vi.advanceTimersByTime(1500);
     });
 
-    expect(screen.getByText('6/40')).toBeInTheDocument();
-    expect(screen.getByText('Pointage bancaire (✓)')).toBeInTheDocument();
+    expect(screen.getByText('6/41')).toBeInTheDocument();
+    expect(screen.getByText('Prédictions & Calibrage')).toBeInTheDocument();
   });
 
-  it('supporte la parité FR / EN avec 40 astuces dans chaque langue', () => {
+  it('supporte la parité FR / EN avec 41 astuces dans chaque langue', () => {
     const frTips = getSplashTips('fr');
     const enTips = getSplashTips('en');
-    expect(frTips).toHaveLength(40);
-    expect(enTips).toHaveLength(40);
+    expect(frTips).toHaveLength(41);
+    expect(enTips).toHaveLength(41);
     expect(frTips.map((t) => t.id)).toEqual(enTips.map((t) => t.id));
 
     changeLanguage('en');
