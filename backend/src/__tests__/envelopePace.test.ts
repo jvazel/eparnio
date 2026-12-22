@@ -25,6 +25,7 @@ describe('computeEnvelopePaceComparison', () => {
 
   it('compare les dépenses cumulées à la même date du cycle (J+11) en tenant compte des remboursements', async () => {
     const budgetId = new mongoose.Types.ObjectId();
+    const userId = new mongoose.Types.ObjectId();
 
     const prevPeriod = await BudgetPeriodModel.create({
       budgetId,
@@ -69,6 +70,8 @@ describe('computeEnvelopePaceComparison', () => {
         budgetId,
         budgetPeriodId: prevPeriod._id,
         envelopeId: prevEnv._id,
+        authorId: userId,
+        paidByUserId: userId,
         amount: 100,
         label: 'Supermarché 1',
         date: new Date('2026-11-03T12:00:00.000Z'),
@@ -78,6 +81,8 @@ describe('computeEnvelopePaceComparison', () => {
         budgetId,
         budgetPeriodId: prevPeriod._id,
         envelopeId: prevEnv._id,
+        authorId: userId,
+        paidByUserId: userId,
         amount: 80,
         reimbursedAmount: 20,
         label: 'Supermarché 2',
@@ -89,6 +94,8 @@ describe('computeEnvelopePaceComparison', () => {
         budgetId,
         budgetPeriodId: prevPeriod._id,
         envelopeId: prevEnv._id,
+        authorId: userId,
+        paidByUserId: userId,
         amount: 100,
         label: 'Fin de mois',
         date: new Date('2026-11-25T12:00:00.000Z'),

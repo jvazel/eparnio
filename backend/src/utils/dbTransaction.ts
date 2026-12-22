@@ -8,11 +8,32 @@ function isStandaloneTransactionError(err: unknown): boolean {
   }
   if (
     typeof maybeErr.message === 'string' &&
-    maybeErr.message.includes('Transaction numbers are only allowed on a replica set member or mongos')
+    (maybeErr.message.includes(
+      'Transaction numbers are only allowed on a replica set member or mongos'
+    ) ||
+      maybeErr.message.includes('not support retryable writes') ||
+      maybeErr.message.includes('transactions are not supported') ||
+      maybeErr.message.includes('Standalone'))
   ) {
     return true;
   }
   return false;
+}
+
+function supportsTransactions(): boolean {
+  try {
+    const client = mongoose.connection.getClient() as
+      | { topology?: { description?: { type?: string } } }
+      | undefined;
+    const topologyType = client?.topology?.description?.type;
+    return (
+      topologyType === 'ReplicaSetWithPrimary' ||
+      topologyType === 'Sharded' ||
+      topologyType === 'LoadBalanced'
+    );
+  } catch {
+    return false;
+  }
 }
 
 /**
@@ -23,7 +44,7 @@ function isStandaloneTransactionError(err: unknown): boolean {
 export async function withOptionalTransaction<T>(
   work: (session: ClientSession | undefined) => Promise<T>
 ): Promise<T> {
-  if (mongoose.connection.readyState !== 1) {
+  if (mongoose.connection.readyState !== 1 || !supportsTransactions()) {
     return work(undefined);
   }
 
