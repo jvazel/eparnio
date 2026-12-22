@@ -523,3 +523,84 @@ En local, les 3 briques restent strictement découplées tout en offrant un pilo
   * **Module de Prédictions de Dépenses & Revenus (Étape 184 — `prediction.service.ts`, `period.controller.ts`, `period.routes.ts`, `PredictionsSheet.tsx`, `prediction.types.ts`) :**
     * Moteur statistique 100 % déterministe et explicable exposant `GET /api/budgets/:budgetId/periods/:periodId/predictions` : **Cold Start** (`hasEnoughHistory` dès 2 mois complets), **atterrissage de fin de mois** par enveloppe (vélocité pondérée + historique + date de dépassement estimée), **calibrage Base Zéro** (médiane pondérée 3–6 mois filtrée par IQR + ajustement saisonnier dès 12 mois), **fourchette de revenus variables** (*Prudent / Médian / Optimiste* vs charges fixes) et **détection de récurrences cachées** (montants nets après remboursement).
     * Intégration lazy-load dans `BudgetOverlaysHost.tsx`, `BudgetToolsSheet.tsx` et `BudgetTab.tsx` avec application sélective des plafonds suggérés, marquage récurrent en 1 tap, raccourci `Combler` (`CoverOverspendSheet`), alerte *Just-in-Time* dans `BudgetTodayView.tsx`, action rapide `⌘K` (`buildSearchQuickActions.ts`), pré-remplissage 1-tap dans `MonthClosingWizard.tsx` (`MonthClosingNextMonthStep.tsx`) et astuce FR/EN dans `splashTips.ts`.
+
+---
+
+## Architecture des Moteurs Prédictifs & d'Intelligence (`v0.24.1`)
+
+Tous les algorithmes analytiques et prédictifs s'exécutent **100 % côté backend en TypeScript pur** (déterministes, explicables, sans API IA externe) avec MongoDB comme source de vérité multi-appareils.
+
+```mermaid
+flowchart LR
+  subgraph UI["Frontend (React + TanStack Query)"]
+    PS["PredictionsSheet\n(Hub 5 onglets)"]
+    CO["CoverOverspendSheet\n(Combler)"]
+    AE["AddExpenseSheet\n(Saisie rapide)"]
+    PR["PayeeRulesSheet\n(Règles auto)"]
+    MC["MonthClosingWizard\n(Clôture M+1)"]
+  end
+
+  subgraph API["Backend REST (/api) — Auth + Zod + OpenAPI 3.1.0"]
+    P1["prediction.service.ts\nAtterrissage · Calibrage · Récurrences"]
+    P2["rebalanceSolver.service.ts\nGlouton 2 passes (safe / watch)"]
+    P3["smartCategorizer.service.ts\nPayeeRule → Naïve Bayes"]
+    P4["silentDrift.service.ts\nEffet Latte · Dérive prix · IQR"]
+    P5["behavioralInsights.service.ts\nRythme · Saisonnalité · Délais"]
+    P6["resilience.service.ts\nRunway · Capacité d'achat"]
+  end
+
+  PS --> P1
+  PS --> P4
+  PS --> P5
+  PS --> P6
+  CO --> P2
+  AE --> P3
+  PR --> P3
+  MC --> P1
+  MC --> P5
+```
+
+---
+
+## Flux de Données Temps Réel, Hors-Ligne & Sécurité
+
+```mermaid
+sequenceDiagram
+  participant C as Client PWA (React + IDB)
+  participant Q as File Hors-Ligne (userId)
+  participant A as API Express (JWT HttpOnly + CSRF)
+  participant DB as MongoDB
+  participant SSE as Canal SSE Partagé
+
+  C->>A: POST /api/... (Cookie HttpOnly + X-Idempotency-Key)
+  alt Réseau disponible
+    A->>DB: Validation Zod + Persistance atomique
+    DB-->>A: Document enregistré
+    A-->>C: 201 Created
+    A-->>SSE: Diffusion événement temps réel
+  else Hors-ligne
+    C->>Q: Mise en file locale isolée par userId
+    Note over Q: Rejeu automatique au retour du réseau\n(conflits 4xx isolés sans bloquer la file)
+  end
+```
+
+---
+
+## Référentiel Contrat API — Swagger / OpenAPI 3.1.0 (`/api/docs`)
+
+Le contrat vivant est généré par `backend/src/services/openapi.service.ts` et exposé via `/api/docs`.
+
+| Domaine | Méthode | Endpoint | Rôle |
+| :--- | :--- | :--- | :--- |
+| **Enveloppes** | `GET` | `/periods/{periodId}/envelopes/{id}/rebalance-suggestion` | Plan optimal de rééquilibrage (solveur *Combler*, 2 passes). |
+| **Catégorisation** | `POST` | `/budgets/{budgetId}/categorize-suggest` | Suggestion d’enveloppe (`PayeeRule` → Naïve Bayes multinomial). |
+| **Règles** | `GET` | `/budgets/{budgetId}/payee-rules/suggestions` | Motifs récurrents (`≥ 2` occurrences) sans règle active. |
+| **Prédictions** | `GET` | `/budgets/{budgetId}/periods/{periodId}/predictions` | Atterrissage fin de mois, calibrage Base Zéro, revenus variables. |
+| **Dérives** | `GET` | `/budgets/{budgetId}/periods/{periodId}/silent-drifts` | Clusters *Effet Latte*, dérives de prix, outliers contextuels IQR. |
+| **Habitudes** | `GET` | `/budgets/{budgetId}/periods/{periodId}/behavioral-insights` | Jours de pic, enveloppes *front-loaded*, *sinking fund*, délais de remboursement. |
+| **Résilience** | `GET` | `/budgets/{budgetId}/periods/{periodId}/resilience` | *Runway* (mois de survie) et capacité d’achat (`?checkAmount=...`). |
+
+> **Notes développeur :**
+> * Tous les endpoints ci-dessus exigent `requireAuth` (cookie `HttpOnly` JWT `access`) et `assertBudgetAccess`.
+> * Les délais de remboursement exploitent le champ dédié `Transaction.reimbursedAt` (renseigné automatiquement par `updateTransaction` et `recordReimbursement`, avec fallback sur `updatedAt` pour l’historique antérieur).
+> * Les bundles `notebooklm-export/*.md` sont régénérés à tout moment via `node scripts/export-notebooklm.mjs` (en excluant automatiquement `DEPLOY_GUIDE.md`).
