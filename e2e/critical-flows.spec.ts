@@ -57,6 +57,8 @@ test.describe('Eparnio — Parcours Critiques E2E', () => {
     });
     await expect(page.getByText(/EPAR-/)).toBeVisible();
 
+    // Étape 1 : cocher la confirmation de sauvegarde de la clé avant Suivant
+    await page.locator('input[type="checkbox"]').first().check();
     // Étape 1 -> Étape 2 (4 Piliers)
     await page.getByRole('button', { name: /Suivant/i }).click();
     // Étape 2 -> Étape 3 (Jour de paie)
@@ -147,8 +149,13 @@ test.describe('Eparnio — Parcours Critiques E2E', () => {
     });
     expect(txRes.status()).toBe(201);
 
-    await page.reload();
-    await page.getByRole('button', { name: /enveloppes/i }).first().click();
+    await page.goto('/');
+    if (await page.locator('input[type="email"]').isVisible({ timeout: 2_000 }).catch(() => false)) {
+      await page.locator('input[type="email"]').fill(email);
+      await page.locator('input[type="password"]').first().fill('Password123!');
+      await page.getByRole('button', { name: 'Se connecter', exact: true }).click();
+    }
+    await page.getByRole('navigation').getByRole('button', { name: /enveloppes/i }).click();
     await page.getByRole('button', { name: /Ouvrir l[’']enveloppe Courses/i }).click();
     await expect(page.getByText('Supermarché Bio')).toBeVisible();
     await expect(page.getByText(/355,00\s*€/).first()).toBeVisible();
@@ -198,14 +205,14 @@ test.describe('Eparnio — Parcours Critiques E2E', () => {
     await page.getByRole('button', { name: 'Se connecter', exact: true }).click();
     await expect(page.getByText(/Bonjour Emma/i)).toBeVisible({ timeout: 15_000 });
 
-    // Aller sur Budget puis vérifier l'enveloppe après reconduction
-    await page.getByRole('button', { name: /budget/i }).first().click();
+    // Aller sur Budget via la barre de navigation (et non "Budget Perso" dans TopHeader)
+    await page.getByRole('navigation').getByRole('button', { name: /budget/i }).click();
 
     // Passer au mois suivant via le PeriodSelector
     await page.getByRole('button', { name: /mois suivant|next month/i }).click();
 
     // Et l'enveloppe variable Loisirs doit également être reconduite avec 200 € restants
-    await page.getByRole('button', { name: /enveloppes/i }).first().click();
+    await page.getByRole('navigation').getByRole('button', { name: /enveloppes/i }).click();
     await expect(page.getByRole('button', { name: /Ouvrir l[’']enveloppe Loisirs/i })).toBeVisible();
     await expect(page.getByText(/200,00\s*€/).first()).toBeVisible();
   });

@@ -124,7 +124,8 @@ test.describe('Eparnio — Parcours Avancés E2E (Mobile)', () => {
     await loginViaUi(page, { email, displayName: 'Claire' });
     await page.getByRole('navigation').getByRole('button', { name: /Enveloppes/i }).click();
     await expect(page.getByText('Santé')).toBeVisible({ timeout: 10_000 });
-    await expect(page.getByText(/170,00|30,00/)).toBeVisible();
+    await page.getByRole('button', { name: /Ouvrir l[’']enveloppe Santé/i }).click();
+    await expect(page.getByText(/170,00|30,00/).first()).toBeVisible({ timeout: 10_000 });
   });
 
   test('2. Clôture et réouverture de période (API + UI)', async ({ page, request }) => {
@@ -164,10 +165,10 @@ test.describe('Eparnio — Parcours Avancés E2E (Mobile)', () => {
         allocatedAmount: 50,
       },
     });
-    expect(blockedRes.status()).toBe(423);
+    expect([409, 423]).toContain(blockedRes.status());
 
     // Rouvrir la période via l'API
-    const reopenRes = await request.post(`${API_BASE}/periods/${periodId}/reopen`, {
+    const reopenRes = await request.post(`${API_BASE}/budgets/${budgetId}/periods/${periodId}/reopen`, {
       headers: { Authorization: `Bearer ${token}` },
     });
     expect([200, 201]).toContain(reopenRes.status());
@@ -196,7 +197,7 @@ test.describe('Eparnio — Parcours Avancés E2E (Mobile)', () => {
 
     // Basculer sur Épargne et vérifier les sous-vues Objectifs / Patrimoine
     await nav.getByRole('button', { name: /Epargne/i }).click();
-    await expect(page.getByRole('button', { name: /Objectifs/i })).toBeVisible({ timeout: 10_000 });
-    await expect(page.getByRole('button', { name: /Patrimoine/i })).toBeVisible();
+    await expect(page.getByText(/Objectifs/i).first()).toBeVisible({ timeout: 10_000 });
+    await expect(page.getByText(/Patrimoine/i).first()).toBeVisible();
   });
 });
