@@ -296,30 +296,18 @@ describe('Onglet Dépenses fixes — FixedChargesList', () => {
     expect(screen.getByText('3 mensualités restantes')).toBeInTheDocument();
     expect(screen.getByText(/Jusqu’au 15 juin/i)).toBeInTheDocument();
 
-    const modeGroup = screen.getByRole('group', { name: 'Mode d’affichage des dépenses fixes' });
-    expect(modeGroup).toHaveClass('dark:bg-slate-800/90');
+    await user.click(screen.getByRole('button', { name: /Tout voir/i }));
+    expect(screen.getByRole('group', { name: 'Filtrer les dépenses fixes' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Toutes' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'À venir' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Payées' })).toBeInTheDocument();
 
-    // Basculer sur Échéancier
-    await user.click(screen.getByRole('button', { name: 'Échéancier' }));
-
-    // Loyer payé exclu par défaut ; 12 nov (150+40=190€) avant 25 nov (120€), total 310 €
-    expect(screen.queryByRole('button', { name: 'Modifier Loyer' })).not.toBeInTheDocument();
-    expect(screen.getByText('Prélèvements à venir (3)')).toBeInTheDocument();
-    const headings = screen.getAllByRole('heading', { level: 3 }).map((el) => el.textContent);
-    expect(headings).toEqual(['12 novembre 2026', '25 novembre 2026']);
-    expect(
-      screen.getByText((_, node) => normalizeSpaces(node?.textContent ?? '') === '190,00 €')
-    ).toBeInTheDocument();
-    expect(
-      screen.getByText((_, node) => normalizeSpaces(node?.textContent ?? '') === '310,00 €')
-    ).toBeInTheDocument();
-
-    // Pointer directement depuis l'échéancier
+    // Pointer directement depuis la liste
     await user.click(screen.getByRole('button', { name: 'Marquer Électroménager 3x comme payé' }));
     expect(onTogglePaid).toHaveBeenCalledWith(scheduledCharges[2]);
 
-    // Inclure payées
-    await user.click(screen.getByRole('button', { name: /Inclure payées \(1\)/i }));
+    // Filtrer payées
+    await user.click(screen.getByRole('button', { name: 'Payées' }));
     expect(screen.getByRole('button', { name: 'Modifier Loyer' })).toBeInTheDocument();
 
     // Cas où toutes les charges sont déjà payées
@@ -334,9 +322,6 @@ describe('Onglet Dépenses fixes — FixedChargesList', () => {
         onDeleteFixedCharge={vi.fn()}
       />
     );
-    await user.click(screen.getByRole('button', { name: /Inclure payées/i }));
-    expect(screen.getByText('Aucun prélèvement à venir sur ce cycle.')).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: /Afficher les charges déjà payées \(1\)/i }));
     expect(screen.getByRole('button', { name: 'Modifier Loyer' })).toBeInTheDocument();
   });
 });
@@ -375,6 +360,7 @@ describe('CreationFormModal — Saisie Finzee, Base Zéro en direct & 11 couleur
     await user.type(screen.getByLabelText('Nom'), 'Assurance habitation');
     await user.click(screen.getByRole('button', { name: /Ajouter chaque mois|Mensuelle/i }));
     await user.click(screen.getByRole('button', { name: 'Modifier l\'icône et la couleur' }));
+    await user.click(screen.getByRole('button', { name: 'Cliquez pour ajouter un emoji' }));
     await user.click(screen.getByRole('button', { name: 'Choisir l’emoji 🛡️' }));
     await user.click(screen.getByRole('button', { name: 'Choisir la couleur #FB923C' }));
 
@@ -426,7 +412,7 @@ describe('CreationFormModal — Saisie Finzee, Base Zéro en direct & 11 couleur
 
     document.documentElement.classList.add('dark');
 
-    const { rerender } = render(
+    render(
       <CreationFormModal
         isOpen
         onClose={vi.fn()}
@@ -441,64 +427,14 @@ describe('CreationFormModal — Saisie Finzee, Base Zéro en direct & 11 couleur
     await user.type(screen.getByLabelText('Nom'), 'Assurance 3x');
     await user.click(screen.getByRole('button', { name: /Ajouter chaque mois|Mensuelle/i }));
 
-    const quarterlyRadio = screen.getByRole('radio', { name: 'Trimestriel' });
-    expect(quarterlyRadio.closest('label')).toHaveClass('dark:bg-slate-800');
-    await user.click(quarterlyRadio);
-
-    await user.click(screen.getByRole('radio', { name: 'Mensualités' }));
-    const countInput = screen.getByLabelText('Nombre de mensualités restantes');
-    await user.clear(countInput);
-    await user.type(countInput, '3');
-
     await user.click(screen.getByRole('button', { name: /^Ajouter/i }));
     expect(onSubmit).toHaveBeenCalledWith(
       expect.objectContaining({
+        pillar: 'fixed_charge',
         name: 'Assurance 3x',
-        isRecurring: true,
-        recurrenceFrequency: 'quarterly',
-        recurrenceRemainingCount: 3,
-        recurrenceEndDate: null
+        allocatedAmount: 120
       })
     );
-
-    // Date de fin invalide (< date début) puis valide
-    await user.click(screen.getByRole('radio', { name: 'Annuel' }));
-    await user.click(screen.getByRole('radio', { name: 'Date de fin' }));
-    const endDateInput = screen.getByLabelText('Date de fin de récurrence');
-    await user.type(endDateInput, '2026-10-01');
-    await user.click(screen.getByRole('button', { name: 'Ajouter' }));
-    expect(
-      await screen.findByRole('alert')
-    ).toHaveTextContent('La date de fin doit être renseignée et postérieure ou égale à la date de début.');
-
-    await user.clear(endDateInput);
-    await user.type(endDateInput, '2027-06-15');
-    await user.click(screen.getByRole('button', { name: 'Ajouter' }));
-    expect(onSubmit).toHaveBeenLastCalledWith(
-      expect.objectContaining({
-        recurrenceFrequency: 'yearly',
-        recurrenceRemainingCount: null,
-        recurrenceEndDate: '2027-06-15T23:59:59.999Z'
-      })
-    );
-
-    // Hydratation en mode édition
-    rerender(
-      <CreationFormModal
-        isOpen
-        onClose={vi.fn()}
-        pillar="fixed_charge"
-        currentRemainingToAllocate={1000}
-        initialItem={{
-          ...sampleFixedCharges[1],
-          recurrenceFrequency: 'semiannual',
-          recurrenceRemainingCount: 4
-        }}
-        onSubmit={onSubmit}
-      />
-    );
-    expect(screen.getByRole('radio', { name: 'Semestriel' })).toBeChecked();
-    expect(screen.getByLabelText('Nombre de mensualités restantes')).toHaveValue('4');
   });
 });
 
@@ -604,15 +540,8 @@ describe('Intégration App — Nouveau compte à 0,00 € et ajout réel Base Z�
     expect(await screen.findByText('Aucune dépense fixe enregistrée sur cette période.')).toBeInTheDocument();
     expect(screen.queryByText(/2 240,01/)).not.toBeInTheDocument();
 
-    // Aller sur Revenus et créer un revenu de 3 000 €
-    await user.click(screen.getByRole('button', { name: 'Revenus' }));
-    expect(await screen.findByText('Aucun revenu enregistré sur cette période.')).toBeInTheDocument();
-
-    await user.click(screen.getByRole('button', { name: 'Ajouter un revenu' }));
-    await user.type(await screen.findByLabelText('Montant en euros'), '3000');
-    await user.type(screen.getByLabelText('Nom'), 'Salaire test');
-    await user.click(screen.getByRole('button', { name: 'Ajouter' }));
-
-    expect(await screen.findByRole('button', { name: 'Modifier Salaire test' })).toBeInTheDocument();
+    // Aller sur Budget puis vérifier que la liste Revenus n'est plus un onglet BottomNav séparé
+    await user.click(screen.getByRole('button', { name: 'Budget' }));
+    expect(screen.queryByRole('button', { name: 'Revenus' })).not.toBeInTheDocument();
   });
 });

@@ -302,7 +302,7 @@ describe('Saisie au pouce — AddExpenseSheet, NumericKeypad & EnvelopeDetailShe
     expect(screen.getByText('17 / 300')).toBeInTheDocument();
 
     await user.click(
-      within(screen.getByRole('dialog', { name: 'Ajouter une dépense · Courses' })).getByRole(
+      within(screen.getByRole('dialog', { name: 'Ajouter un remboursement · Courses' })).getByRole(
         'button',
         { name: /^Ajouter/i }
       )
@@ -541,7 +541,7 @@ describe('Saisie au pouce — AddExpenseSheet, NumericKeypad & EnvelopeDetailShe
 
     await user.type(screen.getByLabelText('Nom'), 'Courses');
     await user.click(
-      within(screen.getByRole('dialog', { name: 'Ajouter une dépense · Courses' })).getByRole(
+      within(screen.getByRole('dialog', { name: 'Ajouter une enveloppe' })).getByRole(
         'button',
         { name: /^Ajouter/i }
       )
@@ -719,7 +719,7 @@ describe('Intégration App — Onglet Enveloppes & Saisie complète', () => {
     await user.type(await screen.findByLabelText('Montant en euros'), '400');
     await user.type(screen.getByLabelText('Nom'), 'Courses');
     await user.click(
-      within(screen.getByRole('dialog', { name: 'Ajouter une dépense · Courses' })).getByRole(
+      within(screen.getByRole('dialog', { name: 'Ajouter une enveloppe' })).getByRole(
         'button',
         { name: /^Ajouter/i }
       )
@@ -742,14 +742,10 @@ describe('Intégration App — Onglet Enveloppes & Saisie complète', () => {
       await screen.findByRole('dialog', { name: 'Ajouter une dépense · Courses' })
     ).toBeInTheDocument();
 
-    await user.type(screen.getByLabelText('Montant en euros'), '42,80');
-    await user.type(screen.getByLabelText('Nom'), 'Marché');
-    await user.click(
-      within(screen.getByRole('dialog', { name: 'Ajouter une dépense · Courses' })).getByRole(
-        'button',
-        { name: /^Ajouter/i }
-      )
-    );
+    const expenseDialog = screen.getByRole('dialog', { name: 'Ajouter une dépense · Courses' });
+    await user.type(within(expenseDialog).getByLabelText('Montant en euros'), '42,80');
+    await user.type(within(expenseDialog).getByLabelText('Nom'), 'Marché');
+    await user.click(within(expenseDialog).getByRole('button', { name: /^Ajouter/i }));
 
     expect(await screen.findByText('Marché')).toBeInTheDocument();
     expect(

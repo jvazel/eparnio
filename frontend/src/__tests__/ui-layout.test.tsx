@@ -305,8 +305,8 @@ describe('Non-régression du Thème Clair par défaut (Light Mode)', () => {
     expect(resolvePastelTheme('#FCE96A')).toMatchObject(LIGHT_THEME_TOKENS.pastelEnvelopes.vanilla);
     expect(resolvePastelTheme('#4F46E5')).toMatchObject(LIGHT_THEME_TOKENS.pastelEnvelopes.lavender);
     expect(resolvePastelTheme('#123456')).toMatchObject({
-      background: '#12345624',
-      ring: '#123456'
+      background: 'hsl(210, 55%, 90%)',
+      ring: 'hsl(210, 65%, 45%)'
     });
   });
 
@@ -331,8 +331,7 @@ describe('Non-régression du Thème Clair par défaut (Light Mode)', () => {
     expect(container.firstElementChild).toHaveClass('bg-eparnio-bg');
 
     const profileBtn = screen.getByRole('button', { name: 'Profil de Johann' });
-    const avatarBadge = profileBtn.querySelector('span.rounded-full');
-    expect(avatarBadge).toHaveClass('bg-[#8B3DFF]');
+    expect(profileBtn).toHaveClass('bg-eparnio-avatar');
     expect(screen.getByText('Bonjour Johann')).toHaveClass('text-slate-900');
 
     const switcherBtn = screen.getByRole('button', { name: "Changer d'espace budget" });
@@ -347,12 +346,12 @@ describe('Non-régression du Thème Clair par défaut (Light Mode)', () => {
     );
 
     const nav = screen.getByRole('navigation', { name: 'Navigation principale' });
-    expect(nav).toHaveClass('bg-white', 'border-slate-100');
-    expect(screen.getByRole('button', { name: 'Enveloppes' })).toHaveClass('text-[#7C3AED]');
-    expect(screen.getByRole('button', { name: 'Revenus' })).toHaveClass('text-slate-500');
+    expect(nav).toHaveClass('bg-white/85', 'border-slate-100/90');
+    expect(screen.getByRole('button', { name: 'Enveloppes' })).toHaveClass('text-eparnio-violet');
+    expect(screen.getByRole('button', { name: 'Budget' })).toHaveClass('text-slate-500');
 
     const fab = screen.getByRole('button', { name: 'Ajouter dans Dépenses variables' });
-    expect(fab).toHaveClass('bg-[#1D7DFA]', 'text-white');
+    expect(fab).toHaveClass('bg-gradient-to-tr', 'text-white');
 
     rerender(
       <>
@@ -366,7 +365,7 @@ describe('Non-régression du Thème Clair par défaut (Light Mode)', () => {
       'bg-slate-50',
       'text-slate-500'
     );
-    expect(screen.getByRole('button', { name: 'FAB test' })).toHaveClass('bg-[#1D7DFA]');
+    expect(screen.getByRole('button', { name: 'FAB test' })).toHaveClass('bg-eparnio-blue');
   });
 
   it('préserve les couleurs des composants UI et graphiques en mode clair', () => {
@@ -478,10 +477,10 @@ describe('Non-régression du Thème Clair par défaut (Light Mode)', () => {
     expect(toggleUnpaidBtn.querySelector('span')).toHaveClass('border-slate-300', 'bg-white', 'text-slate-300');
 
     const envBtn = screen.getByRole('button', { name: 'Ouvrir l’enveloppe Courses' });
-    expect(envBtn.parentElement).toHaveStyle({ backgroundColor: '#CBEAD6' });
+    expect(envBtn.parentElement).toHaveStyle({ '--eparnio-pastel-bg': '#CBEAD6' });
     expect(envBtn.querySelector('span.bg-white')).toBeInTheDocument();
-    expect(envBtn.querySelector('.bg-\\[\\#3B82F6\\]')).toBeInTheDocument();
-    expect(envBtn.querySelector('.bg-\\[\\#EF4444\\]')).toBeInTheDocument();
+    expect(envBtn.querySelector('.bg-eparnio-info')).toBeInTheDocument();
+    expect(envBtn.querySelector('.bg-eparnio-danger')).toBeInTheDocument();
     const envHealthyCircles = envBtn.querySelectorAll('svg circle');
     expect(envHealthyCircles[1]).toHaveAttribute('stroke', '#16A34A');
 
@@ -509,7 +508,7 @@ describe('Non-régression du Thème Clair par défaut (Light Mode)', () => {
 
     const negGaugeSvg = screen.getByRole('img', { name: /Jauge claire/i });
     expect(negGaugeSvg.querySelectorAll('circle')[1]).toHaveAttribute('stroke', '#EF4444');
-    expect(negGaugeSvg.parentElement?.querySelector('span')).toHaveClass('text-red-500');
+    expect(negGaugeSvg.parentElement?.querySelector('span')).toHaveClass('text-eparnio-danger');
 
     const togglePaidBtn = screen.getByRole('button', { name: 'Marquer Loyer comme en attente' });
     expect(togglePaidBtn.querySelector('span')).toHaveClass('border-[#22C55E]', 'bg-[#22C55E]', 'text-white');
